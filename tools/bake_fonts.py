@@ -137,7 +137,7 @@ CLUSTER_FONTS = [
     # Dewdrop (after the Bentley concept cluster): light geometric Outfit, thin big numbers
     ('bd_speed', 'Outfit[wght].ttf', 110, DIGITS, 0, 'ExtraLight', None, '', 0.82),
     ('bd_rpm', 'Outfit[wght].ttf', 92, DIGITS, 0, 'ExtraLight', None, '', 0.82),
-    ('bd_num', 'Outfit[wght].ttf', 40, DIGITS + '.,-', 0, 'Light'),
+    ('bd_num', 'Outfit[wght].ttf', 40, DIGITS + '.,-kmi', 0, 'Light'),
     ('bd_title', 'Outfit[wght].ttf', 31, ''.join(chr(i) for i in range(32, 127)), 0, 'Medium'),
     ('bd_sub', 'Outfit[wght].ttf', 23, ''.join(chr(i) for i in range(32, 127)) + '°', 0, 'Regular'),
     ('bd_lab', 'Outfit[wght].ttf', 20, UPPER + DIGITS + ' .:/%°-', 0, 'Regular'),
@@ -187,7 +187,7 @@ CLUSTER_FONTS = [
     ('k_gear', 'Outfit[wght].ttf', 110, 'PRNDSM' + DIGITS + '-', 1, 'Regular', None, '', 0.74),
     ('k_num', 'Barlow-Medium.ttf', 37, DIGITS, 0),
     ('k_unit', 'Barlow-Medium.ttf', 30, UPPER + LOWER + DIGITS + '/ .', 1),
-    ('k_small', 'Outfit[wght].ttf', 24, UPPER + LOWER + DIGITS + '/ .:+-', 0, 'Regular'),
+    ('k_small', 'Outfit[wght].ttf', 24, UPPER + LOWER + DIGITS + '/ .:+-°', 0, 'Regular'),
     # Alpina: BMW-like numbers (Barlow Semi Condensed), the big speed and gear, the small units
     ('a_num', 'BarlowSemiCondensed-SemiBold.ttf', 40, DIGITS + '-', 1),
     ('a_unit', 'BarlowSemiCondensed-SemiBold.ttf', 28, LOWER + UPPER + DIGITS + '/ .°-+', 0),
@@ -228,6 +228,9 @@ CLUSTER_FONTS = [
     ('b_gear', 'Outfit[wght].ttf', 32, DIGITS + 'PRNDSM-', 0, 'SemiBold'),
     ('b_scale', 'Outfit[wght].ttf', 20, DIGITS, 0, 'Medium'),
 ]
+# Luma ships only the fonts its five themes and the page use (the rest went with the themes it doesn't ship)
+LUMA_FONTS = set(['a_big', 'a_num', 'a_unit', 'a_val', 'b_unit', 'badge', 'bd_gear', 'bd_lab', 'bd_num', 'bd_rpm', 'bd_speed', 'bd_sub', 'bd_title', 'big', 'e_head', 'e_unit', 'gear', 'head', 'k_gear', 'k_num', 'k_small', 'k_speed', 'k_unit', 'l_bar', 'l_big', 'l_gear', 'l_lab', 'l_mid', 'l_row', 'l_unit', 'scale', 'sl_n1', 'sl_n2', 'sl_n3', 'sl_n4', 'sl_speed', 'sl_top', 'sl_unit', 'small', 'unit'])
+CLUSTER_FONTS = [f for f in CLUSTER_FONTS if f[0] in LUMA_FONTS]
 FONTS = {'idrive_hud_widgets': HUD_FONTS, 'luma': CLUSTER_FONTS}
 PAD = 2
 ATLAS_W = 1024

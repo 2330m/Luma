@@ -9,7 +9,7 @@ import base64, json, math, os, sys, zlib
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'apps', 'luma', 'hud', 'layouts', 'starlight.json')
-STRIP = os.path.join(ROOT, 'apps', 'luma', 'hud', 'layouts', 'night.json')
+STRIP = os.path.join(ROOT, 'tools', 'strip_widgets.json')
 FONT_DIR = os.path.join(ROOT, 'apps', 'luma', 'hud', 'fonts')
 K, Y0 = 0.96, 40.0                                   # the video's 2000 px width onto the cluster's 1920
 

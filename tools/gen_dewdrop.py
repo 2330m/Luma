@@ -8,7 +8,7 @@ import json, os, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'apps', 'luma', 'hud', 'layouts', 'dewdrop.json')
-STRIP = os.path.join(ROOT, 'apps', 'luma', 'hud', 'layouts', 'night.json')
+STRIP = os.path.join(ROOT, 'tools', 'strip_widgets.json')
 FONT_DIR = os.path.join(ROOT, 'apps', 'luma', 'hud', 'fonts')
 
 
@@ -55,10 +55,10 @@ W.append(text('speed_u', CX, CY + 66, 100, 'bd_lab', '{{u:speed}}', GREY, 'cente
 # ---- the top: gear and drive mode, clock
 W.append(text('gear', X(777), Y(158), 90, 'bd_gear', '{{gear}}', WHITE, 'center'))
 W.append(text('mode', X(948) + 20, Y(165), 150, 'bd_lab', '{{mode}}', GREY, 'left'))
-W.append(text('clock', X(1470) - 40 + 60, Y(174) + 14, 130, 'bd_sub', '{{time}} {{ampm}}', WHITE, 'left'))
+W.append(text('clock', X(1470) - 40 + 60, Y(174) + 22, 130, 'bd_sub', '{{time}} {{ampm}}', WHITE, 'left'))
 # ---- the left: the range (where the video shows the next turn), the music
 W.append(icon('range_icon', 'fuel', X(30), Y(188), 36, WHITE))
-W.append(text('range', X(57), Y(190), 120, 'bd_num', '{{range}}{{u:distLc}}', WHITE, 'left'))
+W.append(text('range', X(57), Y(190), 190, 'bd_num', '{{range}}{{u:distLc}}', WHITE, 'left'))
 W.append(text('range_l', X(57), Y(228), 190, 'bd_sub', 'Range on this tank', DIM, 'left'))
 MX, MY = X(62), Y(445)
 W.append({'id': 'disc', 'type': 'boxes', 'class': 'content', 'z': 2, 'x': round(MX - 60), 'y': round(MY - 60), 'w': 120, 'h': 120, 'conn': 3, 'color': 'bg',
@@ -71,6 +71,7 @@ W.append(text('artist', X(158), Y(466), 330, 'bd_sub', '{{mediaArtist}}', DIM, '
 W.append(text('nomusic', X(158), Y(448), 330, 'bd_sub', 'No music playing', DIM, 'left', showWhen='!media'))
 # ---- the right: the power and the revs
 W.append(text('kw', X(1090), Y(418), 90, 'bd_num', '{{powerKw}}', WHITE, 'left'))
+W[-1]['y'] -= 1     # bd_num gained k, m, i (the range's unit), one px taller: keep the digits where they were
 W.append(text('kw_l', X(1090), Y(455), 100, 'bd_lab', 'KW', GREY, 'left'))
 W.append(text('rpm', X(1540) + 10, Y(412), 90, 'bd_rpm', '{{rpmK}}', WHITE, 'right'))
 W.append(text('rpm_l', X(1560) + 10, Y(472), 90, 'bd_lab', 'XK RPM', GREY, 'right'))

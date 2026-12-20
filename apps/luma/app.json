@@ -2,7 +2,7 @@
   "id": "luma",
   "title": "Luma",
   "description": "Five full-screen cluster themes: Alpina, Concept, Live Cockpit, Starlight and Dewdrop. Based on KurdBimmer Themes by FDX100. Needs cluster-render.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "vendor": "custom",
   "loggingId": "LUMA",
   "iconGlyph": "kurd",
