@@ -26,7 +26,7 @@ You need a BMW iDrive 7 head unit with the [MGU Store](https://github.com/robert
 
 ### From GitHub (online)
 
-1. In the MGU Store open **Settings → Add source** and type **`<your-github-user>/<this-repo>`** (or the link `https://github.com/<your-github-user>/<this-repo>`). When it asks what to follow, pick the **main** branch.
+1. In the MGU Store open **Settings → Add source** and type **`2330m/Luma`** (or the link `https://github.com/2330m/Luma`). When it asks what to follow, pick the **main** branch.
 2. Install **cluster-render** first if it is not on the car yet (from [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps)).
 3. Install **Luma**. The Store builds it on the car from this repository (`mgu-repo.json`), and updates it when the version in `app.json` goes up.
 4. Open **Luma** from the apps menu on the center screen and pick a theme on the Themes tab.
@@ -37,7 +37,7 @@ On a computer with Node 18 or newer, using the Store's installer:
 
 ```sh
 git clone https://github.com/robertnisipeanu/mgu-store
-git clone https://github.com/<your-github-user>/<this-repo>
+git clone https://github.com/2330m/Luma
 cd mgu-store
 node deploy/mgu-install.js usb-repo <stick> ../KB
 # optional: put cluster-render on the same stick
