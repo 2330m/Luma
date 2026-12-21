@@ -1,14 +1,34 @@
 {
   "schema": 1,
-  "apps": {
-    "path": "apps/*",
-    "manifest": "app.json",
-    "mguHmi": ["ID7"],
-    "build": {
-      "python": "kit/tools/build.py",
-      "args": ["{id}"],
-      "sdk": "oap-sdk",
-      "output": "dist/{id}@{version}.tgz"
+  "components": [
+    {
+      "id": "luma",
+      "kind": "app",
+      "path": "apps/luma",
+      "manifest": "app.json",
+      "icon": "icon.png",
+      "title": "Luma",
+      "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with km/h and optional mph, tyre pressures, fuel and oil dials, shift lights and a BC panel paged with the BC button, per driving mode. Based on M Track by markwwd. Needs cluster-render (robertnisipeanu/idrive-apps).",
+      "mguHmi": [
+        "ID7"
+      ],
+      "requires": {
+        "cluster-render": "0.9.0",
+        "idrive7-renderd": "2.1.7"
+      },
+      "build": {
+        "python": "kit/tools/build.py",
+        "args": [
+          "{id}"
+        ],
+        "sdk": "oap-sdk",
+        "output": "dist/{id}@{version}.tgz",
+        "shared": [
+          "kit/runtime",
+          "kit/platform",
+          "kit/tools"
+        ]
+      }
     }
-  }
+  ]
 }

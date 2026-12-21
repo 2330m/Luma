@@ -40,27 +40,6 @@ function load(name) {
     return m.exports;
 }
 
-// A proxy asking for an instance the unit's catalog lacks (HmiMediaState "1" on iDrive 7, which has
-// HMI_CID / HMI_FoMo_Left / HMI_FoMo_Right) makes the generators throw and the whole install fail.
-// Ask for what the unit has instead (HMI_CID first), or drop the proxy if it has no instance at all.
-function fitInstances(db, manifest) {
-    const ids = db && db.instanceIDs;
-    if (!ids || typeof ids !== 'object') return;
-    Object.keys(manifest.proxies || {}).forEach((iface) => {
-        const have = ids[iface.split('.').pop()];
-        const p = manifest.proxies[iface];
-        if (!have || typeof have !== 'object' || typeof p !== 'object' || typeof p.instances !== 'string') return;
-        const names = Object.keys(have);
-        if (!names.length) { delete manifest.proxies[iface]; console.error('no instance of ' + iface + ' on this unit: left out'); return; }
-        const want = p.instances.split(',').map((x) => x.trim()).filter(Boolean);
-        if (want.every((n) => n === '*' || names.indexOf(n) >= 0)) return;
-        const use = names.indexOf('HMI_CID') >= 0 && !want.some((n) => names.indexOf(n) >= 0) ? 'HMI_CID' : null;
-        const kept = want.filter((n) => names.indexOf(n) >= 0);
-        p.instances = (kept.length ? kept : [use || names[0]]).join(',');
-        console.error(iface + ': instances ' + want.join(',') + ' not on this unit, using ' + p.instances);
-    });
-}
-
 function main(argv) {
     if (argv.length < 4) {
         console.error('usage: node gen.js <someip-interfaces.json> <manifest.json> <userId> <outDir>');
@@ -69,7 +48,6 @@ function main(argv) {
     const [dbPath, manifestPath, userId, outDir] = argv;
     const db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8').replace(/\${userId}/g, String(userId)));
-    fitInstances(db, manifest);
     const ifs = load('IFConfigGenerator').generate(db, manifest);
     const acl = load('AclGenerator').generate(db, manifest);
     if (!fs.existsSync(outDir)) fs.mkdirSync(outDir);

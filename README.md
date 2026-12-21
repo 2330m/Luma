@@ -1,134 +1,142 @@
-<p align="center"><img src="apps/luma/icon.png" width="120" alt="icon"></p>
+<p align="center"><img src="apps/luma/icon.png" width="96" alt="Luma icon"></p>
 
 <h1 align="center">Luma</h1>
 
-<p align="center">Five full-screen instrument cluster themes for BMW iDrive 7 (MGU), trimmed from <a href="https://github.com/FDX100/KB">KurdBimmer Themes</a> by FDX100.</p>
+<p align="center"><b>A digital instrument cluster for BMW iDrive 7 in the layout of the M cluster. Based on <a href="https://github.com/markwwd/BMW-Apps">M Track</a> by markwwd.</b><br>
+An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), built for a G21 320d.</p>
 
-> Install at your own risk, as with any non-BMW app on a head unit. The original author tested these themes on a BMW G20 with iDrive 7.
+> **On a G30 5 Series** (or any car other than the G21 it was built on): untested. Try it parked first, with the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
-This is its own app (id `luma`), so it installs next to KurdBimmer Themes rather than replacing it. Run only one cluster app at a time.
+<p align="center"><img src="screenshots/01-sport-pull.png" width="100%" alt="Luma in SPORT during a pull in 3rd gear"></p>
 
-## Themes
+> **Development build for bench testing.** The TRACK revision has been rendered on Mesa with simulated values. It still needs verification on a parked car. Read [docs/VERIFICATION.md](docs/VERIFICATION.md) and [docs/SAFETY.md](docs/SAFETY.md) before installation.
 
-| | |
-|---|---|
-| <img src="docs/themes/alpina.png" width="440" alt="Alpina"> | **Alpina**<br>Chevron scales with light blue hatched bands, blue glass panels, the ALPINA wordmark. |
-| <img src="docs/themes/concept.png" width="440" alt="Concept"> | **Concept**<br>Curved glossy gauges with an amber swoosh; Waze oval in the middle. |
-| <img src="docs/themes/live.png" width="440" alt="Live Cockpit"> | **Live Cockpit**<br>Blue speed chevron, red rev chevron, fuel and oil bars. |
-| <img src="docs/themes/starlight.png" width="440" alt="Starlight"> | **Starlight**<br>A night sky of stars, a glowing ring with a tall thin speed, and the revs as two fans of numbers. |
-| <img src="docs/themes/dewdrop.png" width="440" alt="Dewdrop"> | **Dewdrop**<br>Rings of water drops round a thin speed, a slanted glass panel, a power arc and the music playing. |
+## What it shows
 
-Default theme: **Starlight**. Alpina, Concept and Live Cockpit are locked for the very first start after a fresh install (they are the heaviest for the cluster's GPU) and unlock at the next app or car start.
+Luma follows the layout of BMW's own M cluster, the "large bracket" view of the G80 M3 and G82 M4, traced
+from photos of the real cluster ([docs/DESIGN.md](docs/DESIGN.md)) and redrawn by Luma's own shaders:
+
+- **Two rev brackets**, mirror images either side of the centre: a dark glass band with a bright outer contour
+  that bends outward at mid-scale, ticks running in from the outer edge, the numerals on the centre's side
+  (0 to 6 on the diesel scale, 0 2 4 6 8 on a petrol one), the amber and red zones glowing along the outer edge,
+  and **the red pointer bar** riding the rpm with a metallic sweep below and red grid above. **OFF** beside the right bracket when the
+  engine is off.
+- **The gear** in large white figures, its shifter letter beside it, and **three setup bars** to its right (BMW
+  shows its shift setting there; Luma shows how sporty the driving mode is). A rule with brighter ends under it.
+- **The speed in km/h**, with an optional smaller **mph** line. Set Second speed line to Off for the single-speed layout.
+- **Tyre pressures and temperatures** (bar, °C) at the upper left; a tyre well under the car's own target
+  pressure turns amber. Or two readouts of your choice instead.
+- **Drive overview** shows drive mode, transmission, oil temperature and fuel on the G21. Press BC to see the trip average. Disable the overview in BC widgets to start on trip average.
+- **The odometer** over a hairline, then the **Luma BC panel** (a two-line title and two values), paged with the
+  car's own BC button.
+- The **fuel gauge** (lower left) and **engine oil temperature gauge** (lower right) have thin silver scales,
+  flat lower ends, red pointers and a silver fill. The oil scale runs from 50 to 150 °C. The fuel pump turns
+  amber in reserve. A missing reading hides the corresponding pointer.
+- **Range, clock and outside temperature** along the bottom, BMW's gear letter left uncovered there.
+- **Shift lights** across the top, dark until they light: amber to red from the outside in, all red at the shift
+  point (flashing), the gear turns red.
+- **The driving mode** in the Luma bottom strip, and **DEMO** whenever simulated values are shown.
+- **The car's own badge** above the gear: Luma draws no badge; it leaves a window open where the car draws its own
+  (on a G21 with the M Sport cluster, its M mark), as it does for BMW's gear letter. Position and on/off in Appearance.
+- **BMW's AUTO H and parking brake** at the top right, through a second window: the car's own indicators.
+
+### Engine off, in P
+
+![Ignition on, engine off](screenshots/19-engine-off.png)
+
+The state of the M3 reference photo: both pointers at 0, OFF beside the right bracket. The [offline fixture](test/track_reference.js)
+for the 2021 M3 Competition photo (individual engine, damper, steering and brake settings) is used by the tests only;
+the G21 uses its own RPM profile, selector, drive mode and telemetry. The grey "CAR BADGE" box is the emulator's
+stand-in for the car's own badge, seen through Luma's window.
+
+### G21 BC page
+
+![G21 with a BC page](screenshots/06-bc-page-range.png)
+
+These frames are the app itself drawing through the emulated cluster-render at 1920 × 720, with simulated inputs; every scenario is in [screenshots/REPORT.md](screenshots/REPORT.md).
+
+## Diesel and petrol
+
+The engine type comes from the car (`Vehicle2.statusVehiclePartType`), or you set it.
+
+| | Diesel (default) | Petrol |
+|---|---|---|
+| Scale | 0-6,000 rpm | 0-8,000 rpm |
+| Amber / red from | 4,200 / 5,000 | 5,500 / 6,500 |
+| Shift lights | 3,000 to 4,400 | 4,200 to 6,100 |
+| Cold engine | 3,000 rpm limit under 30 °C oil, rising to the redline at 80 °C | 4,000 under 30 °C, redline at 90 °C |
+
+Every value is adjustable on the RPM and Shift lights pages. The diesel numbers are typical B47 values: match them
+to your own tachometer. The cold-engine indication appears only with a valid oil temperature.
+
+## The BC menu
+
+The KOMBI itself hides BMW's BC card (slot 0x200) whenever an app draws over the whole cluster, so it cannot show
+next to a full theme. Luma offers its **own BC panel**, paged by the BC button (default), or a **BC peek** that
+steps aside for a few seconds after a press so BMW's own card shows. Either way, the button keeps doing what it
+always does: Luma only reads it. The investigation and its limits are in [docs/BC-MENU.md](docs/BC-MENU.md).
+
+## Driving modes
+
+Each mode chooses Luma or BMW's cluster. By default ECO PRO, COMFORT and ADAPTIVE show BMW's cluster; SPORT,
+SPORT INDIVIDUAL and SPORT+ show Luma. **BMW display now** on the centre screen restores BMW's cluster at once,
+until you resume or change mode.
+
+## Safety in one paragraph
+
+BMW's warning lights stay above the theme, and the KOMBI takes the theme off for its own warnings. Luma gives
+way at once to each new Check Control message, to a missing speed (1 s) or rpm (1.5 s), to renderer errors or a
+quarantine, to its own errors, and to a `DISABLE` file in its data folder. It shows `--` for anything the car does
+not send and never invents values. It is read-only: no coding, no diagnostics, no firmware changes. Details:
+[docs/SAFETY.md](docs/SAFETY.md).
+
+## The centre-screen app
+
+<p align="center"><img src="screenshots/centre/home.png" width="100%" alt="Luma Home on the centre screen"></p>
+
+Home, Theme preview (a live miniature), Appearance, RPM, Shift lights, BC widgets, Driving modes, Diagnostics
+(the decision and its reason, renderer state, every signal, a test pattern and a watchdog test for the car),
+and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's
+All settings list). Parked only: **Play demo** (a simulated diesel drive, marked DEMO) and the **test pattern**.
+
+| RPM | BC widgets | Driving modes |
+|---|---|---|
+| ![RPM](screenshots/centre/rpm.png) | ![BC](screenshots/centre/bc.png) | ![Modes](screenshots/centre/modes.png) |
 
 ## Install
 
-You need a BMW iDrive 7 head unit with the [MGU Store](https://github.com/robertnisipeanu/mgu-store) and the **cluster-render** app (from [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps)). Every theme draws through cluster-render, so install it first.
+In the MGU Store, add the source `robertnisipeanu/idrive-apps` and install **cluster-render** (0.9.0 or newer).
+Then add the source `2330m/Luma` on its branch **`main`** (where every update goes) and install **Luma**. Open it once, parked, and follow the parked test.
+Update, remove and recovery are covered in [docs/INSTALL.md](docs/INSTALL.md).
 
-### From GitHub (online)
-
-1. In the MGU Store open **Settings → Add source** and type **`2330m/Luma`** (or the link `https://github.com/2330m/Luma`). When it asks what to follow, pick the **main** branch.
-2. Install **cluster-render** first if it is not on the car yet (from [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps)).
-3. Install **Luma**. The Store builds it on the car from this repository (`mgu-repo.json`), and updates it when the version in `app.json` goes up.
-4. Open **Luma** from the apps menu on the center screen and pick a theme on the Themes tab.
-
-### From a USB stick (offline)
-
-On a computer with Node 18 or newer, using the Store's installer:
+## For developers
 
 ```sh
-git clone https://github.com/robertnisipeanu/mgu-store
-git clone https://github.com/2330m/Luma
-cd mgu-store
-node deploy/mgu-install.js usb-repo <stick> ../KB
-# optional: put cluster-render on the same stick
-node deploy/mgu-install.js usb-repo <stick> github:robertnisipeanu/idrive-apps
+npm install && npx playwright install chromium   # Playwright, for screenshots only
+npm test                                         # 99 unit and integration tests (also on Node 8.16.2)
+npm run emu                                      # cluster http://localhost:8090, centre screen http://localhost:8077
+npm run shots                                    # 36 scenarios with expected decisions, screenshots/
+npm run build                                    # the Store's build, locally (inspection only: a placeholder SDK)
 ```
 
-`<stick>` is the stick's mount point (`E:\` on Windows, `/run/media/<you>/USB` on Linux). In the car open **MGU Store, USB** and install cluster-render, then Luma. Copying files onto the stick by hand does not work; the stick must be written by `usb-repo`.
+| Path | |
+|---|---|
+| [`apps/luma`](apps/luma) | the app: `app.json`, `main.js`, modules `mt_*.js` ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
+| [`emulator`](emulator) | stand-in cluster-render, simulated signals, the WebGL cluster page, scenario runner ([docs/EMULATOR.md](docs/EMULATOR.md)) |
+| [`test`](test) | dependency-free tests, Node 8 and current Node |
+| [`kit`](kit) | the MGU App Kit (MIT), vendored unmodified ([kit/NOTICE.md](kit/NOTICE.md)) |
+| [`tools`](tools) | `bake_font.py` (glyph atlases), `luma_icon.py` (the icon), font sources |
+| [`docs`](docs) | research, BC menu, safety, verification, install, emulator, architecture |
+| `mgu-repo.json` | how the Store builds the app (repo tree, the kit's `build.py`) |
 
-## Using it
+The head unit builds the app with its own BMW SDK. No BMW code is in this repository, and nothing deploys to a
+car automatically.
 
-- **Look:** choose the theme, and optionally one per drive mode (Comfort, Sport, Eco Pro).
-- **Hybrid and electric cars:** with "Change with the drive mode" on, the Themes tab also has **Hybrid** (engine running) and **Electric** (engine off) cells: pick a theme for each, or leave "Same" to follow the drive mode. The state comes from the engine speed, has to hold for 6 seconds, and the theme changes at most every 20 seconds, so a hybrid starting and stopping its engine in traffic does not keep redrawing the cluster. On a car without a hybrid system, leave both on Same.
-- **Map:** turn on "Show Waze map inside the theme" and use Waze on Cluster (robertnisipeanu). Themes with a map window open it; the others ignore it.
-- **Settings:** units, clock, fuel tank size, redline and shift point, shift lights, night colours, warnings.
-- **Charging view** (Luxe): when the car is parked and the battery charge is rising, the middle shows CHARGING with the estimated kW, the battery bar and the time to full. It is worked out from the battery charge (the charger unit isn't read), so it appears a few minutes after you plug in, and the kW needs the right **Battery size** on the Settings tab.
-- **ABS lamp (Arc Digital):** dim until the car brakes hard (0.65 g or more), then it lights.
-- **Badges and logos:** every theme shows your model badge, as text or as your own logo PNG (see Badges and logos below).
-- **Clean RAM** (Settings tab): once after the install, frees what the app itself holds (loaded fonts, decoded logos, its readings history), draws the theme again and collects the JavaScript heap, then shows how many MB it freed. It cannot free the head unit's other memory (that takes root), and it can be used one time only.
-- **Restart cluster** (Settings tab): drops the theme, resets the cluster's control unit the way BimmerCode does (UDS ECUReset to the KOMBI, address 0x60) and draws the theme again. Only while the car stands still; the cluster is dark for about 20 seconds.
-- **About:** credits and the **Language** switch (English / Kurdish Sorani).
+## Licence and credits
 
-## Badges and logos
+Luma is MIT (`LICENSE`), a renamed copy of M Track by markwwd (MIT). It includes the MGU App Kit (MIT), the cluster-render Node client (MPL-2.0) and glyph
+atlases rendered from Saira and Saira Semi Condensed (SIL OFL 1.1). It is built on the work of robertnisipeanu
+(cluster-render, MGU Store), cauliflowermossgrape (MGU App Kit), bimmer-lab, pinguinooo and Hyperionism:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-The **Badge** tab picks your model (1 Series to XM, i, Z4, ALPINA ...). Every theme has a place for the badge, in a spot that is free in that theme.
-
-- **Text:** with nothing else set, the badge is the model's name in the theme's own font ("BMW" lettering optional).
-- **Logo:** the app ships **no BMW, M, i or ALPINA artwork** (those are trademarks, and this repository is public), so the logos are your own PNG files. Put them in the app's data folder, `logos/`, and the badge shows the logo instead of the text, in every theme. The Badge tab shows which file it found.
-
-File names, the first one that exists wins:
-
-| File | Used for |
-| --- | --- |
-| `m340i.png`, `x3-m40i.png`, `i4-edrive40.png`, `b3.png` ... | that model (lower case, dashes) |
-| `alpina.png` | ALPINA models |
-| `i.png` | i4, i5, i7, iX and their M versions |
-| `m.png` | M models and M Performance (M135i, M340i, X3 M40i, XM ...) |
-| `bmw.png` | every other model |
-
-Transparent PNG, any size up to 4096 px, 8 or 16 bit, not interlaced; it is scaled to fit the theme's spot. Put the files on the car over SSH:
-
-```sh
-./scripts/logos.sh root@<car-ip> bmw.png m.png i.png alpina.png
-```
-
-The app looks at the folder every few seconds, so no restart is needed. **Badge style** picks *Logo beside the text* (the default), *Logo only* or *Text only*; where a theme's spot is too narrow for both, the logo shows alone. `tools/logo_png.sh Mlogo.eps logos/m.png` turns an EPS (or PDF, SVG) you have into the PNG. On the bench, put the files in `bench/.data/luma/logos/`. The `logos/` folders are git-ignored, so the pictures are never committed. A theme made with `tools/gen_*.py` gets its badge from `tools/badge_spot.py` (one line in each generator): add a spot there for a new theme.
-
-## If something goes wrong
-
-- **Safe first start:** Alpina, Live Cockpit and Concept, the heaviest themes for the cluster's GPU, are locked (greyed out with a padlock) for the first start after a fresh install, so the first thing you see is a light theme. They unlock the next time the app starts, or the next time the car starts. An install that already has saved settings is not locked.
-- **Black cluster, or nothing shows, the first time:** tap **Cluster black? Restart it** at the top of the Themes tab (parked; the same button is on the Settings tab). Then pick a theme on the Themes tab. A fresh install now shows the theme in every drive mode; with "Change with the drive mode" on, a drive mode you left on *BMW's own* shows BMW's cluster.
-- **Slow or steppy needles:** Settings tab, **Cluster update rate**: Smooth is 20 a second, Balanced 12, Light 8. If a heavy theme lags, try Starlight or Dewdrop.
-- **The cluster dips or restarts while driving:** note the theme, the app version and the Settings tab's last line (it now says when the app redrew many times, or lost its connection to cluster-render), and open an issue with the cluster-render log (`/var/opt/cluster-render/log/cluster-render.log`).
-
-## Try it without a car
-
-```sh
-node bench/server.js luma     # then open http://localhost:8078
-```
-
-The bench draws the cluster and the center-screen page with simulated car data. Pick a theme on the Themes tab. Saving a layout or `shared/` file rebuilds and reloads it. See `bench/README.md`.
-
-## Make your own theme
-
-1. Write `tools/gen_<name>.py` (copy `tools/gen_apex.py`) that writes `apps/luma/hud/layouts/<name>.json`. The widget types are listed at the top of `shared/hud.js`.
-2. Add a palette to `shared/hud_themes.js` (copy the `apex` entry).
-3. Add `["<name>", "<Title>"]` to the four theme lists in `apps/luma/app.json` (`hudLayout`, `inComfort`, `inSport`, `inEco`), and a caption to `tags` in `apps/luma/main.js`.
-4. Check it in the bench. The cluster draws at most 8 layers per connection; give widgets `"conn": 2` or `3` when a layout needs more.
-5. Make its picture: `python3 tools/previews_kb.py luma 8078`.
-
-More in `docs/DEVELOPING.md`.
-
-## Kurdish (Sorani)
-
-- `shared/ckb.js` shapes Arabic-script letters into their joined forms, puts a line in right-to-left order (Latin words and numbers keep their direction) and turns digits into Arabic-Indic ones.
-- The letter forms come from Noto Sans Arabic (SIL OFL): `python3 tools/ckb/bake_arabic.py` bakes them into `kit/runtime/fonts/arabic*.json` and `shared/ckb_table.js`.
-- Translations live in `tools/ckb/catalog.json` (English string to Sorani, `{n}` for a number). `python3 tools/ckb/make_catalog.py` writes `shared/ckb_catalog.js` and lists strings with no entry; those stay English.
-- **The translation has not been reviewed by a native speaker.** Corrections to `catalog.json` are welcome.
-
-## Build
-
-```sh
-python3 kit/tools/build.py luma     # writes dist/luma@<version>.mgu and .tgz
-```
-
-The build needs the BMW `oap-sdk`, which the Store makes on the car. In this repository `oap-sdk/` is a stub for the bench, so those files are for testing only; do not copy them to a car.
-
-## Credits and licence
-
-- Made by **FDX100**, https://github.com/FDX100.
-- Built on [bimmer-lab/apps](https://github.com/bimmer-lab/apps) (Cluster Themes, MIT) and cauliflowermossgrape's [MGU App Kit](https://github.com/cauliflowermossgrape/idrive7-apps) (MIT). Every original bimmer-lab theme has been removed; only the themes made here remain.
-- Cluster drawing by [cluster-render](https://github.com/robertnisipeanu/idrive-apps) and the [MGU Store](https://github.com/robertnisipeanu/mgu-store) by robertnisipeanu.
-- Fonts: Barlow, Orbitron, Outfit and Noto Sans Arabic, all SIL OFL. See `apps/luma/NOTICE`.
-- Some themes were drawn after photos of real clusters. They are original drawings, not BMW or Alpina artwork. BMW, M and Alpina are trademarks of their owners; this project is not affiliated with them.
-- MIT licence, see `LICENSE`.
+Luma is unofficial and has no affiliation with BMW AG. BMW, iDrive, M and M3 are BMW trademarks. Luma draws no badge: the one above the gear is the car's own, seen through a window. Always follow the car's own warnings and set up the app while parked.

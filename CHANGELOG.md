@@ -1,0 +1,200 @@
+# Changelog
+
+## Luma 2.0.0 (2026-12-20)
+
+Luma is now M Track 0.3.1 by markwwd (https://github.com/markwwd/BMW-Apps), renamed: the five themes from
+KurdBimmer Themes (Luma 1.x) are gone. The new Luma reads the BC button and pages its own BC panel with it.
+
+- App id stays `luma`, so the Store offers this as an update of Luma 1.x; title Luma, the Luma icon, vendor 2330m,
+  logging id LUMA.
+- Every "M Track" the driver sees (centre-screen pages, settings, status lines) reads "Luma". The cluster itself
+  never showed the name. No change to what is drawn or how it decides.
+- Tests: 99 of 99 pass (Node 22); all 36 emulator scenarios pass, BC paging and BC peek included.
+
+
+## M Track 0.3.1 (2026-12-20)
+
+From photos of 0.3.0 on the G21.
+
+- **The side dials' lines.** As on BMW's M dials, the fill now has a crisp white edge line, with an even dark channel
+  (14 to 16 px) between it and the scale, and faint separators across the fill at the quarters. The needle's path moved
+  a few pixels inward at the top for the even channel.
+- **SPORT INDIVIDUAL inside the wing.** The overview's top line ran past the right wing's contour (the wing bows
+  inward at that height). A line too long for its room is now drawn just enough smaller (SPORT INDIVIDUAL: 82 %), on
+  the same baseline, 12 px inside the contour. A test checks every mode and gear name.
+- **BMW's speed-limit sign shows.** The KOMBI draws the recognized sign under the panel, at the foot of its own
+  speedometer (measured on two photos of the G21's display: the ring x 489-582, y 575-665). M Track leaves a round
+  window there, just left of the left rev bracket's foot. *Appearance → BMW's speed limit sign* closes it. With no sign
+  recognized, a short stroke of BMW's bottom line shows in the window.
+- **LIM ASSIST, as an option.** BMW draws it in the middle of what is M Track's tyre block (x 307-361, y 365-412), on
+  its grey dial face. *Appearance → BMW's LIM ASSIST* (off by default) opens a window there; the tyre block's car and
+  cross then make room and its columns stand 16 px further apart.
+- **Not yet: the sign and LIMIT where the M cluster has them** (at the foot of the left wing). The car draws them
+  itself, at its own places, and they cannot be moved; to draw them there M Track must read the limit from the car, and
+  no signal for it is known. **Diagnostics → Car signals** lists the names in this head unit's own interface list that
+  may carry it (one file read, nothing subscribed): a photo of that list is what the next version needs.
+- The test pattern outlines the sign's and LIM ASSIST's windows too.
+
+## M Track 0.3.0 (2026-12-20)
+
+- **A new app id: `luma`.** The car's Store sees this version as a new app. **Remove the earlier M Track
+  first** (Store → M Track → Remove), then install this one: two copies would both try to draw on the cluster. Settings
+  start from their defaults (they belong to the app id).
+- Every file and module carries the M Track name (`mt_*.js`, the emulator's `MTRACK_*` variables, the setting value
+  `mtrack` for "M Track" in the driving-mode and BC settings); logging id `OAMT`.
+- **Fixed:** after a signal's provider came back, M Track could hand the cluster back to BMW for a second. Its getter
+  had failed while the provider was gone and kept backing off for 2 s, longer than the speed and rpm timeouts, so a value
+  that then held still (speed while stopped) went stale. A value that arrives by itself now ends the back-off.
+
+## M Track 0.2.1 (2026-12-20)
+
+A review of all the code. What it fixed, most important first:
+
+- **Safety: a hung app's text now fades.** The watchdog's text fade ended on the colour with alpha 0, but
+  cluster-render's text colour is premultiplied, so a KOMBI playing it would have drawn every label added on top at
+  full strength instead of hiding it. It now ends on 0,0,0,0, and every text layer is armed (an empty or hidden one
+  too, so a string that appears later is never left on an ended fade). The emulator now draws text as the service
+  does, so it would show this.
+- **Safety: one error no longer stops the supervisor.** A tick that threw ended the loop for good: the theme stayed
+  up with frozen values and no guard ran again. The loop always goes on now, and any error hides the theme at once.
+- **Safety: the test pattern gives way like the theme.** It ignored Check Control, *BMW display now* and the other
+  release reasons and covered the panel (where the KOMBI draws Check Control pop-ups). It now follows the same decision.
+- **Safety: speed or rpm marked invalid release at once**, not after the 1 s / 1.5 s timeout.
+- **Safety: the parking-brake light's window is always open.** *BMW's AUTO H* (setting) now closes only AUTO H's.
+- **The badge window was not where 0.2.0 said.** The settings' defaults were still 900 / 90, and they win: the window
+  sat at x 900-1044, y 90-160, so the top of the M mark was cut. Defaults 886 / 64 now, reset once on update.
+- **Check Control** read as BMW's own apps read it: `basicList` entries `{ ccmId, activeState }`, active from AKTIV
+  until INAKTIV (an inactive entry no longer blocks *While any is active*; a replaced or re-activated message counts
+  as new); the same `newCCMessage` read again when its provider comes back is no longer a new message; at start M
+  Track waits for the list until it comes (at most 10 s) rather than 3 s.
+- **Kill file:** a data folder that cannot be checked counts as the file found, as SAFETY.md always said (it read as
+  absent).
+- **Engine type:** an invalid or unknown `typeEngine` (15, 0, 1-3 ...) no longer selects the petrol scale on the
+  diesel; the kit's table is used.
+- **Tyres:** the pressure unit is taken from an inflated tyre and then held, so a flat tyre reads as one (it read
+  `--`, or in kPa cars as a high value), and one stray value no longer turns every temperature to Fahrenheit.
+- **Night dimming** keeps night through the car's "no change" value, and takes the numeric values too.
+- **Watchdog switched off while shown** stops the fade already armed (the theme faded away on KOMBIs that play it).
+- **Clock:** the cluster's --:-- is kept, and the time runs on from the cluster's last value (it froze when the car
+  did not send every minute).
+- **The oil dial** shows its zones: blue fill while cold (under 70 °C), amber from 130 °C, red from 140 °C.
+- **Smaller:** an invalid gearbox stage hands over to `DataPowerTrain2` (no old letter stays); the demo and the test
+  pattern need P or N (no gear known is not parked); D1-D9 by name (`_4`); mph by number in the BC average speed;
+  *BMW display now* survives a mode missing for a moment; a backward clock step no longer stretches a BC peek, the
+  watchdog test or the shift-light look-ahead's history; the scale on the pages is the current one while M Track is
+  off; the cluster output can restart cleanly and an error of the test pattern no longer stops the theme.
+- **Centre screen:** tapping a picker option now chooses it (the backdrop took every tap); a page whose tab throws
+  keeps its touch targets; Appearance's last row and Diagnostics' *Start with the car* fit on screens without
+  room below the page; the engine line says "(set)" when the engine is chosen by hand; the preview and the Shift
+  lights strip follow *Shift lights* off and the mono colour; the version comes from app.json.
+- **Test pattern** outlines all four windows where the theme has them (it now also shows the (P) and follows the
+  badge-position settings).
+- **Emulator** closer to the real cluster-render: a quarantined client is ignored until the next ignition cycle, an
+  unwanted parked or waiting panel is released, refs, field ranges, frames and the limits are checked as the service
+  checks them, a glyph refusal hides the text, binds and links to names the shader lacks are refused, speed and rpm
+  are sent only when they change and the tyres only through the getter (as the car), `basicList` in the car's shape.
+  Scenario runs wait for M Track to show before each scenario and never leave the emulator running.
+- **Docs** brought in line with the code (layer counts, sizes, the zoom points, the badge window, the German Store
+  text, the old name in a few places).
+
+## M Track 0.2.0 (2026-12-20)
+
+From this version every update goes to the repository's `main` branch.
+
+- **Fixed: N in D.** At a standstill in D (Auto Hold holding) the centre showed N. The selector letter is
+  `statusGearboxDrive`'s stage; `DataPowerTrain2` (the engaged gear, N while the gearbox idles at a stop) overwrote it.
+  It now only fills in what `statusGearboxDrive` does not send. Both readings show in Diagnostics (`gearBox`,
+  `gearSel`); an emulator scenario and two integration tests keep it so.
+- **Bigger:** the whole layout is drawn 10 % larger (`ZOOM`): every layer placed larger about the centre while its
+  shader keeps its design coordinates, so nothing moves against anything else; the side blocks grow about (720, 620)
+  and its mirror, the range's pump stays in the background's bottom row; the bottom row keeps BMW's strip with larger text (27 px figures); the shift lights and the windows onto
+  BMW's drawing keep their places.
+- **AUTO H without BMW's rim:** two windows now, one for AUTO H and one for the (P), measured on the G21 (AUTO H x
+  1777-1874, y 175-202; the (P) x 1840-1906, y 214-258); BMW's rev-counter rim between them stays covered.
+- **The whole badge:** its window is x 886-1030, y 64-134 (the G21's M mark spans about x 912-1005, y 85-119), and
+  BMW's map frame under it stays covered.
+- **Icon:** in the manner of iDrive 7's own icons: the two rev brackets in chrome and graphite with red pointers and
+  the centre rule, on transparent (no BMW logo or M stripes).
+
+## M Track 0.1.4 (2026-12-20)
+
+First drive with the theme on the car (0.1.3 works on the G21: the car's own M badge shows through its window).
+
+- **AUTO H visible:** the background leaves a second window at the top right where the KOMBI draws BMW's Auto Hold
+  indicator (green AUTO H over a (P)) and the parking brake light, so they show through M Track as the badge does.
+  Placed from Cockpit+'s measurement (G30) and checked on the G21's photos (the red (P) at x 1834-1895, y 220-260);
+  its left edge stays clear of BMW's rev-counter rim. *Appearance → BMW's AUTO H and parking brake* closes it;
+  outlined in cyan on the test pattern.
+
+## M Track 0.1.3 (2026-12-20)
+
+Second car test (0.1.2): still BMW's cluster. Diagnostics named the cause: `font:lbl: a font's glyphs are
+code:x,y,w,h,left,top,advance`, then `text clock: no such layer`.
+
+- **Fixed:** cluster-render takes a font's glyph table and kerning in whole numbers only. M Track sent the baked
+  advances and kerning to two decimals (`37.12`, `-2.6`), so the service refused both fonts, made none of the 44 text
+  layers, and M Track (rightly) gave way. The metrics are now rounded once when the fonts load, so the service and
+  M Track's own layout measure the same (under half an atlas pixel a glyph).
+- **Emulator:** its stand-in service now parses fonts with cluster-render's own rules and words (ported from
+  `text_layer.cpp`); the integration tests fail with 0.1.2's fonts exactly as the car did. A test runs both fonts
+  through that parser.
+
+## M Track 0.1.2 (2026-12-19)
+
+- **No drawn M3 badge:** the background leaves a window where the car's own badge shows through (the G21's M mark,
+  measured from a photo of its own display), as BMW's gear letter does; settings for its position and to close it;
+  outlined in cyan on the test pattern.
+- **Design fixes** (checked against the 2021 M3 TRACK photo): the drive overview's level bars ran past the right
+  wing's curved edge: the block sits 10 px further in and both wings are 10 px wider, so every bar is at least 10 px
+  inside; the dials' lower end was a stepped line with a detached blur: it is now BMW's foot, a thin coloured line
+  into the end face of a crisp bar with a bright top edge that fades out, the outer hairline staying white; a stray
+  pixel after the last row's bars is gone.
+
+## M Track 0.1.1 (2026-12-19)
+
+First car test (G21, cluster-render 0.10.0): the centre screen worked, but the cluster stayed BMW's with "The cluster
+refused part of the theme".
+
+- **Fixed:** a text layer in error (the KOMBI refusing its glyphs, which the service clears at the next string or
+  style) was treated as a refused theme. The list that tells text layers from effect layers predated the M layout's
+  new labels (mph, OFF, tyres, odometer, setup rows, the bottom row's units), and the error was never cleared. Now a
+  text layer's error is a missing label, never a reason to give up the theme; an effect layer's error releases the
+  theme only while the layer is in error, and everything is judged afresh after a reconnect.
+- **Home** shows which layer the cluster refused and the service's own words under the reason, and Diagnostics keeps
+  every error.
+- **Emulator:** a fault that makes every text layer refuse its glyphs once, and a scenario that checks M Track keeps
+  showing through it (it failed with 0.1.0 exactly as the car did).
+
+## M Track 0.1.0 (2026-12-19), first version, for parked testing
+
+Not yet run on a car. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for what the emulator proved and the
+parked test plan.
+
+- **Cluster theme** on cluster-render's 1920 × 720 panel, in the layout of BMW's M cluster ("large bracket" view,
+  traced from photos: [docs/DESIGN.md](docs/DESIGN.md)): black; two mirrored rev brackets (dark glass band,
+  bright outer contour bending out at mid-scale, ticks from the outer edge, numerals on the centre's side, amber
+  and red zones along the outer edge, a red pointer bar with a fading trail, OFF with the engine off); the gear
+  with its shifter letter and three setup bars (the driving mode's sportiness), a rule with bright ends, the speed
+  in km/h and a switchable mph line; tyre pressures and temperatures (TPMS, read-only, amber well under the car's
+  target) or two readouts; the odometer and the M Track BC panel; BMW-style fuel and oil dials (silver arc, red
+  pointer toward a focus, grey sweep, cold and hot zones); range, clock and outside temperature along the bottom
+  with BMW's gear letter uncovered; shift lights across the top, dark until lit (amber to red, all red at the shift
+  point, flashing at 4 Hz, switched by the app).
+- **Diesel and petrol:** engine type from the car (or set); diesel scale 0-6,000 (red from 5,000), petrol
+  0-8,000 (red from 6,500); maximum, redline, amber band, first light, shift point and light-up lead adjustable;
+  a cold-engine limit from the oil temperature that hatches the brackets and lowers the shift point (only with a
+  valid oil temperature).
+- **BC:** M Track BC panel paged by the car's BC button (read-only stalk bit 0x40 and BC-page signal), or BMW's BC
+  card on demand (peek), or off. Investigation and limits: [docs/BC-MENU.md](docs/BC-MENU.md).
+- **Driving modes:** a display per mode (defaults: ECO PRO and COMFORT BMW cluster, SPORT, SPORT INDIVIDUAL and
+  SPORT+ M Track, ADAPTIVE BMW), a fallback for no signal, BMW display now / Resume.
+- **Safety:** releases at once for Check Control messages, KOMBI warnings and locks, missing speed or rpm,
+  renderer errors, quarantine, errors, the kill file; renderer watchdog; read-only; [docs/SAFETY.md](docs/SAFETY.md).
+- **Centre screen:** Home, Theme preview (live miniature), Appearance, RPM, Shift lights, BC widgets, Driving
+  modes, Diagnostics (decision, renderer, signals, test pattern, watchdog test), About. Touch and kit controller
+  targets; the kit's All settings list as the fallback.
+- **Parked demo** (simulated diesel drive, marked DEMO) and a **parked test pattern** for measuring the visible
+  area on the car.
+- **Emulator** with a stand-in cluster-render, WebGL drawing of the real shaders, simulated diesel telemetry,
+  fault injection, the kit's centre-screen emulator, and a 31-scenario run with screenshots.
+- **Tests:** 62 unit and integration tests, on Node 8.16.2 and current Node.

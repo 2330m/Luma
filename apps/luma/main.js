@@ -1,36 +1,50 @@
 'use strict';
 /**
- * Cluster Themes: redraws the iDrive 7 instrument cluster (the 1920x720 "panel" target) through cluster-render.
+ * Luma by markwwd - a cluster theme for BMW iDrive 7 (MGU + KOMBI4) in the layout of the M cluster, drawn on the
+ * instrument cluster's 1920 x 720 panel through cluster-render, with its settings on the centre screen.
  *
- * The center screen is the app's own page (shared/page.js, a canvas screen): the themes with their
- * pictures, which drive mode shows which, and the settings. Each choice is saved in the app's data/settings.json
- * by the kit; the shared engine (hud.js) listens and redraws at once. It keeps running after the page is
- * closed (OAP apps stay up in the background), so the page is only needed for changes. The kit's own
- * settings list stays one tap away (the bar's All settings).
+ * The platform starts the app with the car (app.json "autostart"): background() starts the engine without any
+ * screen. Opening the app's tile runs start(): the centre-screen pages (mt_page.js) over the same engine.
+ * Plain Node 8 (the car's 8.16.2). An exit here would count as a crash on the car (the platform wipes the
+ * app's data after one and uninstalls it after a second), so a failed start logs and stays idle.
  */
 const mgu = require('./kit/mgu');
-const HudApp = require('./hud');
-const Page = require('./page');
+const { Engine } = require('./mt_engine');
+const { Page } = require('./mt_page');
+
+/** The car's signals, or the emulator's feed when MTRACK_EMU_FEED is set (never on a car). */
+let emuFeed = null;
+function signalSource(bg) {
+    if (process.env.MTRACK_EMU_FEED) return (emuFeed = emuFeed || require('./mt_emufeed').create(process.env.MTRACK_EMU_FEED, bg.log));
+    return bg.signals;
+}
+
+function startEngine(bg) {
+    try {
+        const eng = new Engine({ log: bg.log, settings: bg.settings, signals: signalSource(bg), dataDir: bg.dataDir });
+        eng.start();
+        if (emuFeed) emuFeed.attach({ engine: eng, settings: bg.settings });
+        process.on('exit', () => { try { eng.stop(); } catch (e) { /* exiting anyway */ } });
+        return eng;
+    } catch (e) {
+        bg.log.error('Luma failed to start: ' + (e && e.stack || e));
+        return null;
+    }
+}
 
 mgu.run({
+    background(bg) {
+        if (bg.settings.get('autoStart') === false) { bg.log.info('Start with the car is off: waiting to be opened'); return null; }
+        return startEngine(bg);
+    },
     start(ctx) {
-        let hud;
+        const eng = ctx.background || startEngine(ctx);
         try {
-            hud = new HudApp(ctx);
+            const page = new Page(ctx, eng);
+            page.start();
+            if (emuFeed && eng) emuFeed.attach({ engine: eng, settings: ctx.settings, page });
         } catch (e) {
-            // nothing drawn, but stay up: an exit here would count as a crash on the car
-            ctx.log.error('Cluster failed to start: ' + (e && e.stack || e));
-            return;
+            ctx.log.error('Luma page failed: ' + (e && e.stack || e));
         }
-        hud.start();
-        new Page(ctx, hud, {
-            title: ctx.spec.title, what: 'cluster',
-            look: { name: 'Themes', style: 'hero', tags: { alpina: 'blue panels', concept: 'amber swooshes', live: 'blue + red', starlight: 'night sky', dewdrop: 'water drops' } },
-            tabs: ['look', 'readouts', 'badge', 'map', 'alerts', 'gmeter', 'settings', 'about'],
-            settings: ['units', 'clock', 'updateRate', 'timeZone', 'tankLitres', 'batteryKwh', 'evRangeKm', 'redline', 'shiftBefore', 'coldGuard', 'showBoost', 'nightDim', 'cameraNotch', 'demo'],
-            // the drive mode check's candidates this app's app.json listens to (issue #8; shared/hud.js modeDiagLines)
-            modeCheck: ['HMI', 'MDrive', 'Engine', 'Sport2'],
-        }).start();
-        process.on('exit', () => { try { hud.stop(); } catch (e) { /* exiting anyway */ } });
     },
 });

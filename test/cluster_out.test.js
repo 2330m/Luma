@@ -1,0 +1,200 @@
+'use strict';
+const assert = require('assert');
+const EventEmitter = require('events');
+const A = '../apps/luma/';
+const { ClusterOut } = require(A + 'mt_cluster');
+const V = require(A + 'mt_view');
+const R = require(A + 'mt_rpm');
+
+/** A stand-in for the cluster-render client: records what is sent, emits what the test says. */
+class MockClient extends EventEmitter {
+    constructor() { super(); this.sent = []; this.n = 1; MockClient.last = this; }
+    connect() {} close() { this.closed = true; }
+    _ref(kind, o) { const r = this.n++; this.sent.push([kind, r, o]); return r; }
+    asset(o) { return this._ref('asset', o); } effect(o) { return this._ref('effect', o); } text(o) { return this._ref('text', o); }
+    font(a, o) { return this._ref('font', o); } value(o) { return this._ref('value', o); }
+    pixels(r, rects, px) { this.sent.push(['pixels', r, px.length]); return true; }
+    uniform(r, name, v) { this.sent.push(['uniform', r, name, v]); } bind() {} link() {}
+    set(r, o) { this.sent.push(['set', r, o]); } setText(r, t) { this.sent.push(['setText', r, t]); return true; }
+    textStyle(r, o) { this.sent.push(['textStyle', r, o]); return true; }
+    animate(r, o) { this.sent.push(['animate', r, o]); return 7; } stop(r, a) { this.sent.push(['stop', r, a]); }
+}
+const quiet = { info() {}, warn() {}, error() {} };
+
+module.exports = {
+    'builds every layer hidden, then shows them all in one go'() {
+        let t = 0;
+        const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });
+        out.start();
+        const c = MockClient.last;
+        const effects = c.sent.filter((x) => x[0] === 'effect'), texts = c.sent.filter((x) => x[0] === 'text');
+        assert.strictEqual(effects.length, V.EFFECTS.length);
+        assert.strictEqual(texts.length, V.TEXTS.length);
+        effects.concat(texts).forEach((x) => assert.strictEqual(x[2].visible, false, 'made hidden'));
+        effects.forEach((x) => assert.ok(/gl_FragColor/.test(x[2].fs) && x[2].z >= 0));
+        c.emit('ready');
+        c.sent = [];
+        out.setShown(true);
+        const sets = c.sent.filter((x) => x[0] === 'set' && x[2].visible === true);
+        assert.strictEqual(sets.length, V.EFFECTS.length + V.TEXTS.length);
+        c.sent = [];
+        out.setShown(false);
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'set' && x[2].visible === false).length, V.EFFECTS.length + V.TEXTS.length);
+    },
+    'sends only what changed'() {
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient });
+        out.start();
+        const c = MockClient.last;
+        c.texts = true; c.emit('ready');
+        const get = () => undefined, sc = R.resolveScale(get, 'diesel');
+        const view = (rpm) => V.build({ t: { speed: 50, rpm, oil: 90, coolant: 90, stage: 'D', gear: 3, mode: 'sport' }, sc, cold: null, rpm,
+            shift: { lit: 0, flash: false, on: true }, mode: 'sport', bc: { page: 'trip', index: 0, count: 4 }, demo: false, night: false, get });
+        const n1 = out.apply(view(2000));
+        assert.ok(n1 > 50, 'the first view sends everything (' + n1 + ')');
+        assert.strictEqual(out.apply(view(2000)), 0, 'the same view sends nothing');
+        const n3 = out.apply(view(2100));
+        assert.strictEqual(n3, 4, 'a new rpm is two uniforms on each bracket, its scale position and its pointer (' + n3 + ')');
+    },
+    'no service for 10 s: reported down; a service without text layers: unsupported'() {
+        let t = 1000;
+        const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });
+        out.start();
+        assert.strictEqual(out.state().link, 'connecting');
+        t += 11000;
+        assert.strictEqual(out.state().link, 'down');
+        const out2 = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });
+        out2.start();
+        const c = MockClient.last;
+        c.texts = false; c.values = true;
+        c.emit('ready');
+        assert.strictEqual(out2.state().link, 'unsupported');
+    },
+    'the watchdog arms one animation of the shared value, and stops it when hidden'() {
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient });
+        out.start();
+        const c = MockClient.last;
+        c.texts = true; c.values = true; c.emit('ready');
+        out.setShown(true);
+        c.sent = [];
+        out.watchdog(true); out.watchdog(true);
+        const anims = c.sent.filter((x) => x[0] === 'animate');
+        assert.strictEqual(anims.length, 2);
+        assert.strictEqual(anims[1][2].anim, 7, 'the second arm replaces the first');
+        assert.ok(/^0:1 \d+:1 \d+:0$/.test(anims[0][2].keys), anims[0][2].keys);
+        out.setShown(false);
+        assert.ok(c.sent.some((x) => x[0] === 'stop'), 'stopped when hidden: the value is its own 1 again');
+    },
+    'the watchdog fades text layers too: armed with their colours, re-armed once a second, stopped when hidden'() {
+        let t = 5000;
+        const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });
+        out.start();
+        const c = MockClient.last;
+        c.texts = true; c.values = true; c.emit('ready');
+        const get = () => undefined, sc = R.resolveScale(get, 'diesel');
+        out.apply(V.build({ t: { speed: 50, rpm: 2000, oil: 90, coolant: 90, stage: 'D', gear: 3, mode: 'sport', clock: { h: 7, m: 5 } }, sc, cold: null, rpm: 2000,
+            shift: { lit: 0, flash: false, on: true }, mode: 'sport', bc: { page: 'trip', index: 0, count: 4 }, demo: false, night: false, get }));
+        out.setShown(true);
+        c.sent = [];
+        out.watchdog(true);
+        const textAnims = c.sent.filter((x) => x[0] === 'animate' && x[2].property === 'uniform' && x[2].name === 'u_color');
+        assert.strictEqual(textAnims.length, V.TEXTS.length, 'every text layer, empty or hidden ones too');
+        // the text shader's u_color is premultiplied: the keys are, and the end is all zeros (alpha 0 alone would add)
+        textAnims.forEach((a) => assert.ok(/^0:([\d.]+,[\d.]+,[\d.]+,[\d.]+) 2500:\1 2540:0,0,0,0$/.test(a[2].keys), a[2].keys));
+        const dim = textAnims.map((a) => a[2].keys.split(' ')[0].slice(2).split(',').map(Number)).filter((c) => c[3] < 1);
+        dim.forEach((c) => assert.ok(c[0] <= c[3] + 1e-9 && c[1] <= c[3] + 1e-9 && c[2] <= c[3] + 1e-9, 'premultiplied ' + c));
+        c.sent = [];
+        t += 150; out.watchdog(true);
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1, 'within the second: only the shared value');
+        t += 1000; c.sent = []; out.watchdog(true);
+        assert.ok(c.sent.filter((x) => x[0] === 'animate').length > 15, 'a second later: the texts again');
+        c.sent = [];
+        out.setShown(false);
+        assert.ok(c.sent.filter((x) => x[0] === 'stop').length > 15, 'hidden: every fade stopped');
+    },
+    'a string made to fit: its size and spacing go with one text message, the layer lower so the baseline stays'() {
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient });
+        out.start();
+        const c = MockClient.last;
+        c.texts = true; c.values = true; c.emit('ready');
+        const sc = R.resolveScale(() => undefined, 'diesel');
+        const view = (mode) => V.build({ t: { speed: 0, rpm: 800, stage: 'P', gear: 0, mode, oil: 41, fuelL: 25 }, sc, cold: null, rpm: 800,
+            shift: { lit: 0, flash: false, on: true }, mode, bc: { page: 'setup', index: 0, count: 5 }, demo: false, night: false, get: () => undefined });
+        out.apply(view('sport'));
+        const ref = out.refs.setup0, spec = V.TEXT.setup0;
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'textStyle' && x[1] === ref && x[2].size !== undefined).length, 0, 'SPORT at the size it was made');
+        c.sent = [];
+        const v = view('sportind');
+        out.apply(v);
+        const st = c.sent.filter((x) => x[0] === 'textStyle' && x[1] === ref && x[2].size !== undefined)[0];
+        assert.ok(st && Math.abs(st[2].size - spec.psize * v.texts.setup0.scale) < 0.01 && st[2].spacing < spec.spacing * 1.1, JSON.stringify(st));
+        const mv = c.sent.filter((x) => x[0] === 'set' && x[1] === ref && x[2].y !== undefined)[0];
+        const k = spec.psize / spec.rect.size;
+        assert.strictEqual(mv[2].y, spec.place.y + Math.round((1 - v.texts.setup0.scale) * (spec.baseline - spec.rect.y) * k));
+        c.sent = [];
+        out.apply(view('sport'));
+        assert.ok(c.sent.some((x) => x[0] === 'set' && x[1] === ref && x[2].y === spec.place.y), 'back at its place at full size');
+    },
+    'a stopped output started again sends its sheets again (a new connection\'s sheets are empty)'() {
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient });
+        const sc = R.resolveScale(() => undefined, 'diesel');
+        out.start(); out.sheets(sc, {});
+        out.stop(); out.start();
+        const c = MockClient.last;
+        out.sheets(sc, {});
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'pixels').length, 2 + 1 + 2 + 2, 'two font atlases, the panel art, both brackets and both dials');
+    },
+    'the test pattern: an error of its own does not stop the theme; its boxes follow the windows'() {
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient });
+        out.start();
+        const c = MockClient.last;
+        c.texts = true; c.values = true; c.emit('ready');
+        const get = (k) => ({ badgeWindowX: 906 })[k], sc = R.resolveScale(() => undefined, 'diesel');
+        const view = V.build({ t: { speed: 0, rpm: 800, stage: 'P', gear: 0, mode: 'sport' }, sc, cold: null, rpm: 800,
+            shift: { lit: 0, flash: false, on: true }, mode: 'sport', bc: { page: 'trip', index: 0, count: 4 }, demo: false, night: false, get });
+        out.apply(view);
+        out.testPattern(true);
+        const ref = out.refs.test;
+        const badge = c.sent.filter((x) => x[0] === 'uniform' && x[1] === ref && x[2] === 'u_badgeWin').pop();
+        assert.deepStrictEqual(badge[3], view.uniforms.bg.u_badgeWin);
+        assert.strictEqual(badge[3][0], 906);
+        c.emit('layer', ref, 'error', 'effect did not compile');
+        assert.strictEqual(out.state().layerError, '');
+    },
+    'both fonts pass cluster-render\'s own font parser (whole numbers: the first car test refused them)'() {
+        const { parseFont } = require('../emulator/fake_cluster_render');
+        const F = require(A + 'mt_fonts');
+        [F.num, F.lbl].forEach((f) => {
+            const glyphs = F.glyphTable(f), kerning = F.kerningTable(f);
+            assert.ok(/^(\d+:-?\d+(,-?\d+){6})( \d+:-?\d+(,-?\d+){6})*$/.test(glyphs), f.name + ': glyphs are code:x,y,w,h,left,top,advance in integers');
+            assert.ok(kerning === '' || /^(\d+,\d+:-?\d+)( \d+,\d+:-?\d+)*$/.test(kerning), f.name + ': kerning is first,second:amount in integers');
+            const r = parseFont({ line: f.line, sdf: f.sdf, glyphs, kerning }, { w: f.w, h: f.h });
+            assert.ok(!r.error, f.name + ': ' + r.error);
+            assert.strictEqual(Object.keys(r.glyphs).length, Object.keys(f.glyphs).length);
+            // Luma's own layout measures with the same whole-pixel advances the service uses
+            Object.keys(f.glyphs).forEach((c) => assert.ok(Number.isInteger(f.glyphs[c][6]), f.name + ' ' + c + ' advance'));
+        });
+        // what the car refused, refused here too
+        assert.strictEqual(parseFont({ line: 83, sdf: 7, glyphs: '32:0,0,0,0,0,0,11.03' }, { w: 1024, h: 248 }).error, "a font's glyphs are code:x,y,w,h,left,top,advance");
+    },
+    'a layer error on an effect layer is critical, on a text layer it is not'() {
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient });
+        out.start();
+        const c = MockClient.last;
+        c.texts = true; c.emit('ready');
+        c.emit('layer', out.refs.mode, 'error', 'the renderer refused 3 glyphs');
+        assert.strictEqual(out.state().layerError, '');
+        // every text layer, whatever its name (the tyre block, mph, OFF, the odometer ...)
+        V.TEXTS.forEach((t) => c.emit('layer', out.refs[t.name], 'error', 'the renderer refused 2 glyphs'));
+        assert.strictEqual(out.state().layerError, '', 'a text layer in error is never critical');
+        c.emit('refused', 'layer', out.refs.speed2, 'too many layers');
+        assert.strictEqual(out.state().layerError, '', 'a refused text layer is a missing label');
+        c.emit('layer', out.refs.revL, 'error', 'effect did not compile');
+        assert.ok(/^revL: effect did not compile$/.test(out.state().layerError), out.state().layerError);
+        c.emit('layer', out.refs.revL, 'shown');
+        assert.strictEqual(out.state().layerError, '', 'cleared when the layer recovers');
+        c.emit('refused', 'bind', out.refs.bg, 'the shader has no sampler u_panel');
+        assert.ok(/^bg: the shader has no sampler/.test(out.state().layerError));
+        c.emit('disconnected');
+        assert.strictEqual(out.state().layerError, '', 'judged afresh after the client reconnects');
+    },
+};

@@ -1,12 +1,13 @@
-frman
-frman.pub
-
-# the owner's badge logo PNGs: BMW / M / i / ALPINA artwork is never committed (README, Badges and logos)
-logos/
-bench/.data/*/logos/
-*.eps
-Mlogo.eps
-
-__pycache__/
+# build output and the head unit's own SDK (never committed: BMW's oap-sdk is not redistributable)
 dist/
-bench/.data/
+oap-sdk/
+preview/
+# emulator state
+emulator/.data/
+emulator/.cache/
+# tool previews
+tools/fonts-src/preview_*.png
+node_modules/
+__pycache__/
+*.log
+.DS_Store

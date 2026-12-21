@@ -1,0 +1,87 @@
+# What is verified, and the parked car test
+
+Luma 0.1.0 and 0.1.2 ran on the car: the centre screen worked, the cluster did not show (the causes, fixed in 0.1.1 and
+0.1.3, are in CHANGELOG.md). 0.1.3 and 0.1.4 show on the G21 (December 20). 0.3.0 ran on the G21 (December 20: the theme, the badge, AUTO H and the (P) as intended). **0.3.1 (the dials' edge line, the sign's window, the long name) has not run on a car yet.** Everything below marked *emulator* was tested on a computer with the
+app built exactly as the Store builds it, running on Node 8.16.2 (the head unit's version) in the MGU App Kit's
+stub head unit, against a stand-in for cluster-render and simulated signals. Everything marked *car* still needs
+the parked test below.
+
+## Matrix
+
+| Area | Emulator / tests | Needs the car |
+|---|---|---|
+| Package build (kit `build.py`, RHMI screens, manifest, signals) | built and parsed; flags match those other installed apps use | the Store's build on the head unit with its own oap-sdk; installation; the tile |
+| Node 8 compatibility | every app file compiled and the whole app run on Node 8.16.2; 99 automated tests on 8.16.2 and 22 | — |
+| cluster-render messages (assets, fonts, effect and text layers, uniforms, values, links, animations) | exact message stream checked against the protocol, layer and asset limits, field ranges, refs and frames as the real service checks them, pixel memory (about 1.35 MB of assets of 16 MB; 51 layers of 64, 52 with the test pattern) | the real service accepting every message (0.9.0+) |
+| Shaders (GLSL ES 1.00) | compiled and drawn in WebGL 1; budgets inside the KOMBI marks (≤ 2 texture reads, ≤ 22 uniform vectors, small fixed loops, under 4,000 tokens) | the KOMBI's GPU compiling them, frame rate, no restarts (cluster-render's loss guard would quarantine) |
+| Text layers (distance-field fonts) | laid out as the service does, drawn in WebGL | the service's own SDF text shader on the KOMBI |
+| Geometry: 1920 × 720, hood line, BMW gear window, seat-belt light | every layer checked against the X3 measurements; test pattern | **the G21's real visible area** (photograph the test pattern) and where BMW's gear letter really sits |
+| Telltales above the theme | stand-in drawing only | that BMW's warning lights show over Luma |
+| Check Control pop-ups | Luma hides at once on a new message (15 s); `basicList` entries `{ ccmId, activeState }` as BMW's own apps read them | the signal (`CheckControlMaster.basicList`, `KombiInterface_2.newCCMessage`) on this car |
+| KOMBI warning lock, BMW taking the panel | Luma hides and backs off | the target states the real service reports |
+| Speed / rpm loss | released within 1 s / 1.5 s, at once when marked invalid; getters polled (the emulator sends them only on change) | the car's notification rate and getters |
+| Driving modes (FES) | ECO PRO, COMFORT, SPORT, SPORT INDIVIDUAL, SPORT+, ADAPTIVE mapped; defaults as specified | the values a G21 320d sends for each mode |
+| Diesel scale, cold-engine indication | 6,000 scale, red from 5,000, shift lights 3,000 to 4,400 | that these match your tachometer; oil temperature valid from cold |
+| BC button (stalk bit 0x40, BC page signal) | press, release, long press, other bits, deduplication | that this car sends them (Cockpit+ verified them on its car) |
+| BC peek | releases, comes back after its time | the delay until BMW's BC card shows (about 3 s expected) |
+| Luma BC panel values | from KombiIF BC fields, dashes when missing | the values against BMW's own BC |
+| Odometer (`statusRangeTankStatus.mileageKilometre`) | decoded, dashes when invalid | the value against BMW's odometer |
+| Tyre pressures and temperatures (TPMS, read every 10 s) | decoded (the unit from an inflated tyre, then held; + 40 °C), amber 0.3 bar under the car's target, dashes when missing; the emulator answers only the getters | that a G21 answers the getters; the values against BMW's tyre page; how fresh they are while driving |
+| The M layout (brackets, dials, blocks) | traced from photos of BMW's cluster and overlaid on them ([DESIGN.md](DESIGN.md)) | how it looks on the G21's glass next to BMW's telltales; adjust nothing on the car, report photos |
+| Renderer restart, quarantine, kill file, switch-off | all release / recover as designed | — |
+| Watchdog (hang fade) | value animation sent; the emulator can play it or not | whether the G21's KOMBI plays renderer animations |
+| Night dimming | follows `statusDayNightChangeOver` | the signal on this car |
+| Centre screen (all 9 pages, touch targets) | drawn by the kit's centre-screen emulator with its GPU renderer | the real HMI; the iDrive knob on the pages needs the Controller gate |
+| Startup with the car, settings persistence | kit `autostart` and `data/settings.json` | the platform starting it |
+
+## The parked test (do this first, parked, engine running, parking brake on)
+
+Before you start: Luma installed with cluster-render 0.9.0 or newer, and the car parked in P. Take photos of
+the cluster with a phone. Write down what Diagnostics says at each step.
+
+1. **First start.** Open Luma from the Apps menu. Home should say *Luma is showing* in SPORT, or *BMW display
+   in this driving mode* in COMFORT. If not, open Diagnostics: Decision, Renderer and Signals say why.
+2. **Signals.** Diagnostics → Signals: speed `present` (0), rpm `present` (idle ~800), oil and coolant, mode,
+   stage `P`. Note anything `missing`.
+3. **Test pattern.** Preview → Test pattern. Photograph the whole cluster straight on. Check:
+   where the glass cuts the top corners against the amber hood line (measured on an X3); whether BMW's gear
+   letter sits in the red box at the bottom right; and where the seat-belt light lands. If BMW's letter is
+   elsewhere, set Appearance → *BMW gear letter position* (or *Bottom row → BMW's own bottom row*) and report
+   the photo.
+4. **Theme in SPORT.** Press SPORT. Within about 1.5 s Luma shows. Check that the car's own badge shows whole
+   in its window above the gear (the cyan box on the test pattern); if it is cut, move it with Appearance →
+   *Badge window position*. With Auto Hold holding (or the parking brake on), BMW's AUTO H and (P) show whole, each in
+   its top-right cyan box, with BMW's rev-counter rim between them covered. Check: the red pointers ride the revs on both brackets
+   (blip the throttle gently), the gear reads P, the speed 0, fuel and oil gauges, panels, clock, outside
+   temperature, range.
+5. **Driving modes.** Press COMFORT: BMW's cluster within about 3 s, BMW's BC card back. ECO PRO: BMW's.
+   SPORT again: Luma.
+6. **Warnings.** With Luma showing, open the driver's door: BMW's door warning must show (the KOMBI locks the
+   panel). Unbuckle the seat belt: the belt telltale must show over Luma.
+7. **BC button.** Press the BC button on the stalk: the right panel pages (TRIP AVERAGE → RANGE → …).
+   BC widgets shows the presses and the source. Set BC button → *Show BMW's BC (peek)*, press: BMW's cluster
+   with its BC card for 10 s, then Luma.
+8. **Restore.** Home → *BMW display now*: BMW's cluster at once. *Resume*: Luma.
+9. **Demo.** Home → Play demo: the simulated drive with DEMO on the cluster. Releasing the parking brake is
+   not needed: the demo stops as soon as the speed rises above 3 km/h or you leave P.
+10. **Watchdog test.** With Luma showing (SPORT, parked), Diagnostics → *Watchdog test*. If the gear, speed
+    and brackets fade out about half a second later (the panels within 2.5 to 3.5 s) and everything comes back after
+    4 s, this KOMBI plays renderer animations and a hung app would fade out by itself. If nothing changes, it does not (as seen on a G01): note it, the theme is then
+    removed only when the app ends (crash or exit closes its connection at once).
+11. **Switch off.** Home → Luma OFF: BMW's cluster at once.
+
+Only after all of this works parked, try a short drive in SPORT on an empty road, with a passenger watching
+the cluster. Never change settings while driving.
+
+## The speed-limit sign and LIM ASSIST (0.3.1)
+
+- With a limit recognized, BMW's sign shows whole in its round window left of the left bracket's foot (the test
+  pattern outlines the window in cyan). If it is cut or off-centre, photograph it.
+- *Appearance → BMW's LIM ASSIST* on: the symbol in the tyre block. Photograph it with the assist on and off.
+- **Diagnostics → Car signals:** photograph the list. It names the signals that may carry the limit, which Luma
+  needs to draw the sign and LIMIT where the M cluster has them.
+
+## What to send back
+
+The photos, Diagnostics' lines, and the app log `data/luma.log` (the MGU Store's log tools or the
+community Car Logs app collect it). They decide the next version's geometry and defaults.
