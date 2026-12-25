@@ -9,6 +9,7 @@ under its own licence; the full texts are in `LICENSES/`.
 | cluster-render Node client | `apps/luma/cluster_render_client.js` (unmodified) | MPL-2.0, `LICENSES/MPL-2.0.txt` | [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps) `native/cluster-render/js/`, cluster-render 0.9.14 |
 | Saira typeface (variable, used at weight 700 / width 125 for the figures) | `tools/fonts-src/Saira-Variable.ttf` (unmodified); distance-field rendering in `apps/luma/mt_font_num.js` | SIL OFL 1.1, `LICENSES/OFL-1.1-Saira.txt` | [google/fonts](https://github.com/google/fonts) `ofl/saira`, The Saira Project Authors. The font file is not modified |
 | Saira Semi Condensed typeface (labels) | `tools/fonts-src/SairaSemiCondensed-*.ttf` (unmodified); distance-field rendering in `apps/luma/mt_font_lbl.js` | SIL OFL 1.1, `LICENSES/OFL-1.1-SairaSemiCondensed.txt` | [google/fonts](https://github.com/google/fonts) `ofl/sairasemicondensed`, The Saira Project Authors. Reserved Font Name "Saira": the font files are not modified |
+| RingNum and RingLabel, the ring cluster's fonts | embedded in `web/ring-cluster/index.html`: subsets of Saira (weight 600, width 112) and Saira Semi Condensed Medium, renamed because of the Reserved Font Name | SIL OFL 1.1, `LICENSES/OFL-1.1-Saira.txt` and `LICENSES/OFL-1.1-SairaSemiCondensed.txt` | derived from the two rows above |
 | Playwright (development only, not shipped) | `package.json` devDependency | Apache-2.0 | npm |
 
 The app package the head unit builds contains a `NOTICE` file with the MIT, MPL-2.0 and OFL notices

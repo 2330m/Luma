@@ -132,6 +132,12 @@ npm run build                                    # the Store's build, locally (i
 The head unit builds the app with its own BMW SDK. No BMW code is in this repository, and nothing deploys to a
 car automatically.
 
+## Ring cluster (browser)
+
+[`web/ring-cluster`](web/ring-cluster) is a separate cluster for a Chromium display: one 1920 × 720 HTML page with a
+floating tachometer ring that slides aside in SPORT, hybrid power and G-force cards, a telemetry adapter and a
+built-in simulator. It is not part of the Store app and does not run on the KOMBI, which has no browser.
+
 ## Licence and credits
 
 Luma is MIT (`LICENSE`), a renamed copy of M Track by markwwd (MIT). It includes the MGU App Kit (MIT), the cluster-render Node client (MPL-2.0) and glyph
