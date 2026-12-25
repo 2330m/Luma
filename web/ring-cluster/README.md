@@ -9,11 +9,12 @@ Open `index.html` in a browser. It starts a simulated drive; any driving control
 
 | Key | | Key | |
 |---|---|---|---|
-| `1` `2` `3` | Comfort, Eco hybrid, Sport (the ring slides) | `B` `G` | hold: electric boost, regeneration |
+| `1` `2` `3` | Normal, Eco, Sport (the ring slides) | `B` `G` | hold: electric boost, regeneration |
 | `↑` `↓` | hold: throttle, brake | `R` | rev sweep through the redline |
 | `←` `→` | hold: corner left, right | `Z` `X` | turn signals |
 | `Q` `E` | gear down, up (M1 to M8) | `L` | new lap |
 | `O` | demo drive | `C` | lose the signal (readouts go to `--`) |
+| `U` | mph or km/h | `W` | outline BMW's own windows and the hood |
 | `H` | hide the controls | `F` | full screen |
 
 Choosing a drive mode returns the gearbox to automatic.
@@ -33,12 +34,12 @@ Open `index.html?live=1`. The simulator is then never created, and readouts stay
 ```js
 LumaRing.updateTelemetry({
   rpm: 3120, maxRpm: 8000, speedMph: 47.2, gear: 'M3', driveMode: 'SPORT',
-  coolantTemp: 92, oilTemp: 101,        // Celsius in; shown in °F, or °C with ?unit=C
+  coolantTemp: 92, oilTemp: 101,        // Celsius in; shown in °F, or °C with ?unit=C; ?speed=kmh for metric
   batteryPct: 63, eDriveKw: -18.5,      // + assist, - regeneration
   fuelRange: 287,                       // miles
   gForceX: 0.12, gForceY: -0.30,        // + right, + accelerating
   turnSignalLeft: false, turnSignalRight: true,
-  // optional: redlineRpm, tires, nav, media (shapes: FIELDS in index.html)
+  // optional: redlineRpm, fuelPct, outsideTemp, clock, tripMpg, tripMiles, tripMph, tires (shapes: FIELDS in index.html)
 });
 ```
 
@@ -63,12 +64,15 @@ Or open `index.html?live=1&ws=ws://127.0.0.1:8099` and send the same object as J
 | `fuelRange` | `KombiIF.statusRangeTankStatus`, km × 0.621371 |
 | `gForceX`, `gForceY` | `CDS2` lateral and longitudinal acceleration (`kit/runtime/car.js`); check the signs on the car |
 | `tires` | `TPMS.statusTyrePressure`, `statusTyreTemperature` |
-| `batteryPct`, `eDriveKw`, turn signals | **no source known here yet**: they need one before the hybrid cards show data |
+| `batteryPct` | `drivingexcitement.Efficiencytainment2.statusChargeOfBatteryHybrid.displayChargingConditionHighVoltageStorage` (other iDrive 7 apps read it as %; one reports a US plug-in hybrid that sends none). Not subscribed in Luma yet |
+| `eDriveKw` | no kW signal known. `Efficiencytainment2.statusPowerRelativHybrid` gives electric drive and recuperation **in percent of the most**; other apps get kW only through diagnostic requests, which Luma does not make |
+| turn signals | not needed on the KOMBI (BMW's own telltales show); no source confirmed here |
 
 ## Drawing
 
-Each block has a static canvas (bezels, ticks, labels, painted once) and a dynamic one, repainted only when a shown
-value changes. The slide moves whole canvases with `transform` and `opacity`. There is no CSS blur or `shadowBlur`.
+The ground, the ring's metal and its marks are painted once; the pointer, wings and shift lights are canvases of their
+own, repainted only when a shown value changes. The slide moves the ring with `transform` and redraws only the glass.
+The ring's size and height keep clear of BMW's badge, gear letter, AUTO H and (P) (`W` shows them). There is no CSS blur or `shadowBlur`.
 Digits are drawn in equal cells, so numbers cannot jitter. `?fps=30` limits the frame rate.
 
 `node test/run.js ring` tests the adapter, lap timer and simulator.

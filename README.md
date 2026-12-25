@@ -135,8 +135,8 @@ car automatically.
 ## Ring cluster (browser)
 
 [`web/ring-cluster`](web/ring-cluster) is a separate cluster for a Chromium display: one 1920 × 720 HTML page with a
-floating tachometer ring that slides aside in SPORT, hybrid power and G-force cards, a telemetry adapter and a
-built-in simulator. It is not part of the Store app and does not run on the KOMBI, which has no browser.
+metal tachometer ring that slides aside in SPORT, glass wings with hybrid, trip and tire readouts, a telemetry adapter
+and a built-in simulator. It is the design preview for the KOMBI version. It is not part of the Store app and does not run on the KOMBI, which has no browser.
 
 ## Licence and credits
 

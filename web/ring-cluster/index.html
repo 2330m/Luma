@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Luma ring cluster</title>
-<meta name="claude:search" content="A 1920 by 720 digital instrument cluster drawn on HTML canvas: a metal tachometer ring with speed and gear in its core, hybrid power and battery, temperatures, navigation, media, G-force and tire cards. Sport mode slides the ring right to open a power-flow and lap card. Includes a driving simulator with keyboard and touch controls. Dark obsidian and gunmetal look, in the spirit of a supercar's digital dash.">
+<meta name="claude:search" content="A 1920 by 720 digital instrument cluster drawn on HTML canvas: a brushed-metal tachometer ring with a comet-trail pointer, speed, gear and drive mode in its core, between smoked-glass wings with segmented gauges, trip data and tires. Sport mode slides the ring right and opens a lap and G-force display. Includes a driving simulator with keyboard and touch controls. Supercar-style digital dash.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--
   LUMA RING CLUSTER: 1920 x 720, one file, no dependencies, works offline.
@@ -16,6 +16,7 @@
   URL options:  ?live=1        no simulator, waits for data (use this on the display)
                 &ws=ws://...   read JSON messages from a WebSocket
                 &unit=C        temperatures shown in Celsius (default F; the INPUT is always Celsius)
+                &speed=kmh     km/h, km and l/100 km (default mph, mi and mpg)
                 &fps=30        limit the frame rate (default: the display's own)
 
   LAYOUT OF THIS FILE
@@ -28,9 +29,9 @@
 @font-face{font-family:RingNum;src:url(data:font/woff2;base64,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) format("woff2")}
 @font-face{font-family:RingLabel;src:url(data:font/woff2;base64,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) format("woff2")}
 *{box-sizing:border-box}
-html,body{margin:0;background:#07090D;color:#C9D3DF;font:16px/1.4 RingLabel,"Saira Semi Condensed",sans-serif}
+html,body{margin:0;background:#05070A;color:#C9D3DF;font:16px/1.4 RingLabel,"Saira Semi Condensed",sans-serif}
 #fit{position:sticky;top:0;z-index:1;overflow:hidden;margin:0 auto}
-#stage{position:absolute;left:0;top:0;width:1920px;height:720px;transform-origin:0 0;overflow:hidden;background:#07090D}
+#stage{position:absolute;left:0;top:0;width:1920px;height:720px;transform-origin:0 0;overflow:hidden;background:#05070A}
 #stage canvas{position:absolute;left:0;top:0;display:block}
 .group{position:absolute;will-change:transform,opacity}
 body.live{overflow:hidden}
@@ -65,6 +66,7 @@ const CONFIG = {
     warnBand: 1000,            // amber from this many rpm below the redline
     eDriveMaxKw: 83,           // full assist end of the power bar: set it to your car's motor
     regenMaxKw: 40,            // full regeneration end of the power bar
+    speedUnit: 'mph',          // display only: 'mph' or 'km/h' (distances follow it); telemetry is always mph and miles
     tempUnit: 'F',             // display only: telemetry temperatures are always Celsius
     slideMs: 900,              // the ring's slide into and out of Sport
     flashHz: 3,                // redline flash; keep at 3 or lower (photosensitivity guidance)
@@ -94,11 +96,15 @@ const FIELDS = {
     gForceY: numIn(-5, 5),          // longitudinal g, + accelerating, - braking
     turnSignalLeft: boolIn,         // true while the indicator is ON: the cluster does the blinking
     turnSignalRight: boolIn,
-    /* optional extras for the right wing and the redline */
+    /* optional extras for the wings and the redline */
     redlineRpm: numIn(2000, 10000),
     tires: objIn,                   // { fl: { psi, tempC }, fr, rl, rr }
-    nav: objIn,                     // { turn: 'left'|'right'|'straight', distance: '0.4 mi', street: '...', eta: '14:32' }
-    media: objIn,                   // { title, artist, elapsedSec, durationSec }
+    fuelPct: numIn(0, 100),
+    outsideTemp: numIn(-60, 80),    // Celsius
+    clock: (v) => (/^\d{1,2}:\d{2}$/.test(v) ? v : null),   // '14:32'
+    tripMpg: numIn(1, 999),         // average since reset, US mpg
+    tripMiles: numIn(0, 99999),
+    tripMph: numIn(0, 300),         // average speed
 };
 
 /** Holds the last value of each field and says whether it is still fresh enough to show. */
@@ -265,7 +271,6 @@ class Simulator {
     packet(kwOut) {
         const sweepRpm = this.sweep === null ? null : 8000 * (this.sweep < 0.6 ? this.sweep / 0.6 : (1 - this.sweep) / 0.4);
         const tire = (p, t, s) => ({ psi: p + (this.oil - 71) * 0.03, tempC: 24 + (this.oil - 71) * 0.35 + s * this.ax * 3 + t });
-        const left = 0.7 - this.t * 0.004 % 0.7;
         return {
             rpm: sweepRpm !== null ? sweepRpm : this.rpmHold !== null ? this.rpmHold : this.rpm,
             maxRpm: 8000, speedMph: this.mps * 2.23694,
@@ -273,8 +278,7 @@ class Simulator {
             driveMode: this.in.mode, coolantTemp: this.cool, oilTemp: this.oil, batteryPct: this.soc, eDriveKw: kwOut,
             fuelRange: this.range, gForceX: this.ax, gForceY: this.ay, turnSignalLeft: this.in.left, turnSignalRight: this.in.right,
             tires: { fl: tire(33.6, 1, 1), fr: tire(33.4, 0, -1), rl: tire(35.8, 2, 1), rr: tire(35.9, 2, -1) },
-            nav: { turn: 'right', distance: left.toFixed(1) + ' mi', street: 'Sample Ridge Road', eta: '14:32' },
-            media: { title: 'Sample track', artist: 'Sample artist', elapsedSec: this.t % 214, durationSec: 214 },
+            fuelPct: this.range / 420 * 100, outsideTemp: 14, clock: '14:32', tripMpg: 41.8, tripMiles: 23 + this.t * 0.01, tripMph: 38,
         };
     }
 }
@@ -291,18 +295,20 @@ class Simulator {
 const Q = new URLSearchParams(location.search);
 const LIVE = Q.has('live') || Q.has('ws');
 if (/^c$/i.test(Q.get('unit') || '')) CONFIG.tempUnit = 'C';
+if (/^km/i.test(Q.get('speed') || '')) CONFIG.speedUnit = 'km/h';
 const FPS_CAP = Number(Q.get('fps')) || 0;
 const CALM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const stage = document.getElementById('stage'), fit = document.getElementById('fit');
 
 const COL = {
-    ground: '#07090D', bezel: '#1A202C', hair: 'rgba(205,218,234,.20)', hairDim: 'rgba(205,218,234,.09)',
-    ink: '#F3F6FA', mid: '#9AA8BA', dim: '#66758A', amber: '#FF9F1C', red: '#FF2A3C', assist: '#5AA9FF', regen: '#3ED6A4',
+    ground: '#05070A', ink: '#F4F8FC', mid: '#9DABBD', dim: '#5F6E82', off: '#161D28',
+    hi: '#D8E0EA', metal: '#647082', shade: '#1E242E',
+    amber: '#FF9F1C', red: '#FF1E2D', assist: '#6DB8FF', regen: '#3ED6A4', cold: '#5A93E8',
 };
 const MODE = {
-    COMFORT: { name: 'Comfort', rgb: [150, 172, 200] },
-    ECO_HYBRID: { name: 'Eco hybrid', rgb: [70, 190, 235] },
-    SPORT: { name: 'Sport', rgb: [232, 92, 40] },
+    COMFORT: { name: 'NORMAL', rgb: [190, 208, 228] },
+    ECO_HYBRID: { name: 'ECO', rgb: [70, 200, 235] },
+    SPORT: { name: 'SPORT', rgb: [240, 104, 44] },
 };
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -310,7 +316,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ramp = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const rgba = (c, a) => 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + a + ')';
 
-/* ---- layers ---- */
+/* ---- layers, bottom to top ---- */
 const RES = innerWidth / 1920 * (window.devicePixelRatio || 1) > 1.1 ? 2 : 1;   // 1:1 on the 1920 x 720 display
 function layer(parent, w, h) {
     const c = document.createElement('canvas');
@@ -326,23 +332,24 @@ function group(x, y, w, h) {
     el.className = 'group';
     el.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px';
     stage.appendChild(el);
-    return { el, fixed: layer(el, w, h), live: layer(el, w, h), sig: '', shown: true };
+    return { el, x, y, sig: '', shown: true };
 }
-const bg = layer(stage, 1920, 720);
-const wing = {
-    left: group(40, 40, 480, 640),        // comfort and eco
-    leftSport: group(40, 40, 760, 640),   // the expanded card behind the ring
-    right: group(1400, 40, 480, 640),
-    rightSport: group(1540, 40, 340, 640),
-};
-const dial = group(560, 0, 800, 720);     // x 560-1360; slides by SLIDE in Sport
-const SLIDE = 210, CX = 400, CY = 360;
+const bg = layer(stage, 1920, 720);           // ground and slide rail: painted once
+const glass = layer(stage, 1920, 720);        // the wings: repainted only while the ring slides
+const wingAt = (x, w) => { const gr = group(x, 0, w, 720); gr.live = layer(gr.el, w, 720); gr.live.translate(-x, 0); return gr; };
+const wing = { left: wingAt(100, 680), leftSport: wingAt(100, 800), right: wingAt(1240, 640), rightSport: wingAt(1460, 420) };
+/* The ring. Its size and height are set by the car: BMW's badge shows at y 64-134 and its bottom row starts at y 660. */
+const CXN = 960, CXS = 1180, RCY = 398, RR = 260;
+const dial = group(CXN - 280, RCY - 280, 560, 560);
+dial.fixed = layer(dial.el, 560, 560); dial.live = layer(dial.el, 560, 560);
+const top = { live: layer(stage, 1920, 140), sig: '' };   // shift lights and turn signals
+const windowsLayer = layer(stage, 1920, 720);              // bench only: BMW's own windows
+const CX = 280, CY = 280;
 
 /* ---- text ---- */
 const NUM = 'RingNum,"Saira",sans-serif', LBL = 'RingLabel,"Saira Semi Condensed",sans-serif';
-function label(g, s, x, y, size, col, align, max) {
+function label(g, s, x, y, size, col, align) {
     g.font = size + 'px ' + LBL; g.fillStyle = col || COL.mid; g.textAlign = align || 'left'; g.textBaseline = 'alphabetic';
-    if (max) { let t = String(s); if (g.measureText(t).width > max) { while (t && g.measureText(t + '…').width > max) t = t.slice(0, -1); s = t + '…'; } }
     g.fillText(s, x, y);
 }
 /** Tabular numbers: every digit gets the same cell, so changing values cannot move sideways. Returns the width. */
@@ -362,328 +369,340 @@ function digits(g, s, x, y, size, col, align) {
 const show = (v, f) => (v === null ? '--' : f ? f(v) : String(Math.round(v)));
 const signed = (v, d) => { const s = Math.abs(v).toFixed(d || 0); return (Number(s) === 0 ? '' : v > 0 ? '+' : '-') + s; };
 const tempOut = (c) => (CONFIG.tempUnit === 'F' ? c * 1.8 + 32 : c);
-const degree = '°' + CONFIG.tempUnit;
+const degree = () => '°' + CONFIG.tempUnit;
+const kmh = () => CONFIG.speedUnit === 'km/h', dist = (mi) => (kmh() ? mi * 1.609344 : mi), distUnit = () => (kmh() ? 'km' : 'mi');
 
-/* ---- machined plate: gunmetal edge, hairline, corners cut toward the ring ---- */
-function plate(g, x, y, w, h, cut) {
-    const k = 22, tl = cut === 'tl' || cut === 'l' ? k : 0, bl = cut === 'bl' || cut === 'l' ? k : 0, tr = cut === 'tr' || cut === 'r' ? k : 0, br = cut === 'br' || cut === 'r' ? k : 0;
-    const path = (i) => {
-        const a = x + i, b = y + i, c = x + w - i, d = y + h - i;
-        g.beginPath(); g.moveTo(a + tl, b); g.lineTo(c - tr, b); g.lineTo(c, b + tr); g.lineTo(c, d - br); g.lineTo(c - br, d); g.lineTo(a + bl, d); g.lineTo(a, d - bl); g.lineTo(a, b + tl); g.closePath();
-    };
-    const f = g.createLinearGradient(0, y, 0, y + h);
-    f.addColorStop(0, '#0E131B'); f.addColorStop(1, '#090C12');
-    path(0.5); g.fillStyle = f; g.fill();
-    path(2); g.strokeStyle = COL.bezel; g.lineWidth = 3; g.stroke();
-    const m = g.createLinearGradient(x, y, x + w, y + h);
-    m.addColorStop(0, 'rgba(225,235,248,.42)'); m.addColorStop(0.35, 'rgba(225,235,248,.10)'); m.addColorStop(1, 'rgba(225,235,248,.20)');
-    path(0.5); g.strokeStyle = m; g.lineWidth = 1; g.stroke();
+/* ============================ ground and wings ============================ */
+function paintGround() {
+    const g = bg;
+    g.fillStyle = COL.ground; g.fillRect(0, 0, 1920, 720);
+    const v = g.createRadialGradient(1040, 400, 200, 1040, 400, 1000);
+    v.addColorStop(0, '#0B1018'); v.addColorStop(1, COL.ground);
+    g.fillStyle = v; g.fillRect(0, 0, 1920, 720);
+    // the rail the ring's carriage runs on, with a detent at each end
+    const l = g.createLinearGradient(780, 0, 1360, 0);
+    l.addColorStop(0, 'rgba(100,112,130,0)'); l.addColorStop(0.15, 'rgba(100,112,130,.8)'); l.addColorStop(0.85, 'rgba(100,112,130,.8)'); l.addColorStop(1, 'rgba(100,112,130,0)');
+    g.fillStyle = l; g.fillRect(780, 672, 580, 1); g.fillRect(780, 679, 580, 1);
+    for (let x = CXN; x <= CXS; x += 22) { const end = x === CXN || x === CXS; g.fillStyle = end ? COL.metal : COL.shade; g.fillRect(x - 0.5, 673, 1, end ? 12 : 6); }
 }
-const rule = (g, x, y, w, h) => { g.fillStyle = COL.hairDim; g.fillRect(x, y, w || 1, h || 1); };
-
-/* ============================ the ring ============================ */
-const R = { bezel: 334, arc: 314, tick: 304, num: 246, core: 200, needle0: 204, needle1: 320 };
-/* 60 marks, 6 degrees apart. 1,000 rpm = 5 marks = 30 degrees, so every number sits exactly on a mark. */
-const sweepDeg = (max) => max / 1000 * 30;
-const angleOf = (rpm, max) => (-90 - sweepDeg(max) / 2 + rpm / 1000 * 30) * RAD;
-const polar = (r, a) => [CX + Math.cos(a) * r, CY + Math.sin(a) * r];
-let scaleKey = '';
-
-function ringStroke(g, r, w, style, a0, a1) {
-    g.beginPath(); g.arc(CX, CY, r, a0 === undefined ? 0 : a0, a1 === undefined ? TAU : a1);
-    g.lineWidth = w; g.strokeStyle = style; g.stroke();
-}
-function brushed(g) {   // light falling round a machined ring
-    if (!g.createConicGradient) { const l = g.createLinearGradient(0, 26, 0, 694); l.addColorStop(0, '#77859A'); l.addColorStop(0.5, '#1A202C'); l.addColorStop(1, '#4B586B'); return l; }
-    const c = g.createConicGradient(-Math.PI / 2, CX, CY);
-    [[0, '#8C9AAE'], [0.09, '#3A4557'], [0.22, '#1A202C'], [0.34, '#4A566A'], [0.42, '#1A202C'], [0.5, '#2C3544'], [0.6, '#1A202C'], [0.68, '#596679'], [0.8, '#1A202C'], [0.92, '#465266'], [1, '#8C9AAE']].forEach((s) => c.addColorStop(s[0], s[1]));
-    return c;
-}
-function paintDialFixed(max, red) {
-    const g = dial.fixed;
-    g.clearRect(0, 0, 800, 720);
-    // opaque face: in Sport the expanded card slides out from behind it
-    g.beginPath(); g.arc(CX, CY, R.bezel + 12, 0, TAU); g.fillStyle = '#040508'; g.fill();
-    const f = g.createRadialGradient(CX, CY, 180, CX, CY, R.bezel);
-    f.addColorStop(0, '#0C1017'); f.addColorStop(0.7, '#0A0D13'); f.addColorStop(1, '#06080B');
-    g.beginPath(); g.arc(CX, CY, R.bezel, 0, TAU); g.fillStyle = f; g.fill();
-    ringStroke(g, R.bezel + 4, 15, brushed(g));
-    ringStroke(g, R.bezel + 11.5, 1, 'rgba(235,242,250,.45)');
-    ringStroke(g, R.bezel - 3.5, 1, 'rgba(235,242,250,.30)');
-    ringStroke(g, R.arc, 14, 'rgba(26,32,44,.75)', angleOf(0, max), angleOf(max, max));
-    ringStroke(g, R.arc, 14, 'rgba(255,42,60,.42)', angleOf(red, max), angleOf(max, max));
-    const steps = max / 200;
-    for (let i = 0; i < 60; i++) {
-        const rpm = i * 200, on = i <= steps, major = on && i % 5 === 0, a = angleOf(rpm, max), hot = on && rpm >= red;
-        const p = polar(R.tick, a), q = polar(R.tick - (major ? 30 : on ? 15 : 8), a);
-        g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]);
-        g.lineWidth = major ? 4.5 : 2; g.strokeStyle = !on ? 'rgba(102,117,138,.45)' : hot ? COL.red : major ? COL.ink : '#8C9AAD'; g.stroke();
-        if (major) {
-            const c = polar(R.num, a);
-            digits(g, String(rpm / 1000), c[0], c[1] + 17, 48, hot ? COL.red : COL.ink, 'center');
-        }
-    }
-    // core bezel
-    g.beginPath(); g.arc(CX, CY, R.core, 0, TAU); g.fillStyle = COL.ground; g.fill();
-    ringStroke(g, R.core - 4, 8, brushed(g));
-    ringStroke(g, R.core + 0.5, 1, 'rgba(235,242,250,.35)');
-    ringStroke(g, R.core - 8.5, 1, 'rgba(235,242,250,.22)');
-    label(g, 'mph', CX, CY + 52, 24, COL.mid, 'center');
-}
-
-const S = { needle: new Spring(26), slide: 0, modeRgb: MODE.COMFORT.rgb.slice(), pulse: 0, mode: 'COMFORT', prev: null, turnAt: { l: null, r: null } };
-const SILVER = [243, 246, 250], AMBER = [255, 159, 28], CRIMSON = [255, 42, 60];
-function phaseColor(rpm, red) {
-    if (rpm >= red) return CRIMSON;
-    const t = clamp((rpm - (red - CONFIG.warnBand)) / 120, 0, 1);   // a short blend, not a hard switch
-    return SILVER.map((c, i) => lerp(c, AMBER[i], t));
-}
-function arrow(g, x, y, dir, on) {
-    g.beginPath(); g.moveTo(x + dir * 30, y); g.lineTo(x, y - 26); g.lineTo(x, y - 11); g.lineTo(x - dir * 24, y - 11); g.lineTo(x - dir * 24, y + 11); g.lineTo(x, y + 11); g.lineTo(x, y + 26); g.closePath();
-    if (on) { g.fillStyle = '#35E07A'; g.fill(); }
-    else { g.strokeStyle = 'rgba(102,117,138,.35)'; g.lineWidth = 1; g.stroke(); }
-}
-function drawDial(now, dt, T) {
-    const max = T.maxRpm(), red = Math.min(T.redline(), max);
-    const key = max + '/' + red;
-    if (key !== scaleKey) { scaleKey = key; paintDialFixed(max, red); dial.sig = ''; }
-    const rpm = T.get('rpm', now), speed = T.get('speedMph', now), gear = T.get('gear', now), kw = T.get('eDriveKw', now);
-    const n = clamp(S.needle.step(clamp(rpm || 0, 0, max), dt), 0, max);
-    const phase = rpm === null ? 'normal' : rpmPhase(n, red);
-    const flashOn = phase !== 'red' || CALM || Math.floor(now / 1000 * CONFIG.flashHz * 2) % 2 === 0;
-    const mode = MODE[S.mode];
-    S.modeRgb = S.modeRgb.map((c, i) => lerp(c, mode.rgb[i], 1 - Math.exp(-6 * dt)));
-    S.pulse = Math.max(0, S.pulse - dt / 1.1);
-    const blink = (k, side) => {
-        if (!T.get(k, now)) { S.turnAt[side] = null; return false; }
-        if (S.turnAt[side] === null) S.turnAt[side] = now;
-        return (now - S.turnAt[side]) % 700 < 380;
-    };
-    const L = blink('turnSignalLeft', 'l'), Rt = blink('turnSignalRight', 'r');
-    const linked = T.linked(now), ev = rpm === 0 && speed !== null && gear !== 'P' && kw !== null;
-    const a = angleOf(n, max), trail = clamp(S.needle.v / 1000 * 30 * RAD * 0.045, -0.5, 0.5);
-    const rpmText = rpm === null ? '--' : String(Math.round(rpm / 10) * 10).replace(/(\d)(\d{3})$/, '$1,$2');
-    const sig = [a.toFixed(4), trail.toFixed(3), rpm === null, flashOn, phase, show(speed), gear, rpmText, ev, L, Rt, linked, source, S.modeRgb.map(Math.round), S.pulse.toFixed(2)].join();
-    if (sig === dial.sig) return;       // nothing changed: no repaint
-    dial.sig = sig;
-
-    const g = dial.live;
-    g.clearRect(0, 0, 800, 720);
-    const c = phaseColor(n, red), dimmed = flashOn ? 1 : 0.28;
-
-    // drive-mode glow inside the core; swells once when the mode changes
-    const base = 0.20 + S.pulse * 0.5;
-    [[26, 0.22], [15, 0.4], [6, 0.9]].forEach((k) => ringStroke(g, R.core - 9 - k[0] / 2, k[0], rgba(S.modeRgb, base * k[1])));
-    ringStroke(g, R.core - 10, 2, rgba(S.modeRgb, Math.min(1, 0.65 + S.pulse)));
-
-    if (rpm !== null) {
-        const a0 = angleOf(0, max);
-        if (n > 5) {
-            // swept arc: brightens toward the needle, with a soft edge
-            ringStroke(g, R.arc, 14, rgba(c, 0.22 * dimmed), a0, a);
-            for (let i = 0; i < 10; i++) {
-                const s = Math.max(a0, a - (10 - i) * 5 * RAD), e = a - (9 - i) * 5 * RAD;
-                if (e > s) ringStroke(g, R.arc, 14, rgba(c, 0.075 * (i + 1) * dimmed), s, e);
-            }
-            ringStroke(g, R.arc, 24, rgba(c, 0.10 * dimmed), Math.max(a0, a - 30 * RAD), a);
-        }
-        // motion glow: ghosts behind a moving needle
-        for (let i = 6; i > 0; i--) needle(g, a - trail * i / 6, 5, rgba(c, (Math.min(1, Math.abs(trail) * 8) * 0.13 * (7 - i) / 6 * dimmed).toFixed(3)));
-        needle(g, a, 17, rgba(c, 0.07 * dimmed)); needle(g, a, 10, rgba(c, 0.16 * dimmed));
-        needle(g, a, 4.2, rgba(c, dimmed));
-    }
-    if (phase === 'red' && flashOn) {
-        ringStroke(g, R.bezel + 4, 15, 'rgba(255,42,60,.85)');
-        ringStroke(g, R.bezel - 10, 14, 'rgba(255,42,60,.25)');
-    }
-    // shift lights: fill from the outside in through the amber band, all red at the redline
-    const lit = rpm === null ? 0 : clamp(Math.ceil((n - (red - CONFIG.warnBand)) / CONFIG.warnBand * 5), 0, 5);
-    for (let i = 0; i < 9; i++) {
-        const fromEdge = 4 - Math.abs(i - 4), on = phase === 'red' ? flashOn : fromEdge < lit, m = (-90 + (i - 4) * 9) * RAD;
-        ringStroke(g, 163, 9, on ? (phase === 'red' ? COL.red : COL.amber) : 'rgba(42,51,65,.8)', m - 3.3 * RAD, m + 3.3 * RAD);
-    }
-    digits(g, show(speed), CX, CY + 18, 146, speed === null ? COL.dim : COL.ink, 'center');
-    g.font = '84px ' + NUM; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.fillStyle = gear === null ? COL.dim : phase === 'red' ? COL.red : COL.ink;
-    g.fillText(gear === null ? '\u2212' : gear, CX, CY + 132);
-    label(g, linked ? mode.name : 'No data', CX, CY + 168, 22, linked ? rgba(S.modeRgb.map((v) => v + 40), 1) : COL.amber, 'center');
-
-    // the open foot of the ring: exact rpm, or EV while the engine is off
-    if (ev) label(g, 'Electric drive', CX, CY + 256, 28, COL.assist, 'center');
-    else { digits(g, rpmText, CX, CY + 252, 38, rpm === null ? COL.dim : phase === 'normal' ? COL.ink : rgba(c, 1), 'center'); label(g, 'rpm', CX, CY + 277, 20, COL.mid, 'center'); }
-    arrow(g, 84, 74, -1, L); arrow(g, 716, 74, 1, Rt);
-    if (source === 'sim') label(g, 'Simulated', 716, 676, 20, COL.dim, 'center');
-}
-function needle(g, a, half, style) {
-    const ca = Math.cos(a), sa = Math.sin(a), P = (r, o) => [CX + ca * r - sa * o, CY + sa * r + ca * o];
-    const p = [P(R.needle0, -half), P(R.needle1, -half * 0.35), P(R.needle1, half * 0.35), P(R.needle0, half)];
-    g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath();
-    g.fillStyle = style; g.fill();
-}
-
-/* ============================ shared wing pieces ============================ */
-function powerBarFixed(g, x, y, w) {
-    const z = x + w * CONFIG.regenMaxKw / (CONFIG.regenMaxKw + CONFIG.eDriveMaxKw);
-    g.fillStyle = '#141A24'; g.fillRect(x, y, w, 22);
-    for (let k = -Math.floor(CONFIG.regenMaxKw / 10) * 10; k <= CONFIG.eDriveMaxKw; k += 10) { g.fillStyle = COL.hair; g.fillRect(Math.round(x + (k + CONFIG.regenMaxKw) / (CONFIG.regenMaxKw + CONFIG.eDriveMaxKw) * w), y + 26, 1, 6); }
-    label(g, 'Regen ' + CONFIG.regenMaxKw, x, y + 52, 19, COL.mid); label(g, '0', z, y + 52, 19, COL.mid, 'center'); label(g, CONFIG.eDriveMaxKw + ' kW assist', x + w, y + 52, 19, COL.mid, 'right');
-}
-/** One scale for both directions: a kW is the same width in regeneration and assist. */
-function powerBar(g, x, y, w, kw) {
-    const span = CONFIG.regenMaxKw + CONFIG.eDriveMaxKw, z = x + w * CONFIG.regenMaxKw / span;
-    if (kw !== null) {
-        const e = x + (clamp(kw, -CONFIG.regenMaxKw, CONFIG.eDriveMaxKw) + CONFIG.regenMaxKw) / span * w;
-        g.fillStyle = kw < 0 ? COL.regen : COL.assist; g.fillRect(Math.min(z, e), y, Math.abs(e - z), 22);
-    }
-    g.fillStyle = COL.ink; g.fillRect(z - 1, y - 5, 2, 32);
-}
-const kwColor = (kw) => (kw === null ? COL.dim : kw <= -0.5 ? COL.regen : kw >= 0.5 ? COL.assist : COL.ink);
-const kwWord = (kw) => (kw === null ? 'No data' : kw <= -0.5 ? 'Regenerating' : kw >= 0.5 ? 'Electric assist' : 'Standby');
-function battery(g, x, y, w, h, pct, n) {
-    const step = w / n;
-    for (let i = 0; i < n; i++) {
-        const on = pct !== null && pct > i / n * 100;
-        g.fillStyle = on ? (pct <= 10 ? COL.red : pct <= 20 ? COL.amber : '#C9D3DF') : '#1A212D'; g.fillRect(x + i * step, y, step - 3, h);
-    }
-}
-/** Temperature scale 40 to 140 C. Cold reads blue, high amber, critical red. */
-function tempColor(c, hot, crit) { return c === null ? COL.dim : c < 60 ? COL.assist : c >= crit ? COL.red : c >= hot ? COL.amber : COL.ink; }
-function tempCell(g, x, y, w, c, hot, crit, size) {
-    const col = tempColor(c, hot, crit), nw = digits(g, show(c === null ? null : tempOut(c)), x, y, size, col);
-    label(g, degree, x + nw + 6, y, 24, COL.mid);
-    g.fillStyle = '#1A212D'; g.fillRect(x, y + 20, w, 6);
-    if (c !== null) { g.fillStyle = col; g.fillRect(x, y + 20, w * clamp((c - 40) / 100, 0.02, 1), 6); }
-    g.fillStyle = COL.amber; g.fillRect(x + w * (hot - 40) / 100, y + 16, 2, 14);
-}
-
-/* ============================ left wing: comfort and eco ============================ */
-function leftFixed(g) {
-    plate(g, 0, 0, 480, 190, 'tr'); plate(g, 0, 206, 480, 118); plate(g, 0, 340, 480, 300, 'br');
-    label(g, 'Coolant', 28, 46, 24); label(g, 'Oil', 264, 46, 24); rule(g, 240, 28, 1, 134);
-    label(g, 'Fuel range', 28, 274, 24);
-    label(g, 'eDrive', 28, 386, 24);
-    powerBarFixed(g, 28, 470, 424);
-    label(g, 'Battery', 28, 580, 24);
-}
-function leftLive(g, d) {
-    tempCell(g, 28, 118, 184, d.cool, 108, 118, 58); tempCell(g, 264, 118, 188, d.oil, 125, 140, 58);
-    label(g, 'mi', 452, 284, 24, COL.mid, 'right'); digits(g, show(d.range), 416, 284, 58, d.range !== null && d.range < 40 ? COL.amber : d.range === null ? COL.dim : COL.ink, 'right');
-    label(g, kwWord(d.kw), 28, 432, 26, kwColor(d.kw));
-    label(g, 'kW', 452, 440, 24, COL.mid, 'right'); digits(g, d.kw === null ? '--' : signed(d.kw), 412, 440, 66, kwColor(d.kw), 'right');
-    powerBar(g, 28, 470, 424, d.kw);
-    label(g, '%', 452, 588, 24, COL.mid, 'right'); digits(g, show(d.soc), 426, 588, 46, d.soc === null ? COL.dim : COL.ink, 'right');
-    battery(g, 28, 602, 424, 16, d.soc, 20);
-}
-
-/* ============================ left wing: Sport ============================ */
-const NODE = { batt: [30, 72, 170, 104], motor: [292, 72, 160, 104], wheels: [544, 72, 160, 104], engine: [292, 206, 160, 60] };
-function node(g, b, name) {
-    g.fillStyle = '#0B0F16'; g.fillRect(b[0], b[1], b[2], b[3]);
-    g.strokeStyle = 'rgba(205,218,234,.32)'; g.lineWidth = 1; g.strokeRect(b[0] + 0.5, b[1] + 0.5, b[2] - 1, b[3] - 1);
-    label(g, name, b[0] + 16, b[1] + 32, 22, COL.mid);
-}
-function leftSportFixed(g) {
-    plate(g, 0, 0, 760, 372, 'tr'); plate(g, 0, 388, 372, 252); plate(g, 388, 388, 372, 252, 'br');
-    label(g, 'Power flow', 28, 44, 24);
-    node(g, NODE.batt, 'Battery'); node(g, NODE.motor, 'eDrive'); node(g, NODE.wheels, 'Wheels'); node(g, NODE.engine, 'Engine');
-    powerBarFixed(g, 30, 302, 674);
-    label(g, 'Lap', 28, 432, 24); label(g, 'Last', 28, 556, 22); label(g, 'Best', 28, 604, 22);
-    label(g, 'Coolant', 416, 432, 24); label(g, 'Oil', 588, 432, 24); label(g, 'Fuel range', 416, 598, 24);
-    rule(g, 566, 412, 1, 122); rule(g, 416, 552, 316, 1);
-}
-/** Moving chevrons between two points; dir 0 leaves the link idle. */
-function flow(g, x0, y0, x1, y1, dir, col, now) {
-    const len = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / len, uy = (y1 - y0) / len;
-    g.strokeStyle = dir ? col : '#2A3341'; g.lineWidth = dir ? 2 : 1;
-    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    if (!dir) return;
-    const gap = 26, off = (now / 1000 * 60 * dir % gap + gap) % gap;
-    g.lineWidth = 4;
-    for (let s = off; s < len; s += gap) {
-        const px = x0 + ux * s, py = y0 + uy * s, bx = ux * dir * 8, by = uy * dir * 8;
-        g.beginPath(); g.moveTo(px - bx - by, py - by + bx); g.lineTo(px, py); g.lineTo(px - bx + by, py - by - bx); g.stroke();
-    }
-}
-function leftSportLive(g, d, now) {
-    const k = d.kw === null || Math.abs(d.kw) < 0.5 ? 0 : Math.sign(d.kw), eng = d.rpm > 0;
-    let w = digits(g, show(d.soc), 46, 156, 46, d.soc === null ? COL.dim : COL.ink); label(g, '%', 52 + w, 156, 22);
-    label(g, 'kW', 442, 156, 20, COL.mid, 'right'); digits(g, d.kw === null ? '--' : signed(d.kw), 414, 156, 40, kwColor(d.kw), 'right');
-    w = digits(g, show(d.mph), 560, 156, 40, d.mph === null ? COL.dim : COL.ink); label(g, 'mph', 565 + w, 156, 20);
-    label(g, d.rpm === null ? '--' : eng ? 'On' : 'Off', 436, 238, 24, eng ? COL.ink : COL.dim, 'right');
-    flow(g, 206, 124, 286, 124, k, kwColor(d.kw), now); flow(g, 458, 124, 538, 124, k, kwColor(d.kw), now);
-    // engine to wheels: only whether it is running is known, so no figure is shown
-    const e = eng ? 1 : 0;
-    flow(g, 458, 236, 624, 236, e, COL.ink, now); flow(g, 624, 236, 624, 182, e, COL.ink, now);
-    powerBar(g, 30, 302, 674, d.kw);
-
-    digits(g, LapTimer.format(lap.current(now)), 28, 506, 62, lap.start === null ? COL.dim : COL.ink);
-    label(g, lap.count ? String(lap.count) : '', 72, 432, 24, COL.ink);
-    digits(g, LapTimer.format(lap.last), 92, 556, 30, lap.last === null ? COL.dim : COL.ink); digits(g, LapTimer.format(lap.best), 92, 604, 30, lap.best === null ? COL.dim : COL.ink);
-    const dl = lap.delta();
-    if (dl !== null) digits(g, signed(dl / 1000, 2), 344, 556, 30, dl <= 0 ? COL.regen : COL.amber, 'right');
-    tempCell(g, 416, 498, 130, d.cool, 108, 118, 46); tempCell(g, 588, 498, 142, d.oil, 125, 140, 46);
-    label(g, 'mi', 732, 604, 24, COL.mid, 'right'); digits(g, show(d.range), 698, 604, 46, d.range === null ? COL.dim : COL.ink, 'right');
-}
-
-/* ============================ right wing: one painter, two shapes ============================ */
-const RIGHT = {
-    wide: { w: 480, nav: [0, 226], media: [242, 126], g: [384, 256], gc: [118, 516, 84], tire: [252, 452, 200, 88] },
-    slim: { w: 340, nav: [0, 150], media: [166, 108], g: [290, 350], gc: [170, 408, 88], tire: [28, 566, 284, 48] },
-};
-function rightFixed(g, o) {
-    plate(g, 0, o.nav[0], o.w, o.nav[1], 'tl'); plate(g, 0, o.media[0], o.w, o.media[1]); plate(g, 0, o.g[0], o.w, o.g[1], 'bl');
-    const x = o.gc[0], y = o.gc[1], r = o.gc[2];
-    [0.5, 1].forEach((k) => { g.beginPath(); g.arc(x, y, r * k, 0, TAU); g.strokeStyle = k === 1 ? 'rgba(205,218,234,.45)' : COL.hair; g.lineWidth = 1; g.stroke(); });
-    rule(g, x - r, y, r * 2, 1); rule(g, x, y - r, 1, r * 2);
-    label(g, '1 g', x + r * 0.72 + 5, y + r * 0.72 + 14, 18, COL.dim);
-    if (o === RIGHT.wide) { label(g, 'G-force', 28, 418, 22); label(g, 'Tires, psi', 452, 418, 22, COL.mid, 'right'); }
-    else { label(g, 'G-force', 24, 326, 22); label(g, 'Tires', 24, 548, 20); label(g, 'psi', 316, 548, 20, COL.mid, 'right'); }
-}
-function turnIcon(g, x, y, s, turn) {
-    const m = turn === 'left' ? -1 : 1;
-    g.strokeStyle = COL.ink; g.fillStyle = COL.ink; g.lineWidth = s * 0.14; g.lineJoin = 'miter';
-    g.beginPath();
-    if (turn === 'straight') { g.moveTo(x, y + s / 2); g.lineTo(x, y - s * 0.2); g.stroke(); g.beginPath(); g.moveTo(x - s * 0.24, y - s * 0.16); g.lineTo(x, y - s / 2); g.lineTo(x + s * 0.24, y - s * 0.16); g.fill(); return; }
-    g.moveTo(x - m * s * 0.26, y + s / 2); g.lineTo(x - m * s * 0.26, y - s * 0.14); g.lineTo(x + m * s * 0.16, y - s * 0.14); g.stroke();
-    g.beginPath(); g.moveTo(x + m * s * 0.12, y - s * 0.38); g.lineTo(x + m * s * 0.46, y - s * 0.14); g.lineTo(x + m * s * 0.12, y + s * 0.10); g.fill();
-}
-const gTrail = [];
-function rightLive(g, d, o) {
-    const wide = o === RIGHT.wide, W = o.w, n = d.nav, m = d.media, p = wide ? 28 : 24;
-    /* ---- NAVIGATION PLACEHOLDER: fed by telemetry.nav; draw your own map image in this box ---- */
-    if (n) {
-        turnIcon(g, p + (wide ? 50 : 32), wide ? 88 : 62, wide ? 92 : 62, n.turn);
-        label(g, n.distance || '--', p + (wide ? 124 : 80), wide ? 102 : 74, wide ? 56 : 42, COL.ink, 'left', W - p * 2 - (wide ? 124 : 80));
-        label(g, n.street || '', p, wide ? 186 : 124, wide ? 28 : 24, COL.ink, 'left', wide ? 300 : W - p * 2);
-        if (wide && n.eta) label(g, 'Arrive ' + n.eta, W - p, 186, 22, COL.mid, 'right');
-    } else { label(g, 'Navigation', p, 48, 24); label(g, 'No route', p, wide ? 122 : 98, wide ? 36 : 30, COL.dim); }
-    /* ---- MEDIA: fed by telemetry.media ---- */
-    const my = o.media[0], bar = W - p * 2;
-    if (m) {
-        const t = (s) => (typeof s === 'number' && isFinite(s) ? Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2) : '');
-        label(g, m.title || '', p, my + (wide ? 46 : 38), wide ? 30 : 25, COL.ink, 'left', bar - 70); label(g, m.artist || '', p, my + (wide ? 78 : 66), wide ? 23 : 21, COL.mid, 'left', bar - 70);
-        digits(g, t(m.elapsedSec), W - p, my + (wide ? 46 : 38), 22, COL.mid, 'right');
-        g.fillStyle = '#1A212D'; g.fillRect(p, my + o.media[1] - 26, bar, 5);
-        if (m.durationSec > 0) { g.fillStyle = '#C9D3DF'; g.fillRect(p, my + o.media[1] - 26, bar * clamp(m.elapsedSec / m.durationSec, 0, 1) || 0, 5); }
-    } else { label(g, 'Media', p, my + 44, 24); label(g, 'Nothing playing', p, my + 82, 26, COL.dim); }
-    /* ---- G-FORCE: right of centre = lateral g to the right, up = accelerating ---- */
-    const cx = o.gc[0], cy = o.gc[1], r = o.gc[2], at = (q) => { const l = Math.max(1, Math.hypot(q[0], q[1]) / 1.15); return [cx + q[0] / l * r, cy - q[1] / l * r]; };
-    gTrail.forEach((q, i) => { const s = at(q); g.beginPath(); g.arc(s[0], s[1], 3, 0, TAU); g.fillStyle = 'rgba(243,246,250,' + (0.35 * i / gTrail.length).toFixed(2) + ')'; g.fill(); });
-    if (d.gx !== null && d.gy !== null) { const s = at([d.gx, d.gy]); g.beginPath(); g.arc(s[0], s[1], 13, 0, TAU); g.fillStyle = 'rgba(255,159,28,.22)'; g.fill(); g.beginPath(); g.arc(s[0], s[1], 7, 0, TAU); g.fillStyle = COL.amber; g.fill(); }
-    const gs = d.gx === null || d.gy === null ? '--' : Math.hypot(d.gx, d.gy).toFixed(2);
-    if (wide) digits(g, gs, 212, 418, 26, COL.ink, 'right'); else digits(g, gs, W - 24, 328, 28, COL.ink, 'right');
-    /* ---- TIRES: fed by telemetry.tires ---- */
-    ['fl', 'fr', 'rl', 'rr'].forEach((k, i) => {
-        const tr = d.tires && d.tires[k], psi = tr ? numIn(0, 100)(tr.psi) : null, tc = tr ? numIn(-60, 200)(tr.tempC) : null;
-        const v = psi, col = v === null ? COL.dim : v < 28 ? COL.amber : COL.ink;
-        const x = wide ? 340 + (i % 2) * 112 : 24 + i * 76 + 58, y = wide ? 478 + (i >> 1) * 88 : 584;
-        digits(g, show(v), x, y, wide ? 42 : 32, col, 'right');
-        label(g, tc === null ? '--' : Math.round(tempOut(tc)) + degree, x, y + (wide ? 28 : 26), 20, COL.mid, 'right');
+/** Smoked glass that wraps the ring: straight horizon lines, a concave edge concentric with the bezel, an angled outer end. */
+const WY0 = 150, WY1 = 640, GAP = 27;
+function paintGlass(cx) {
+    const g = glass, r = RR + GAP;
+    g.clearRect(0, 0, 1920, 720);
+    const a0 = Math.asin((WY0 - RCY) / r), a1 = Math.asin((WY1 - RCY) / r), xt = Math.cos(a0) * r, xb = Math.cos(a1) * r;
+    [-1, 1].forEach((s) => {
+        const X = (dx) => cx + s * dx, arc = (rad, u0, u1) => g.arc(cx, RCY, rad, s > 0 ? u0 : Math.PI - u0, s > 0 ? u1 : Math.PI - u1, s < 0);
+        // the outer end; on the right it steps in below BMW's AUTO H and parking-brake lights
+        const outer = s < 0 ? [[150, WY0], [72, 380], [140, WY1]] : [[1728, WY0], [1748, 276], [1838, 292], [1852, 400], [1786, WY1]];
+        const tip = s < 0 ? 72 : 1852;
+        g.beginPath(); g.moveTo(outer[0][0], outer[0][1]); g.lineTo(X(xt), WY0); arc(r, a0, a1); g.lineTo(X(xb), WY1);
+        for (let i = outer.length - 1; i > 0; i--) g.lineTo(outer[i][0], outer[i][1]);
+        g.closePath();
+        const f = g.createLinearGradient(X(r), 0, tip, 0);
+        f.addColorStop(0, '#1F2938'); f.addColorStop(0.28, '#121924'); f.addColorStop(0.7, '#0A0F16'); f.addColorStop(1, '#070A0F');
+        g.fillStyle = f; g.fill();
+        const sheen = g.createLinearGradient(0, WY0, 0, WY0 + 150);
+        sheen.addColorStop(0, 'rgba(216,224,234,.075)'); sheen.addColorStop(1, 'rgba(216,224,234,0)');
+        g.fillStyle = sheen; g.fill();
+        // horizon lines, brightest beside the ring
+        const m = g.createLinearGradient(X(xt), 0, outer[0][0], 0);
+        m.addColorStop(0, COL.hi); m.addColorStop(0.3, COL.metal); m.addColorStop(1, 'rgba(100,112,130,.12)');
+        g.lineWidth = 1; g.strokeStyle = m;
+        g.beginPath(); g.moveTo(outer[0][0], WY0 + 0.5); g.lineTo(X(xt), WY0 + 0.5); g.moveTo(outer[outer.length - 1][0], WY1 + 0.5); g.lineTo(X(xb), WY1 + 0.5); g.stroke();
+        // the concave edge: a lit line and a dark inset
+        const e = g.createLinearGradient(0, WY0, 0, WY1);
+        e.addColorStop(0, COL.hi); e.addColorStop(0.3, COL.metal); e.addColorStop(0.62, COL.shade); e.addColorStop(1, '#8492A5');
+        g.beginPath(); arc(r, a0, a1); g.strokeStyle = e; g.lineWidth = 1.5; g.stroke();
+        g.beginPath(); arc(r + 9, a0 + 0.09, a1 - 0.09); g.strokeStyle = 'rgba(100,112,130,.35)'; g.lineWidth = 1; g.stroke();
+        g.beginPath(); outer.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.strokeStyle = 'rgba(100,112,130,.32)'; g.stroke();
     });
 }
 
+/* ============================ the ring ============================ */
+const P = { tick0: 226, tickMajor: 198, tickMinor: 212, num: 168, core: 146, needle0: 195, needle1: 237 };
+/* 60 marks, 6 degrees apart: 1,000 rpm = 5 marks = 30 degrees, so every number sits on a mark. */
+const angleOf = (rpm, max) => (-90 - max / 1000 * 15 + rpm / 1000 * 30) * RAD;
+const polar = (r, a) => [CX + Math.cos(a) * r, CY + Math.sin(a) * r];
+let scaleKey = '';
+function ring(g, r, w, style, a0, a1) {
+    g.beginPath(); g.arc(CX, CY, r, a0 === undefined ? 0 : a0, a1 === undefined ? TAU : a1);
+    g.lineWidth = w; g.strokeStyle = style; g.stroke();
+}
+/** Turned metal: light catches at the top left and, weaker, at the lower right. */
+function turned(g, dark) {
+    const stops = [[0, '#B9C4D2'], [0.05, '#7D8A9C'], [0.14, '#39424F'], [0.24, '#1E242E'], [0.33, '#4C5767'], [0.38, '#8C99AB'], [0.43, '#4C5767'], [0.55, '#1E242E'], [0.68, '#303947'], [0.78, '#647082'], [0.86, '#D8E0EA'], [0.9, '#F2F6FA'], [0.94, '#D8E0EA'], [1, '#B9C4D2']];
+    const c = g.createConicGradient ? g.createConicGradient(-Math.PI / 2, CX, CY) : g.createLinearGradient(20, 20, 540, 540);
+    stops.forEach((s) => c.addColorStop(s[0], dark ? '#' + [1, 3, 5].map((i) => ('0' + Math.round(parseInt(s[1].substr(i, 2), 16) * dark).toString(16)).slice(-2)).join('') : s[1]));
+    return c;
+}
+function slanted(g, s, x, y, size, col) {   // numerals lean 8 degrees
+    g.save(); g.transform(1, 0, -0.14, 1, x, y);
+    g.font = size + 'px ' + NUM; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = col; g.fillText(s, 0, size * 0.345);
+    g.restore();
+}
+function paintDial(max, red) {
+    const g = dial.fixed;
+    g.clearRect(0, 0, 560, 560);
+    g.beginPath(); g.arc(CX, CY, RR, 0, TAU); g.fillStyle = COL.ground; g.fill();
+    // outer bezel: a chamfer, the brushed face, a chamfer
+    ring(g, 249, 21, turned(g));
+    for (let r = 240; r < 259; r += 1.5) ring(g, r, 0.5, (r * 7 | 0) % 2 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.13)');   // lathe marks
+    ring(g, 258.8, 1.6, 'rgba(242,246,250,.75)'); ring(g, 256.6, 1, 'rgba(0,0,0,.35)');
+    ring(g, 239.4, 1.4, 'rgba(242,246,250,.55)');
+    // recessed dark-chrome lip, casting a shadow into the well
+    ring(g, 234, 9, turned(g, 0.34)); ring(g, 229.6, 1, 'rgba(0,0,0,.9)');
+    const well = g.createRadialGradient(CX, CY, 140, CX, CY, 229);
+    well.addColorStop(0, '#0B0F16'); well.addColorStop(0.72, '#080B11'); well.addColorStop(1, '#020305');
+    g.beginPath(); g.arc(CX, CY, 229, 0, TAU); g.fillStyle = well; g.fill();
+    ring(g, 224, 4, 'rgba(255,30,45,.75)', angleOf(red, max), angleOf(max, max));
+    const steps = max / 200;
+    for (let i = 0; i < 60; i++) {
+        const rpm = i * 200, on = i <= steps, major = on && i % 5 === 0, a = angleOf(rpm, max), hot = on && rpm >= red;
+        if (!on) { const p = polar(P.tick0, a), q = polar(P.tick0 - 7, a); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.lineWidth = 1.5; g.strokeStyle = 'rgba(95,110,130,.4)'; g.stroke(); continue; }
+        tickLine(g, a, major, hot ? '#C41F2C' : major ? '#AEBBCB' : '#5D6A7C');
+        if (major) { const c = polar(P.num, a); slanted(g, String(rpm / 1000), c[0], c[1], 35, hot ? '#FF3A47' : COL.ink); }
+    }
+    // smoked-glass core with its own thin metal seat and a reflection across the top
+    ring(g, P.core + 2, 5, turned(g, 0.62));
+    const core = g.createRadialGradient(CX, CY - 60, 10, CX, CY, P.core);
+    core.addColorStop(0, '#0C1119'); core.addColorStop(1, COL.ground);
+    g.beginPath(); g.arc(CX, CY, P.core, 0, TAU); g.fillStyle = core; g.fill();
+    g.save(); g.beginPath(); g.arc(CX, CY, 229, 0, TAU); g.clip();
+    const gl = g.createLinearGradient(0, 50, 0, 250); gl.addColorStop(0, 'rgba(216,224,234,.085)'); gl.addColorStop(1, 'rgba(216,224,234,0)');
+    g.beginPath(); g.ellipse(CX, 96, 250, 128, 0, 0, TAU); g.fillStyle = gl; g.fill(); g.restore();
+}
+function tickLine(g, a, major, style) {
+    const p = polar(P.tick0, a), q = polar(major ? P.tickMajor : P.tickMinor, a);
+    g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.lineWidth = major ? 4 : 1.8; g.strokeStyle = style; g.stroke();
+}
+const S = { needle: new Spring(26), slide: 0, prev: null, modeRgb: MODE.COMFORT.rgb.slice(), pulse: 0, mode: 'COMFORT', turnAt: { l: null, r: null } };
+const ICE = [190, 230, 255], AMBER = [255, 159, 28], CRIMSON = [255, 30, 45];
+function phaseColor(rpm, red) {
+    if (rpm >= red) return CRIMSON;
+    const t = clamp((rpm - (red - CONFIG.warnBand)) / 120, 0, 1);   // a short blend, not a hard switch
+    return ICE.map((c, i) => lerp(c, AMBER[i], t));
+}
+/** The pointer runs only in the tick track, outside the numerals, so it can never cross one. */
+function drawDial(now, dt, T) {
+    const max = T.maxRpm(), red = Math.min(T.redline(), max), key = max + '/' + red;
+    if (key !== scaleKey) { scaleKey = key; paintDial(max, red); dial.sig = ''; }
+    const rpm = T.get('rpm', now), mph = T.get('speedMph', now), gear = T.get('gear', now), linked = T.linked(now);
+    const n = clamp(S.needle.step(clamp(rpm || 0, 0, max), dt), 0, max);
+    const phase = rpm === null ? 'normal' : rpmPhase(n, red);
+    const flashOn = phase !== 'red' || CALM || Math.floor(now / 1000 * CONFIG.flashHz * 2) % 2 === 0;
+    S.modeRgb = S.modeRgb.map((c, i) => lerp(c, MODE[S.mode].rgb[i], 1 - Math.exp(-6 * dt)));
+    S.pulse = Math.max(0, S.pulse - dt / 1.1);
+    const a = angleOf(n, max), speed = mph === null ? null : kmh() ? mph * 1.609344 : mph;
+    const ev = rpm === 0 && gear !== null && gear !== 'P' && T.get('eDriveKw', now) !== null;
+    const foot = rpm === null ? '--' : ev ? 'EV' : String(Math.round(rpm / 10) * 10).replace(/(\d)(\d{3})$/, '$1,$2');
+    const sig = [a.toFixed(4), rpm === null, flashOn, phase, show(speed), gear, foot, linked, CONFIG.speedUnit, S.mode, S.modeRgb.map(Math.round), S.pulse.toFixed(2)].join();
+    if (sig === dial.sig) return;       // nothing changed: no repaint
+    dial.sig = sig;
+    const g = dial.live, c = phaseColor(n, red), k = flashOn ? 1 : 0.35, a0 = angleOf(0, max);
+    g.clearRect(0, 0, 560, 560);
+
+    // halo round the core: cool silver, amber, or a crimson flood
+    const halo = phase === 'normal' ? S.modeRgb : c, lift = phase === 'red' ? k : phase === 'warn' ? 0.85 : 0.38 + S.pulse * 0.5;
+    const hg = g.createRadialGradient(CX, CY, P.core - 40, CX, CY, P.core);
+    hg.addColorStop(0, rgba(halo, 0)); hg.addColorStop(0.55, rgba(halo, 0.12 * lift)); hg.addColorStop(1, rgba(halo, 0.55 * lift));
+    ring(g, P.core - 20, 40, hg);
+    ring(g, P.core - 1.5, 3, rgba(halo, Math.min(1, 0.55 + lift * 0.45) * (phase === 'red' ? k : 1)));
+    if (phase !== 'normal') {
+        ring(g, 234, 8, rgba(c, (phase === 'red' ? 0.95 : 0.6) * k));
+        if (phase === 'red') { ring(g, 187, 82, rgba(c, 0.17 * k)); ring(g, 226, 10, rgba(c, 0.35 * k)); }
+    }
+    if (rpm !== null) {
+        // lit marks up to the pointer
+        for (let i = 0; i * 200 <= n + 1; i++) if (i * 200 <= max) tickLine(g, angleOf(i * 200, max), i % 5 === 0, phase === 'normal' ? COL.ink : rgba(c, k));
+        // comet trail: an arc gradient that fades out behind the pointer
+        const len = Math.min(a - a0, 78 * RAD);
+        if (len > 0.01) {
+            if (g.createConicGradient) {
+                const t = g.createConicGradient(a - 78 * RAD, CX, CY), end = 78 / 360;
+                t.addColorStop(0, rgba(c, 0)); t.addColorStop(end * 0.55, rgba(c, 0.14 * k)); t.addColorStop(end * 0.88, rgba(c, 0.42 * k)); t.addColorStop(end, rgba(c, 0.85 * k)); t.addColorStop(Math.min(1, end + 0.001), rgba(c, 0));
+                ring(g, 212, 34, t, a - len, a);
+            } else for (let i = 0; i < 26; i++) { const e = a - i * 3 * RAD, s = Math.max(a0, e - 3 * RAD); if (e > s) ring(g, 212, 34, rgba(c, 0.8 * k * Math.pow(1 - i / 26, 2.4)), s, e); }
+        }
+        g.save(); g.beginPath(); g.arc(CX, CY, 240, 0, TAU); g.arc(CX, CY, P.needle0 - 1, 0, TAU, true); g.clip();   // the glow stays off the numerals
+        pointer(g, a, 11, rgba(c, 0.16 * k)); pointer(g, a, 7, rgba(c, 0.4 * k)); pointer(g, a, 3.4, '#FFFFFF');
+        g.restore();
+    }
+    // speed: tabular, upper middle; flashes red at the shift point
+    const sc = speed === null ? COL.dim : phase === 'red' ? rgba(flashOn ? [255, 74, 84] : [150, 22, 32], 1) : COL.ink;
+    digits(g, show(speed), CX, CY + 2, speed !== null && Math.round(speed) > 99 ? 96 : 112, sc, 'center');
+    label(g, CONFIG.speedUnit, CX, CY + 25, 19, COL.mid, 'center');
+    // gear badge: a bevelled metal plate
+    const gt = gear === null ? '\u2212' : gear, bw = gt.length > 1 ? 96 : 66, bx = CX - bw / 2, by = CY + 36, bh = 48, ch = 10;
+    const plate = (i) => { g.beginPath(); g.moveTo(bx + ch + i * 0.4, by + i); g.lineTo(bx + bw - ch - i * 0.4, by + i); g.lineTo(bx + bw - i, by + ch + i * 0.4); g.lineTo(bx + bw - ch - i * 0.4, by + bh - i); g.lineTo(bx + ch + i * 0.4, by + bh - i); g.lineTo(bx + i, by + ch + i * 0.4); g.closePath(); };
+    const bev = g.createLinearGradient(bx, by, bx + 14, by + bh);
+    bev.addColorStop(0, COL.hi); bev.addColorStop(0.45, COL.metal); bev.addColorStop(1, COL.shade);
+    plate(0); g.fillStyle = bev; g.fill();
+    const inn = g.createLinearGradient(0, by, 0, by + bh); inn.addColorStop(0, '#0A0E14'); inn.addColorStop(1, '#1A212C');
+    plate(3); g.fillStyle = inn; g.fill();
+    g.font = '39px ' + NUM; g.textAlign = 'center'; g.fillStyle = gear === null ? COL.dim : phase === 'red' ? rgba(CRIMSON, 1) : COL.ink; g.fillText(gt, CX, by + 37.5);
+    // drive-mode pill at the inner rim
+    const pt = linked ? MODE[S.mode].name : 'NO DATA', pc = linked ? S.modeRgb : AMBER;
+    g.font = '16px ' + LBL; const pw = g.measureText(pt).width + 26, px = CX - pw / 2, py = CY + 95;
+    g.beginPath(); g.arc(px + 11, py + 11, 11, Math.PI / 2, -Math.PI / 2); g.arc(px + pw - 11, py + 11, 11, -Math.PI / 2, Math.PI / 2); g.closePath();
+    g.fillStyle = rgba(pc, 0.13); g.fill(); g.strokeStyle = rgba(pc, 0.7); g.lineWidth = 1; g.stroke();
+    label(g, pt, CX, py + 16.5, 16, rgba(pc.map((v) => Math.min(255, v + 25)), 1), 'center');
+    // the open foot of the scale
+    if (ev) label(g, 'EV', CX, CY + 182, 26, COL.assist, 'center');
+    else { digits(g, foot, CX, CY + 178, 22, rpm === null ? COL.dim : phase === 'normal' ? COL.ink : rgba(c, 1), 'center'); label(g, 'r/min', CX, CY + 196, 15, COL.dim, 'center'); }
+}
+function pointer(g, a, half, style) {
+    const ca = Math.cos(a), sa = Math.sin(a), q = (r, o) => [CX + ca * r - sa * o, CY + sa * r + ca * o];
+    const p = [q(P.needle0, 0), q(P.needle0 + 9, -half), q(P.needle1, -half * 0.12), q(P.needle1, half * 0.12), q(P.needle0 + 9, half)];
+    g.beginPath(); p.forEach((v, i) => (i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]))); g.closePath(); g.fillStyle = style; g.fill();
+}
+
+/* ============================ shift lights and turn signals ============================ */
+function drawTop(now, T) {
+    const red = Math.min(T.redline(), T.maxRpm()), rpm = T.get('rpm', now), n = S.needle.x;
+    const blink = (k, s) => { if (!T.get(k, now)) { S.turnAt[s] = null; return false; } if (S.turnAt[s] === null) S.turnAt[s] = now; return (now - S.turnAt[s]) % 700 < 380; };
+    const L = blink('turnSignalLeft', 'l'), Rt = blink('turnSignalRight', 'r');
+    const all = rpm !== null && n >= red, lit = rpm === null ? 0 : clamp(Math.ceil((n - red + 1900) / 1900 * 10), 0, 10);
+    const on = !all || CALM || Math.floor(now / 1000 * CONFIG.flashHz * 2) % 2 === 0;
+    const sig = [L, Rt, all, lit, on].join();
+    if (sig === top.sig) return;
+    top.sig = sig;
+    const g = top.live;
+    g.clearRect(0, 0, 1920, 140);
+    for (let i = 0; i < 10; i++) [-1, 1].forEach((s) => {   // from the outside in
+        const x = 960 + s * (18 + (9 - i) * 34), u = (9 - i) / 10, y = 30 + 8 * u * u, act = all ? on : i < lit;
+        g.beginPath(); g.moveTo(x + s * 2, y - 5); g.lineTo(x + s * 28, y - 4); g.lineTo(x + s * 33, y + 6); g.lineTo(x + s * 7, y + 5); g.closePath();
+        g.fillStyle = act ? (all || i > 7 ? COL.red : i > 4 ? '#FF6A1A' : COL.amber) : 'rgba(95,110,130,.16)'; g.fill();
+    });
+    [[790, -1, L], [1126, 1, Rt]].forEach((t) => {
+        const x = t[0], d = t[1], y = 100;
+        g.beginPath(); g.moveTo(x + d * 26, y); g.lineTo(x, y - 22); g.lineTo(x, y - 9); g.lineTo(x - d * 20, y - 9); g.lineTo(x - d * 20, y + 9); g.lineTo(x, y + 9); g.lineTo(x, y + 22); g.closePath();
+        if (t[2]) { g.fillStyle = '#35E07A'; g.fill(); } else { g.strokeStyle = 'rgba(95,110,130,.28)'; g.lineWidth = 1; g.stroke(); }
+    });
+}
+
+/* ============================ wing pieces ============================ */
+/** A row of slanted segments, x..x+w. seg(f) gives the colour of the segment that ends at share f. */
+function segments(g, x, y, w, h, n, seg) {
+    const st = w / n, k = h * 0.42;
+    for (let i = 0; i < n; i++) {
+        const a = x + i * st, b = a + st - 3;
+        g.beginPath(); g.moveTo(a + k, y); g.lineTo(b + k, y); g.lineTo(b, y + h); g.lineTo(a, y + h); g.closePath(); g.fillStyle = seg((i + 0.5) / n); g.fill();
+    }
+}
+/** An angled divider: a hairline that kicks down toward the ring. */
+function divider(g, x0, x1, y, kick) {
+    const l = g.createLinearGradient(x0, 0, x1, 0);
+    l.addColorStop(0, 'rgba(100,112,130,.1)'); l.addColorStop(1, 'rgba(216,224,234,.6)');
+    g.strokeStyle = l; g.lineWidth = 1; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1 - 26, y); g.lineTo(x1, y + (kick || 0)); g.stroke();
+}
+function value(g, x, y, txt, unit, size, col) {
+    if (!unit) { digits(g, txt, x, y, size, col, 'right'); return; }
+    label(g, unit, x, y, 19, COL.mid, 'right'); g.font = '19px ' + LBL; digits(g, txt, x - g.measureText(unit).width - 7, y, size, col, 'right'); }
+const DARK = { hot: '#33230F', crit: '#36111A' };
+const tempCol = (c, hot, crit) => (c === null ? COL.dim : c < 60 ? COL.cold : c >= crit ? COL.red : c >= hot ? COL.amber : COL.ink);
+const kwCol = (kw) => (kw === null ? COL.dim : kw <= -0.5 ? COL.regen : kw >= 0.5 ? COL.assist : COL.ink);
+/** The five gauges of the left wing: x..x1, first baseline y0, one every `pitch`. */
+function gauges(g, d, x, x1, y0, pitch, n, size) {
+    const w = x1 - x - 6, h = 13;
+    const temp = (i, name, c, hot, crit) => {
+        const y = y0 + i * pitch, f = c === null ? -1 : (c - 40) / 110, col = tempCol(c, hot, crit);
+        label(g, name, x, y, 22); value(g, x1, y, show(c === null ? null : tempOut(c)), degree(), size, col);
+        segments(g, x, y + 13, w, h, n, (s) => (s <= f ? col : s * 110 + 40 >= crit ? DARK.crit : s * 110 + 40 >= hot ? DARK.hot : COL.off));
+    };
+    temp(0, 'Coolant', d.cool, 108, 118); temp(1, 'Oil', d.oil, 125, 140);
+    let y = y0 + 2 * pitch;
+    const fl = d.fuel === null ? -1 : d.fuel / 100, low = (d.fuel !== null && d.fuel < 12) || (d.range !== null && d.range < 40), fc = low ? COL.amber : COL.ink;
+    label(g, 'Fuel', x, y, 22); value(g, x1, y, show(d.range === null ? null : dist(d.range)), distUnit(), size, d.range === null ? COL.dim : fc);
+    segments(g, x, y + 13, w, h, n, (s) => (s <= fl ? fc : s < 0.12 ? DARK.hot : COL.off));
+    divider(g, x, x1 + 26, y + 41, 10);
+    y = y0 + 3 * pitch + 16;
+    const lo = CONFIG.regenMaxKw, hi = CONFIG.eDriveMaxKw, z = lo / (lo + hi), kf = d.kw === null ? null : (clamp(d.kw, -lo, hi) + lo) / (lo + hi);
+    label(g, 'eDrive', x, y, 22); label(g, d.kw === null ? '' : d.kw <= -0.5 ? 'charge' : d.kw >= 0.5 ? 'assist' : '', x + 66, y, 22, kwCol(d.kw));
+    value(g, x1, y, d.kw === null ? '--' : signed(d.kw), 'kW', size, kwCol(d.kw));
+    segments(g, x, y + 13, w, h, n, (s) => (kf !== null && Math.abs(d.kw) >= 0.5 && ((s >= z && s <= kf) || (s <= z && s >= kf)) ? kwCol(d.kw) : COL.off));
+    g.fillStyle = COL.ink; g.fillRect(x + w * z, y + 9, 2, h + 8);
+    y = y0 + 4 * pitch + 16;
+    const bc = d.soc === null ? COL.dim : d.soc <= 8 ? COL.red : d.soc <= 18 ? COL.amber : COL.ink;
+    label(g, 'Battery', x, y, 22); value(g, x1, y, show(d.soc), '%', size, bc);
+    segments(g, x, y + 13, w, h, n, (s) => (d.soc !== null && s * 100 <= d.soc ? bc : COL.off));
+}
+function rows(g, list, x, x1, y0, pitch, size, name) {
+    list.forEach((r, i) => { const y = y0 + i * pitch; label(g, r[0], x, y, name || 22); value(g, x1, y, r[1], r[2], size, r[1] === '--' || r[1] === '--:--' ? COL.dim : COL.ink); });
+}
+const bcRows = (d) => [
+    ['Trip average', d.avg === null ? '--' : (kmh() ? 235.215 / d.avg : d.avg).toFixed(1), kmh() ? 'l/100 km' : 'mpg'],
+    ['Trip distance', show(d.trip === null ? null : dist(d.trip)), distUnit()],
+    ['Average speed', show(d.avgV === null ? null : dist(d.avgV)), CONFIG.speedUnit],
+];
+/** Tires: pressure over temperature, front above rear, round a small plan view of the car. */
+function tires(g, d, cx, y, dx) {
+    g.strokeStyle = COL.metal; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(cx - 12, y - 26); g.lineTo(cx - 8, y - 36); g.lineTo(cx + 8, y - 36); g.lineTo(cx + 12, y - 26); g.lineTo(cx + 13, y + 30); g.lineTo(cx + 9, y + 37); g.lineTo(cx - 9, y + 37); g.lineTo(cx - 13, y + 30); g.closePath(); g.stroke();
+    g.beginPath(); g.moveTo(cx - 9, y - 12); g.lineTo(cx + 9, y - 12); g.moveTo(cx - 9, y + 22); g.lineTo(cx + 9, y + 22); g.stroke();
+    ['fl', 'fr', 'rl', 'rr'].forEach((k, i) => {
+        const t = d.tires && d.tires[k], v = t ? numIn(0, 100)(t.psi) : null, tc = t ? numIn(-60, 200)(t.tempC) : null, s = i % 2 ? 1 : -1, low = v !== null && v < 28;
+        const by = y + (i > 1 ? 36 : -20), x = s < 0 ? cx - dx : cx + dx;
+        g.fillStyle = v === null ? COL.shade : low ? COL.amber : COL.metal; g.fillRect(cx + s * 17 - 3, by - 14, 6, 17);
+        digits(g, show(v), x, by, 29, v === null ? COL.dim : low ? COL.amber : COL.ink, 'center');
+        label(g, tc === null ? '--' : Math.round(tempOut(tc)) + degree(), x, by + 20, 17, COL.mid, 'center');
+    });
+}
+
+/* ============================ the four wing states ============================ */
+function leftNormal(g, d) { gauges(g, d, 146, 640, 208, 74, 38, 35); }
+function leftSport(g, d, now) {
+    gauges(g, d, 146, 476, 208, 74, 26, 31);
+    const X = 540, X1 = 838;
+    // slanted divider between the two columns
+    const l = g.createLinearGradient(0, 176, 0, 566); l.addColorStop(0, 'rgba(216,224,234,.55)'); l.addColorStop(1, 'rgba(100,112,130,.1)');
+    g.strokeStyle = l; g.lineWidth = 1; g.beginPath(); g.moveTo(516, 176); g.lineTo(500, 566); g.stroke();
+    label(g, 'Lap', X, 208, 22); if (lap.count) label(g, String(lap.count), X + 38, 208, 22, COL.ink);
+    digits(g, LapTimer.format(lap.current(now)), X1, 254, 50, lap.start === null ? COL.dim : COL.ink, 'right');
+    const dl = lap.delta(), row = (y, name, v) => { label(g, name, X, y, 20); digits(g, LapTimer.format(v), X1, y, 24, v === null ? COL.dim : COL.ink, 'right'); };
+    row(292, 'Last', lap.last); if (dl !== null) digits(g, signed(dl / 1000, 2), X + 62, 292, 20, dl <= 0 ? COL.regen : COL.amber);
+    row(324, 'Best', lap.best);
+    divider(g, X, X1 + 22, 346, 10);
+    // G-force: right of centre is lateral g to the right, up is accelerating
+    const cx = 772, cy = 436, r = 62, at = (q) => { const m = Math.max(1, Math.hypot(q[0], q[1]) / 1.12); return [cx + q[0] / m * r, cy - q[1] / m * r]; };
+    [0.5, 1].forEach((k) => { g.beginPath(); g.arc(cx, cy, r * k, 0, TAU); g.strokeStyle = k === 1 ? 'rgba(216,224,234,.45)' : 'rgba(216,224,234,.16)'; g.stroke(); });
+    g.fillStyle = 'rgba(216,224,234,.16)'; g.fillRect(cx - r, cy, r * 2, 1); g.fillRect(cx, cy - r, 1, r * 2);
+    gTrail.forEach((q, i) => { const s = at(q); g.beginPath(); g.arc(s[0], s[1], 2.6, 0, TAU); g.fillStyle = 'rgba(190,230,255,' + (0.45 * i / gTrail.length).toFixed(2) + ')'; g.fill(); });
+    const ok = d.gx !== null && d.gy !== null;
+    if (ok) { const s = at([d.gx, d.gy]); g.beginPath(); g.arc(s[0], s[1], 6, 0, TAU); g.fillStyle = '#FFFFFF'; g.fill(); }
+    digits(g, ok ? Math.hypot(d.gx, d.gy).toFixed(2) : '--', cx, 532, 27, ok ? COL.ink : COL.dim, 'center'); label(g, 'G-force', cx, 556, 18, COL.mid, 'center');
+    bcRows(d).forEach((q, i) => { const y = 388 + i * 65; label(g, q[0], X - i * 3, y, 18); const w = digits(g, q[1], X - i * 3, y + 32, 29, q[1] === '--' ? COL.dim : COL.ink); label(g, q[2], X - i * 3 + w + 6, y + 32, 18); });
+}
+function rightNormal(g, d) {
+    rows(g, [['Time', d.clock, ''], ['Outside', show(d.out === null ? null : tempOut(d.out)), degree()]], 1262, 1706, 208, 46, 33);
+    divider(g, 1706, 1240, 272, 0);
+    rows(g, bcRows(d), 1290, 1706, 318, 46, 33);
+    divider(g, 1770, 1284, 440, 8);
+    label(g, 'Tires', 1302, 480, 22); label(g, 'psi', 1302, 506, 19, COL.dim);
+    tires(g, d, 1530, 514, 74);
+}
+function rightSport(g, d) {
+    label(g, 'Time', 1484, 208, 20); digits(g, d.clock, 1712, 208, 31, d.clock === '--:--' ? COL.dim : COL.ink, 'right');
+    label(g, 'Outside', 1484, 254, 20); value(g, 1712, 254, show(d.out === null ? null : tempOut(d.out)), degree(), 31, d.out === null ? COL.dim : COL.ink);
+    divider(g, 1770, 1482, 290, 8);
+    label(g, 'Tires, psi', 1506, 338, 20);
+    tires(g, d, 1640, 432, 78);
+}
+
+/* Bench only: the windows Luma must leave open for BMW's own drawing, from apps/luma/mt_config.js (CAR). */
+function paintWindows(on) {
+    const g = windowsLayer;
+    g.clearRect(0, 0, 1920, 720);
+    if (!on) return;
+    g.strokeStyle = '#35D6FF'; g.lineWidth = 2; g.fillStyle = 'rgba(53,214,255,.10)';
+    [[886, 64, 144, 70, 'Car badge'], [1768, 166, 116, 39, 'AUTO H'], [1833, 207, 80, 58, '(P)'], [1380, 660, 80, 60, 'Gear']].forEach((r) => { g.fillStyle = 'rgba(53,214,255,.10)'; g.fillRect(r[0], r[1], r[2], r[3]); g.strokeRect(r[0], r[1], r[2], r[3]); label(g, r[4], r[0] + r[2] / 2, r[1] + r[3] / 2 + 6, 17, '#8BE8FF', 'center'); });
+    g.fillStyle = 'rgba(53,214,255,.10)'; g.beginPath(); g.arc(536, 620, 46, 0, TAU); g.fill(); g.stroke(); label(g, 'Limit sign', 536, 626, 17, '#8BE8FF', 'center');
+    const H = [[0, 273], [100, 138], [200, 85], [300, 57], [400, 36], [500, 21], [600, 18], [700, 12], [800, 3], [900, 2], [1000, 1], [1100, 2], [1200, 5], [1300, 10], [1400, 19], [1500, 37], [1600, 67], [1700, 84], [1800, 128], [1900, 196], [1920, 240]];
+    g.beginPath(); g.moveTo(0, 0); H.forEach((p) => g.lineTo(p[0], p[1])); g.lineTo(1920, 0); g.closePath(); g.fillStyle = 'rgba(53,214,255,.16)'; g.fill(); label(g, 'Hidden by the hood', 60, 40, 17, '#8BE8FF');
+}
+
 /* ============================ frame loop ============================ */
-const T = new Telemetry(), lap = new LapTimer(), sim = LIVE ? null : new Simulator();
+const T = new Telemetry(), lap = new LapTimer(), sim = LIVE ? null : new Simulator(), gTrail = [];
 let source = LIVE ? 'live' : 'sim', cut = false, last = 0, tick = 0, fps = 60;
 
 function setShown(gr, alpha, dx) {
@@ -691,18 +710,20 @@ function setShown(gr, alpha, dx) {
     if (on !== gr.shown) { gr.shown = on; gr.el.style.visibility = on ? 'visible' : 'hidden'; gr.sig = ''; }
     if (on) { gr.el.style.opacity = alpha.toFixed(3); gr.el.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,0,0)'; }
 }
-/** Position every group for the slide: s = 0 centred, 1 fully in Sport. */
+/** s = 0: ring at x 960. s = 1: ring at x 1180, left wing expanded, right wing compressed. */
 function place(s) {
-    dial.el.style.transform = 'translate3d(' + (SLIDE * s).toFixed(1) + 'px,0,0)';
-    setShown(wing.left, 1 - ramp(s, 0, 0.4), 0);
-    setShown(wing.leftSport, ramp(s, 0.2, 0.75), -36 * (1 - s));
-    setShown(wing.right, 1 - ramp(s, 0, 0.4), 50 * s);
-    setShown(wing.rightSport, ramp(s, 0.5, 1), 0);
+    const cx = lerp(CXN, CXS, s);
+    dial.el.style.transform = 'translate3d(' + (cx - CXN).toFixed(1) + 'px,0,0)';
+    paintGlass(cx);
+    setShown(wing.left, 1 - ramp(s, 0, 0.35), 0);
+    setShown(wing.leftSport, ramp(s, 0.32, 0.85), -30 * (1 - s));
+    setShown(wing.right, 1 - ramp(s, 0, 0.35), 60 * s);
+    setShown(wing.rightSport, ramp(s, 0.55, 1), 0);
 }
 function drawWing(gr, sig, paint) {
     if (!gr.shown || sig === gr.sig) return;
     gr.sig = sig;
-    gr.live.clearRect(0, 0, gr.live.w, gr.live.h);
+    gr.live.clearRect(gr.x, 0, gr.live.w, gr.live.h);
     paint(gr.live);
 }
 function frame(now) {
@@ -729,19 +750,23 @@ function render(now, dt) {
         place(x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
     }
     drawDial(now, dt, T);
+    drawTop(now, T);
 
     if (tick % 2) return;                   // the wings run at half rate, and only when a shown value changed
-    const q = (k) => T.get(k, now), r1 = (v) => (v === null ? null : Math.round(v * 2) / 2);
-    const d = { cool: q('coolantTemp'), oil: q('oilTemp'), range: q('fuelRange'), kw: q('eDriveKw'), soc: q('batteryPct'), rpm: q('rpm'), mph: q('speedMph'), gx: q('gForceX'), gy: q('gForceY'), nav: q('nav'), media: q('media'), tires: q('tires') };
+    const q = (k) => T.get(k, now), hm = q('clock');
+    const d = { cool: q('coolantTemp'), oil: q('oilTemp'), range: q('fuelRange'), fuel: q('fuelPct'), kw: q('eDriveKw'), soc: q('batteryPct'), gx: q('gForceX'), gy: q('gForceY'), tires: q('tires'),
+        out: q('outsideTemp'), avg: q('tripMpg'), trip: q('tripMiles'), avgV: q('tripMph'), clock: hm === null ? '--:--' : hm };
     if (d.gx === null || d.gy === null) gTrail.length = 0;
     else if (tick % 4 === 0) { gTrail.push([d.gx, d.gy]); if (gTrail.length > 14) gTrail.shift(); }
-    const slow = [show(d.cool && tempOut(d.cool)), show(d.oil && tempOut(d.oil)), show(d.range), r1(d.kw), show(d.soc)].join();
-    drawWing(wing.left, slow, (g) => leftLive(g, d));
-    const moving = d.rpm > 0 || Math.abs(d.kw || 0) >= 0.5 || lap.start !== null;
-    drawWing(wing.leftSport, slow + show(d.mph) + (moving ? now : ''), (g) => leftSportLive(g, d, now));
-    const md = d.media, rs = [d.gx && d.gx.toFixed(2), d.gy && d.gy.toFixed(2), gTrail.map((p) => p[0].toFixed(2) + p[1].toFixed(2)), JSON.stringify(d.nav), md && [md.title, md.artist, Math.floor(md.elapsedSec)], JSON.stringify(d.tires, (k, v) => (typeof v === 'number' ? Math.round(v) : v))].join();
-    drawWing(wing.right, rs, (g) => rightLive(g, d, RIGHT.wide));
-    drawWing(wing.rightSport, rs, (g) => rightLive(g, d, RIGHT.slim));
+    const t0 = (v) => (v === null ? '-' : Math.round(tempOut(v)));
+    const units = CONFIG.speedUnit + CONFIG.tempUnit;
+    const lsig = [t0(d.cool), t0(d.oil), show(d.range), show(d.fuel), d.kw === null ? '-' : d.kw.toFixed(1), show(d.soc), units].join();
+    const bc = [d.avg, d.trip, d.avgV].map((v) => (v === null ? '-' : v.toFixed(1))).join();
+    const rsig = [d.clock, t0(d.out), bc, units, JSON.stringify(d.tires, (k, v) => (typeof v === 'number' ? Math.round(v) : v))].join();
+    drawWing(wing.left, lsig, (g) => leftNormal(g, d));
+    drawWing(wing.leftSport, lsig + bc + (lap.start !== null ? now : '') + gTrail.map((p) => p[0].toFixed(2) + p[1].toFixed(2)), (g) => leftSport(g, d, now));
+    drawWing(wing.right, rsig, (g) => rightNormal(g, d));
+    drawWing(wing.rightSport, rsig, (g) => rightSport(g, d));
 }
 
 /* ############################################################################################
@@ -790,13 +815,12 @@ addEventListener('resize', size);
 if (LIVE) document.body.classList.add('live');
 size();
 function paintFixed() {
-    bg.fillStyle = COL.ground; bg.fillRect(0, 0, 1920, 720);
-    leftFixed(wing.left.fixed); leftSportFixed(wing.leftSport.fixed); rightFixed(wing.right.fixed, RIGHT.wide); rightFixed(wing.rightSport.fixed, RIGHT.slim);
+    paintGround();
 }
 const go = () => { paintFixed(); last = performance.now(); requestAnimationFrame(frame); };
 Promise.all([document.fonts.load('20px RingNum', '0'), document.fonts.load('20px RingLabel', 'a')]).then(go, go);
 
-window.__bench = { sim, lap, render, isSim: () => source === 'sim', fps: () => fps, setCut: (v) => { cut = v; }, getCut: () => cut };
+window.__bench = { sim, lap, render, isSim: () => source === 'sim', fps: () => fps, setCut: (v) => { cut = v; }, getCut: () => cut, windows: paintWindows };
 }
 </script>
 
@@ -808,13 +832,14 @@ window.__bench = { sim, lap, render, isSim: () => source === 'sim', fps: () => f
  * ========================================================================================== */
 const B = window.__bench, sim = B.sim, box = document.getElementById('bench');
 if (sim) {
+    let win = false;
     const hold = {}, own = () => { sim.stopDemo(); sim.rpmHold = sim.kwHold = null; };
     const gears = ['P', 'R', 'N', 'D'];
     const select = (g) => { own(); if (g === 'D' || sim.mps < 1) { sim.shifter = g; sim.manual = false; } };
     /* id: [label, key, press, release?] */
     const DO = {
-        comfort: ['Comfort', '1', () => { sim.stopDemo(); sim.setMode('COMFORT'); }],
-        eco: ['Eco hybrid', '2', () => { sim.stopDemo(); sim.setMode('ECO_HYBRID'); }],
+        comfort: ['Normal', '1', () => { sim.stopDemo(); sim.setMode('COMFORT'); }],
+        eco: ['Eco', '2', () => { sim.stopDemo(); sim.setMode('ECO_HYBRID'); }],
         sport: ['Sport', '3', () => { sim.stopDemo(); sim.setMode('SPORT'); }],
         demo: ['Demo drive', 'O', () => (sim.demo ? sim.stopDemo() : sim.startDemo())],
         sweep: ['Rev sweep', 'R', () => { sim.stopDemo(); sim.startSweep(); }],
@@ -830,18 +855,20 @@ if (sim) {
         right: ['Right signal', 'X', () => { sim.in.right = !sim.in.right; sim.in.left = false; }],
         lap: ['New lap', 'L', () => B.lap.mark(performance.now())],
         cut: ['Lose signal', 'C', () => B.setCut(!B.getCut())],
+        unit: ['mph or km/h', 'U', () => { CONFIG.speedUnit = CONFIG.speedUnit === 'mph' ? 'km/h' : 'mph'; }],
+        win: ['Show BMW windows', 'W', () => { win = !win; B.windows(win); }],
     };
     gears.forEach((g) => { DO['g' + g] = [g, '', () => select(g)]; });
     const lit = {
         comfort: () => sim.in.mode === 'COMFORT', eco: () => sim.in.mode === 'ECO_HYBRID', sport: () => sim.in.mode === 'SPORT', demo: () => !!sim.demo, sweep: () => sim.sweep !== null,
-        left: () => sim.in.left, right: () => sim.in.right, cut: () => B.getCut(), gP: () => sim.shifter === 'P', gR: () => sim.shifter === 'R', gN: () => sim.shifter === 'N', gD: () => sim.shifter === 'D',
+        left: () => sim.in.left, right: () => sim.in.right, cut: () => B.getCut(), win: () => win, gP: () => sim.shifter === 'P', gR: () => sim.shifter === 'R', gN: () => sim.shifter === 'N', gD: () => sim.shifter === 'D',
     };
     const NAMES = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
     const btn = (id) => '<button id="b-' + id + '"' + (DO[id][3] ? ' class="hold"' : '') + '>' + DO[id][0] + (DO[id][1] ? '<kbd>' + (NAMES[DO[id][1]] || DO[id][1]) + '</kbd>' : '') + '</button>';
     const sec = (title, ids, extra) => '<section><h2>' + title + '</h2>' + ids.map(btn).join('') + (extra || '') + '</section>';
     const range = (id, name, lo, hi, st) => '<label for="' + id + '">' + name + '<input type="range" id="' + id + '" min="' + lo + '" max="' + hi + '" step="' + st + '"><output id="' + id + '-o"></output></label>';
     box.innerHTML = sec('Drive mode', ['comfort', 'eco', 'sport', 'demo', 'sweep']) + sec('Drive (press and hold)', ['gas', 'brake', 'steerL', 'steerR', 'boost', 'regen'])
-        + sec('Gears', ['gP', 'gR', 'gN', 'gD', 'down', 'up']) + sec('Signals', ['left', 'right', 'lap', 'cut'])
+        + sec('Gears', ['gP', 'gR', 'gN', 'gD', 'down', 'up']) + sec('Signals', ['left', 'right', 'lap', 'cut', 'unit', 'win'])
         + sec('Set by hand', [], range('s-rpm', 'RPM', 0, 8000, 50) + range('s-kw', 'eDrive kW', -CONFIG.regenMaxKw, CONFIG.eDriveMaxKw, 1))
         + '<section><h2>Performance</h2><p id="perf"></p><p>H hides these controls. F is full screen. Open with ?live=1 for the car.</p></section>';
     const el = (id) => document.getElementById(id);
