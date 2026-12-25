@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Luma ring cluster</title>
-<meta name="claude:search" content="A 1920 by 720 digital instrument cluster drawn on HTML canvas: a brushed-metal tachometer ring with a comet-trail pointer, speed, gear and drive mode in its core, floating on pure black with thin segmented bars at the left and trip data and tires at the right. Sport mode slides the ring right and shows lap times and G-force. Includes a driving simulator with keyboard and touch controls. Supercar-style digital dash.">
+<meta name="claude:search" content="A 1920 by 720 digital instrument cluster drawn on HTML canvas: a brushed-metal tachometer ring with a comet-trail pointer, speed, gear and drive mode in its core, floating on pure black with thin segmented bars at the left and trip data and tires at the right. Sport mode or the BC button slides the ring right and opens a list of trip, eDrive and tire data. Includes a driving simulator with keyboard and touch controls. Supercar-style digital dash.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--
   LUMA RING CLUSTER: 1920 x 720, one file, no dependencies, works offline.
@@ -20,7 +20,7 @@
                 &fps=30        limit the frame rate (default: the display's own)
 
   LAYOUT OF THIS FILE
-    script #core    adapter, freshness rules, lap timer, simulator. No DOM: test/ring_cluster.test.js runs it in Node.
+    script #core    adapter, freshness rules, BC view, simulator. No DOM: test/ring_cluster.test.js runs it in Node.
     script #view    canvas layers and the frame loop.
     script #bench   simulator buttons and keys. Never active in live mode.
 -->
@@ -85,7 +85,7 @@ const FIELDS = {
     rpm: numIn(0, 20000),
     maxRpm: numIn(4000, 10000),
     speedMph: numIn(0, 300),
-    gear: (v) => (/^(P|R|N|D|S|M[1-8])$/.test(String(v).toUpperCase()) ? String(v).toUpperCase() : null),
+    gear: (v) => (/^(P|R|N|[DS][1-8]?|M[1-8])$/.test(String(v).toUpperCase()) ? String(v).toUpperCase() : null),
     driveMode: (v) => (MODES.indexOf(v) >= 0 ? v : null),
     coolantTemp: numIn(-60, 250),   // Celsius
     oilTemp: numIn(-60, 250),       // Celsius
@@ -104,6 +104,7 @@ const FIELDS = {
     clock: (v) => (/^\d{1,2}:\d{2}$/.test(v) ? v : null),   // '14:32'
     tripMpg: numIn(1, 999),         // average since reset, US mpg
     tripMiles: numIn(0, 99999),
+    odoMiles: numIn(0, 9999999),
     tripMph: numIn(0, 300),         // average speed
 };
 
@@ -152,27 +153,17 @@ class Spring {
     }
 }
 
-class LapTimer {
-    constructor() { this.reset(); }
-    reset() { this.start = null; this.last = null; this.best = null; this.prevBest = null; this.count = 0; }
-    /** Call at the start/finish line. The first call starts the clock. */
-    mark(now) {
-        if (this.start !== null) {
-            this.last = now - this.start;
-            this.prevBest = this.best;
-            this.best = this.best === null ? this.last : Math.min(this.best, this.last);
-        }
-        this.count++;
-        this.start = now;
+/**
+ * The BC view, stepped by the car's BC button. In Sport it is always open and a press moves the selection. In the
+ * other modes the first press opens it, and a press on the last row closes it again.
+ */
+class BcView {
+    constructor(count) { this.n = count; this.open = false; this.sel = 0; }
+    press(sport) {
+        if (sport) { this.sel = (this.sel + 1) % this.n; return; }
+        if (!this.open) { this.open = true; this.sel = 0; } else if (this.sel < this.n - 1) this.sel++; else { this.open = false; this.sel = 0; }
     }
-    current(now) { return this.start === null ? null : now - this.start; }
-    /** The last lap against the best one before it, in ms. */
-    delta() { return this.prevBest === null ? null : this.last - this.prevBest; }
-    static format(ms) {
-        if (ms === null) return '-:--.--';
-        const c = Math.floor(ms / 10), s = Math.floor(c / 100);
-        return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) + '.' + ('0' + c % 100).slice(-2);
-    }
+    shown(sport) { return sport || this.open; }
 }
 
 /* ---- Simulator: a rough plug-in hybrid sedan with an 8-speed automatic. For the bench only. ---- */
@@ -182,7 +173,7 @@ const DEMO = [ // seconds, what the driver does
     [6, { mode: 'COMFORT', throttle: 0.3, brake: 0, steer: 0, left: true }],
     [4, { mode: 'COMFORT', throttle: 0.35, brake: 0, steer: -0.3 }],
     [3, { mode: 'COMFORT', throttle: 0, brake: 0.2, steer: 0 }],
-    [11, { mode: 'SPORT', throttle: 1, brake: 0, steer: 0, lap: true }],
+    [11, { mode: 'SPORT', throttle: 1, brake: 0, steer: 0}],
     [3, { mode: 'SPORT', throttle: 0, brake: 0.8, steer: 0.1 }],
     [5, { mode: 'SPORT', throttle: 0.6, brake: 0, steer: 0.7 }],
     [6, { mode: 'SPORT', throttle: 1, brake: 0, steer: -0.2 }],
@@ -196,7 +187,7 @@ class Simulator {
         this.mps = 0; this.rpm = 0; this.engine = false; this.kw = 0; this.ax = 0; this.ay = 0;
         this.soc = 72; this.cool = 78; this.oil = 71; this.range = 318;
         this.rpmHold = null; this.kwHold = null;   // sliders
-        this.sweep = null; this.demo = null; this.t = 0; this.lap = false;
+        this.sweep = null; this.demo = null; this.t = 0;
     }
     setMode(m) { this.in.mode = m; this.manual = false; }
     /** +1 / -1: manual gears while driving. */
@@ -213,7 +204,7 @@ class Simulator {
     stopDemo() { if (this.demo) { this.demo = null; Object.assign(this.in, { throttle: 0, brake: 0, steer: 0, left: false, right: false }); } }
     step(dt) {
         const I = this.in, near = (a, b, r) => a + (b - a) * (1 - Math.exp(-r * dt));
-        this.t += dt; this.lap = false;
+        this.t += dt;
         if (this.demo) {
             this.demo.left -= dt;
             if (this.demo.left <= 0) {
@@ -221,7 +212,6 @@ class Simulator {
                 const d = DEMO[this.demo.i];
                 this.demo.left = d[0];
                 Object.assign(I, { left: false, right: false }, d[1]);
-                this.lap = !!d[1].lap;
             }
         }
         const drive = this.shifter === 'D' || this.shifter === 'R', sport = I.mode === 'SPORT', mph = this.mps * 2.23694;
@@ -274,11 +264,11 @@ class Simulator {
         return {
             rpm: sweepRpm !== null ? sweepRpm : this.rpmHold !== null ? this.rpmHold : this.rpm,
             maxRpm: 8000, speedMph: this.mps * 2.23694,
-            gear: this.shifter !== 'D' ? this.shifter : this.manual ? 'M' + this.g : this.in.mode === 'SPORT' ? 'S' : 'D',
+            gear: this.shifter !== 'D' ? this.shifter : (this.manual ? 'M' : this.in.mode === 'SPORT' ? 'S' : 'D') + this.g,
             driveMode: this.in.mode, coolantTemp: this.cool, oilTemp: this.oil, batteryPct: this.soc, eDriveKw: kwOut,
             fuelRange: this.range, gForceX: this.ax, gForceY: this.ay, turnSignalLeft: this.in.left, turnSignalRight: this.in.right,
             tires: { fl: tire(33.6, 1, 1), fr: tire(33.4, 0, -1), rl: tire(35.8, 2, 1), rr: tire(35.9, 2, -1) },
-            fuelPct: this.range / 420 * 100, outsideTemp: 14, clock: '14:32', tripMpg: 41.8, tripMiles: 23 + this.t * 0.01, tripMph: 38,
+            fuelPct: this.range / 420 * 100, outsideTemp: 14, clock: '14:32', tripMpg: 41.8, tripMiles: 23 + this.t * 0.01, tripMph: 38, odoMiles: 1748 + this.t * 0.01,
         };
     }
 }
@@ -335,7 +325,7 @@ function group(x, y, w, h) {
     return { el, x, y, sig: '', shown: true };
 }
 const wingAt = (x, w) => { const gr = group(x, 0, w, 720); gr.live = layer(gr.el, w, 720); gr.live.translate(-x, 0); return gr; };
-const wing = { left: wingAt(80, 300), sport: wingAt(500, 380), right: wingAt(1500, 340) };   // readouts floating on black
+const wing = { left: wingAt(80, 300), bc: wingAt(480, 420), right: wingAt(1500, 340), trip: wingAt(1500, 340) };   // readouts floating on black
 /* The ring. Its size and height are set by the car: BMW's badge shows at y 64-134 and its bottom row starts at y 660. */
 const CXN = 960, CXS = 1180, RCY = 398, RR = 260;
 const dial = group(CXN - 280, RCY - 280, 560, 560);
@@ -581,34 +571,57 @@ function leftEdge(g, d) {
     segments(g, x, 648, w, 9, n, (s) => (kf !== null && Math.abs(d.kw) >= 0.5 && ((s >= z && s <= kf) || (s <= z && s >= kf)) ? kwCol(d.kw) : COL.off));
     g.fillStyle = COL.ink; g.fillRect(x + w * z, 645, 2, 15);
 }
-/** Lower right: trip, clock, outside temperature, tires. Everything above y 330 stays open for AUTO H and (P). */
+const stackRow = (g, y, name, txt, unit) => { label(g, name, 1530, y, 21); value(g, 1806, y, txt, unit, 30, /\d/.test(txt) ? COL.ink : COL.dim); };
+const tripAvg = (d) => (d.avg === null ? '--' : (kmh() ? 235.215 / d.avg : d.avg).toFixed(1)), avgUnit = () => (kmh() ? 'l/100 km' : 'mpg');
+const thousands = (v) => show(v).replace(/(\d)(?=(\d{3})+$)/g, '$1,');
+/** Lower right, always. Everything above y 330 stays open for AUTO H and (P). */
 function rightStack(g, d) {
-    const x = 1530, x1 = 1806, row = (y, name, txt, unit) => { label(g, name, x, y, 21); value(g, x1, y, txt, unit, 30, /^-/.test(txt) && !/\d/.test(txt) ? COL.dim : COL.ink); };
-    row(364, 'Trip average', d.avg === null ? '--' : (kmh() ? 235.215 / d.avg : d.avg).toFixed(1), kmh() ? 'l/100 km' : 'mpg');
-    row(410, 'Distance', show(d.trip === null ? null : dist(d.trip)), distUnit());
-    row(456, 'Clock', d.clock, '');
-    row(502, 'Outside', show(d.out === null ? null : tempOut(d.out)), degree());
-    label(g, 'Tires', x, 570, 21); label(g, 'psi', x, 596, 18, COL.dim);
+    stackRow(g, 364, 'Clock', d.clock, '');
+    stackRow(g, 410, 'Outside', show(d.out === null ? null : tempOut(d.out)), degree());
+    stackRow(g, 456, 'Odometer', thousands(d.odo === null ? null : dist(d.odo)), distUnit());
+}
+/** Lower right while the ring is centred. When it slides, the BC view shows these instead. */
+function rightTrip(g, d) {
+    stackRow(g, 502, 'Trip average', tripAvg(d), avgUnit());
+    stackRow(g, 548, 'Distance', show(d.trip === null ? null : dist(d.trip)), distUnit());
+    label(g, 'Tires', 1530, 594, 21); label(g, 'psi', 1530, 618, 18, COL.dim);
+    tireGrid(g, d, 1806, 594, 40, 30, false);
+}
+function tireGrid(g, d, x1, y, dy, size, temps) {
     ['fl', 'fr', 'rl', 'rr'].forEach((k, i) => {
-        const t = d.tires && d.tires[k], v = t ? numIn(0, 100)(t.psi) : null;
-        digits(g, show(v), i % 2 ? x1 : x1 - 92, i > 1 ? 612 : 570, 30, v === null ? COL.dim : v < 28 ? COL.amber : COL.ink, 'right');
+        const t = d.tires && d.tires[k], v = t ? numIn(0, 100)(t.psi) : null, tc = t ? numIn(-60, 200)(t.tempC) : null, x = i % 2 ? x1 : x1 - (temps ? 108 : 92), yy = i > 1 ? y + dy : y;
+        const tx = temps ? (tc === null ? '--' : Math.round(tempOut(tc)) + degree()) : '';
+        if (temps) label(g, tx, x, yy, 17, COL.mid, 'right');
+        digits(g, show(v), temps ? x - 43 : x, yy, size, v === null ? COL.dim : v < 28 ? COL.amber : COL.ink, 'right');
     });
 }
-/** Sport only, in the space the ring opens: lap times and G-force. */
-function sportReadouts(g, d, now) {
-    const cx = 690, x = 566, x1 = 814;
-    label(g, lap.count ? 'Lap ' + lap.count : 'Lap', cx, 250, 21, COL.mid, 'center');
-    digits(g, LapTimer.format(lap.current(now)), cx, 304, 54, lap.start === null ? COL.dim : COL.ink, 'center');
-    const row = (y, name, v) => { label(g, name, x, y, 20); digits(g, LapTimer.format(v), x1, y, 25, v === null ? COL.dim : COL.ink, 'right'); }, dl = lap.delta();
-    row(350, 'Last', lap.last); if (dl !== null) digits(g, signed(dl / 1000, 2), x + 42, 350, 19, dl <= 0 ? COL.regen : COL.amber);
-    row(384, 'Best', lap.best);
-    // G-force: right of centre is lateral g to the right, up is accelerating
-    const cy = 482, rr = 56, at = (q) => { const m = Math.max(1, Math.hypot(q[0], q[1]) / 1.12); return [cx + q[0] / m * rr, cy - q[1] / m * rr]; };
-    [0.5, 1].forEach((k) => { g.beginPath(); g.arc(cx, cy, rr * k, 0, TAU); g.lineWidth = 1; g.strokeStyle = k === 1 ? 'rgba(216,224,234,.45)' : 'rgba(216,224,234,.18)'; g.stroke(); });
-    gTrail.forEach((q, i) => { const p = at(q); g.beginPath(); g.arc(p[0], p[1], 2.6, 0, TAU); g.fillStyle = 'rgba(190,230,255,' + (0.45 * i / gTrail.length).toFixed(2) + ')'; g.fill(); });
-    const ok = d.gx !== null && d.gy !== null;
-    if (ok) { const p = at([d.gx, d.gy]); g.beginPath(); g.arc(p[0], p[1], 6, 0, TAU); g.fillStyle = '#FFFFFF'; g.fill(); }
-    const w = digits(g, ok ? Math.hypot(d.gx, d.gy).toFixed(2) : '--', cx - 8, 572, 27, ok ? COL.ink : COL.dim, 'center'); label(g, 'g', cx - 8 + w / 2 + 6, 572, 20);
+/** The BC view, in the space the ring opens. The selected row grows and shows its detail. */
+const BC_ROWS = ['Trip average', 'Trip distance', 'eDrive power', 'Tire pressures'];
+function bcView(g, d) {
+    const x = 500, x1 = 868, H = 58, BIG = 124;
+    let y = 200;
+    BC_ROWS.forEach((name, i) => {
+        const on = i === bc.sel, h = on ? BIG : H;
+        if (on) {   // selection: a soft ice-blue light that fades toward the ring
+            const f = g.createLinearGradient(x - 16, 0, x1 + 16, 0);
+            f.addColorStop(0, 'rgba(96,165,250,.42)'); f.addColorStop(0.5, 'rgba(96,165,250,.16)'); f.addColorStop(1, 'rgba(96,165,250,0)');
+            g.fillStyle = f; g.fillRect(x - 16, y, x1 - x + 32, h); g.fillStyle = '#CFE3FF'; g.fillRect(x - 16, y, 3, h);
+        }
+        const by = y + (on ? 42 : 38), col = on ? COL.ink : COL.mid, big = on ? 34 : 26;
+        label(g, name, x, by, on ? 25 : 22, col);
+        if (i === 0) { value(g, x1, by, tripAvg(d), avgUnit(), big, COL.ink); if (on) { label(g, 'Average speed', x, by + 48, 20); value(g, x1, by + 48, show(d.avgV === null ? null : dist(d.avgV)), CONFIG.speedUnit, 24, COL.ink); } }
+        if (i === 1) { value(g, x1, by, show(d.trip === null ? null : dist(d.trip)), distUnit(), big, COL.ink); if (on) { label(g, 'Fuel range', x, by + 48, 20); value(g, x1, by + 48, show(d.range === null ? null : dist(d.range)), distUnit(), 24, COL.ink); } }
+        if (i === 2) {
+            value(g, x1, by, d.kw === null ? '--' : signed(d.kw), 'kW', big, kwCol(d.kw));
+            if (on) { label(g, d.kw === null ? 'No data' : d.kw <= -0.5 ? 'Charging the battery' : d.kw >= 0.5 ? 'Electric drive' : 'Standby', x, by + 48, 20, kwCol(d.kw)); value(g, x1, by + 48, show(d.soc), '%', 24, COL.ink); }
+        }
+        if (i === 3) {
+            const all = d.tires ? ['fl', 'fr', 'rl', 'rr'].map((k) => (d.tires[k] ? numIn(0, 100)(d.tires[k].psi) : null)) : [null], low = all.some((v) => v !== null && v < 28), none = all.some((v) => v === null);
+            if (on) tireGrid(g, d, x1, by + 6, 40, 27, true); else label(g, none ? '--' : low ? 'Low' : 'OK', x1, by, 22, low ? COL.amber : none ? COL.dim : COL.ink, 'right');
+        }
+        y += h;
+        if (i < BC_ROWS.length - 1 && !on && i + 1 !== bc.sel) { g.fillStyle = 'rgba(216,224,234,.13)'; g.fillRect(x, y, x1 - x, 1); }
+    });
 }
 
 /* Bench only: the windows Luma must leave open for BMW's own drawing, from apps/luma/mt_config.js (CAR). */
@@ -624,18 +637,19 @@ function paintWindows(on) {
 }
 
 /* ============================ frame loop ============================ */
-const T = new Telemetry(), lap = new LapTimer(), sim = LIVE ? null : new Simulator(), gTrail = [];
-let sportOn = true, source = LIVE ? 'live' : 'sim', cut = false, last = 0, tick = 0, fps = 60;
+const T = new Telemetry(), bc = new BcView(BC_ROWS.length), sim = LIVE ? null : new Simulator();
+let source = LIVE ? 'live' : 'sim', cut = false, last = 0, tick = 0, fps = 60;
 
 function setShown(gr, alpha, dx) {
     const on = alpha > 0.01;
     if (on !== gr.shown) { gr.shown = on; gr.el.style.visibility = on ? 'visible' : 'hidden'; gr.sig = ''; }
     if (on) { gr.el.style.opacity = alpha.toFixed(3); gr.el.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,0,0)'; }
 }
-/** s = 0: ring at x 960. s = 1: ring at x 1180, with the Sport readouts in the space it leaves. */
+/** s = 0: ring at x 960. s = 1: ring at x 1180, with the BC view in the space it leaves. */
 function place(s) {
     dial.el.style.transform = 'translate3d(' + ((CXS - CXN) * s).toFixed(1) + 'px,0,0)';
-    setShown(wing.sport, sportOn ? ramp(s, 0.45, 1) : 0, -24 * (1 - s));
+    setShown(wing.bc, ramp(s, 0.45, 1), -24 * (1 - s));
+    setShown(wing.trip, 1 - ramp(s, 0, 0.4), 0);
 }
 function drawWing(gr, sig, paint) {
     if (!gr.shown || sig === gr.sig) return;
@@ -654,12 +668,11 @@ function frame(now) {
 function render(now, dt) {
     if (source === 'sim') {
         const data = sim.step(dt);          // the simulator uses the same door as the car
-        if (sim.lap) lap.mark(now);
         if (!cut) T.ingest(data, now);
     }
     const mode = T.mode();
     if (mode !== S.mode) { S.mode = mode; S.pulse = 1; }
-    const goal = mode === 'SPORT' ? 1 : 0, step = CALM ? 1 : dt * 1000 / CONFIG.slideMs;
+    const goal = bc.shown(mode === 'SPORT') ? 1 : 0, step = CALM ? 1 : dt * 1000 / CONFIG.slideMs;
     if (S.slide !== goal || S.prev === null) {
         S.slide = goal > S.slide ? Math.min(1, S.slide + step) : Math.max(0, S.slide - step);
         S.prev = S.slide;
@@ -671,15 +684,15 @@ function render(now, dt) {
 
     if (tick % 2) return;                   // the wings run at half rate, and only when a shown value changed
     const q = (k) => T.get(k, now), hm = q('clock');
-    const d = { cool: q('coolantTemp'), oil: q('oilTemp'), range: q('fuelRange'), fuel: q('fuelPct'), kw: q('eDriveKw'), soc: q('batteryPct'), gx: q('gForceX'), gy: q('gForceY'), tires: q('tires'),
-        out: q('outsideTemp'), avg: q('tripMpg'), trip: q('tripMiles'), clock: hm === null ? '--:--' : hm };
-    if (d.gx === null || d.gy === null) gTrail.length = 0;
-    else if (tick % 4 === 0) { gTrail.push([d.gx, d.gy]); if (gTrail.length > 14) gTrail.shift(); }
+    const d = { cool: q('coolantTemp'), oil: q('oilTemp'), range: q('fuelRange'), fuel: q('fuelPct'), kw: q('eDriveKw'), soc: q('batteryPct'), tires: q('tires'),
+        out: q('outsideTemp'), avg: q('tripMpg'), trip: q('tripMiles'), avgV: q('tripMph'), odo: q('odoMiles'), clock: hm === null ? '--:--' : hm };
     const t0 = (v) => (v === null ? '-' : Math.round(tempOut(v)));
     const units = CONFIG.speedUnit + CONFIG.tempUnit;
     drawWing(wing.left, [t0(d.cool), t0(d.oil), show(d.range), show(d.fuel), d.kw === null ? '-' : d.kw.toFixed(1), show(d.soc), units].join(), (g) => leftEdge(g, d));
-    drawWing(wing.right, [d.clock, t0(d.out), d.avg === null ? '-' : d.avg.toFixed(1), show(d.trip), units, JSON.stringify(d.tires, (k, v) => (typeof v === 'number' ? Math.round(v) : v))].join(), (g) => rightStack(g, d));
-    drawWing(wing.sport, (lap.start !== null ? now : '') + gTrail.map((p) => p[0].toFixed(2) + p[1].toFixed(2)).join(), (g) => sportReadouts(g, d, now));
+    const f1 = (v) => (v === null ? '-' : v.toFixed(1)), tires = JSON.stringify(d.tires, (k, v) => (typeof v === 'number' ? Math.round(v) : v));
+    drawWing(wing.right, [d.clock, t0(d.out), show(d.odo), units].join(), (g) => rightStack(g, d));
+    drawWing(wing.trip, [f1(d.avg), show(d.trip), units, tires].join(), (g) => rightTrip(g, d));
+    drawWing(wing.bc, [bc.sel, f1(d.avg), show(d.trip), show(d.avgV), show(d.range), f1(d.kw), show(d.soc), units, tires].join(), (g) => bcView(g, d));
 }
 
 /* ############################################################################################
@@ -701,10 +714,12 @@ function render(now, dt) {
  *   });
  */
 function updateTelemetry(data) {
-    if (source !== 'live') { source = 'live'; T.v = {}; T.at = {}; T.last = -Infinity; lap.reset(); document.body.classList.add('live'); size(); }
+    if (source !== 'live') { source = 'live'; T.v = {}; T.at = {}; T.last = -Infinity; document.body.classList.add('live'); size(); }
     return T.ingest(data, performance.now());
 }
-window.LumaRing = { updateTelemetry, markLap: () => lap.mark(performance.now()), config: CONFIG };
+/** The car's BC button (short press). */
+function pressBc() { bc.press(T.mode() === 'SPORT'); }
+window.LumaRing = { updateTelemetry, pressBc, config: CONFIG };
 window.updateTelemetry = updateTelemetry;
 
 /* Optional transport: ?ws=ws://127.0.0.1:8099, one JSON object per message, reconnects by itself. */
@@ -730,7 +745,7 @@ size();
 const go = () => { last = performance.now(); requestAnimationFrame(frame); };
 Promise.all([document.fonts.load('20px RingNum', '0'), document.fonts.load('20px RingLabel', 'a')]).then(go, go);
 
-window.__bench = { sim, lap, render, isSim: () => source === 'sim', fps: () => fps, setCut: (v) => { cut = v; }, getCut: () => cut, windows: paintWindows, sport: (v) => { sportOn = v; S.prev = null; } };
+window.__bench = { sim, bc, pressBc, render, isSim: () => source === 'sim', fps: () => fps, setCut: (v) => { cut = v; }, getCut: () => cut, windows: paintWindows };
 }
 </script>
 
@@ -742,7 +757,7 @@ window.__bench = { sim, lap, render, isSim: () => source === 'sim', fps: () => f
  * ========================================================================================== */
 const B = window.__bench, sim = B.sim, box = document.getElementById('bench');
 if (sim) {
-    let win = false, extra = true;
+    let win = false;
     const hold = {}, own = () => { sim.stopDemo(); sim.rpmHold = sim.kwHold = null; };
     const gears = ['P', 'R', 'N', 'D'];
     const select = (g) => { own(); if (g === 'D' || sim.mps < 1) { sim.shifter = g; sim.manual = false; } };
@@ -763,23 +778,22 @@ if (sim) {
         steerR: ['Corner right', 'ArrowRight', () => { own(); sim.in.steer = 0.9; }, () => { sim.in.steer = 0; }],
         left: ['Left signal', 'Z', () => { sim.in.left = !sim.in.left; sim.in.right = false; }],
         right: ['Right signal', 'X', () => { sim.in.right = !sim.in.right; sim.in.left = false; }],
-        lap: ['New lap', 'L', () => B.lap.mark(performance.now())],
+        bcb: ['BC button', 'N', () => B.pressBc()],
         cut: ['Lose signal', 'C', () => B.setCut(!B.getCut())],
         unit: ['mph or km/h', 'U', () => { CONFIG.speedUnit = CONFIG.speedUnit === 'mph' ? 'km/h' : 'mph'; }],
-        extra: ['Sport readouts', 'T', () => { extra = !extra; B.sport(extra); }],
         win: ['Show BMW windows', 'W', () => { win = !win; B.windows(win); }],
     };
     gears.forEach((g) => { DO['g' + g] = [g, '', () => select(g)]; });
     const lit = {
         comfort: () => sim.in.mode === 'COMFORT', eco: () => sim.in.mode === 'ECO_HYBRID', sport: () => sim.in.mode === 'SPORT', demo: () => !!sim.demo, sweep: () => sim.sweep !== null,
-        left: () => sim.in.left, right: () => sim.in.right, cut: () => B.getCut(), win: () => win, extra: () => extra, gP: () => sim.shifter === 'P', gR: () => sim.shifter === 'R', gN: () => sim.shifter === 'N', gD: () => sim.shifter === 'D',
+        left: () => sim.in.left, right: () => sim.in.right, cut: () => B.getCut(), win: () => win, bcb: () => B.bc.shown(sim.in.mode === 'SPORT'), gP: () => sim.shifter === 'P', gR: () => sim.shifter === 'R', gN: () => sim.shifter === 'N', gD: () => sim.shifter === 'D',
     };
     const NAMES = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
     const btn = (id) => '<button id="b-' + id + '"' + (DO[id][3] ? ' class="hold"' : '') + '>' + DO[id][0] + (DO[id][1] ? '<kbd>' + (NAMES[DO[id][1]] || DO[id][1]) + '</kbd>' : '') + '</button>';
     const sec = (title, ids, extra) => '<section><h2>' + title + '</h2>' + ids.map(btn).join('') + (extra || '') + '</section>';
     const range = (id, name, lo, hi, st) => '<label for="' + id + '">' + name + '<input type="range" id="' + id + '" min="' + lo + '" max="' + hi + '" step="' + st + '"><output id="' + id + '-o"></output></label>';
     box.innerHTML = sec('Drive mode', ['comfort', 'eco', 'sport', 'demo', 'sweep']) + sec('Drive (press and hold)', ['gas', 'brake', 'steerL', 'steerR', 'boost', 'regen'])
-        + sec('Gears', ['gP', 'gR', 'gN', 'gD', 'down', 'up']) + sec('Signals', ['left', 'right', 'lap', 'extra', 'cut', 'unit', 'win'])
+        + sec('Gears', ['gP', 'gR', 'gN', 'gD', 'down', 'up']) + sec('Signals', ['left', 'right', 'bcb', 'cut', 'unit', 'win'])
         + sec('Set by hand', [], range('s-rpm', 'RPM', 0, 8000, 50) + range('s-kw', 'eDrive kW', -CONFIG.regenMaxKw, CONFIG.eDriveMaxKw, 1))
         + '<section><h2>Performance</h2><p id="perf"></p><p>H hides these controls. F is full screen. Open with ?live=1 for the car.</p></section>';
     const el = (id) => document.getElementById(id);

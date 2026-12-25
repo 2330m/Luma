@@ -12,9 +12,8 @@ Open `index.html` in a browser. It starts a simulated drive; any driving control
 | `1` `2` `3` | Normal, Eco, Sport (the ring slides) | `B` `G` | hold: electric boost, regeneration |
 | `↑` `↓` | hold: throttle, brake | `R` | rev sweep through the redline |
 | `←` `→` | hold: corner left, right | `Z` `X` | turn signals |
-| `Q` `E` | gear down, up (M1 to M8) | `L` | new lap |
+| `Q` `E` | gear down, up (M1 to M8) | `N` | BC button: opens the BC view, then steps through it |
 | `O` | demo drive | `C` | lose the signal (readouts go to `--`) |
-| `T` | Sport readouts (lap, G-force) on or off | | |
 | `U` | mph or km/h | `W` | outline BMW's own windows and the hood |
 | `H` | hide the controls | `F` | full screen |
 
@@ -40,9 +39,12 @@ LumaRing.updateTelemetry({
   fuelRange: 287,                       // miles
   gForceX: 0.12, gForceY: -0.30,        // + right, + accelerating
   turnSignalLeft: false, turnSignalRight: true,
-  // optional: redlineRpm, fuelPct, outsideTemp, clock, tripMpg, tripMiles, tripMph, tires (shapes: FIELDS in index.html)
+  // optional: redlineRpm, fuelPct, outsideTemp, clock, tripMpg, tripMiles, tripMph, odoMiles, tires (shapes: FIELDS in index.html)
 });
 ```
+
+Call `LumaRing.pressBc()` for the BC button. `gear` takes `P R N`, `D` or `S` with or without a number, and `M1` to `M8`.
+The G-force fields are accepted but not drawn at present.
 
 Or open `index.html?live=1&ws=ws://127.0.0.1:8099` and send the same object as JSON, one per message.
 
@@ -76,4 +78,4 @@ repainted only when a shown value changes. The slide moves the ring with `transf
 The ring's size and height keep clear of BMW's badge, gear letter, AUTO H and (P) (`W` shows them). There is no CSS blur or `shadowBlur`.
 Digits are drawn in equal cells, so numbers cannot jitter. `?fps=30` limits the frame rate.
 
-`node test/run.js ring` tests the adapter, lap timer and simulator.
+`node test/run.js ring` tests the adapter, BC view and simulator.

@@ -6,7 +6,7 @@ const path = require('path');
 
 const html = fs.readFileSync(path.join(__dirname, '../web/ring-cluster/index.html'), 'utf8');
 const core = /<script id="core">([\s\S]*?)<\/script>/.exec(html)[1];
-const load = () => new Function(core + '\nreturn { CONFIG, FIELDS, Telemetry, Spring, LapTimer, Simulator, rpmPhase };')();
+const load = () => new Function(core + '\nreturn { CONFIG, FIELDS, Telemetry, Spring, BcView, Simulator, rpmPhase };')();
 const REQUESTED = ['rpm', 'maxRpm', 'speedMph', 'gear', 'driveMode', 'coolantTemp', 'oilTemp', 'batteryPct', 'eDriveKw', 'fuelRange', 'gForceX', 'gForceY', 'turnSignalLeft', 'turnSignalRight'];
 
 module.exports = {
@@ -58,14 +58,18 @@ module.exports = {
         for (let i = 0; i < 60; i++) { a.step(6000, 1 / 60); assert(a.x <= 6000.001); if (i % 2) b.step(6000, 1 / 30); }
         assert(Math.abs(a.x - b.x) < 0.01 && Math.abs(a.x - 6000) < 1);
     },
-    'ring: lap times'() {
-        const c = load(), l = new c.LapTimer();
-        assert.strictEqual(l.current(5), null);
-        l.mark(0); l.mark(81230); assert.strictEqual(l.delta(), null);
-        l.mark(81230 + 79990);
-        assert.strictEqual(l.best, 79990); assert.strictEqual(l.delta(), -1240); assert.strictEqual(l.count, 3);
-        assert.strictEqual(c.LapTimer.format(81230), '1:21.23');
-        assert.strictEqual(c.LapTimer.format(null), '-:--.--');
+    'ring: the BC button opens the view, steps through it and closes it; in Sport it stays open'() {
+        const b = new (load().BcView)(4);
+        assert.strictEqual(b.shown(false), false);
+        for (let i = 0; i < 4; i++) { b.press(false); assert.deepStrictEqual([b.shown(false), b.sel], [true, i]); }
+        b.press(false); assert.strictEqual(b.shown(false), false);
+        for (let i = 1; i < 6; i++) { b.press(true); assert.deepStrictEqual([b.shown(true), b.sel], [true, i % 4]); }
+        assert.strictEqual(b.shown(false), false, 'leaving Sport centres the ring');
+    },
+    'ring: gears with and without a number'() {
+        const g = load().FIELDS.gear;
+        ['P', 'R', 'N', 'D', 'D1', 'S', 'S3', 'M8'].forEach((x) => assert.strictEqual(g(x), x));
+        ['M', 'M9', 'D0', 'P1', '', null].forEach((x) => assert.strictEqual(g(x), null, String(x)));
     },
     'ring: ten minutes of simulated driving send only valid values, and reach everything'() {
         const c = load(), s = new c.Simulator(), seen = {};
@@ -77,7 +81,7 @@ module.exports = {
             seen[p.driveMode] = seen[p.gear] = true;
             hi = Math.max(hi, p.eDriveKw); lo = Math.min(lo, p.eDriveKw); rev = Math.max(rev, p.rpm);
         }
-        ['COMFORT', 'ECO_HYBRID', 'SPORT', 'D', 'S'].forEach((k) => assert(seen[k], k));
+        ['COMFORT', 'ECO_HYBRID', 'SPORT', 'D1', 'S3'].forEach((k) => assert(seen[k], k));
         assert(hi > 70 && lo < -30 && rev >= 6500, [hi, lo, rev].join());
     },
     'ring: manual gears stay within 1 to 8 and refuse an over-rev'() {
