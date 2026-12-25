@@ -33,7 +33,6 @@ html,body{margin:0;background:#000;color:#C9D3DF;font:16px/1.4 RingLabel,"Saira 
 #fit{position:sticky;top:0;z-index:1;overflow:hidden;margin:0 auto}
 #stage{position:absolute;left:0;top:0;width:1920px;height:720px;transform-origin:0 0;overflow:hidden;background:#000}
 #stage canvas{position:absolute;left:0;top:0;display:block}
-.group{position:absolute;will-change:transform,opacity}
 body.live{overflow:hidden}
 body.live #bench{display:none}
 #bench{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:14px 20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));user-select:none;-webkit-user-select:none}
@@ -306,32 +305,29 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ramp = (x, a, b) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const rgba = (c, a) => 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + a + ')';
 
-/* ---- layers, bottom to top ---- */
+/* ---- One canvas on the page. Each part is painted into its own offscreen picture only when one of its values changes,
+        then the pictures are composed. Everything but the BC view is placed from the ring's centre, so it moves with it. ---- */
 const RES = innerWidth / 1920 * (window.devicePixelRatio || 1) > 1.1 ? 2 : 1;   // 1:1 on the 1920 x 720 display
-function layer(parent, w, h) {
+function layer(w, h) {
     const c = document.createElement('canvas');
-    c.width = w * RES; c.height = h * RES; c.style.width = w + 'px'; c.style.height = h + 'px';
-    parent.appendChild(c);
+    c.width = w * RES; c.height = h * RES;
     const g = c.getContext('2d');
     g.scale(RES, RES);
     g.w = w; g.h = h;
     return g;
 }
-function group(x, y, w, h) {
-    const el = document.createElement('div');
-    el.className = 'group';
-    el.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + w + 'px;height:' + h + 'px';
-    stage.appendChild(el);
-    return { el, x, y, sig: '', shown: true };
-}
-const wingAt = (x, w) => { const gr = group(x, 0, w, 720); gr.live = layer(gr.el, w, 720); gr.live.translate(-x, 0); return gr; };
-const wing = { left: wingAt(80, 640), right: wingAt(1210, 640), bc: wingAt(480, 420), info: wingAt(1500, 340), trip: wingAt(80, 340) };   // readouts floating on black
+const screen = layer(1920, 720);
+screen.canvas.style.width = '1920px'; screen.canvas.style.height = '720px';
+stage.appendChild(screen.canvas);
+let dirty = true;
+const partAt = (x, w) => { const g = layer(w, 720); g.translate(-x, 0); return { x, y: 0, live: g, sig: '', shown: true, alpha: 1, dx: 0 }; };
+/* x positions are for the ring at 960: `dx` carries a part along with the ring */
+const wing = { left: partAt(340, 330), right: partAt(1250, 330), info: partAt(1262, 320), trip: partAt(342, 320), bc: partAt(110, 420) };
 /* The ring. Its size and height are set by the car: BMW's badge shows at y 64-134 and its bottom row starts at y 660. */
 const CXN = 960, CXS = 1180, RCY = 398, RR = 260;
-const dial = group(CXN - 280, RCY - 280, 560, 560);
-dial.fixed = layer(dial.el, 560, 560); dial.live = layer(dial.el, 560, 560);
-const top = { live: layer(stage, 1920, 140), sig: '' };   // shift lights and turn signals
-const windowsLayer = layer(stage, 1920, 720);              // bench only: BMW's own windows
+const dial = { x: CXN - 280, y: RCY - 280, sig: '', dx: 0, fixed: layer(560, 560), live: layer(560, 560) };
+const top = { live: layer(1920, 140), sig: '' };   // shift lights and turn signals
+const windowsLayer = layer(1920, 720);             // bench only: BMW's own windows
 const CX = 280, CY = 280;
 
 /* ---- text ---- */
@@ -438,7 +434,7 @@ function drawDial(now, dt, T) {
     const kw = T.get('eDriveKw', now), ev = rpm === 0 && gear !== null && gear !== 'P' && kw !== null;
     const sig = [a.toFixed(4), rpm === null, flashOn, phase, show(speed), gear, ev, kw === null ? '-' : kw.toFixed(1), linked, CONFIG.speedUnit, S.mode, S.modeRgb.map(Math.round), S.pulse.toFixed(2)].join();
     if (sig === dial.sig) return;       // nothing changed: no repaint
-    dial.sig = sig;
+    dial.sig = sig; dirty = true;
     const g = dial.live, c = phaseColor(n, red), k = flashOn ? 1 : 0.35, a0 = angleOf(0, max);
     g.clearRect(0, 0, 560, 560);
 
@@ -516,7 +512,7 @@ function drawTop(now, T) {
     const on = !all || CALM || Math.floor(now / 1000 * CONFIG.flashHz * 2) % 2 === 0;
     const sig = [L, Rt, all, lit, on].join();
     if (sig === top.sig) return;
-    top.sig = sig;
+    top.sig = sig; dirty = true;
     const g = top.live;
     g.clearRect(0, 0, 1920, 140);
     for (let i = 0; i < 10; i++) [-1, 1].forEach((s) => {   // from the outside in
@@ -537,7 +533,7 @@ function drawTop(now, T) {
  * the ring's centreline. x0 is the end by the ring, x1 the outer end. seg(f) colours the segment at share f.
  */
 function beam(g, x0, x1, up, seg) {
-    const n = 34, d = Math.sign(x1 - x0), st = Math.abs(x1 - x0) / n, base = RCY - up * 7, H = (f) => 4 + 17 * f * f;
+    const n = 28, d = Math.sign(x1 - x0), st = Math.abs(x1 - x0) / n, base = RCY - up * 7, H = (f) => 4 + 17 * f * f;
     for (let i = 0; i < n; i++) {
         const a = x0 + d * i * st, b = a + d * (st - 3), ha = H(i / n), hb = H((i + 1) / n);
         g.beginPath(); g.moveTo(a, base); g.lineTo(b, base); g.lineTo(b + d * hb * 0.45, base - up * hb); g.lineTo(a + d * ha * 0.45, base - up * ha); g.closePath(); g.fillStyle = seg((i + 0.5) / n); g.fill();
@@ -552,9 +548,9 @@ const tempCol = (c, hot, crit) => (c === null ? COL.dim : c < 60 ? COL.cold : c 
 const socCol = (v) => (v === null ? COL.dim : v <= 8 ? COL.red : v <= 18 ? COL.amber : COL.ink);
 const kwCol = (kw) => (kw === null ? COL.dim : kw <= -0.5 ? COL.regen : kw >= 0.5 ? COL.assist : COL.ink);
 
-/** Both beams of one side (-1 left: coolant over oil; 1 right: fuel over battery). s is the slide, 0 to 1. */
-function beams(g, d, side, s) {
-    const x0 = side < 0 ? lerp(662, 436, s) : lerp(1258, 1474, s), x1 = side < 0 ? 112 : 1808, al = side < 0 ? 'left' : 'right';
+/** Both beams of one side (-1 left: coolant over oil; 1 right: fuel over battery). Measured from the ring. */
+function beams(g, d, side) {
+    const x0 = CXN + side * (RR + 26), x1 = CXN + side * (RR + 336), al = side < 0 ? 'left' : 'right';
     const head = (up, name, txt, unit, col) => {   // name, then the reading, against the outer end
         const y = up > 0 ? RCY - 44 : RCY + 66;
         g.font = '19px ' + LBL; const uw = g.measureText(unit).width;
@@ -581,16 +577,16 @@ const tripAvg = (d) => (d.avg === null ? '--' : (kmh() ? 235.215 / d.avg : d.avg
 const thousands = (v) => show(v).replace(/(\d)(?=(\d{3})+$)/g, '$1,');
 /** Lower right, always. The top right stays open for AUTO H and (P). */
 function infoStack(g, d) {
-    stackRow(g, 1532, 534, 'Clock', d.clock, '');
-    stackRow(g, 1532, 578, 'Outside', show(d.out === null ? null : tempOut(d.out)), degree());
-    stackRow(g, 1532, 622, 'Odometer', thousands(d.odo === null ? null : dist(d.odo)), distUnit());
+    stackRow(g, 1280, 534, 'Clock', d.clock, '');
+    stackRow(g, 1280, 578, 'Outside', show(d.out === null ? null : tempOut(d.out)), degree());
+    stackRow(g, 1280, 622, 'Odometer', thousands(d.odo === null ? null : dist(d.odo)), distUnit());
 }
-/** Lower left while the ring is centred. When it slides, the BC view shows these instead. */
+/** Upper left while the ring is centred. When it slides, the BC view shows these instead. */
 function tripStack(g, d) {
-    stackRow(g, 112, 534, 'Trip average', tripAvg(d), avgUnit());
-    stackRow(g, 112, 578, 'Distance', show(d.trip === null ? null : dist(d.trip)), distUnit());
-    label(g, 'Tires, psi', 112, 622, 21);
-    tireGrid(g, d, 388, 622, 34, 27, false);
+    stackRow(g, 364, 174, 'Trip average', tripAvg(d), avgUnit());
+    stackRow(g, 364, 216, 'Distance', show(d.trip === null ? null : dist(d.trip)), distUnit());
+    label(g, 'Tires, psi', 364, 258, 21);
+    tireGrid(g, d, 640, 258, 33, 27, false);
 }
 function tireGrid(g, d, x1, y, dy, size, temps) {
     ['fl', 'fr', 'rl', 'rr'].forEach((k, i) => {
@@ -603,7 +599,7 @@ function tireGrid(g, d, x1, y, dy, size, temps) {
 /** The BC view, in the space the ring opens. The selected row grows and shows its detail. */
 const BC_ROWS = ['Trip average', 'Trip distance', 'eDrive power', 'Tire pressures'];
 function bcView(g, d) {
-    const x = 500, x1 = 868, H = 58, BIG = 124;
+    const x = 142, x1 = 500, H = 58, BIG = 124;
     let y = 200;
     BC_ROWS.forEach((name, i) => {
         const on = i === bc.sel, h = on ? BIG : H;
@@ -632,7 +628,7 @@ function bcView(g, d) {
 /* Bench only: the windows Luma must leave open for BMW's own drawing, from apps/luma/mt_config.js (CAR). */
 function paintWindows(on) {
     const g = windowsLayer;
-    g.clearRect(0, 0, 1920, 720);
+    g.clearRect(0, 0, 1920, 720); dirty = true;
     if (!on) return;
     g.strokeStyle = '#35D6FF'; g.lineWidth = 2; g.fillStyle = 'rgba(53,214,255,.10)';
     [[886, 64, 144, 70, 'Car badge'], [1768, 166, 116, 39, 'AUTO H'], [1833, 207, 80, 58, '(P)'], [1380, 660, 80, 60, 'Gear']].forEach((r) => { g.fillStyle = 'rgba(53,214,255,.10)'; g.fillRect(r[0], r[1], r[2], r[3]); g.strokeRect(r[0], r[1], r[2], r[3]); label(g, r[4], r[0] + r[2] / 2, r[1] + r[3] / 2 + 6, 17, '#8BE8FF', 'center'); });
@@ -643,23 +639,29 @@ function paintWindows(on) {
 
 /* ============================ frame loop ============================ */
 const T = new Telemetry(), bc = new BcView(BC_ROWS.length), sim = LIVE ? null : new Simulator();
-let slidePos = 0, source = LIVE ? 'live' : 'sim', cut = false, last = 0, tick = 0, fps = 60;
+let source = LIVE ? 'live' : 'sim', cut = false, last = 0, tick = 0, fps = 60;
 
-function setShown(gr, alpha, dx) {
-    const on = alpha > 0.01;
-    if (on !== gr.shown) { gr.shown = on; gr.el.style.visibility = on ? 'visible' : 'hidden'; gr.sig = ''; }
-    if (on) { gr.el.style.opacity = alpha.toFixed(3); gr.el.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,0,0)'; }
-}
-/** s = 0: ring at x 960. s = 1: ring at x 1180, with the BC view in the space it leaves. */
+/** s = 0: ring at x 960. s = 1: ring at x 1180, its gauges with it, and the BC view in the space at the left. */
 function place(s) {
-    slidePos = s;
-    dial.el.style.transform = 'translate3d(' + ((CXS - CXN) * s).toFixed(1) + 'px,0,0)';
-    setShown(wing.bc, ramp(s, 0.45, 1), -24 * (1 - s));
-    setShown(wing.trip, 1 - ramp(s, 0, 0.4), 0);
+    const dx = Math.round((CXS - CXN) * s * RES) / RES;
+    [dial, wing.left, wing.right, wing.info, wing.trip].forEach((p) => { p.dx = dx; });
+    const fade = (p, a) => { p.alpha = a; const on = a > 0.01; if (on !== p.shown) { p.shown = on; p.sig = ''; } };
+    fade(wing.bc, ramp(s, 0.45, 1)); wing.bc.dx = -24 * (1 - s);
+    fade(wing.trip, 1 - ramp(s, 0, 0.4));
+    dirty = true;
+}
+function compose() {
+    if (!dirty) return;
+    dirty = false;
+    const g = screen, put = (l, x, y, a) => { g.globalAlpha = a; g.drawImage(l.canvas, x, y, l.w, l.h); };
+    g.globalAlpha = 1; g.fillStyle = '#000'; g.fillRect(0, 0, 1920, 720);
+    Object.keys(wing).forEach((k) => { const p = wing[k]; if (p.shown) put(p.live, p.x + p.dx, 0, p.alpha); });
+    put(dial.fixed, dial.x + dial.dx, dial.y, 1); put(dial.live, dial.x + dial.dx, dial.y, 1);
+    put(top.live, 0, 0, 1); put(windowsLayer, 0, 0, 1);
 }
 function drawWing(gr, sig, paint) {
     if (!gr.shown || sig === gr.sig) return;
-    gr.sig = sig;
+    gr.sig = sig; dirty = true;
     gr.live.clearRect(gr.x, 0, gr.live.w, gr.live.h);
     paint(gr.live);
 }
@@ -670,6 +672,7 @@ function frame(now) {
     fps = lerp(fps, 1000 / Math.max(1, now - last), 0.05);
     last = now; tick++;
     render(now, dt);
+    compose();
 }
 function render(now, dt) {
     if (source === 'sim') {
@@ -694,9 +697,8 @@ function render(now, dt) {
         out: q('outsideTemp'), avg: q('tripMpg'), trip: q('tripMiles'), avgV: q('tripMph'), odo: q('odoMiles'), clock: hm === null ? '--:--' : hm };
     const t0 = (v) => (v === null ? '-' : Math.round(tempOut(v)));
     const units = CONFIG.speedUnit + CONFIG.tempUnit;
-    const sp = slidePos.toFixed(4);
-    drawWing(wing.left, [sp, t0(d.cool), t0(d.oil), units].join(), (g) => beams(g, d, -1, slidePos));
-    drawWing(wing.right, [sp, show(d.range), show(d.fuel), show(d.soc), units].join(), (g) => beams(g, d, 1, slidePos));
+    drawWing(wing.left, [t0(d.cool), t0(d.oil), units].join(), (g) => beams(g, d, -1));
+    drawWing(wing.right, [show(d.range), show(d.fuel), show(d.soc), units].join(), (g) => beams(g, d, 1));
     const f1 = (v) => (v === null ? '-' : v.toFixed(1)), tires = JSON.stringify(d.tires, (k, v) => (typeof v === 'number' ? Math.round(v) : v));
     drawWing(wing.info, [d.clock, t0(d.out), show(d.odo), units].join(), (g) => infoStack(g, d));
     drawWing(wing.trip, [f1(d.avg), show(d.trip), units, tires].join(), (g) => tripStack(g, d));

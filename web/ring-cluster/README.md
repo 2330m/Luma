@@ -73,8 +73,9 @@ Or open `index.html?live=1&ws=ws://127.0.0.1:8099` and send the same object as J
 
 ## Drawing
 
-The ring's metal and marks are painted once. The pointer, readouts and shift lights are canvases of their own,
-repainted only when a shown value changes. The slide moves the ring with `transform`. The background is pure black.
+The page has one 1920 × 720 canvas. Each part (ring, pointer, gauges, readouts, shift lights) is painted into an offscreen
+picture only when one of its values changes, then composed on black. The gauges are placed from the ring's centre, so
+they move with it.
 The ring's size and height keep clear of BMW's badge, gear letter, AUTO H and (P) (`W` shows them). There is no CSS blur or `shadowBlur`.
 Digits are drawn in equal cells, so numbers cannot jitter. `?fps=30` limits the frame rate.
 
