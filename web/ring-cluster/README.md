@@ -14,6 +14,7 @@ Open `index.html` in a browser. It starts a simulated drive; any driving control
 | `←` `→` | hold: corner left, right | `Z` `X` | turn signals |
 | `Q` `E` | gear down, up (M1 to M8) | `L` | new lap |
 | `O` | demo drive | `C` | lose the signal (readouts go to `--`) |
+| `T` | Sport readouts (lap, G-force) on or off | | |
 | `U` | mph or km/h | `W` | outline BMW's own windows and the hood |
 | `H` | hide the controls | `F` | full screen |
 
@@ -70,8 +71,8 @@ Or open `index.html?live=1&ws=ws://127.0.0.1:8099` and send the same object as J
 
 ## Drawing
 
-The ground, the ring's metal and its marks are painted once; the pointer, wings and shift lights are canvases of their
-own, repainted only when a shown value changes. The slide moves the ring with `transform` and redraws only the glass.
+The ring's metal and marks are painted once. The pointer, readouts and shift lights are canvases of their own,
+repainted only when a shown value changes. The slide moves the ring with `transform`. The background is pure black.
 The ring's size and height keep clear of BMW's badge, gear letter, AUTO H and (P) (`W` shows them). There is no CSS blur or `shadowBlur`.
 Digits are drawn in equal cells, so numbers cannot jitter. `?fps=30` limits the frame rate.
 
