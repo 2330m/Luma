@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Luma ring cluster</title>
-<meta name="claude:search" content="A 1920 by 720 digital instrument cluster drawn on HTML canvas: a brushed-metal tachometer ring with a comet-trail pointer, speed, gear and drive mode in its core, floating on pure black with thin segmented bars at the left and trip data and tires at the right. Sport mode or the BC button slides the ring right and opens a list of trip, eDrive and tire data. Includes a driving simulator with keyboard and touch controls. Supercar-style digital dash.">
+<meta name="claude:search" content="A 1920 by 720 digital instrument cluster drawn on HTML canvas: a brushed-metal tachometer ring with a comet-trail pointer, speed, gear and drive mode in its core, floating on pure black, with four gauges fanning out from its centreline and an eDrive meter in the foot of the dial. Sport mode or the BC button slides the ring right and opens a list of trip, eDrive and tire data. Includes a driving simulator with keyboard and touch controls. Supercar-style digital dash.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!--
   LUMA RING CLUSTER: 1920 x 720, one file, no dependencies, works offline.
@@ -296,7 +296,7 @@ const COL = {
     amber: '#FF9F1C', red: '#FF1E2D', assist: '#6DB8FF', regen: '#3ED6A4', cold: '#5A93E8',
 };
 const MODE = {
-    COMFORT: { name: 'NORMAL', rgb: [190, 208, 228] },
+    COMFORT: { name: 'AUTO', rgb: [190, 208, 228] },
     ECO_HYBRID: { name: 'ECO', rgb: [70, 200, 235] },
     SPORT: { name: 'SPORT', rgb: [240, 104, 44] },
 };
@@ -325,7 +325,7 @@ function group(x, y, w, h) {
     return { el, x, y, sig: '', shown: true };
 }
 const wingAt = (x, w) => { const gr = group(x, 0, w, 720); gr.live = layer(gr.el, w, 720); gr.live.translate(-x, 0); return gr; };
-const wing = { left: wingAt(80, 300), bc: wingAt(480, 420), right: wingAt(1500, 340), trip: wingAt(1500, 340) };   // readouts floating on black
+const wing = { left: wingAt(80, 640), right: wingAt(1210, 640), bc: wingAt(480, 420), info: wingAt(1500, 340), trip: wingAt(80, 340) };   // readouts floating on black
 /* The ring. Its size and height are set by the car: BMW's badge shows at y 64-134 and its bottom row starts at y 660. */
 const CXN = 960, CXS = 1180, RCY = 398, RR = 260;
 const dial = group(CXN - 280, RCY - 280, 560, 560);
@@ -400,7 +400,7 @@ function paintDial(max, red) {
     const steps = max / 200;
     for (let i = 0; i < 60; i++) {
         const rpm = i * 200, on = i <= steps, major = on && i % 5 === 0, a = angleOf(rpm, max), hot = on && rpm >= red;
-        if (!on) { const p = polar(P.tick0, a), q = polar(P.tick0 - 7, a); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.lineWidth = 1.5; g.strokeStyle = 'rgba(95,110,130,.4)'; g.stroke(); continue; }
+        if (!on) continue;   // the open foot belongs to the eDrive meter
         tickLine(g, a, major, hot ? '#C41F2C' : major ? '#AEBBCB' : '#5D6A7C');
         if (major) { const c = polar(P.num, a); slanted(g, String(rpm / 1000), c[0], c[1], 35, hot ? '#FF3A47' : COL.ink); }
     }
@@ -435,9 +435,8 @@ function drawDial(now, dt, T) {
     S.modeRgb = S.modeRgb.map((c, i) => lerp(c, MODE[S.mode].rgb[i], 1 - Math.exp(-6 * dt)));
     S.pulse = Math.max(0, S.pulse - dt / 1.1);
     const a = angleOf(n, max), speed = mph === null ? null : kmh() ? mph * 1.609344 : mph;
-    const ev = rpm === 0 && gear !== null && gear !== 'P' && T.get('eDriveKw', now) !== null;
-    const foot = rpm === null ? '--' : ev ? 'EV' : String(Math.round(rpm / 10) * 10).replace(/(\d)(\d{3})$/, '$1,$2');
-    const sig = [a.toFixed(4), rpm === null, flashOn, phase, show(speed), gear, foot, linked, CONFIG.speedUnit, S.mode, S.modeRgb.map(Math.round), S.pulse.toFixed(2)].join();
+    const kw = T.get('eDriveKw', now), ev = rpm === 0 && gear !== null && gear !== 'P' && kw !== null;
+    const sig = [a.toFixed(4), rpm === null, flashOn, phase, show(speed), gear, ev, kw === null ? '-' : kw.toFixed(1), linked, CONFIG.speedUnit, S.mode, S.modeRgb.map(Math.round), S.pulse.toFixed(2)].join();
     if (sig === dial.sig) return;       // nothing changed: no repaint
     dial.sig = sig;
     const g = dial.live, c = phaseColor(n, red), k = flashOn ? 1 : 0.35, a0 = angleOf(0, max);
@@ -483,14 +482,24 @@ function drawDial(now, dt, T) {
     plate(3); g.fillStyle = inn; g.fill();
     g.font = '39px ' + NUM; g.textAlign = 'center'; g.fillStyle = gear === null ? COL.dim : phase === 'red' ? rgba(CRIMSON, 1) : COL.ink; g.fillText(gt, CX, by + 37.5);
     // drive-mode pill at the inner rim
-    const pt = linked ? MODE[S.mode].name : 'NO DATA', pc = linked ? S.modeRgb : AMBER;
+    const pt = !linked ? 'NO DATA' : gear && gear[0] === 'M' ? 'MANUAL' : MODE[S.mode].name, pc = linked ? S.modeRgb : AMBER;
     g.font = '16px ' + LBL; const pw = g.measureText(pt).width + 26, px = CX - pw / 2, py = CY + 95;
     g.beginPath(); g.arc(px + 11, py + 11, 11, Math.PI / 2, -Math.PI / 2); g.arc(px + pw - 11, py + 11, 11, -Math.PI / 2, Math.PI / 2); g.closePath();
     g.fillStyle = rgba(pc, 0.13); g.fill(); g.strokeStyle = rgba(pc, 0.7); g.lineWidth = 1; g.stroke();
     label(g, pt, CX, py + 16.5, 16, rgba(pc.map((v) => Math.min(255, v + 25)), 1), 'center');
-    // the open foot of the scale
-    if (ev) label(g, 'EV', CX, CY + 182, 26, COL.assist, 'center');
-    else { digits(g, foot, CX, CY + 178, 22, rpm === null ? COL.dim : phase === 'normal' ? COL.ink : rgba(c, 1), 'center'); label(g, 'r/min', CX, CY + 196, 15, COL.dim, 'center'); }
+    footMeter(g, kw, ev, max);
+}
+/** eDrive in the open foot of the scale: from the bottom, charging sweeps left and assist sweeps right. */
+function footMeter(g, kw, ev, max) {
+    const half = Math.min(48, (360 - max / 1000 * 30) / 2 - 12), n = 12, st = half / n;
+    for (let i = 0; i < n; i++) [-1, 1].forEach((d) => {   // canvas angles: less than 90 degrees is to the right
+        const full = d > 0 ? CONFIG.eDriveMaxKw : CONFIG.regenMaxKw, on = kw !== null && Math.abs(kw) >= 0.5 && Math.sign(kw) === d && Math.abs(kw) / full * n > i;
+        const m = 90 - d * (i + 0.5) * st - d * 1.2, w = (st - 1.1) / 2;
+        ring(g, 216 - i * 0.35, 9 + i * 0.7, on ? kwCol(kw) : 'rgba(95,110,130,.24)', (m - w) * RAD, (m + w) * RAD);
+    });
+    g.fillStyle = COL.ink; g.fillRect(CX - 1, CY + 208, 2, 17);
+    const w = digits(g, kw === null ? '--' : signed(kw), CX - 10, CY + 180, 25, kwCol(kw), 'center'); label(g, 'kW', CX - 10 + w / 2 + 5, CY + 180, 16);
+    label(g, ev ? 'EV' : 'eDrive', CX, CY + 198, 15, ev ? COL.assist : COL.dim, 'center');
 }
 function pointer(g, a, half, style) {
     const ca = Math.cos(a), sa = Math.sin(a), q = (r, o) => [CX + ca * r - sa * o, CY + sa * r + ca * o];
@@ -523,26 +532,16 @@ function drawTop(now, T) {
 }
 
 /* ============================ floating readouts: no panels, borders or rules ============================ */
-/** A row of slanted segments, x..x+w. seg(f) gives the colour of the segment centred on share f. */
-function segments(g, x, y, w, h, n, seg) {
-    const st = w / n, k = h * 0.42;
+/**
+ * A beam: a segmented bar that starts at the ring and widens toward the panel's edge, above (up 1) or below (up -1)
+ * the ring's centreline. x0 is the end by the ring, x1 the outer end. seg(f) colours the segment at share f.
+ */
+function beam(g, x0, x1, up, seg) {
+    const n = 34, d = Math.sign(x1 - x0), st = Math.abs(x1 - x0) / n, base = RCY - up * 7, H = (f) => 4 + 17 * f * f;
     for (let i = 0; i < n; i++) {
-        const a = x + i * st, b = a + st - 3;
-        g.beginPath(); g.moveTo(a + k, y); g.lineTo(b + k, y); g.lineTo(b, y + h); g.lineTo(a, y + h); g.closePath(); g.fillStyle = seg((i + 0.5) / n); g.fill();
+        const a = x0 + d * i * st, b = a + d * (st - 3), ha = H(i / n), hb = H((i + 1) / n);
+        g.beginPath(); g.moveTo(a, base); g.lineTo(b, base); g.lineTo(b + d * hb * 0.45, base - up * hb); g.lineTo(a + d * ha * 0.45, base - up * ha); g.closePath(); g.fillStyle = seg((i + 0.5) / n); g.fill();
     }
-}
-/** An upright segmented bar centred on cx, filling from the bottom, with a letter at each end and its reading below. */
-const BAR = { top: 206, bottom: 454, w: 22, n: 24 };
-function upright(g, cx, name, lo, hi, txt, unit, col, seg) {
-    const st = (BAR.bottom - BAR.top) / BAR.n, x = cx - BAR.w / 2;
-    for (let i = 0; i < BAR.n; i++) {
-        const y = BAR.bottom - (i + 1) * st + 3;
-        g.beginPath(); g.moveTo(x, y + 3); g.lineTo(x + BAR.w, y); g.lineTo(x + BAR.w, y + st - 3); g.lineTo(x, y + st); g.closePath(); g.fillStyle = seg((i + 0.5) / BAR.n); g.fill();
-    }
-    label(g, hi, cx, BAR.top - 10, 20, COL.mid, 'center'); label(g, lo, cx, BAR.bottom + 24, 20, COL.mid, 'center');
-    label(g, name, cx, BAR.bottom + 52, 18, COL.mid, 'center');
-    g.font = '16px ' + LBL; const uw = g.measureText(unit).width + 4, size = 24;
-    const w = digits(g, txt, -999, 0, size, col); digits(g, txt, cx - (w + uw) / 2, BAR.bottom + 82, size, col); label(g, unit, cx - (w + uw) / 2 + w + 4, BAR.bottom + 82, 16);
 }
 function value(g, x, y, txt, unit, size, col) {
     if (!unit) { digits(g, txt, x, y, size, col, 'right'); return; }
@@ -550,46 +549,52 @@ function value(g, x, y, txt, unit, size, col) {
 }
 const DARK = { hot: '#33230F', crit: '#3A1119' };
 const tempCol = (c, hot, crit) => (c === null ? COL.dim : c < 60 ? COL.cold : c >= crit ? COL.red : c >= hot ? COL.amber : COL.ink);
+const socCol = (v) => (v === null ? COL.dim : v <= 8 ? COL.red : v <= 18 ? COL.amber : COL.ink);
 const kwCol = (kw) => (kw === null ? COL.dim : kw <= -0.5 ? COL.regen : kw >= 0.5 ? COL.assist : COL.ink);
 
-/** Far left: coolant, oil and fuel upright; battery and eDrive under them. */
-function leftEdge(g, d) {
-    const temp = (cx, name, c, hot, crit) => {
-        const f = c === null ? -1 : (c - 40) / 110, col = tempCol(c, hot, crit);
-        upright(g, cx, name, 'C', 'H', show(c === null ? null : tempOut(c)), degree(), col, (s) => (s <= f ? col : s * 110 + 40 >= crit ? DARK.crit : s * 110 + 40 >= hot ? DARK.hot : COL.off));
+/** Both beams of one side (-1 left: coolant over oil; 1 right: fuel over battery). s is the slide, 0 to 1. */
+function beams(g, d, side, s) {
+    const x0 = side < 0 ? lerp(662, 436, s) : lerp(1258, 1474, s), x1 = side < 0 ? 112 : 1808, al = side < 0 ? 'left' : 'right';
+    const head = (up, name, txt, unit, col) => {   // name, then the reading, against the outer end
+        const y = up > 0 ? RCY - 44 : RCY + 66;
+        g.font = '19px ' + LBL; const uw = g.measureText(unit).width;
+        if (side < 0) { const w = digits(g, txt, x1, y, 34, col); label(g, unit, x1 + w + 6, y, 19); label(g, name, x1 + w + uw + 24, y, 21); }
+        else { label(g, unit, x1, y, 19, COL.mid, al); const w = digits(g, txt, x1 - uw - 6, y, 34, col, al); label(g, name, x1 - uw - w - 24, y, 21, COL.mid, al); }
     };
-    temp(134, 'Coolant', d.cool, 108, 118); temp(228, 'Oil', d.oil, 125, 140);
+    if (side < 0) {
+        const temp = (up, name, c, hot, crit) => {
+            const f = c === null ? -1 : (c - 40) / 110, col = tempCol(c, hot, crit);
+            head(up, name, show(c === null ? null : tempOut(c)), degree(), col);
+            beam(g, x0, x1, up, (q) => (q <= f ? col : q * 110 + 40 >= crit ? DARK.crit : q * 110 + 40 >= hot ? DARK.hot : COL.off));
+        };
+        temp(1, 'Coolant', d.cool, 108, 118); temp(-1, 'Oil', d.oil, 125, 140);
+        return;
+    }
     const fl = d.fuel === null ? -1 : d.fuel / 100, low = (d.fuel !== null && d.fuel < 12) || (d.range !== null && d.range < 40), fc = low ? COL.amber : COL.ink;
-    upright(g, 322, 'Fuel', 'E', 'F', show(d.range === null ? null : dist(d.range)), distUnit(), d.range === null ? COL.dim : fc, (s) => (s <= fl ? fc : s < 0.12 ? DARK.hot : COL.off));
-
-    const x = 104, x1 = 352, w = x1 - x - 4, n = 24, bc = d.soc === null ? COL.dim : d.soc <= 8 ? COL.red : d.soc <= 18 ? COL.amber : COL.ink;
-    label(g, 'Battery', x, 590, 18); value(g, x1, 590, show(d.soc), '%', 23, bc);
-    segments(g, x, 598, w, 9, n, (s) => (d.soc !== null && s * 100 <= d.soc ? bc : COL.off));
-    const lo = CONFIG.regenMaxKw, hi = CONFIG.eDriveMaxKw, z = lo / (lo + hi), kf = d.kw === null ? null : (clamp(d.kw, -lo, hi) + lo) / (lo + hi);
-    label(g, 'eDrive', x, 640, 18); label(g, d.kw === null ? '' : d.kw <= -0.5 ? 'charge' : d.kw >= 0.5 ? 'assist' : '', x + 54, 640, 18, kwCol(d.kw));
-    value(g, x1, 640, d.kw === null ? '--' : signed(d.kw), 'kW', 23, kwCol(d.kw));
-    segments(g, x, 648, w, 9, n, (s) => (kf !== null && Math.abs(d.kw) >= 0.5 && ((s >= z && s <= kf) || (s <= z && s >= kf)) ? kwCol(d.kw) : COL.off));
-    g.fillStyle = COL.ink; g.fillRect(x + w * z, 645, 2, 15);
+    head(1, 'Fuel', show(d.range === null ? null : dist(d.range)), distUnit(), d.range === null ? COL.dim : fc);
+    beam(g, x0, x1, 1, (q) => (q <= fl ? fc : q < 0.12 ? DARK.hot : COL.off));
+    head(-1, 'Battery', show(d.soc), '%', socCol(d.soc));
+    beam(g, x0, x1, -1, (q) => (d.soc !== null && q * 100 <= d.soc ? socCol(d.soc) : COL.off));
 }
-const stackRow = (g, y, name, txt, unit) => { label(g, name, 1530, y, 21); value(g, 1806, y, txt, unit, 30, /\d/.test(txt) ? COL.ink : COL.dim); };
+const stackRow = (g, x, y, name, txt, unit) => { label(g, name, x, y, 21); value(g, x + 276, y, txt, unit, 29, /\d/.test(txt) ? COL.ink : COL.dim); };
 const tripAvg = (d) => (d.avg === null ? '--' : (kmh() ? 235.215 / d.avg : d.avg).toFixed(1)), avgUnit = () => (kmh() ? 'l/100 km' : 'mpg');
 const thousands = (v) => show(v).replace(/(\d)(?=(\d{3})+$)/g, '$1,');
-/** Lower right, always. Everything above y 330 stays open for AUTO H and (P). */
-function rightStack(g, d) {
-    stackRow(g, 364, 'Clock', d.clock, '');
-    stackRow(g, 410, 'Outside', show(d.out === null ? null : tempOut(d.out)), degree());
-    stackRow(g, 456, 'Odometer', thousands(d.odo === null ? null : dist(d.odo)), distUnit());
+/** Lower right, always. The top right stays open for AUTO H and (P). */
+function infoStack(g, d) {
+    stackRow(g, 1532, 534, 'Clock', d.clock, '');
+    stackRow(g, 1532, 578, 'Outside', show(d.out === null ? null : tempOut(d.out)), degree());
+    stackRow(g, 1532, 622, 'Odometer', thousands(d.odo === null ? null : dist(d.odo)), distUnit());
 }
-/** Lower right while the ring is centred. When it slides, the BC view shows these instead. */
-function rightTrip(g, d) {
-    stackRow(g, 502, 'Trip average', tripAvg(d), avgUnit());
-    stackRow(g, 548, 'Distance', show(d.trip === null ? null : dist(d.trip)), distUnit());
-    label(g, 'Tires', 1530, 594, 21); label(g, 'psi', 1530, 618, 18, COL.dim);
-    tireGrid(g, d, 1806, 594, 40, 30, false);
+/** Lower left while the ring is centred. When it slides, the BC view shows these instead. */
+function tripStack(g, d) {
+    stackRow(g, 112, 534, 'Trip average', tripAvg(d), avgUnit());
+    stackRow(g, 112, 578, 'Distance', show(d.trip === null ? null : dist(d.trip)), distUnit());
+    label(g, 'Tires, psi', 112, 622, 21);
+    tireGrid(g, d, 388, 622, 34, 27, false);
 }
 function tireGrid(g, d, x1, y, dy, size, temps) {
     ['fl', 'fr', 'rl', 'rr'].forEach((k, i) => {
-        const t = d.tires && d.tires[k], v = t ? numIn(0, 100)(t.psi) : null, tc = t ? numIn(-60, 200)(t.tempC) : null, x = i % 2 ? x1 : x1 - (temps ? 108 : 92), yy = i > 1 ? y + dy : y;
+        const t = d.tires && d.tires[k], v = t ? numIn(0, 100)(t.psi) : null, tc = t ? numIn(-60, 200)(t.tempC) : null, x = i % 2 ? x1 : x1 - (temps ? 108 : 78), yy = i > 1 ? y + dy : y;
         const tx = temps ? (tc === null ? '--' : Math.round(tempOut(tc)) + degree()) : '';
         if (temps) label(g, tx, x, yy, 17, COL.mid, 'right');
         digits(g, show(v), temps ? x - 43 : x, yy, size, v === null ? COL.dim : v < 28 ? COL.amber : COL.ink, 'right');
@@ -638,7 +643,7 @@ function paintWindows(on) {
 
 /* ============================ frame loop ============================ */
 const T = new Telemetry(), bc = new BcView(BC_ROWS.length), sim = LIVE ? null : new Simulator();
-let source = LIVE ? 'live' : 'sim', cut = false, last = 0, tick = 0, fps = 60;
+let slidePos = 0, source = LIVE ? 'live' : 'sim', cut = false, last = 0, tick = 0, fps = 60;
 
 function setShown(gr, alpha, dx) {
     const on = alpha > 0.01;
@@ -647,6 +652,7 @@ function setShown(gr, alpha, dx) {
 }
 /** s = 0: ring at x 960. s = 1: ring at x 1180, with the BC view in the space it leaves. */
 function place(s) {
+    slidePos = s;
     dial.el.style.transform = 'translate3d(' + ((CXS - CXN) * s).toFixed(1) + 'px,0,0)';
     setShown(wing.bc, ramp(s, 0.45, 1), -24 * (1 - s));
     setShown(wing.trip, 1 - ramp(s, 0, 0.4), 0);
@@ -688,10 +694,12 @@ function render(now, dt) {
         out: q('outsideTemp'), avg: q('tripMpg'), trip: q('tripMiles'), avgV: q('tripMph'), odo: q('odoMiles'), clock: hm === null ? '--:--' : hm };
     const t0 = (v) => (v === null ? '-' : Math.round(tempOut(v)));
     const units = CONFIG.speedUnit + CONFIG.tempUnit;
-    drawWing(wing.left, [t0(d.cool), t0(d.oil), show(d.range), show(d.fuel), d.kw === null ? '-' : d.kw.toFixed(1), show(d.soc), units].join(), (g) => leftEdge(g, d));
+    const sp = slidePos.toFixed(4);
+    drawWing(wing.left, [sp, t0(d.cool), t0(d.oil), units].join(), (g) => beams(g, d, -1, slidePos));
+    drawWing(wing.right, [sp, show(d.range), show(d.fuel), show(d.soc), units].join(), (g) => beams(g, d, 1, slidePos));
     const f1 = (v) => (v === null ? '-' : v.toFixed(1)), tires = JSON.stringify(d.tires, (k, v) => (typeof v === 'number' ? Math.round(v) : v));
-    drawWing(wing.right, [d.clock, t0(d.out), show(d.odo), units].join(), (g) => rightStack(g, d));
-    drawWing(wing.trip, [f1(d.avg), show(d.trip), units, tires].join(), (g) => rightTrip(g, d));
+    drawWing(wing.info, [d.clock, t0(d.out), show(d.odo), units].join(), (g) => infoStack(g, d));
+    drawWing(wing.trip, [f1(d.avg), show(d.trip), units, tires].join(), (g) => tripStack(g, d));
     drawWing(wing.bc, [bc.sel, f1(d.avg), show(d.trip), show(d.avgV), show(d.range), f1(d.kw), show(d.soc), units, tires].join(), (g) => bcView(g, d));
 }
 
