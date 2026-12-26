@@ -3,9 +3,15 @@
 M Track's own code is MIT (`LICENSE`, Copyright (c) 2026 markwwd). These third-party parts are included, each
 under its own licence; the full texts are in `LICENSES/`.
 
+**Meridian** (`apps/luma/mer_*.js`, `apps/luma/mer_art/`, `apps/luma/cluster-map-layouts.json`, `bench/`, `test/meridian_signals.json`, and `apps/luma/mt_meridian.js`, adapted
+from its main.js) is Copyright (C) 2026 Drake1804, GPL-3.0-or-later (`LICENSES/GPL-3.0.txt`), from
+[Drake1804/meridian-cluster](https://github.com/Drake1804/meridian-cluster) 0.1.15, commit `612cbd4`. Its own third-party parts:
+`LICENSES/MERIDIAN-NOTICE.txt`. Luma as a whole is therefore distributed under GPL-3.0-or-later; M Track's and Luma's own files
+stay available under MIT. What was changed in Meridian's files stands at the top of each.
+
 | Part | Where | Licence | Source |
 |---|---|---|---|
-| MGU App Kit (runtime, build tools, stub head unit, centre-screen emulator) | `kit/` (unmodified; ships `kit/runtime` in the app) | MIT, `LICENSES/MIT-MGU-App-Kit.txt` | [cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps), via [bimmer-lab/apps](https://github.com/bimmer-lab/apps) `bfecc14` (`kit/NOTICE.md`) |
+| MGU App Kit (runtime, build tools, stub head unit, centre-screen emulator) | `kit/` (`kit/tools/build.py` changed: map layouts, license files; ships `kit/runtime` in the app) | MIT, `LICENSES/MIT-MGU-App-Kit.txt` | [cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps), via [bimmer-lab/apps](https://github.com/bimmer-lab/apps) `bfecc14` (`kit/NOTICE.md`) |
 | cluster-render Node client | `apps/luma/cluster_render_client.js` (unmodified) | MPL-2.0, `LICENSES/MPL-2.0.txt` | [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps) `native/cluster-render/js/`, cluster-render 0.9.14 |
 | Saira typeface (variable, used at weight 700 / width 125 for the figures) | `tools/fonts-src/Saira-Variable.ttf` (unmodified); distance-field rendering in `apps/luma/mt_font_num.js` | SIL OFL 1.1, `LICENSES/OFL-1.1-Saira.txt` | [google/fonts](https://github.com/google/fonts) `ofl/saira`, The Saira Project Authors. The font file is not modified |
 | Saira Semi Condensed typeface (labels) | `tools/fonts-src/SairaSemiCondensed-*.ttf` (unmodified); distance-field rendering in `apps/luma/mt_font_lbl.js` | SIL OFL 1.1, `LICENSES/OFL-1.1-SairaSemiCondensed.txt` | [google/fonts](https://github.com/google/fonts) `ofl/sairasemicondensed`, The Saira Project Authors. Reserved Font Name "Saira": the font files are not modified |

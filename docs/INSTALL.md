@@ -8,7 +8,7 @@ it adds nothing to the head unit's system partition and codes nothing in the car
 - A BMW with iDrive 7 (MGU) and the live-cockpit digital cluster (KOMBI4). Built for a G21 320d; any iDrive 7
   car with this cluster should work. Not for iDrive 8.
 - The MGU Store installed (github.com/robertnisipeanu/mgu-store).
-- **cluster-render 0.9.0 or newer**, from the Store source `robertnisipeanu/idrive-apps`. Luma draws on the
+- **cluster-render 0.10.0 or newer**, from the Store source `robertnisipeanu/idrive-apps`. Luma draws on the
   cluster through it.
 - The kit's **GPU renderer** (`idrive7-renderd`) from the Store's default source `cauliflowermossgrape/idrive7-apps`:
   Luma's centre-screen pages with touch. The Store installs it with Luma.
@@ -40,7 +40,7 @@ the new one: two copies would both try to draw on the cluster. Its settings star
 
 ## Turn it off without removing it (fastest first)
 
-1. Press **COMFORT** or **ECO PRO** (BMW's cluster in those modes by default).
+1. Choose **ECO PRO** (BMW's cluster by default; COMFORT shows Meridian since 2.1.0).
 2. Luma → Home → **BMW display now** (until Resume or the next mode change), or **Luma OFF**.
 3. Create an empty file named `DISABLE` in the app's data folder (its path is on Diagnostics: *Kill file*).
    Luma closes its connection within a second and stays off while the file exists. Delete it to allow it again.

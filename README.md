@@ -11,6 +11,29 @@ An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), built for a 
 
 > **Development build for bench testing.** The TRACK revision has been rendered on Mesa with simulated values. It still needs verification on a parked car. Read [docs/VERIFICATION.md](docs/VERIFICATION.md) and [docs/SAFETY.md](docs/SAFETY.md) before installation.
 
+## Two designs
+
+Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
+
+- **Luma**, the M layout, described below. Default in SPORT, SPORT INDIVIDUAL and SPORT+.
+- **Meridian** by [Drake1804](https://github.com/Drake1804/meridian-cluster), the phone's map across the screen. Default in
+  COMFORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
+
+![Meridian inside Luma: route, no route, before the phone connects, over the limit with cruise control, a call, a cold engine](screenshots/meridian-states.png)
+
+*From the test bench, with an invented map and invented songs.*
+
+Meridian shows the phone's map, speed with the limit and the next one, cruise control, revs with a limit while the oil is
+cold, range, fuel use, temperatures, the next turn with its lanes, the song with its cover, calls, tires and doors, the
+volume, and a welcome and goodbye light. Its switches and units (US by default) are under *Meridian* on the center screen.
+The map needs [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps), which the Store installs with Luma.
+
+**Before you drive with Meridian:** set *Fuel tank size* to your car's. Its red zone is fixed at 6,500 rpm. It has run in one
+car so far, an X5 xDrive40i, and inside Luma in none. Luma's own rules stand over it: moving without a current speed or
+engine speed, BMW's gauges come back.
+
+`npm run bench` drives Meridian on a computer with a pretend car and phone, at http://localhost:8078.
+
 ## What it shows
 
 Luma follows the layout of BMW's own M cluster, the "large bracket" view of the G80 M3 and G82 M4, traced
@@ -78,7 +101,7 @@ always does: Luma only reads it. The investigation and its limits are in [docs/B
 
 ## Driving modes
 
-Each mode chooses Luma or BMW's cluster. By default ECO PRO, COMFORT and ADAPTIVE show BMW's cluster; SPORT,
+Each mode chooses Luma, Meridian or BMW's cluster. By default ECO PRO shows BMW's cluster, COMFORT and ADAPTIVE show Meridian; SPORT,
 SPORT INDIVIDUAL and SPORT+ show Luma. **BMW display now** on the centre screen restores BMW's cluster at once,
 until you resume or change mode.
 
@@ -105,7 +128,7 @@ All settings list). Parked only: **Play demo** (a simulated diesel drive, marked
 
 ## Install
 
-In the MGU Store, add the source `robertnisipeanu/idrive-apps` and install **cluster-render** (0.9.0 or newer).
+In the MGU Store, add the source `robertnisipeanu/idrive-apps` and install **cluster-render** (0.10.0 or newer).
 Then add the source `2330m/Luma` on its branch **`main`** (where every update goes) and install **Luma**. Open it once, parked, and follow the parked test.
 Update, remove and recovery are covered in [docs/INSTALL.md](docs/INSTALL.md).
 
@@ -124,7 +147,7 @@ npm run build                                    # the Store's build, locally (i
 | [`apps/luma`](apps/luma) | the app: `app.json`, `main.js`, modules `mt_*.js` ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
 | [`emulator`](emulator) | stand-in cluster-render, simulated signals, the WebGL cluster page, scenario runner ([docs/EMULATOR.md](docs/EMULATOR.md)) |
 | [`test`](test) | dependency-free tests, Node 8 and current Node |
-| [`kit`](kit) | the MGU App Kit (MIT), vendored unmodified ([kit/NOTICE.md](kit/NOTICE.md)) |
+| [`kit`](kit) | the MGU App Kit (MIT), vendored; `kit/tools/build.py` also packs `cluster-map-layouts.json` and names the app's license ([kit/NOTICE.md](kit/NOTICE.md)) |
 | [`tools`](tools) | `bake_font.py` (glyph atlases), `luma_icon.py` (the icon), font sources |
 | [`docs`](docs) | research, BC menu, safety, verification, install, emulator, architecture |
 | `mgu-repo.json` | how the Store builds the app (repo tree, the kit's `build.py`) |
@@ -134,7 +157,8 @@ car automatically.
 
 ## Licence and credits
 
-Luma is MIT (`LICENSE`), a renamed copy of M Track by markwwd (MIT). It includes the MGU App Kit (MIT), the cluster-render Node client (MPL-2.0) and glyph
+Luma as a whole is **GPL-3.0-or-later** ([LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)), because it contains Meridian, Copyright (C) 2026 Drake1804.
+Its other own code, a renamed copy of M Track by markwwd, stays available under MIT (`LICENSE`). It also includes the MGU App Kit (MIT), the cluster-render Node client (MPL-2.0) and glyph
 atlases rendered from Saira and Saira Semi Condensed (SIL OFL 1.1). It is built on the work of robertnisipeanu
 (cluster-render, MGU Store), cauliflowermossgrape (MGU App Kit), bimmer-lab, pinguinooo and Hyperionism:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

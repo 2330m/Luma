@@ -6,6 +6,17 @@ app built exactly as the Store builds it, running on Node 8.16.2 (the head unit'
 stub head unit, against a stand-in for cluster-render and simulated signals. Everything marked *car* still needs
 the parked test below.
 
+## Meridian (2.1.0)
+
+Not yet in a car as part of Luma. On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Parked, before the first drive:
+
+- The Store builds and installs Luma with the extra signals. A signal service the car lacks is left out.
+- BMW's warning lamps show over Meridian, and BMW's gear letter and drive mode show through its opening (x 1190-1450, y 660-720).
+- *Meridian* on the center screen: which kinds of values the car sends, and the phone's map.
+- **Plug-in hybrid:** with the engine off, in ELECTRIC, the design stays and says READY. If it leaves as soon as the car rolls, with
+  "No current engine speed", the car sends no engine speed then: report it.
+- Switch between a Meridian mode and a Luma mode: BMW's gauges show for a moment in between.
+
 ## Matrix
 
 | Area | Emulator / tests | Needs the car |
@@ -36,11 +47,11 @@ the parked test below.
 
 ## The parked test (do this first, parked, engine running, parking brake on)
 
-Before you start: Luma installed with cluster-render 0.9.0 or newer, and the car parked in P. Take photos of
+Before you start: Luma installed with cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer, and the car parked in P. Take photos of
 the cluster with a phone. Write down what Diagnostics says at each step.
 
-1. **First start.** Open Luma from the Apps menu. Home should say *Luma is showing* in SPORT, or *BMW display
-   in this driving mode* in COMFORT. If not, open Diagnostics: Decision, Renderer and Signals say why.
+1. **First start.** Open Luma from the Apps menu. Home should say *Luma is showing* in SPORT, *Meridian is showing* in COMFORT, or *BMW display
+   in this driving mode* in ECO PRO. If not, open Diagnostics: Decision, Renderer and Signals say why.
 2. **Signals.** Diagnostics → Signals: speed `present` (0), rpm `present` (idle ~800), oil and coolant, mode,
    stage `P`. Note anything `missing`.
 3. **Test pattern.** Preview → Test pattern. Photograph the whole cluster straight on. Check:
@@ -54,7 +65,7 @@ the cluster with a phone. Write down what Diagnostics says at each step.
    its top-right cyan box, with BMW's rev-counter rim between them covered. Check: the red pointers ride the revs on both brackets
    (blip the throttle gently), the gear reads P, the speed 0, fuel and oil gauges, panels, clock, outside
    temperature, range.
-5. **Driving modes.** Press COMFORT: BMW's cluster within about 3 s, BMW's BC card back. ECO PRO: BMW's.
+5. **Driving modes.** Press COMFORT: Meridian. ECO PRO: BMW's cluster within about 3 s, BMW's BC card back.
    SPORT again: Luma.
 6. **Warnings.** With Luma showing, open the driver's door: BMW's door warning must show (the KOMBI locks the
    panel). Unbuckle the seat belt: the belt telltale must show over Luma.

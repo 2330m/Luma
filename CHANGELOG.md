@@ -1,5 +1,21 @@
 # Changelog
 
+## Luma 2.1.0 (2026-12-25)
+
+A second design in the same app: **Meridian 0.1.15** by Drake1804 (https://github.com/Drake1804/meridian-cluster).
+
+- *Driving modes* offers Luma, Meridian or the BMW cluster for each mode. **New defaults: Meridian in COMFORT and ADAPTIVE**,
+  which had BMW's cluster. ECO PRO keeps it, as the way back at a button. A car with saved settings keeps them: choose Meridian there yourself.
+- A *Meridian* page on the center screen: its switches, its units, and what it gets from the car and the phone.
+- One supervisor for both designs: the off switch, the DISABLE file, BMW display now, and the limits for speed (1 s) and
+  engine speed (1.5 s) while moving. Meridian makes room for BMW's messages by itself; with that switched off, or *Check
+  Control* set to any active message, BMW's cluster comes instead.
+- When the head unit holds the app up for a moment, the values waiting are read before they count as lost.
+- Needs cluster-render 0.10.0 and Maps on cluster 0.18.0.
+- Smaller fuel tanks in the settings (from 40 l).
+- **License:** Meridian is GPL-3.0-or-later, so Luma as a whole now is too. The parts under MIT stay under MIT.
+- Not tested in a car.
+
 ## Luma 2.0.0 (2026-12-20)
 
 Luma is now M Track 0.3.1 by markwwd (https://github.com/markwwd/BMW-Apps), renamed: the five themes from

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meridian bench</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Saira:wdth,wght@100..125,400..700&display=swap">
+<style>
+  @font-face { font-family: "Saira Wide"; font-weight: 400 700; font-stretch: 125%; src: url(https://fonts.gstatic.com/s/saira/v23/memjYa2wxmKQyPMrZX79wwYZQMhs-OSLiIvSdyqOvg.woff2) format("woff2"); }
+  html, body { margin: 0; background: #1a1c20; color: #dfe4ea; font: 14px/1.4 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  #stage { position: relative; width: 100%; max-width: 1920px; margin: 0 auto; aspect-ratio: 8 / 3; background: #000; overflow: hidden; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 16px; align-items: center; }
+  #bar div { display: flex; gap: 6px; align-items: center; }
+  button { background: #2b2f36; color: inherit; border: 1px solid #454b55; border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
+  button.on { background: #dfe4ea; color: #14161a; }
+  label { color: #9aa3ae; }
+  #low { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 16px; padding: 0 16px 24px; }
+  pre { margin: 0; white-space: pre-wrap; font: 12px/1.45 ui-monospace, Menlo, monospace; max-height: 340px; overflow: auto; background: #111317; padding: 10px; border-radius: 6px; }
+  pre .error { color: #ff8d82; } pre .warn { color: #ffc861; }
+  #soft { width: 100%; background: #000; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="under" width="1920" height="720"></canvas><canvas id="app" width="1920" height="720"></canvas><canvas id="proto" width="1920" height="720" hidden></canvas><canvas id="top" width="1920" height="720"></canvas></div>
+<div id="bar"></div>
+<div id="low"><pre id="log"></pre><div><img id="soft" alt="The app's page on the center screen"><pre id="stats"></pre></div></div>
+<canvas id="mapgl" width="1632" height="656" hidden></canvas>
+<script src="/prototype/js/map.js"></script>
+<script src="/prototype/js/sim.js"></script>
+<script src="/prototype/js/cluster.js"></script>
+<script src="/bench/scene.js"></script>
+<script src="/bench/panel.js"></script>
+<script src="/bench/page.js"></script>
+<script src="/bench/film.js"></script>
+</body>
+</html>

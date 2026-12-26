@@ -31,7 +31,7 @@ the conditions all hold again, it waits 1 s before showing.
 | Off: the DISABLE file is in the app's data folder | a file named `DISABLE` exists (checked every second; a failed check counts as found) | no |
 | Stopped after repeated errors | 5 errors in 10 s. Closed until Luma is switched off and on | no |
 | The cluster renderer has paused Luma | cluster-render's loss guard quarantined the app (its layers made the KOMBI restart) | no |
-| cluster-render is not available | no service, or one without text layers (cluster-render < 0.9.0) | no |
+| cluster-render is not available | no service, or one without text layers (cluster-render < 0.9.0; Meridian needs 0.10.0) | no |
 | The cluster refused part of the theme | an effect layer or asset in `error` (a shader the KOMBI did not compile, memory full) | no |
 | BMW display restored | Home → BMW display now, until Resume or the next driving-mode change | it is the switch |
 | A Check Control message | each new message (`newCCMessage`, or an entry of `basicList` that becomes active: `activeState` AKTIV) gives way for 15 s; setting *While any is active* gives way as long as any entry is active (until the car reports it INAKTIV) | strict option only |

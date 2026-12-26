@@ -41,6 +41,7 @@ const LINGER_MS = 3000, ACQUIRE_MS = 350;
 const HELLO = {
     ev: 'hello', proto: 1, backend: 'id7', targets: 'map:1088x480,panel:1920x720,hud:800x480',
     preload: 1, samplers: 1, values: 1, text: 1, cutout: 1,
+    curves: 1, host_layers: 1, host_layout: 1,       // for the Meridian design: eased moves are drawn linear here, and no phone sends a map (its bench has both: npm run bench)
 };
 
 let nextCid = 1;
@@ -316,6 +317,9 @@ class FakeClusterRender extends EventEmitter {
                 }
                 if (c.values.delete(m.ref)) break;
                 return this._refuse(c, m, 'no such layer');
+            case 'host':
+            case 'unhost':
+                break;              // no producer of a map here: the window stays dark
             case 'cutout':
                 c.cutouts[m.id || 0] = m.w && m.h ? { x: m.x, y: m.y, w: m.w, h: m.h } : null;
                 break;

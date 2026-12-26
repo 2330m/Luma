@@ -102,6 +102,7 @@ module.exports = {
     async 'shows after the hold, gives way to each guard, comes back'() {
         const r = rig();
         try {
+            r.st.set('modeComfort', 'factory');
             r.eng.start();
             await sleep(300);
             r.src.feed('de.bmw.infotainment.checkcontrol.CheckControlMaster', 'basicList', []);
@@ -184,6 +185,7 @@ module.exports = {
     async 'switched off: closed at once; demo and test pattern only parked'() {
         const r = rig();
         try {
+            r.st.set('modeComfort', 'factory');
             r.car.mode = 4;
             r.eng.start();
             await until(() => r.eng.status().reason === 'mode', 4000, 'BMW cluster in COMFORT');

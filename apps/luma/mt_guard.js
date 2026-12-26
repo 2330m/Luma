@@ -21,7 +21,7 @@ const REASONS = {
     kill: 'Off: the DISABLE file is in the app\'s data folder',
     tripped: 'Stopped after repeated errors: switch Luma off and on',
     starting: 'Connecting to the cluster renderer',
-    renderer: 'cluster-render is not available: install it from robertnisipeanu/idrive-apps (0.9.0 or newer)',
+    renderer: 'cluster-render is not available: install it from robertnisipeanu/idrive-apps (0.10.0 or newer)',
     quarantine: 'The cluster renderer has paused Luma until the next drive',
     layerError: 'The cluster refused part of the theme',
     restore: 'BMW display restored (until you resume or change mode)',
@@ -50,7 +50,7 @@ const CLOSE = { off: true, kill: true, tripped: true };
  *   heldUntil (ms: after BMW took the panel, wait before asking again),
  *   speedAt, rpmAt (ms of the last valid value), speedStaleMs,
  *   lastErrorAt, demo (a demo is playing), moving (speed over the parked limit, or unknown),
- *   bcPeek, theme ('mtrack' | 'factory'), themeWhy ('mode' | 'fallback' | 'fixed'),
+ *   bcPeek, theme ('mtrack' | 'meridian' | 'factory'), themeWhy ('mode' | 'fallback' | 'fixed'),
  * }
  */
 function blocker(s, now) {
@@ -77,7 +77,7 @@ function blocker(s, now) {
     }
     if (num(s.lastErrorAt) && now - s.lastErrorAt >= 0 && now - s.lastErrorAt < T.errorHoldMs) return 'error';
     if (s.bcPeek) return 'bcpeek';
-    if (!s.demo && s.theme !== 'mtrack') return s.themeWhy === 'fallback' ? 'fallback' : 'mode';
+    if (!s.demo && s.theme !== 'mtrack' && s.theme !== 'meridian') return s.themeWhy === 'fallback' ? 'fallback' : 'mode';
     return '';
 }
 

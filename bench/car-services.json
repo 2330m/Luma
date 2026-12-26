@@ -1,0 +1,232 @@
+{
+ "_about": [
+  "What cars with iDrive 7 have of the services Meridian listens to. The pretend cars of tools/test-install.js and bench/run-app.js have exactly these.",
+  "A car refuses the whole app when it asks for one name the car does not have. So a name comes in here only when it was seen in a car, and _seen says in which.",
+  "r: the value can be read. s: the car reports each change."
+ ],
+ "_cars": {
+  "G01": "X3. github.com/ShakHybridLab/apps, bimmer/tools/car_accepted_signals.json: installed on its author's car with these",
+  "G05": "X5. github.com/adivro-hub/Cluster-threeads, docs/journal.md: its theme is built in the car, which leaves out what it lacks, and left out none of these",
+  "G20": "3 Series. github.com/tiraUnderCode23/AQ_MGU, apps/_sources/sergey-olefir-f30-cluster/apps/signal_probe/fields.js: r and s as in the car's own list",
+  "G30": "5 Series. github.com/Hyperionism/idrive7-cockpit-plus-test, test/run_tests.js: compared with the car's own list. And github.com/jaimeen77-cmyk/apps, tests/cluster_redline/fixtures/cars/id65-g30-2026-12-02/services.txt: the list itself",
+  "G42": "2 Series. github.com/Nico1003/better-drive, docs/m_cluster.md: found in the car's own list, the songs received from the car"
+ },
+ "de.bmw.infotainment.vehicle.CDS": {
+  "_seen": "G05 G20 G30",
+  "_instances": [
+   "1"
+  ],
+  "statusEngineSpeed2": "rs",
+  "statusEngineTemperature": "rs"
+ },
+ "de.bmw.infotainment.vehicle.Vehicle2": {
+  "_seen": "G05 G20 G30",
+  "_instances": [
+   "1"
+  ],
+  "statusCarSpeed2": "rs",
+  "statusVehiclePartType": "rs"
+ },
+ "de.bmw.infrastructure.EnvironmentalInformation": {
+  "_seen": "G05 G30",
+  "_instances": [
+   "1"
+  ],
+  "ExteriorTemperature": "s"
+ },
+ "de.bmw.infrastructure.VehicleCondition": {
+  "_seen": "G05 G30",
+  "_instances": [
+   "1"
+  ],
+  "VehicleCondition": "s"
+ },
+ "de.bmw.infrastructure.VehicleInformation": {
+  "_seen": "G20 G30",
+  "_instances": [
+   "1"
+  ],
+  "statusGearboxDrive": "s",
+  "DataPowerTrain2": "s"
+ },
+ "de.bmw.infotainment.KombiIF": {
+  "_seen": "G05 G20 G30",
+  "_instances": [
+   "1"
+  ],
+  "statusRangeTankStatus": "rs",
+  "statusBordcomputerAverage": "rs",
+  "statusBordcomputerTravelData": "s",
+  "statusShowTimeDate": "rs",
+  "statusKombiSelection": "rs"
+ },
+ "de.bmw.infotainment.vehicle.TPMS": {
+  "_seen": "G01 G05 G30",
+  "_instances": [
+   "1"
+  ],
+  "statusTyrePressure": "rs",
+  "statusTargetTyrePressure": "rs",
+  "statusTyreTemperature": "rs"
+ },
+ "de.bmw.body.DoorsWindowsRoofMirrors": {
+  "_seen": "G05 G30",
+  "_instances": [
+   "1"
+  ],
+  "CentralLockingSystemAndPanelStatus": "s"
+ },
+ "org.genivi.am.commandinterface.CommandControl": {
+  "_seen": "G05 G30",
+  "_instances": [
+   "1"
+  ],
+  "_broadcasts": [
+   "volumeChanged"
+  ]
+ },
+ "de.bmw.infotainment.drivingexcitement.FES": {
+  "_seen": "G20 G30",
+  "_instances": [
+   "1"
+  ],
+  "statusFESVehicleDynamicSwitchHMI": "rs"
+ },
+ "de.bmw.infotainment.resetlogic.ResetLogic": {
+  "_seen": "G05 G20",
+  "_instances": [
+   "1"
+  ],
+  "averageConsumption": "rs",
+  "currentConsumption": "rs"
+ },
+ "de.bmw.infotainment.fasus.FASuS": {
+  "_seen": "G01 G20 G30 G42",
+  "_instances": [
+   "1"
+  ],
+  "displayDriverAssistenceSystemLongitudinalGuidance": "s",
+  "statusNextSpeedLimitRecognition": "s"
+ },
+ "de.bmw.dass.TrafficSignRecognition": {
+  "_seen": "G20",
+  "_instances": [
+   "1"
+  ],
+  "_broadcasts": [
+   "TrafficSignRecognition"
+  ]
+ },
+ "de.bmw.environmentalmodel.SignRecognitionFrontCamera": {
+  "_seen": "G05 G20",
+  "_instances": [
+   "1"
+  ],
+  "_broadcasts": [
+   "TrafficSignRecognitionFrontCamera"
+  ]
+ },
+ "de.bmw.infotainment.checkcontrol.CheckControlMaster": {
+  "_seen": "G05 G20",
+  "_instances": [
+   "1"
+  ],
+  "basicList": "rs"
+ },
+ "de.bmw.infotainment.KombiInterface_2": {
+  "_seen": "G05",
+  "_instances": [
+   "1"
+  ],
+  "ccList": "rs",
+  "newCCMessage": "rs"
+ },
+ "de.bmw.infotainment.navigation.guiding.Guidance": {
+  "_seen": "G05 G30",
+  "_instances": [
+   "Main_Instance"
+  ],
+  "guidanceState": "rs",
+  "guidingProvider": "rs",
+  "conclusiveDart": "rs",
+  "currentLaneGuiding": "rs",
+  "finalDestinationInfo": "rs"
+ },
+ "de.bmw.infotainment.navigation.guiding.GuidanceEventList": {
+  "_seen": "G05 G20 G30",
+  "_instances": [
+   "Main_Instance"
+  ],
+  "_methods": [
+   "queryContent"
+  ]
+ },
+ "de.bmw.infotainment.navigation.projectedmodeguiding.ProjectedModeGuiding": {
+  "_seen": "G05 G20 G30",
+  "_instances": [
+   "Main_Instance"
+  ],
+  "currentLaneGuiding": "rs"
+ },
+ "de.bmw.infotainment.a4a.carplay.CarPlayManager": {
+  "_seen": "G05",
+  "_instances": [
+   "CarPlayManagerInst1"
+  ],
+  "projectedGuidanceActive": "rs",
+  "entryButtonSetup": "rs"
+ },
+ "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
+  "_seen": "G05 G20 G30",
+  "_instances": [
+   "HMI_CID"
+  ],
+  "mainMenuMetadata": "rs",
+  "playerMetadata": "rs",
+  "trackProgress": "rs"
+ },
+ "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
+  "_seen": "G20 G42",
+  "_instances": [
+   "CarPlayMedia"
+  ],
+  "currentItemMetadata": "rs",
+  "playerState": "rs",
+  "currentItemTime": "rs"
+ },
+ "de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator": {
+  "_seen": "G20 G30",
+  "_instances": [
+   "1"
+  ],
+  "aggregatedCallState": "rs"
+ },
+ "de.bmw.infotainment.connectivity.telephony.VoiceCall": {
+  "_seen": "G20 G42",
+  "_instances": [
+   "Call1",
+   "Call2",
+   "Call3",
+   "Call4",
+   "Call5",
+   "Call6",
+   "Call7",
+   "Call8",
+   "Call9"
+  ],
+  "name": "rs",
+  "number": "rs"
+ },
+ "de.bmw.body.Light": {
+  "_instances": "1",
+  "IndicatorSteeringColumn": "s"
+ },
+ "de.bmw.infotainment.vehicle.Vehicle": {
+  "_instances": "1",
+  "statusDayNightChangeOver": "rs"
+ },
+ "de.bmw.infotainment.misc.MDrive": {
+  "_instances": "1",
+  "dataDisplayGearbox": "s"
+ }
+}

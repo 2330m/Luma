@@ -21,17 +21,18 @@ const COL = {
     card0: '#14161b', card1: '#0c0d11', edge: '#23262e', accent: '#f0a024', accentHi: '#ffc56b', red: '#ff3b30', green: '#4cd38a',
     pill: '#1d2027', pillOn: '#3a2a10',
 };
-const RAIL = { x: 16, y: 52, w: 244, h: 44, gap: 4 };
+const RAIL = { x: 16, y: 50, w: 244, h: 41, gap: 3 };
 const CX = 284, CR = 1584;
 const TABS = [
     ['home', 'Home'], ['preview', 'Theme preview'], ['look', 'Appearance'], ['rpm', 'RPM'], ['shift', 'Shift lights'],
-    ['bc', 'BC widgets'], ['modes', 'Driving modes'], ['diag', 'Diagnostics'], ['about', 'About'],
+    ['bc', 'BC widgets'], ['modes', 'Driving modes'], ['meridian', 'Meridian'], ['diag', 'Diagnostics'], ['about', 'About'],
 ];
 const LOOK_KEYS = ['palette', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'revFill', 'scaleLabels', 'modeTag', 'speed2', 'speedCal', 'strip', 'gearWindowX', 'carBadge', 'badgeWindowX', 'badgeWindowY', 'carHold', 'carSign', 'carLim', 'clock24', 'tankLitres'];
 const RPM_KEYS = ['engineProfile', 'rpmMax', 'redline', 'warnBand', 'coldEngine', 'coldLimit', 'coldWarmC'];
 const SHIFT_KEYS = ['shiftLights', 'shiftStart', 'shiftPoint', 'shiftFlash', 'gearFlash', 'shiftStyle', 'shiftLead'];
 const BC_KEYS = ['bcMode', 'bcPeekSec', 'bcPage_setup', 'bcPage_trip', 'bcPage_range', 'bcPage_dist', 'bcPage_temps', 'leftBlock', 'leftTop', 'leftBottom', 'rightTop', 'rightBottom'];
 const MODE_KEYS = ['followMode', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback', 'fixedTheme'];
+const MERIDIAN_KEYS = ['merMap', 'merTurns', 'merMessages', 'merCold', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit', 'tankLitres'];
 const SAFETY_KEYS = ['enabled', 'autoStart', 'ccGuard', 'speedTimeout', 'watchdog', 'preload'];
 
 // the kit's own chrome (header tabs, the settings list) in Luma's amber
@@ -118,6 +119,7 @@ class Page {
         if (id === 'shift') return this.get('shiftLights') === false ? 'Off' : (st.scale ? st.scale.shiftPoint + '' : '');
         if (id === 'bc') return { mtrack: 'Panel', peek: 'Peek', off: 'Off' }[this.get('bcMode')] || '';
         if (id === 'modes') return st.mode ? M.LABEL[st.mode] : 'no signal';
+        if (id === 'meridian') return st.design === 'meridian' && st.showing ? 'On' : '';
         if (id === 'diag') return st.errors ? st.errors + ' err' : (st.renderer && st.renderer.link === 'ready' ? 'OK' : '');
         if (id === 'about') return this.version();
         return '';
@@ -227,12 +229,12 @@ class Page {
         this.card(cv, CX, 52, 610, 222);
         this.title(cv, CX + 24, 82, 'Instrument cluster');
         const on = st && st.showing;
-        cv.text(on ? 'Luma is showing' : this.get('enabled') === false ? 'Luma is off' : 'BMW cluster', CX + 24, 130, 34, on ? '#ffffff' : COL.text, { font: 'bold', literal: true });
+        cv.text(on ? (st.design === 'meridian' ? 'Meridian is showing' : 'Luma is showing') : this.get('enabled') === false ? 'Luma is off' : 'BMW cluster', CX + 24, 130, 34, on ? '#ffffff' : COL.text, { font: 'bold', literal: true });
         cv.text(st ? st.reasonText : 'The engine did not start: see Diagnostics', CX + 24, 166, 17, on ? COL.green : COL.dim, { literal: true });
         // which layer and the service's own words, so a photo of this page says what to fix
         if (st && st.reasonDetail) cv.text(String(st.reasonDetail).slice(0, 72), CX + 24, 186, 13, COL.accentHi, { literal: true });
         const mode = st && st.mode ? M.LABEL[st.mode] : 'No driving mode from the car';
-        const th = st ? (st.theme === 'mtrack' ? 'Luma' : 'BMW cluster') : '';
+        const th = st ? M.THEME_LABEL[st.theme] : '';
         cv.text(mode + (st && st.mode ? '  \u00b7  ' + th : ''), CX + 24, 204, 19, COL.accentHi, { font: 'bold', literal: true });
         if (st && st.restore) cv.text('BMW display restored until you resume or change the mode', CX + 24, 238, 15, COL.dim, { literal: true });
         else cv.text('Each driving mode chooses its display (Driving modes)', CX + 24, 238, 15, COL.faint, { literal: true });
@@ -250,10 +252,11 @@ class Page {
         if (sc) cv.text((sc.profile === 'petrol' ? 'Petrol' : 'Diesel') + (auto && st.engine ? ' (from the car)' : auto ? '' : ' (set)') + ' \u00b7 scale ' + sc.max + ' \u00b7 redline ' + sc.redline + ' \u00b7 shift ' + sc.shiftPoint + ' rpm' + (st.cold ? ' \u00b7 cold limit ' + st.cold : ''), CX, by + 112, 15, COL.dim, { literal: true });
         // live preview
         const k = 0.34, px = CR - 1920 * k, py = 66;
-        if (eng) Pv.draw(cv, px, py, k, eng.previewModel());
-        this.title(cv, px, 58 + 720 * k + 34, 'Live preview');
-        cv.text('Values from the car' + (st && st.demo ? ' (demo)' : ''), px + 160, 58 + 720 * k + 34, 14, COL.faint, { literal: true });
-        cv.target(px, py, 1920 * k, 720 * k, () => { this.tab = 'preview'; this.kick(); }, 'home:preview', 10);
+        const mer = !!(st && st.design === 'meridian' && st.meridian);
+        if (mer) this.meridianCard(cv, px, py, 1920 * k, 720 * k, st); else if (eng) Pv.draw(cv, px, py, k, eng.previewModel());
+        if (!mer) this.title(cv, px, 58 + 720 * k + 34, 'Live preview');
+        if (!mer) cv.text('Values from the car' + (st && st.demo ? ' (demo)' : ''), px + 160, 58 + 720 * k + 34, 14, COL.faint, { literal: true });
+        cv.target(px, py, 1920 * k, 720 * k, () => { this.tab = mer ? 'meridian' : 'preview'; this.kick(); }, 'home:preview', 10);
     }
 
     previewTab(cv, bottom, st) {
@@ -266,7 +269,7 @@ class Page {
         if (st && st.test) this.button(cv, CX + 202, by, 210, bh, 'Test pattern off', () => eng.testPattern(false), 'ptest', 'warn');
         else this.button(cv, CX + 202, by, 210, bh, 'Test pattern', () => { const r = eng && eng.testPattern(true); if (r) this.flash(r); }, 'ptest', '');
         this.button(cv, CX + 424, by, 180, bh, 'BC page', () => eng && eng.simulateBc(), 'pbc', '');
-        cv.text('A simplified preview: the cluster draws the full theme with its own shaders.', CR, by + 30, 15, COL.faint, { align: 'right', literal: true });
+        cv.text('The Luma design, simplified: the cluster draws it in full with its own shaders.', CR, by + 30, 15, COL.faint, { align: 'right', literal: true });
     }
 
     lookTab(cv, bottom) {
@@ -334,7 +337,25 @@ class Page {
     modesTab(cv, bottom, st) {
         this.title(cv, CX, 74, 'Driving modes');
         this.rows(cv, MODE_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom - 40);
-        cv.text('Now: ' + (st && st.mode ? M.LABEL[st.mode] : 'no driving mode from the car') + ' \u00b7 ' + (st ? (st.theme === 'mtrack' ? 'Luma' : 'BMW cluster') : ''), CX, bottom - 14, 16, COL.accentHi, { literal: true });
+        cv.text('Now: ' + (st && st.mode ? M.LABEL[st.mode] : 'no driving mode from the car') + ' \u00b7 ' + (st ? M.THEME_LABEL[st.theme] : ''), CX, bottom - 14, 16, COL.accentHi, { literal: true });
+    }
+    /** What Meridian says about itself: the design, the phone's map, the car's values, the song. */
+    meridianCard(cv, x, y, w, h, st) {
+        this.card(cv, x, y, w, h);
+        this.title(cv, x + 22, y + 30, 'Meridian now');
+        ((st && st.meridian) || []).forEach((r, i) => {
+            const yy = y + 62 + i * 30;
+            cv.text(r[0], x + 22, yy, 15, COL.faint, { font: 'bold', literal: true });
+            cv.text(String(r[1]).slice(0, Math.floor((w - 170) / 8)), x + 160, yy, 15, [COL.green, COL.text, COL.accentHi][r[2]], { literal: true });
+        });
+    }
+    meridianTab(cv, bottom, st) {
+        this.title(cv, CX, 74, 'Meridian: the map design');
+        this.rows(cv, MERIDIAN_KEYS, CX, 88, 620, 1, bottom);
+        const x = CX + 640, w = CR - x;
+        if (st && st.meridian) this.meridianCard(cv, x, 88, w, 248, st);
+        else cv.text('No driving mode uses Meridian now. Choose it under Driving modes.', x, 112, 16, COL.dim, { literal: true });
+        cv.text('Meridian by Drake1804 (GPL-3.0). Choose where it shows under Driving modes.', x, bottom - 14, 14, COL.faint, { literal: true });
     }
     diagTab(cv, bottom, st) {
         const eng = this.eng;
@@ -398,7 +419,8 @@ class Page {
             'missing speed or rpm, renderer errors, and whenever you choose the BMW display.',
             'Unofficial. Not made, approved or supported by BMW. Use at your own risk; set it up parked.',
             '',
-            'Built on: MGU App Kit (MIT, cauliflowermossgrape/idrive7-apps) \u00b7 cluster-render client (MPL-2.0,',
+            'Meridian design: Copyright (C) 2026 Drake1804, GPL-3.0-or-later. Luma with it: GPL-3.0-or-later, no warranty.',
+            'Source: github.com/2330m/Luma \u00b7 Built on: MGU App Kit (MIT, cauliflowermossgrape/idrive7-apps) \u00b7 cluster-render client (MPL-2.0,',
             'robertnisipeanu/idrive-apps) \u00b7 Saira and Saira Semi Condensed typefaces (SIL OFL 1.1). Research credits: README.',
             'Remove: switch Luma off (BMW cluster at once), or remove the app in the MGU Store.',
         ];

@@ -6,6 +6,7 @@ const ROOT = path.join(__dirname, '..');
 const APP = path.join(ROOT, 'apps', 'luma');
 const app = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));
 const repo = JSON.parse(fs.readFileSync(path.join(ROOT, 'mgu-repo.json'), 'utf8'));
+const MERIDIAN = require('./meridian_signals.json');
 const { SUBSCRIPTIONS } = require(path.join(APP, 'mt_signals'));
 
 /* Flags other installed apps use for these fields (a wrong 'r' makes the head unit refuse the install). */
@@ -18,26 +19,35 @@ const PROVEN = {
     statusTyrePressure: 'rs', statusTyreTemperature: 'rs', statusTargetTyrePressure: 'rs',
 };
 
-function jsFiles() { return fs.readdirSync(APP).filter((f) => /^(mt_.*|main)\.js$/.test(f) && !/^mt_font_/.test(f)); }
+function jsFiles() { return fs.readdirSync(APP).filter((f) => /^(mt_.*|mer_.*|main)\.js$/.test(f) && !/^mt_font_/.test(f)); }
 
 module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.0.0');
+        assert.strictEqual(app.version, '2.1.0');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);
     },
-    'signals in app.json are exactly what mt_signals subscribes, with proven flags'() {
+    'signals in app.json are exactly what mt_signals and Meridian subscribe, with proven flags'() {
         const fromCode = {};
         SUBSCRIPTIONS.forEach((s) => { fromCode[s[0]] = s[2].slice().sort(); });
+        // Meridian's own manifest, as it was installed in a car: every name and flag of it, and nothing more
+        Object.keys(MERIDIAN).forEach((i) => { fromCode[i] = fromCode[i] || []; });
+        Object.keys(MERIDIAN).forEach((i) => Object.keys(MERIDIAN[i]).forEach((k) => {
+            if (k[0] === '_') { if (k !== '_optional') assert.deepStrictEqual(app.signals[i][k], MERIDIAN[i][k], i + ' ' + k); return; }
+            if (!PROVEN[k]) { assert.strictEqual(app.signals[i][k], MERIDIAN[i][k], k); assert.ok(MERIDIAN[i][k].indexOf('w') < 0, k); }
+            if (fromCode[i].indexOf(k) < 0) fromCode[i].push(k);
+        }));
+        Object.keys(fromCode).forEach((i) => fromCode[i].sort());
         const fromApp = {};
         Object.keys(app.signals).forEach((i) => { fromApp[i] = Object.keys(app.signals[i]).filter((f) => f[0] !== '_').sort(); });
         assert.deepStrictEqual(fromApp, fromCode);
         Object.keys(app.signals).forEach((i) => Object.keys(app.signals[i]).filter((f) => f[0] !== '_').forEach((f) => {
-            assert.ok(PROVEN[f], 'no proven flag for ' + f);
-            assert.strictEqual(app.signals[i][f], PROVEN[f], f);
+            const theirs = MERIDIAN[i] && MERIDIAN[i][f];
+            assert.ok(PROVEN[f] || theirs, 'no proven flag for ' + f);
+            assert.strictEqual(app.signals[i][f], PROVEN[f] || theirs, f);
             assert.ok(app.signals[i][f].indexOf('w') < 0, 'Luma never writes: ' + f);
         }));
     },
@@ -58,7 +68,7 @@ module.exports = {
             const src = fs.readFileSync(path.join(APP, f), 'utf8');
             const re = /(.{0,6})\bget\('([a-zA-Z0-9_]+)'\)/g;
             let m;
-            while ((m = re.exec(src))) if (!/(\bt|tele|live)\.$/.test(m[1])) used[m[2]] = f;
+            while ((m = re.exec(src))) if (!/(\bt|tele|live)\.$/.test(m[1]) && m[2][0] !== '_') used[m[2]] = f;      // _: kept by the app itself, no row
         });
         // bcPage_<id> is built from the page list
         Object.keys(used).forEach((k) => assert.ok(keys[k], 'setting ' + k + ' (read in ' + used[k] + ') is not in app.json'));
@@ -68,7 +78,7 @@ module.exports = {
         const d = {};
         app.settings.forEach((s) => { d[s.key] = s.default; });
         assert.strictEqual(d.modeEcoPro, 'factory');
-        assert.strictEqual(d.modeComfort, 'factory');
+        assert.strictEqual(d.modeComfort, 'meridian');
         assert.strictEqual(d.modeSport, 'mtrack');
         assert.strictEqual(d.modeSportPlus, 'mtrack');
         assert.strictEqual(d.enabled, true);

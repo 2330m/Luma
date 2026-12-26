@@ -8,13 +8,14 @@
       "manifest": "app.json",
       "icon": "icon.png",
       "title": "Luma",
-      "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with km/h and optional mph, tyre pressures, fuel and oil dials, shift lights and a BC panel paged with the BC button, per driving mode. Based on M Track by markwwd. Needs cluster-render (robertnisipeanu/idrive-apps).",
+      "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with km/h and optional mph, tyre pressures, fuel and oil dials, shift lights and a BC panel paged with the BC button, per driving mode. With a second design, Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Based on M Track by markwwd. Needs cluster-render and Maps on cluster (robertnisipeanu/idrive-apps).",
       "mguHmi": [
         "ID7"
       ],
       "requires": {
-        "cluster-render": "0.9.0",
-        "idrive7-renderd": "2.1.7"
+        "cluster-render": "0.10.0",
+        "idrive7-renderd": "2.1.7",
+        "waze-on-cluster": "0.18.0"
       },
       "build": {
         "python": "kit/tools/build.py",

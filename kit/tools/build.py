@@ -524,7 +524,7 @@ def build(app_id, language='en'):
     # --- source/ (the npm package) ---
     pkg = {
         'name': app_id, 'version': ver, 'description': spec.get('description', spec['title']),
-        'main': 'javascript/app.js', 'private': False, 'author': spec.get('vendor', 'custom'), 'license': 'UNLICENSED',
+        'main': 'javascript/app.js', 'private': False, 'author': spec.get('vendor', 'custom'), 'license': spec.get('license', 'UNLICENSED'),
         'engines': {'node': '>=8.7.0'},
         'oapAppSettings': {
             'maxDiskUsage': spec.get('maxDiskUsage', 20971520), 'cpuLimit': spec.get('cpuLimit', 60),
@@ -548,6 +548,10 @@ def build(app_id, language='en'):
               open(os.path.join(src, 'config', 'base.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
     # app code
     adir = os.path.join(APPS, app_id)
+    # the map layouts an app asks Maps on cluster for are read beside package.json (from Meridian's build)
+    layouts = os.path.join(adir, 'cluster-map-layouts.json')
+    if os.path.isfile(layouts):
+        shutil.copy(layouts, os.path.join(src, 'cluster-map-layouts.json'))
     fetch_assets(adir, spec.get('assets', []))
     # bimmer-lab addition: app.json "shared" names .js files in the repo's shared/ folder (code more
     # than one app uses, e.g. the cluster-render drawing engine); they ship next to the app's own .js.
@@ -561,7 +565,7 @@ def build(app_id, language='en'):
     for f in os.listdir(adir):
         if f.endswith('.js'):
             shutil.copy(os.path.join(adir, f), os.path.join(src, 'javascript', 'app.js' if f == 'main.js' else f))
-        elif f.endswith(('.wasm', '.wad')) or f in ('LICENSE', 'NOTICE'):
+        elif f.endswith(('.wasm', '.wad')) or f in ('LICENSE', 'NOTICE', 'MERIDIAN-NOTICE', 'GPL-3.0'):
             # files the app reads as they are (doom: the game as WebAssembly, its data, its licences)
             shutil.copy(os.path.join(adir, f), os.path.join(src, 'javascript', f))
         elif os.path.isdir(os.path.join(adir, f)):

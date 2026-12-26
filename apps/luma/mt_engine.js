@@ -29,6 +29,7 @@ const { DieselSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
 const { Signals } = Sg;
 const { ClusterOut } = require('./mt_cluster');
+const { MeridianCore, MeridianOut } = require('./mt_meridian');
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const T = C.TIMING;
@@ -42,6 +43,9 @@ class Engine extends EventEmitter {
         this.now = o.now || Date.now;
         this.source = o.signals;
         this.OutClass = o.Out || ClusterOut;
+        this.MeridianClass = o.MeridianOut || MeridianOut;
+        this.design = 'mtrack';    // which design this.out draws: 'mtrack' | 'meridian'
+        this.mer = null;           // Meridian's reader of the car and the phone, once a mode uses that design
         this.socketPath = o.socket || null;
         this.get = (k) => this.settings.get(k);
         this.tele = new Telemetry(this.now);
@@ -87,6 +91,7 @@ class Engine extends EventEmitter {
         this.pages.set(this._pageList());
         this.sig = new Signals({ source: this.source, log: this.log, guard: this.guard.guard, onSignal: (i, f, v, polled) => this._signal(i, f, v, polled) });
         this.sig.start().catch((e) => this.log.error('signals: ' + e));
+        this._meridian();
         if (this.settings.onChange) this.settings.onChange(this.guard.guard('settings', (k) => this._setting(k)));
         this.killPath = path.join(this.dataDir, C.FILES.kill);
         this.killTimer = setInterval(this.guard.guard('kill file', () => this._checkKill()), T.killPollMs);
@@ -105,6 +110,14 @@ class Engine extends EventEmitter {
         }
     }
 
+    /** Meridian's side of the car and the phone: started once, when a driving mode first asks for that design. */
+    _meridian() {
+        if (this.mer || !this.source || !M.usesMeridian(this.get)) return;
+        this.mer = new MeridianCore({ log: this.log, settings: this.settings, signals: this.source, guard: this.guard.guard,
+            clock: () => this.tele.get('clock') });
+        this.mer.start();
+    }
+
     stop() {
         this.stopped = true;
         if (this.timer) clearTimeout(this.timer);
@@ -113,18 +126,28 @@ class Engine extends EventEmitter {
         if (this.sig) this.sig.stop();
         if (this.out) this.out.stop();
         this.out = null;
+        if (this.mer) this.mer.stop();
+        this.mer = null;
     }
 
     /** The supervisor's loop. It always goes on: a tick that throws is counted by the guard and the next one runs. */
     _schedule(ms) {
         if (this.timer) clearTimeout(this.timer);
+        const due = Date.now() + ms;
         this.timer = setTimeout(() => {
             this.timer = null;
+            // the app itself was held up (a busy head unit): the car's values wait in the queue and only look old. They
+            // are read first, once, for a moment; then the limits count as ever
+            if (Date.now() - due > 300 && !this.late) { this.late = true; this._schedule(20); return; }
+            this.late = false;
             try { this.tickGuarded(); } finally { if (!this.stopped) this._schedule(this._nextMs()); }
         }, ms);
     }
     /** 30 a second while the theme shows or is about to; 4 a second otherwise. */
-    _nextMs() { return this.decision.show || this.decision.reason === 'hold' || this.demo || this.test ? T.tickMs : T.idleMs; }
+    _nextMs() {
+        if (this.design === 'meridian' && !this.demo && !this.test) return 100;    // it moves by itself: only the guards run here
+        return this.decision.show || this.decision.reason === 'hold' || this.demo || this.test ? T.tickMs : T.idleMs;
+    }
 
     /* ---------------- the car's signals ---------------- */
     _signal(iface, field, v, polled) {
@@ -248,6 +271,7 @@ class Engine extends EventEmitter {
 
     _setting(key) {
         if (this.stopped) return;
+        if (key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) this._meridian();
         if (/^bcPage_/.test(key)) this.pages.set(this._pageList());
         if (key === 'bcMode') this.peek.cancel();
         if (key === 'enabled' && this.get('enabled') !== false) { this.guard.reset(); }
@@ -271,7 +295,22 @@ class Engine extends EventEmitter {
             if (this.lastMode !== undefined && this.restoreOn) { this.restoreOn = false; this.log.info('drive mode changed: BMW display restore ends'); }
             this.lastMode = mode;
         }
-        const th = M.themeFor(mode, get);
+        let th = M.themeFor(mode, get);
+        // Meridian also greets and says goodbye while the car is off, when the car may send no driving mode: then it
+        // stays what it was, or what COMFORT has, the mode a car starts in. A moment more, until the mode comes.
+        const merOff = this.mer !== null && this.mer.carOff();
+        if (merOff) this.merTill = now + 5000;
+        if (mode === null && get('followMode') !== false && num(this.merTill) && now < this.merTill && this.merTill - now <= 5000
+            && (this.design === 'meridian' || M.themeFor('comfort', get).theme === 'meridian')) th = { theme: 'meridian', why: 'mode' };
+        if (th.theme === 'meridian' && !this.mer) this._meridian();
+        if (th.theme === 'meridian' && !this.mer) th = { theme: 'factory', why: th.why };
+        const design = this.demo || this.test ? 'mtrack' : th.theme === 'factory' ? this.design : th.theme;
+        if (design !== this.design) {      // the other design: its own connection, the old one goes at once
+            this.design = design;
+            if (this.out) { this.out.stop(); this.out = null; }
+            this.log.info('design: ' + M.THEME_LABEL[design]);
+        }
+        const mer = this.design === 'meridian';
         const ccRule = get('ccGuard') === 'active' ? 'active' : 'new';
         const ccRecent = num(this.ccNewAt) && now - this.ccNewAt >= 0 && now - this.ccNewAt < T.ccHoldMs;
         const ccActive = ccRecent || (ccRule === 'active' && num(t.get('ccCount')) && t.get('ccCount') > 0);
@@ -285,6 +324,11 @@ class Engine extends EventEmitter {
         const ccWaiting = !this.ccSeen && now - this.started >= 0 && now - this.started < T.ccWaitMs
             && !(num(this.ccSubAt) && (now - this.ccSubAt > T.ccReadMs || now < this.ccSubAt));
         const parked = this._parked();
+        // Meridian reads the speed itself and leaves without one. Luma's own limits for speed and rpm count as soon as
+        // the car moves: standing or switched off, a car may rightly send neither.
+        const sp = t.get('speed'), rest = mer && !(num(sp) && sp >= 3);
+        // and it makes room for BMW's messages by itself, unless they are to have the whole cluster
+        const ownCc = mer && get('merMessages') !== false && ccRule === 'new';
         if (this.demo && (!parked || now - this.demo.start > T.demoMaxMs)) this.stopDemo(parked ? 'finished' : 'the car moved');
         if (this.test && !parked) { this.test = false; this.log.warn('test pattern stopped: the car moved'); }
         return {
@@ -295,13 +339,13 @@ class Engine extends EventEmitter {
             quarantined: !!o.quarantine,
             layerError: !!o.layerError,
             restore: this.restoreOn,
-            ccActive,
-            ccWaiting,
+            ccActive: ccActive && !ownCc,
+            ccWaiting: ccWaiting && !ownCc,
             target: o.target,
             heldUntil: this.heldUntil,
             // a value the car marks invalid releases at once (not after the staleness timeout)
-            speedAt: t.get('speed') === null ? null : t.validAt('speed'),
-            rpmAt: t.get('rpm') === null ? null : t.validAt('rpm'),
+            speedAt: rest ? now : t.get('speed') === null ? null : t.validAt('speed'),
+            rpmAt: rest ? now : t.get('rpm') === null ? null : t.validAt('rpm'),
             speedStaleMs: get('speedTimeout'),
             lastErrorAt: this.guard.lastErrorAt(),
             demo: !!(this.demo || this.test),
@@ -339,10 +383,12 @@ class Engine extends EventEmitter {
         if (d.close) {
             if (this.out) { this.out.stop(); this.out = null; this.log.info('renderer connection closed: ' + d.reason); }
         } else if (!this.out) {
-            this.out = new this.OutClass({ log: this.log, now: this.now, socket: this.socketPath || undefined });
+            const Out = this.design === 'meridian' ? this.MeridianClass : this.OutClass;
+            this.out = new Out({ log: this.log, now: this.now, socket: this.socketPath || undefined, core: this.mer, guard: this.guard.guard });
             this.out.start();
         }
-        if (this.out) {
+        if (this.out && this.out.meridian) this.out.setShown(d.show, d.show ? '' : Gd.REASONS[d.reason] || d.reason);
+        else if (this.out) {
             const sc = this._scale();
             this.out.sheets(sc, { numerals: this.get('scaleLabels') || 'both' });
             this.out.setPreload(this.get('preload') !== false);
@@ -402,6 +448,7 @@ class Engine extends EventEmitter {
     /* ---------------- demo, restore, test ---------------- */
     startDemo() {
         if (!this._parked()) return 'The demo plays only while the car is parked';
+        if (this.out) this.out.setShown(false);
         this.demo = { start: this.now(), sim: new DieselSim({ oilStart: 45, fuelL: num(this.tele.get('fuelL')) ? this.tele.get('fuelL') : 38 }) };
         this.spring.reset(0);
         this.log.info('demo started (parked)');
@@ -441,6 +488,7 @@ class Engine extends EventEmitter {
     watchdogTest() {
         if (!this._parked()) return 'The watchdog test runs only while the car is parked';
         if (!this.decision.show) return 'Show Luma first (SPORT, or Play demo)';
+        if (this.design === 'meridian') return 'The watchdog belongs to the Luma design: pick a mode that shows it';
         if (this.get('watchdog') === false) return 'Turn the renderer watchdog on first';
         this.wdPauseUntil = this.now() + 4000;
         this.log.info('watchdog test: re-arming paused for 4 s');
@@ -464,13 +512,16 @@ class Engine extends EventEmitter {
     /* ---------------- status ---------------- */
     status() {
         const now = this.now(), d = this.decision, o = this.out ? this.out.state() : null;
+        // Meridian may still have a reason of its own to leave BMW's gauges there
+        const own = d.show && this.design === 'meridian' && this.out ? this.out.why : '';
         // the scale and the cold limit as the settings and the car say now (also while no view is built: Luma off)
         const sc = this._scale();
         const cold = this.demo ? this.lastCold : R.coldLimit(this.tele.get('oil'), sc, this._coldOpts());
         const rate = this.msgWindow.reduce((a, m) => a + m[1], 0) / 5;
         const sigs = this.sig ? this.sig.status() : {};
         return {
-            showing: d.show, reason: d.reason, reasonText: Gd.REASONS[d.reason] || d.reason,
+            showing: d.show && !own, reason: d.reason, reasonText: own ? 'BMW\'s gauges are showing: ' + own : Gd.REASONS[d.reason] || d.reason,
+            design: this.design, meridian: this.mer ? this.mer.report(this.design === 'meridian' ? this.out : null) : null,
             reasonDetail: d.reason === 'layerError' && o ? o.layerError : '',
             mode: this.tele.get('mode'), theme: M.themeFor(this.tele.get('mode'), this.get).theme,
             demo: !!this.demo, test: this.test, restore: this.restoreOn, parked: this._parked(),

@@ -1,0 +1,101 @@
+'use strict';
+/* The Meridian design inside Luma: which design a driving mode gets, that only one is ever connected, and that Luma's
+ * guards stand over both. The design itself is checked on its bench (node bench/test.js). Node 8 compatible. */
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const A = '../apps/luma/';
+const { Engine } = require(A + 'mt_engine');
+const { offsetOf, reader } = require(A + 'mt_meridian');
+const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', 'luma', 'app.json'), 'utf8'));
+const V2 = 'de.bmw.infotainment.vehicle.Vehicle2', CDS = 'de.bmw.infotainment.vehicle.CDS', FES = 'de.bmw.infotainment.drivingexcitement.FES';
+const quiet = { info() {}, warn() {}, error() {}, debug() {} };
+
+function rig(over) {
+    const v = {}, fns = [], live = [];
+    app.settings.forEach((s) => { v[s.key] = s.default; });
+    Object.assign(v, over || {});
+    const st = { get: (k) => v[k], set: (k, x) => { v[k] = x; fns.forEach((f) => f(k, x)); }, onChange: (f) => fns.push(f) };
+    const Out = (name, meridian) => class {
+        constructor() { this.name = name; if (meridian) this.meridian = true; this.why = ''; this.shown = false; }
+        start() { live.push(this); }
+        stop() { live.splice(live.indexOf(this), 1); }
+        setShown(on) { this.shown = on; }
+        state() { return { link: 'ready', target: 'idle', quarantine: '', layerError: '', layers: {}, errors: [] }; }
+        sheets() {} setPreload() {} apply() { return 0; } watchdog() {} testPattern() {}
+    };
+    let t = 1e9;
+    const signals = { watch: () => Promise.resolve({ available: false, shutdown: () => Promise.resolve() }) };
+    const eng = new Engine({ log: quiet, settings: st, signals, dataDir: os.tmpdir(), Out: Out('luma'), MeridianOut: Out('meridian', true), now: () => t });
+    eng.started = t; eng.ccSeen = true; eng._parked = () => r.parked === true; fns.push((k) => eng._setting(k));
+    const r = { eng, st, live, off: false, parked: false,
+        drive(kmh, rpm, mode) {
+            eng._signal(V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: Math.round(kmh / 0.015625) });
+            eng._signal(CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: rpm * 4 });
+            if (mode) eng._signal(FES, 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: mode });
+        },
+        run(ms, kmh, rpm, mode) { for (let i = 0; i < ms; i += 100) { if (kmh !== undefined) r.drive(kmh, rpm, mode); t += 100; eng._tick(); if (eng.mer) eng.mer.carOff = () => r.off; } },
+        names: () => live.map((o) => o.name + (o.shown ? '+' : '-')).join(),
+        done() { eng.stop(); } };
+    return r;
+}
+
+module.exports = {
+    'each mode its design, one connection at a time'() {
+        const r = rig();
+        r.run(2000, 50, 1500, 4); assert.strictEqual(r.names(), 'meridian+');
+        r.run(100, 50, 1500, 1); assert.strictEqual(r.names(), 'luma-', 'the other one is gone in the same tick');
+        r.run(2000, 50, 1500, 1); assert.strictEqual(r.names(), 'luma+');
+        r.run(2000, 50, 1500, 10); assert.strictEqual(r.names(), 'meridian+');
+        r.run(100, 50, 1500, 7); assert.strictEqual(r.names(), 'meridian-', 'ECO PRO: BMW\'s gauges');
+        r.done();
+    },
+    'the plug-in hybrid\'s modes: HYBRID, ELECTRIC and BATTERY CONTROL as COMFORT, its SPORT as SPORT'() {
+        const r = rig();
+        [17, 20, 22].forEach((m) => { r.run(2000, 50, 0, m); assert.strictEqual(r.names(), 'meridian+', 'mode ' + m); });
+        r.run(2000, 50, 3000, 15); assert.strictEqual(r.names(), 'luma+');
+        r.done();
+    },
+    'moving, a lost speed or rpm releases Meridian as it does Luma'() {
+        const r = rig();
+        r.run(2000, 50, 1500, 4); assert.strictEqual(r.names(), 'meridian+');
+        r.run(1200); assert.strictEqual(r.names(), 'meridian-'); assert.strictEqual(r.eng.decision.reason, 'nospeed');
+        r.run(2000, 50, 1500); assert.strictEqual(r.names(), 'meridian+');
+        for (let i = 0; i < 17; i++) { r.eng._signal(V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: 3200 }); r.run(100); }
+        assert.strictEqual(r.eng.decision.reason, 'norpm'); assert.strictEqual(r.names(), 'meridian-');
+        r.done();
+    },
+    'the off switch, BMW display now and a Check Control rule hold for both'() {
+        const r = rig();
+        r.run(2000, 50, 1500, 4);
+        r.eng.restore(); r.run(100, 50, 1500); assert.strictEqual(r.names(), 'meridian-');
+        r.eng.resume(); r.run(2000, 50, 1500); assert.strictEqual(r.names(), 'meridian+');
+        r.eng.ccNewAt = r.eng.now(); r.run(200, 50, 1500); assert.strictEqual(r.names(), 'meridian+', 'it makes room for the message itself');
+        r.st.set('merMessages', false); r.eng.ccNewAt = r.eng.now(); r.run(200, 50, 1500); assert.strictEqual(r.names(), 'meridian-', 'or gives way');
+        r.st.set('enabled', false); r.run(100, 50, 1500); assert.strictEqual(r.names(), '');
+        r.done();
+    },
+    'the demo is Luma\'s own design, and Meridian comes back after it'() {
+        const r = rig();
+        r.run(2000, 0, 0, 4); assert.strictEqual(r.names(), 'meridian+');
+        r.parked = true; assert.ok(!r.eng.startDemo()); r.run(2000, 0, 0); assert.strictEqual(r.names(), 'luma+');
+        r.eng.stopDemo('stopped'); r.run(2000, 0, 0); assert.strictEqual(r.names(), 'meridian+');
+        r.done();
+    },
+    'the car is off and sends no mode: Meridian may greet and say goodbye, if COMFORT is its'() {
+        const r = rig(); r.eng._meridian(); r.off = true; r.run(3000); assert.strictEqual(r.names(), 'meridian+'); r.done();
+        const f = rig({ modeComfort: 'factory' }); f.eng._meridian(); f.off = true; f.run(3000); assert.strictEqual(f.names().indexOf('+'), -1); f.done();
+    },
+    'no driving mode uses it: it never listens to the phone'() {
+        const o = {}; app.settings.forEach((s) => { if (/^mode/.test(s.key)) o[s.key] = 'mtrack'; });
+        const r = rig(o); r.run(2000, 50, 1500, 4); assert.strictEqual(r.names(), 'luma+'); assert.strictEqual(r.eng.mer, null);
+        r.st.set('modeComfort', 'meridian'); r.run(2000, 50, 1500); assert.strictEqual(r.names(), 'meridian+'); r.done();
+    },
+    'its settings from Luma\'s, and the time zone from the cluster\'s clock'() {
+        const g = reader((k) => ({ clock24: true, merMap: false, tankLitres: 46 }[k]));
+        assert.strictEqual(g('unit_speed'), 'us'); assert.strictEqual(g('clock'), '24h'); assert.strictEqual(g('map'), 'off'); assert.strictEqual(g('cold'), 'on'); assert.strictEqual(g('tank_l'), 46);
+        const at = Date.UTC(2026, 11, 25, 3, 7, 30);
+        assert.strictEqual(offsetOf({ h: 19, m: 7, s: 0, at }), -480); assert.strictEqual(offsetOf({ h: 8, m: 37, s: 20, at }), 330); assert.strictEqual(offsetOf(null), null);
+    },
+};

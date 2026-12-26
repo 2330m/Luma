@@ -191,7 +191,7 @@ module.exports = {
     'modes: defaults as specified, follow off, fallback'() {
         const g = settings({});
         assert.strictEqual(M.themeFor('ecopro', g).theme, 'factory');
-        assert.strictEqual(M.themeFor('comfort', g).theme, 'factory');
+        assert.strictEqual(M.themeFor('comfort', g).theme, 'meridian');
         assert.strictEqual(M.themeFor('sport', g).theme, 'mtrack');
         assert.strictEqual(M.themeFor('sportplus', g).theme, 'mtrack');
         assert.strictEqual(M.themeFor('sportind', g).theme, 'mtrack');
@@ -200,6 +200,8 @@ module.exports = {
         assert.strictEqual(M.themeFor('comfort', settings({ modeComfort: 'mtrack' })).theme, 'mtrack');
         assert.strictEqual(M.themeFor('comfort', settings({ followMode: false, fixedTheme: 'mtrack' })).theme, 'mtrack');
         assert.strictEqual(M.themeFor('sport', settings({ modeSport: 'nonsense' })).theme, 'mtrack');
+        assert.strictEqual(M.usesMeridian(g), true);
+        assert.strictEqual(M.usesMeridian(settings({ followMode: false, fixedTheme: 'mtrack' })), false);
     },
     'format: dashes for missing values'() {
         assert.strictEqual(F.speed(null), '--');

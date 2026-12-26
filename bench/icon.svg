@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140">
+  <!-- Meridian's icon, for the bench page -->
+  <defs>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c3ccd6"/></linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3b888"/><stop offset="1" stop-color="#c07a48"/></linearGradient>
+    <clipPath id="right"><path d="M70 0H140V140H70Z"/></clipPath>
+  </defs>
+  <!-- the inner edges of the two glass panels: they lean by 20 degrees, as on the cluster -->
+  <path fill="url(#white)" d="M42.44 20H56.44L21.5 116H7.5Z"/>
+  <path fill="url(#copper)" d="M97.56 20H83.56L118.5 116H132.5Z"/>
+  <!-- the arrow on the map: the whole of it in white, its right half in shade -->
+  <g stroke-width="5" stroke-linejoin="round">
+    <path fill="#ffffff" stroke="#ffffff" d="M70 36L95 105L70 89L45 105Z"/>
+    <path fill="#aeb9c6" stroke="#aeb9c6" d="M70 36L95 105L70 89L45 105Z" clip-path="url(#right)"/>
+  </g>
+</svg>

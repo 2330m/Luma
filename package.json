@@ -2,12 +2,14 @@
   "name": "bmw-apps",
   "private": true,
   "description": "M Track by markwwd: a cluster theme for BMW iDrive 7 in the layout of the M cluster, an MGU Store app. Development scripts only: the app itself has no npm dependencies.",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "test": "node test/run.js",
     "build": "node tools/build_local.js",
     "emu": "node emulator/server.js",
     "emu:cluster": "node emulator/server.js --no-centre",
+    "bench": "node bench/server.js",
+    "bench:test": "node bench/test.js",
     "shots": "node emulator/shots.js"
   },
   "devDependencies": {
