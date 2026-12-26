@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_cluster.js - Luma on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
+ * mt_cluster.js - the Ring design on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
  *
  *   const out = new ClusterOut({ log, now });
  *   out.start()                 connect; assets, fonts and every layer are made hidden at once (the client
@@ -9,9 +9,11 @@
  *   out.setShown(on)            every layer visible or hidden in one go (cluster-render flushes a target's
  *                               changes together, so the theme appears and goes whole)
  *   out.setPreload(on)          keep the scene loaded while hidden (instant return; iDrive 7)
- *   out.sheets(scale, opts)     redraw the static art for a scale (numerals, ticks)
+ *   out.sheets()                draw the static art, once a connection
  *   out.watchdog(on)            re-arm the fade the KOMBI plays if the app stops (no effect if it plays none)
  *   out.testPattern(on)         the calibration pattern alone
+ *   out.hostMap(slot)           the live phone map drawn under the theme in slot { x, y, w, h, src } (null: not);
+ *                               out.mapLive says when cluster-render does
  *   out.stop()                  close: the service drops every layer and asset at once
  *   out.state()                 { link, target, holder, quarantine, layerError, errors, features, budget, layers }
  *
@@ -20,11 +22,13 @@
 const EventEmitter = require('events');
 const C = require('./mt_config');
 const F = require('./mt_fonts');
-const SH = require('./mt_shaders');
-const S = require('./mt_sheets');
-const V = require('./mt_view');
-const G = require('./mt_geom');
+const SH = require('./mt_ring_shaders');
+const Ring = require('./mt_ring');
 
+/**
+ * What is drawn comes from mt_ring.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
+ * effect's R8 sheet, and `art` (sheet name -> a function drawing it).
+ */
 let ClusterRender = null;
 try { ClusterRender = require('./cluster_render_client').ClusterRender; } catch (e) { /* tested without it */ }
 
@@ -38,13 +42,12 @@ const sameNums = (a, b) => {
  * Layers whose errors do not stop the theme: the text layers (a refused glyph write hides one label until its
  * string changes) and the parked test pattern (it is not the theme).
  */
-const MINOR = { test: true };
-V.TEXTS.forEach((t) => { MINOR[t.name] = true; });
+const minorOf = (theme) => { const m = { test: true }; theme.TEXTS.forEach((t) => { m[t.name] = true; }); return m; };
 
 /** Uniform type for an array uniform (u_dst, u_src, u_lines: vec4 arrays). */
 const ARRAY_TYPE = { u_dst: 'vec4', u_src: 'vec4', u_lines: 'vec4' };
 /** The background's windows onto BMW's drawing: the test pattern outlines them where they are. */
-const WINDOWS = ['u_gearWin', 'u_badgeWin', 'u_holdWin', 'u_parkWin'];
+const WINDOWS = ['u_gearWin', 'u_holdWin', 'u_parkWin'];
 
 class ClusterOut extends EventEmitter {
     constructor(o) {
@@ -53,6 +56,8 @@ class ClusterOut extends EventEmitter {
         this.now = o.now || Date.now;
         this.socket = o.socket || C.RENDERER.socket;
         this.Client = o.Client || ClusterRender;
+        this.theme = o.theme || Ring;
+        this.minor = minorOf(this.theme);
         this.cr = null;
         this.reset();
     }
@@ -73,13 +78,14 @@ class ClusterOut extends EventEmitter {
         this.shown = false;
         this.preload = false;
         this.test = false;
-        this.enabled = {};       // layer name -> allowed (shift lights off, strip, ...)
         this.aliveAnim = 0;
         this.connectAt = 0;
-        this.sheetKey = '';      // the scale the bracket sheets hold (a new connection's sheets are empty)
-        this.gaugeDone = false;
+        this.sheetKey = '';      // the art this connection's sheets hold (a new one's are empty)
         this.textAnims = {};
         this.textArmAt = 0;
+        this.hosted = null;      // the map slot asked for
+        this.mapLive = false;    // cluster-render draws the map there now
+        this.hostRefused = false;   // refused: not asked again on this connection
     }
 
     start() {
@@ -92,7 +98,7 @@ class ClusterOut extends EventEmitter {
         cr.on('ready', () => {
             this.link = 'ready';
             this.downLogged = false;
-            this.features = { text: !!cr.texts, values: !!cr.values, preload: !!cr.preload, cutout: !!cr.cuts, backend: cr.backend, targets: cr.targets };
+            this.features = { text: !!cr.texts, values: !!cr.values, preload: !!cr.preload, hostMap: !!cr.hostLayers, cutout: !!cr.cuts, backend: cr.backend, targets: cr.targets };
             if (!cr.texts) {
                 // without text layers the panels and labels would be missing: never show half a theme
                 this._err('hello', 'this cluster-render has no text layers: update cluster-render to 0.9.0 or newer');
@@ -105,6 +111,7 @@ class ClusterOut extends EventEmitter {
             this.link = 'connecting'; this.target = 'idle'; this.connectAt = this.now();
             // the client makes every layer again: their errors and refusals are judged afresh
             this.effectErrors = {}; this.refusal = ''; this._layerError();
+            this.mapLive = false; this.hostRefused = false;
             this.log.warn('cluster-render connection lost: reconnecting');
             this.emit('change');
         });
@@ -116,7 +123,7 @@ class ClusterOut extends EventEmitter {
                 if (!was || was.state !== 'error' || was.reason !== (reason || '')) this._err('layer ' + name, reason || 'refused by the renderer');
                 // a text layer in error is hidden by the service until its string or style changes (a refused glyph
                 // write): a missing label, never a reason to give up the theme. An effect layer in error is.
-                if (!MINOR[name]) this.effectErrors[name] = reason || 'error';
+                if (!this.minor[name]) this.effectErrors[name] = reason || 'error';
             } else if (this.effectErrors[name]) {
                 delete this.effectErrors[name];
                 this.log.info('cluster-render: layer ' + name + ' recovered (' + state + ')');
@@ -129,14 +136,20 @@ class ClusterOut extends EventEmitter {
             this.target = state; this.holder = holder || ''; this.targetReason = reason || '';
             this.emit('change');
         });
+        cr.on('hosting', (target, ev) => {
+            if (target !== 'map') return;
+            const live = !!this.hosted && !!ev && ev.state === 'live';
+            if (live !== this.mapLive) { this.mapLive = live; this.log.info('map slot ' + (live ? 'live' : 'waiting' + (ev && ev.reason ? ': ' + ev.reason : ''))); this.emit('change'); }
+        });
         cr.on('quarantine', (reason) => { this.quarantine = reason || ''; this.emit('change'); });
         cr.on('budget', (cap, max, reason) => { this.budget = { cap, max, reason }; });
         cr.on('refused', (op, ref, reason) => {
             const name = this.names[ref] || '';
+            if (op === 'host') { this.hosted = null; this.mapLive = false; this.hostRefused = true; }   // no slot: Tires / This Trip stays
             this._err(op + (name ? ' ' + name : ''), reason);
             if (/not supported on this car/.test(reason || '')) this.link = 'unsupported';
             // an effect layer, its sheet or a font the service would not make: the theme would be incomplete
-            if ((op === 'layer' || op === 'bind' || op === 'asset' || op === 'uniform' || op === 'font') && name && !MINOR[name]) {
+            if ((op === 'layer' || op === 'bind' || op === 'asset' || op === 'uniform' || op === 'font') && name && !this.minor[name]) {
                 this.refusal = name + ': ' + (reason || op + ' refused');
                 this._layerError();
             }
@@ -172,66 +185,51 @@ class ClusterOut extends EventEmitter {
     _build() {
         const cr = this.cr, target = C.PANEL.target;
         const add = (name, ref) => { this.refs[name] = ref; this.names[ref] = name; return ref; };
-        // fonts: the two distance-field atlases (bilinear: a field must be filtered)
+        // fonts: the distance-field atlas (bilinear: a field must be filtered)
         const atlas = (face) => {
             const a = add('atlas:' + face.name, cr.asset({ target, format: 'r8', w: face.w, h: face.h, sampling: 'bilinear' }));
             cr.pixels(a, null, face.pixels());
             const f = add('font:' + face.name, cr.font(a, { line: face.line, glyphs: F.glyphTable(face), kerning: F.kerningTable(face), sdf: face.sdf }));
             return { asset: a, font: f };
         };
-        const fn = atlas(F.num), fl = atlas(F.lbl);
-        this.fontRef = { num: fn.font, lbl: fl.font };
-        const panel = S.panelSheet();
-        const art = add('panel', cr.asset({ target, format: 'r8', w: panel.w, h: panel.h, sampling: 'bilinear' }));
-        cr.pixels(art, null, panel.data);
+        const theme = this.theme, faces = {};
+        this.fontRef = {};
+        Object.keys(theme.FACES).forEach((k) => { faces[k] = atlas(theme.FACES[k]); this.fontRef[k] = faces[k].font; });
         // sheets (filled by sheets())
-        V.EFFECTS.forEach((e) => {
-            if (e.sheet) add('sheet:' + e.sheet, cr.asset({ target, format: 'r8', w: e.rect.w, h: e.rect.h * (e.shader === 'gauge' ? 2 : 1), sampling: 'bilinear' }));
+        theme.EFFECTS.forEach((e) => {
+            if (!e.sheet) return;
+            const size = theme.sheetSize(e);
+            add('sheet:' + e.sheet, cr.asset({ target, format: 'r8', w: size.w, h: size.h, sampling: 'bilinear' }));
         });
         // the watchdog: one shared value every layer's u_alive follows; its own value 1
         this.alive = add('value:alive', cr.value({ target, type: 'float', v: 1 }));
-        const shaders = { background: SH.background(), bracket: SH.bracket(), centre: SH.centre(), shift: SH.shift(), gauge: SH.gauge() };
-        V.EFFECTS.forEach((e) => {
-            // placed on the panel at e.place (the zoom); the shader keeps working in its design rect (u_rect)
-            const r = e.rect, pl = e.place;
-            const ref = add(e.name, cr.effect({ target, klass: 'content', z: e.z, x: pl.x, y: pl.y, w: pl.w, h: pl.h, visible: false, fs: shaders[e.shader] }));
+        const shaders = theme.shaders();
+        theme.EFFECTS.forEach((e) => {
+            const r = e.rect;
+            const ref = add(e.name, cr.effect({ target, klass: 'content', z: e.z, x: r.x, y: r.y, w: r.w, h: r.h, visible: false, fs: shaders[e.shader] }));
             cr.uniform(ref, 'u_rect', [r.x, r.y, r.w, r.h].map((v) => Math.round(v * 100) / 100));
             cr.uniform(ref, 'u_alive', [1]);
             cr.uniform(ref, 'u_bright', [1]);
             if (e.sheet) cr.bind(ref, 'u_sheet', this.refs['sheet:' + e.sheet]);
-            if (e.name === 'bg') cr.bind(ref, 'u_panel', art);
-            if (e.atlas) cr.bind(ref, 'u_atlas', fn.asset);
+            if (e.atlas) cr.bind(ref, 'u_atlas', faces[e.atlas].asset);
             if (this.alive) cr.link(ref, 'u_alive', this.alive);
-            this.enabled[e.name] = true;
         });
-        V.TEXTS.forEach((t) => {
-            const r = t.place;
-            const ref = add(t.name, cr.text({ target, klass: 'content', z: 30, x: r.x, y: r.y, w: r.w, h: r.h, visible: false,
-                font: this.fontRef[t.face], max: t.max, align: t.align, spacing: Math.round(t.spacing * (t.place.w / t.rect.w) * 100) / 100, size: Math.round(t.psize * 100) / 100, color: [1, 1, 1, 1], text: '' }));
+        theme.TEXTS.forEach((t) => {
+            const r = t.rect;
+            const ref = add(t.name, cr.text({ target, klass: 'content', z: t.z || 30, x: r.x, y: r.y, w: r.w, h: r.h, visible: false,
+                font: this.fontRef[t.face], max: t.max, align: t.align, spacing: t.spacing, size: Math.round(t.psize * 100) / 100, color: [1, 1, 1, 1], text: '' }));
             if (!ref) this._err('text ' + t.name, 'the client refused the text layer');
-            this.enabled[t.name] = true;
         });
     }
 
-    /** Draws and sends the static art for a scale. */
-    sheets(scale, opts) {
-        if (!this.cr) return;
-        const key = JSON.stringify([scale.max, scale.redline, opts && opts.numerals]);
-        if (key === this.sheetKey) return;
-        const t0 = Date.now();
-        const l = S.bracketSheet(-1, scale, opts), r = S.bracketSheet(1, scale, opts);
-        this.cr.pixels(this.refs['sheet:revL'], null, l.sheet.data);
-        this.cr.pixels(this.refs['sheet:revR'], null, r.sheet.data);
-        if (!this.gaugeDone) {
-            this.cr.pixels(this.refs['sheet:fuel'], null, S.gaugeSheet('fuel').sheet.data);
-            this.cr.pixels(this.refs['sheet:oil'], null, S.gaugeSheet('oil').sheet.data);
-            this.gaugeDone = true;
-        }
-        this.sheetKey = key;     // only once sent: a draw that throws is tried again next time
-        this.log.info('static art drawn in ' + (Date.now() - t0) + ' ms (max ' + scale.max + ', numerals ' + ((opts && opts.numerals) || 'both') + ')');
+    /** Draws and sends the static art, once a connection. */
+    sheets() {
+        if (!this.cr || this.sheetKey) return;
+        Object.keys(this.theme.art).forEach((k) => this.cr.pixels(this.refs['sheet:' + k], null, this.theme.art[k]().data));
+        this.sheetKey = 'drawn';     // only once sent: a draw that throws is tried again next time
     }
 
-    /** Sends what changed in view (mt_view.build()). Returns the number of messages sent. */
+    /** Sends what changed in view (mt_ring.build()). Returns the number of messages sent. */
     apply(view) {
         if (!this.cr) return 0;
         let n = 0;
@@ -251,51 +249,42 @@ class ClusterOut extends EventEmitter {
         });
         // the test pattern's boxes follow the windows
         if (this.refs.test && U.bg) n += this._testWindows(U.bg);
-        const T = view.texts;
-        V.TEXTS.forEach((spec) => {
+        // effect layers that move (the ring and the right wing)
+        Object.keys(view.move || {}).forEach((layer) => {
+            const key = 'x:' + layer;
+            if (this.sent[key] === view.move[layer] || !this.refs[layer]) return;
+            this.sent[key] = view.move[layer];
+            this.cr.set(this.refs[layer], { x: view.move[layer] });
+            n++;
+        });
+        const T = view.texts, FACES = this.theme.FACES;
+        this.theme.TEXTS.forEach((spec) => {
             const want = T[spec.name];
             const ref = this.refs[spec.name];
             if (!want || !ref) return;
             const sent = this.sent[spec.name] || (this.sent[spec.name] = {});
-            const text = F.covers(F[spec.face], want.text) ? want.text : String(want.text).replace(/[^\x20-\x7e\u00b0\u00b7\u00d7]/g, '?');
+            const text = F.covers(FACES[spec.face], want.text) ? want.text : String(want.text).replace(/[^\x20-\x7e\u00b0\u00b7\u00d7]/g, '?');
             if (sent.text !== text) { this.cr.setText(ref, text); sent.text = text; n++; }
             if (!sameNums(sent.color, want.color)) {
                 this.cr.textStyle(ref, { color: want.color.map((c) => Math.round(c * 1000) / 1000) });
                 sent.color = want.color.slice(); n++;
                 if (this.textAnims[spec.name]) { this._armText(spec.name); n++; }   // the fade carries the colour
             }
-            // a size factor (a long string made to fit): the size and spacing, and the layer lower so the baseline stays
-            const scale = typeof want.scale === 'number' ? want.scale : 1;
-            if ((sent.scale === undefined ? 1 : sent.scale) !== scale) {
-                const k = spec.psize / spec.rect.size;
-                this.cr.textStyle(ref, { size: Math.round(spec.psize * scale * 100) / 100, spacing: Math.round(spec.spacing * k * scale * 100) / 100 });
-                this.cr.set(ref, { y: spec.place.y + Math.round((1 - scale) * (spec.baseline - spec.rect.y) * k) });
-                sent.scale = scale; n += 2;
-            }
             if (typeof want.x === 'number' && sent.x !== want.x) {
-                // want.x is a design x: through the text's zoom onto the panel, against its placed width
-                const w = spec.place.w, X = G.toPanel(G.zoomOf(spec.zoom), want.x, 0)[0];
-                const x = spec.align === 'right' ? X - w : spec.align === 'center' ? X - w / 2 : X;
+                const w = spec.rect.w, x = spec.align === 'right' ? want.x - w : spec.align === 'center' ? want.x - w / 2 : want.x;
                 this.cr.set(ref, { x: Math.round(x) });
                 sent.x = want.x; n++;
             }
         });
-        // which layers may show at all (shift lights off, BMW's strip)
-        const en = Object.assign({}, this.enabled);
-        en.shift = view.show.shift !== false;
-        V.STRIP_TEXTS.forEach((k) => { en[k] = view.show.strip !== false; });
-        let changed = false;
-        Object.keys(en).forEach((k) => { if (this.enabled[k] !== en[k]) { this.enabled[k] = en[k]; changed = true; } });
-        if (changed) this._visibility();
         return n;
     }
 
     _visibility() {
         if (!this.cr) return;
-        V.EFFECTS.concat(V.TEXTS).forEach((l) => {
+        this.theme.EFFECTS.concat(this.theme.TEXTS).forEach((l) => {
             const ref = this.refs[l.name];
             if (!ref) return;
-            const vis = this.shown && !this.test && this.enabled[l.name] !== false;
+            const vis = this.shown && !this.test;
             const key = 'vis:' + l.name;
             if (this.sent[key] === vis) return;
             this.sent[key] = vis;
@@ -336,7 +325,7 @@ class ClusterOut extends EventEmitter {
             // text layers cannot follow the shared value: each one's colour gets a fade of its own, re-armed every second
             if (this.now() - (this.textArmAt || 0) >= T.textArmMs) {
                 this.textArmAt = this.now();
-                V.TEXTS.forEach((t) => this._armText(t.name));
+                this.theme.TEXTS.forEach((t) => this._armText(t.name));
             }
         } else {
             if (this.aliveAnim) { this.cr.stop(this.alive, this.aliveAnim); this.aliveAnim = 0; }
@@ -360,6 +349,21 @@ class ClusterOut extends EventEmitter {
         const off = '0,0,0,0';
         this.textAnims[name] = this.cr.animate(ref, { property: 'uniform', name: 'u_color', anim: this.textAnims[name] || undefined,
             keys: '0:' + on + ' ' + T.textHoldMs + ':' + on + ' ' + (T.textHoldMs + T.watchdogFadeMs) + ':' + off });
+    }
+
+    /**
+     * The live phone map (cluster-render's target `map`, drawn by the app Maps on cluster) under this theme's layers in
+     * slot, the part slot.src of it; null: back on its own place. A service that cannot (before 0.9) is never asked.
+     */
+    hostMap(slot) {
+        if (!this.cr || !this.cr.hostLayers || typeof this.cr.host !== 'function' || (slot && this.hostRefused)) return;
+        if (!!slot === !!this.hosted) return;
+        this.hosted = slot || null;
+        this.mapLive = false;
+        if (slot) {
+            this.cr.host(C.PANEL.target, { target: 'map', x: slot.x, y: slot.y, w: slot.w, h: slot.h,
+                src_x: slot.src.x, src_y: slot.src.y, src_w: slot.src.w, src_h: slot.src.h });
+        } else this.cr.unhost('map');
     }
 
     /** The calibration pattern on its own, over the whole panel (made on first use). */

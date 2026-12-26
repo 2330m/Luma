@@ -12,9 +12,9 @@ it should, and never shows numbers it does not have.
 - **BMW's gear letter** in the bottom row is left uncovered (a window in Luma's background), so the gear BMW
   shows is always visible.
 - **BMW's parking-brake light** (the red (P) at the top right) is always left uncovered, in a window of its own. AUTO H
-  beside it has a window too (*Appearance → BMW's AUTO H* can close that one, never the (P)'s).
-- **BMW's recognized speed-limit sign** shows through a round window at the foot of the left rev bracket, drawn by the
-  car as always (Luma never draws a limit of its own). LIM ASSIST's window is an option (*Appearance*).
+  beside it has a window too (*Ring → BMW's AUTO H* can close that one, never the (P)'s).
+- **BMW's recognized speed-limit sign and LIM ASSIST do not show under the Ring** (it covers their places and says nothing in
+  their stead). Horizon shows the limit it reads from the car.
 - **Diagnostics → Car signals** only reads a file on the head unit (its list of interfaces). It subscribes to nothing.
 - **Nothing is written to the car.** Every signal is a read-only subscription or getter. There is no coding, no
   UDS (diagnostic) request, and no change to firmware or to other apps' configuration.
@@ -47,26 +47,30 @@ Speed and rpm are notified by the car only when they change. When no notificatio
 asks the car (the getter, one request at a time, backing off after failures). A speed that stops completely is
 therefore released, not frozen on screen.
 
-## If the app itself stops
+**The Ring and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
+to its own place when BMW's cluster returns. Slid aside, the ring stays clear of BMW's gear letter, and nothing in it flashes
+more than twice a second.
+
+## If the app itself stops (the Ring; Horizon's layers go when its connection closes)
 
 - **Crash or exit:** the socket to cluster-render closes and the service drops every layer at once.
-- **Hang (the Node process alive but stuck):** every effect layer's alpha (the rev brackets, dials, shift lights, gear
-  and speed) follows a shared value whose own value is 1. While showing, Luma restarts an animation every
+- **Hang (the Node process alive but stuck):** every effect layer's alpha (the ring, its needle, the gauges, gear and
+  speed) follows a shared value whose own value is 1. While showing, Luma restarts an animation every
   150 ms that holds it at 1 for 450 ms and then fades it to 0. Text layers cannot follow a shared value, so each
   one's colour gets a fade of its own, re-armed every second, holding for 2.5 s. If the app hangs, a KOMBI that
   plays renderer animations fades the speed, gear and rpm out within about half a second and the panels within
   2.5 to 3.5 s, and BMW's cluster shows. (A text layer's colour is premultiplied in the service, so its fade ends at
   0,0,0,0: transparent, not a colour drawn added on top.) A G01's
   KOMBI was seen not to play renderer animations (adam_shiftlights, adam_mtrack). On such a car the own value 1
-  keeps the theme drawn, so it never goes blank by mistake, and only a crash or exit removes it. Whether the
-  G21's KOMBI plays them is a car check (VERIFICATION.md). Setting: Diagnostics → Renderer watchdog.
+  keeps the theme drawn, so it never goes blank by mistake, and only a crash or exit removes it. Whether this
+  car's KOMBI plays them is a car check (VERIFICATION.md). Setting: Diagnostics → Renderer watchdog.
 - **cluster-render dies:** the KOMBI drops its content within about 10 s (its per-client watchdog), and the
   service restarts. Luma reconnects, rebuilds and checks every guard again before showing.
 
 ## Values
 
 - Every readout comes from a car signal. With no valid value (none sent yet, or one the car marks invalid) it reads
-  `--` (dashes), the dials and brackets show no pointer (no rpm is not shown as 0, and not as OFF). Nothing is
+  `--` (dashes), the gauges are empty and the needle is gone (no rpm is not shown as 0, and not as EV). Nothing is
   estimated or invented. The car sends most values only when they change, so between messages the last valid one
   stays; speed and rpm are asked for when none came for 200 ms (above), and the clock runs on from the cluster's
   last time (the cluster's own --:-- is kept).

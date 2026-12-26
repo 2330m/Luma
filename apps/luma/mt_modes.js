@@ -3,8 +3,10 @@
  * mt_modes.js - which display each driving mode gets. Pure, Node 8.
  *
  * Slots (mt_decode.driveMode): ecopro, comfort, sport, sportind, sportplus, adaptive. Each has a setting whose
- * value is 'mtrack' (Luma's own design), 'meridian' (shown as Horizon: the map design, mt_meridian.js) or 'factory' (BMW's own
- * cluster). Defaults (app.json): Eco Pro BMW's, the way back at a button; Comfort and Adaptive Meridian, Sport, Sport Individual and Sport+ Luma. With no drive mode from the car, modeFallback.
+ * value is 'mtrack' (the Ring design, mt_ring.js), 'meridian' (Horizon, the map design, mt_meridian.js) or 'factory' (BMW's own
+ * cluster). 'mtrack' was the M cluster that Ring replaced: the value kept its name so that a car's saved choice goes on working.
+ * Defaults (app.json): Eco Pro BMW's, the way back at a button; Comfort, Sport and Adaptive Horizon; Sport Individual and
+ * Sport+ Ring. With no drive mode from the car, modeFallback.
  */
 
 const SLOTS = ['ecopro', 'comfort', 'sport', 'sportind', 'sportplus', 'adaptive'];
@@ -12,7 +14,7 @@ const KEY = {
     ecopro: 'modeEcoPro', comfort: 'modeComfort', sport: 'modeSport', sportind: 'modeSportInd',
     sportplus: 'modeSportPlus', adaptive: 'modeAdaptive',
 };
-const DEFAULT = { ecopro: 'factory', comfort: 'meridian', sport: 'mtrack', sportind: 'mtrack', sportplus: 'mtrack', adaptive: 'meridian' };
+const DEFAULT = { ecopro: 'factory', comfort: 'meridian', sport: 'meridian', sportind: 'mtrack', sportplus: 'mtrack', adaptive: 'meridian' };
 const LABEL = { ecopro: 'ECO PRO', comfort: 'COMFORT', sport: 'SPORT', sportind: 'SPORT INDIVIDUAL', sportplus: 'SPORT+', adaptive: 'ADAPTIVE' };
 
 const theme = (v, d) => (v === 'mtrack' || v === 'meridian' || v === 'factory' ? v : d);
@@ -28,7 +30,7 @@ function themeFor(slot, get) {
 }
 
 /** What a display is called on the centre screen. */
-const THEME_LABEL = { mtrack: 'Luma', meridian: 'Horizon', factory: 'BMW cluster' };
+const THEME_LABEL = { mtrack: 'Ring', meridian: 'Horizon', factory: 'BMW cluster' };
 /** Does any driving mode (or the fixed display) use Meridian? */
 function usesMeridian(get) {
     if (get('followMode') === false) return themeFor(null, get).theme === 'meridian';

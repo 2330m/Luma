@@ -13,8 +13,8 @@ stay available under MIT. What was changed in Meridian's files stands at the top
 |---|---|---|---|
 | MGU App Kit (runtime, build tools, stub head unit, centre-screen emulator) | `kit/` (`kit/tools/build.py` changed: map layouts, license files; ships `kit/runtime` in the app) | MIT, `LICENSES/MIT-MGU-App-Kit.txt` | [cauliflowermossgrape/idrive7-apps](https://github.com/cauliflowermossgrape/idrive7-apps), via [bimmer-lab/apps](https://github.com/bimmer-lab/apps) `bfecc14` (`kit/NOTICE.md`) |
 | cluster-render Node client | `apps/luma/cluster_render_client.js` (unmodified) | MPL-2.0, `LICENSES/MPL-2.0.txt` | [robertnisipeanu/idrive-apps](https://github.com/robertnisipeanu/idrive-apps) `native/cluster-render/js/`, cluster-render 0.9.14 |
-| Saira typeface (variable, used at weight 700 / width 125 for the figures) | `tools/fonts-src/Saira-Variable.ttf` (unmodified); distance-field rendering in `apps/luma/mt_font_num.js` | SIL OFL 1.1, `LICENSES/OFL-1.1-Saira.txt` | [google/fonts](https://github.com/google/fonts) `ofl/saira`, The Saira Project Authors. The font file is not modified |
-| Saira Semi Condensed typeface (labels) | `tools/fonts-src/SairaSemiCondensed-*.ttf` (unmodified); distance-field rendering in `apps/luma/mt_font_lbl.js` | SIL OFL 1.1, `LICENSES/OFL-1.1-SairaSemiCondensed.txt` | [google/fonts](https://github.com/google/fonts) `ofl/sairasemicondensed`, The Saira Project Authors. Reserved Font Name "Saira": the font files are not modified |
+| Saira typeface (the welcome light's word in Horizon) | `tools/fonts-src/Saira-Variable.ttf` (unmodified); drawn into `apps/luma/mer_art/` by `tools/bake_horizon_word.py` | SIL OFL 1.1, `LICENSES/OFL-1.1-Saira.txt` | [google/fonts](https://github.com/google/fonts) `ofl/saira`, The Saira Project Authors. The font file is not modified |
+| Inter typeface (the Ring, SemiBold with tabular figures) | `tools/fonts-src/Inter-SemiBold.otf` (unmodified); distance-field rendering in `apps/luma/mt_font_ring.js` | SIL OFL 1.1, `LICENSES/OFL-1.1-Inter.txt` | [rsms/inter](https://github.com/rsms/inter), The Inter Project Authors. The font file is not modified |
 | Playwright (development only, not shipped) | `package.json` devDependency | Apache-2.0 | npm |
 
 The app package the head unit builds contains a `NOTICE` file with the MIT, MPL-2.0 and OFL notices
@@ -44,8 +44,5 @@ artwork, fonts or logos, and includes no BMW code (the head unit supplies its ow
 
 ## Trademarks and BMW's design
 
-BMW, M and iDrive are trademarks of BMW AG. M Track is not made, endorsed or supported by BMW. Its layout follows
-the arrangement of BMW's own M cluster ("large bracket" view), traced from public product photos
-([docs/DESIGN.md](docs/DESIGN.md)); it contains no BMW software, artwork, logos or typefaces (the badge above the gear is the car's own, drawn by the
-KOMBI and seen through a window M Track leaves open): every shape is drawn by
-M Track's own shaders and the figures use the open Saira typeface.
+BMW, M and iDrive are trademarks of BMW AG. Luma is not made, endorsed or supported by BMW. It contains no BMW software, artwork,
+logos or typefaces.

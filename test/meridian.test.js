@@ -15,7 +15,7 @@ const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 function rig(over) {
     const v = {}, fns = [], live = [];
     app.settings.forEach((s) => { v[s.key] = s.default; });
-    Object.assign(v, over || {});
+    Object.assign(v, { modeSport: 'mtrack' }, over || {});
     const st = { get: (k) => v[k], set: (k, x) => { v[k] = x; fns.forEach((f) => f(k, x)); }, onChange: (f) => fns.push(f) };
     const Out = (name, meridian) => class {
         constructor() { this.name = name; if (meridian) this.meridian = true; this.why = ''; this.shown = false; }
@@ -27,7 +27,7 @@ function rig(over) {
     };
     let t = 1e9;
     const signals = { watch: () => Promise.resolve({ available: false, shutdown: () => Promise.resolve() }) };
-    const eng = new Engine({ log: quiet, settings: st, signals, dataDir: os.tmpdir(), Out: Out('luma'), MeridianOut: Out('meridian', true), now: () => t });
+    const eng = new Engine({ log: quiet, settings: st, signals, dataDir: os.tmpdir(), Out: Out('ring'), MeridianOut: Out('meridian', true), now: () => t });
     eng.started = t; eng.ccSeen = true; eng._parked = () => r.parked === true; fns.push((k) => eng._setting(k));
     const r = { eng, st, live, off: false, parked: false,
         drive(kmh, rpm, mode) {
@@ -45,8 +45,8 @@ module.exports = {
     'each mode its design, one connection at a time'() {
         const r = rig();
         r.run(2000, 50, 1500, 4); assert.strictEqual(r.names(), 'meridian+');
-        r.run(100, 50, 1500, 1); assert.strictEqual(r.names(), 'luma-', 'the other one is gone in the same tick');
-        r.run(2000, 50, 1500, 1); assert.strictEqual(r.names(), 'luma+');
+        r.run(100, 50, 1500, 1); assert.strictEqual(r.names(), 'ring-', 'the other one is gone in the same tick');
+        r.run(2000, 50, 1500, 1); assert.strictEqual(r.names(), 'ring+');
         r.run(2000, 50, 1500, 10); assert.strictEqual(r.names(), 'meridian+');
         r.run(100, 50, 1500, 7); assert.strictEqual(r.names(), 'meridian-', 'ECO PRO: BMW\'s gauges');
         r.done();
@@ -54,10 +54,10 @@ module.exports = {
     'the plug-in hybrid\'s modes: HYBRID, ELECTRIC and BATTERY CONTROL as COMFORT, its SPORT as SPORT'() {
         const r = rig();
         [17, 20, 22].forEach((m) => { r.run(2000, 50, 0, m); assert.strictEqual(r.names(), 'meridian+', 'mode ' + m); });
-        r.run(2000, 50, 3000, 15); assert.strictEqual(r.names(), 'luma+');
+        r.run(2000, 50, 3000, 15); assert.strictEqual(r.names(), 'ring+');
         r.done();
     },
-    'moving, a lost speed or rpm releases Meridian as it does Luma'() {
+    'moving, a lost speed or rpm releases Meridian as it does the Ring'() {
         const r = rig();
         r.run(2000, 50, 1500, 4); assert.strictEqual(r.names(), 'meridian+');
         r.run(1200); assert.strictEqual(r.names(), 'meridian-'); assert.strictEqual(r.eng.decision.reason, 'nospeed');
@@ -76,10 +76,10 @@ module.exports = {
         r.st.set('enabled', false); r.run(100, 50, 1500); assert.strictEqual(r.names(), '');
         r.done();
     },
-    'the demo is Luma\'s own design, and Meridian comes back after it'() {
+    'the demo is the Ring, and Meridian comes back after it'() {
         const r = rig();
         r.run(2000, 0, 0, 4); assert.strictEqual(r.names(), 'meridian+');
-        r.parked = true; assert.ok(!r.eng.startDemo()); r.run(2000, 0, 0); assert.strictEqual(r.names(), 'luma+');
+        r.parked = true; assert.ok(!r.eng.startDemo()); r.run(2000, 0, 0); assert.strictEqual(r.names(), 'ring+');
         r.eng.stopDemo('stopped'); r.run(2000, 0, 0); assert.strictEqual(r.names(), 'meridian+');
         r.done();
     },
@@ -89,7 +89,7 @@ module.exports = {
     },
     'no driving mode uses it: it never listens to the phone'() {
         const o = {}; app.settings.forEach((s) => { if (/^mode/.test(s.key)) o[s.key] = 'mtrack'; });
-        const r = rig(o); r.run(2000, 50, 1500, 4); assert.strictEqual(r.names(), 'luma+'); assert.strictEqual(r.eng.mer, null);
+        const r = rig(o); r.run(2000, 50, 1500, 4); assert.strictEqual(r.names(), 'ring+'); assert.strictEqual(r.eng.mer, null);
         r.st.set('modeComfort', 'meridian'); r.run(2000, 50, 1500); assert.strictEqual(r.names(), 'meridian+'); r.done();
     },
     'its settings from Luma\'s, and the time zone from the cluster\'s clock'() {

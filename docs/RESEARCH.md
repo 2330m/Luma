@@ -55,14 +55,10 @@ No source code was copied from cluster_themes, adam_mtrack, adam_shiftlights or 
 | **BC button** | `body.Light` · `IndicatorSteeringColumn` · `operationColumnStalks` | **bit 0x40** = BC button (0x01/0x02 turn, 0x04 flash, 0x08 main beam). Car-verified by Cockpit+ (KOMBI4). Short press ≤ 1.2 s; a long press resets the trip | Cockpit+ |
 | BC page | `KombiIF` · `statusKombiSelection` · `statusActivationInstrumentPackBC` | changes when the BC page changes | Cockpit+ |
 | Check Control | `checkcontrol.CheckControlMaster` · `basicList`; `KombiInterface_2` · `newCCMessage` | list of active messages; a new message | Luma |
+| Hybrid battery | `vehicle.Vehicle2` · `highVoltageStorageInfoToExternal` · `energyDischargeHighVoltageStoragePresentDynamic` / `…MaximalDynamic`; else `drivingexcitement.Efficiencytainment2` · `statusChargeOfBatteryHybrid` · `displayChargingConditionHighVoltageStorage` | present / maximal; else %, over 100 invalid | Cockpit+ |
+| Electric range | `KombiIF` · `displayRangeElectricVehicle` | in the unit the car displays (km or mi, from the BC's speed unit); 4093+ none | Cockpit+ |
+| Electric power | `Efficiencytainment2` · `statusPowerRelativHybrid` · `displayActualValuePowerRelativeDrivingElectric`, `…Recuperation` | % each | Cockpit+ |
 | Day / night | `vehicle.Vehicle` · `statusDayNightChangeOver` · `dayNightChangeOver` | `TAG` day, `NACHT` night | Shift Lights |
-
-## The M cluster's layout
-
-The layout Luma follows (BMW's M cluster, "large bracket" view) was traced from public product photos of the
-real cluster on a G-series KOMBI; the measurements, the fitted curves and what Luma does differently are in
-[DESIGN.md](DESIGN.md). BimmerPost threads were not reachable from the development machine (HTTP 403); BMW's own
-pages and press material describe the M view but give no measurements.
 
 ## Why the BC card disappears, and what we can do
 
@@ -71,6 +67,6 @@ The KOMBI itself takes slot 0x200 off screen while the panel is shown. Our layer
 1. **Cut-out through our layers**: does not help. A cut-out shows what the KOMBI draws *under* the panel, and slot 0x200 is not drawn while the panel is shown. (Cut-outs do help with Check Control pop-ups, which are drawn under the panel.)
 2. **Another target**: `map` (0x100, 1088×480) leaves BMW's gauges and the 0x200 card alone, but it cannot hold a full cluster theme. `hud` is the windscreen display. So no other target gives a full theme with the BC card beside it.
 3. **Release the panel on a BC press (BC peek)**: works with the service as it is. Hiding every layer shows BMW's gauges at once, and the 0x200 card comes back when the panel goes off screen, after the 3 s linger. A layer with `preload` keeps the scene loaded, so Luma comes back without a reload. Implemented as **BC button: Show BMW's BC (peek)**.
-4. **Our own BC panel** fed from the KombiIF BC signals and cycled by the BC button, read-only, as Cockpit+ does on cars. Implemented as **BC mode: Luma BC panel** (default).
+4. **Our own panel** fed from the KombiIF BC signals and opened by the BC button, read-only. Implemented as the Ring's **slide panel** (default).
 
 The factory BC button is never touched: Luma only subscribes to the stalk and selection signals. It writes nothing, holds nothing back and sends nothing.

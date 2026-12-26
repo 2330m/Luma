@@ -7,9 +7,9 @@ never touches the BC button:
 
 | BC button setting | What a BC press does | Default |
 |---|---|---|
-| **Luma BC panel** | Luma's own BC panel on the right moves to its next page: the drive overview (driving mode, gearbox, oil temperature, fuel: the first page), trip average (consumption, average speed), range and fuel, distance and drive time, temperatures. Pick the pages you want on the BC widgets page | yes |
+| **Ring: slide panel** | The ring slides aside: the phone's live map if there is one, then Tires / This Trip, then closed. Only while the Ring shows | yes |
 | **Show BMW's BC (peek)** | Luma steps aside for a set time (5 to 30 s; 10 s by default). The BMW cluster comes back with its own BC card, and further presses page through BMW's BC as usual. Luma returns when the time is up | |
-| **Off** | Luma ignores the button. The right panel shows the two readouts you pick | |
+| **Off** | Luma ignores the button | |
 
 Either way, the factory BC button does exactly what it always does. Luma only **reads** two signals about it.
 
@@ -40,9 +40,8 @@ scene is released."* Cockpit+ (Hyperionism/idrive7-cockpit-plus) sees the same: 
    the KOMBI puts the BC card back. A `preload` layer keeps Luma's scene loaded, so it comes back with no
    reload. **Implemented as "Show BMW's BC (peek)".** Limitation: BMW's card appears about 3 s after the press
    (`panel_linger_ms`). Luma does not change cluster-render's configuration.
-4. **Luma's own BC panel.** The same values come from read-only KombiIF fields (`statusBordcomputerAverage`,
-   `statusBordcomputerTravelData`, `statusRangeTankStatus`) plus the engine and outside temperatures. **Implemented
-   as "Luma BC panel" (default).**
+4. **Luma's own panel.** The same values come from read-only KombiIF fields (`statusBordcomputerAverage`,
+   `statusBordcomputerTravelData`). **Implemented as the Ring's Tires / This Trip panel (default).**
 
 ## Detecting the BC button (read-only)
 
@@ -51,10 +50,10 @@ scene is released."* Cockpit+ (Hyperionism/idrive7-cockpit-plus) sees the same: 
 | Steering-column stalk | `de.bmw.body.Light` · `IndicatorSteeringColumn` · `operationColumnStalks` | bit `0x40` goes down then up within 1.2 s. A longer hold is BMW's trip reset and is not counted. Bits `0x01`/`0x02` (indicators), `0x04` (flash), `0x08` (main beam) never count. Car-verified by Cockpit+ on a KOMBI4 |
 | The cluster's BC page | `de.bmw.infotainment.KombiIF` · `statusKombiSelection` · `statusActivationInstrumentPackBC` | the value changes when the cluster's BC page changes. The first value is only the baseline |
 
-One press seen on both counts once. Luma subscribes to these fields; it never writes them. BC widgets (and
-Diagnostics) show whether the signal has been seen, from which source, and how many presses were counted.
+One press seen on both counts once. Luma subscribes to these fields; it never writes them. The *Ring* page
+shows whether the signal has been seen, from which source, and how many presses were counted.
 
-## Still to verify on a G21 (parked)
+## Still to verify (parked)
 
 - that `IndicatorSteeringColumn` reports bit `0x40` on this car (Cockpit+ verified it on its car);
 - that `statusKombiSelection` changes per press while Luma shows (the KOMBI keeps paging its hidden BC);

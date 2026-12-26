@@ -7,12 +7,13 @@
  Light, CheckControl, ...                                  │                                1920 x 720, over the gauges,
                                                            ▼                                under the telltales
                                      mt_engine ── mt_guard (supervisor) ── show / hide ──▶  layers flushed together,
-                                        │   ├─ mt_rpm (scale, cold limit, shift lights)     30 a second
-                                        │   ├─ mt_bc (BC button, pages, peek)
-                                        │   ├─ mt_modes (theme per driving mode)
-                                        │   └─ mt_smooth (spring, lead)
+                                        │   ├─ mt_ring_state (panel, glows, badge, lap)     30 a second
+                                        │   ├─ mt_bc (BC button, peek)
+                                        │   ├─ mt_modes (design per driving mode)
+                                        │   ├─ mt_smooth (spring)
+                                        │   └─ mt_meridian + mer_* (Horizon: its own reader and renderer connection)
                                         ▼
-                                     mt_view (pure: uniforms + strings per layer) ──▶ mt_cluster ──▶ cluster_render_client.js ──▶ socket
+                                     mt_ring (pure: uniforms + strings per layer) ──▶ mt_cluster ──▶ cluster_render_client.js ──▶ socket
                                         ▲                                                (diffs)        (MPL-2.0, unmodified)
                                      mt_page + mt_preview (centre screen, MGU App Kit canvas)
 ```
@@ -22,48 +23,44 @@
 | File | Role |
 |---|---|
 | `main.js` | the kit entry: `background()` starts the engine with the car, `start()` adds the centre-screen pages |
-| `mt_config.js` | every tunable: geometry, palettes, engine profiles, timings, safety bounds |
-| `mt_geom.js` | the bracket (contour, width, arc-length scale and its cubic fit), the dials, the shift lights; the hood line |
+| `mt_config.js` | the panel, BMW's windows, warning limits, timings, safety bounds |
 | `mt_signals.js` | subscriptions (must match `app.json` signals) and getter polling for speed, rpm and the tyres |
 | `mt_decode.js` | raw fields to values (null for invalid) |
 | `mt_telemetry.js` | last valid value per signal, with freshness |
 | `mt_guard.js` | `blocker()` (priority-ordered release reasons), `Supervisor` (1 s show hold), error guard |
-| `mt_rpm.js` | scale from settings and profile, cold-engine limit, shift lights with hysteresis and app-switched flash |
-| `mt_modes.js`, `mt_bc.js` | driving-mode themes; BC button detection, pages, peek |
-| `mt_view.js` | the whole picture as data (pure) |
-| `mt_cluster.js` | the cluster-render transport: build, diff, show/hide, preload, watchdog, test pattern, events |
-| `mt_shaders.js` | GLSL ES 1.00 effect shaders |
-| `mt_sheets.js`, `mt_raster.js` | static art (ticks, numerals, icons) drawn once into R8 coverage sheets |
-| `mt_fonts.js`, `mt_font_*.js` | the two distance-field faces (baked by `tools/bake_font.py`) |
+| `mt_modes.js`, `mt_bc.js` | the design each driving mode gets; BC button detection, peek |
+| `mt_cluster.js` | the Ring's cluster-render transport: build, diff, show/hide, preload, watchdog, test pattern, events |
+| `mt_raster.js` | draws static art into R8 coverage sheets |
+| `mt_fonts.js`, `mt_font_*.js` | the Ring's distance-field face (baked by `tools/bake_font.py`) |
 | `mt_engine.js` | ties it together; demo, restore, test pattern, watchdog test, status |
-| `mt_page.js`, `mt_preview.js` | the centre-screen app and its live miniature |
-| `mt_smooth.js` | the blades' spring and the shift lights' optional look-ahead |
-| `mt_format.js`, `mt_readouts.js` | how each readout is written (speed, clock, units) and the BC / side-block readouts |
-| `mt_sim.js` | the deterministic diesel model (demo and emulator) |
+| `mt_page.js`, `mt_preview.js` | the centre-screen app and the Ring's live miniature |
+| `mt_ring.js` | the Ring as data: its layers and texts, one frame from the values |
+| `mt_ring_state.js` | what the Ring decides: slide-out panel, glows and their flash limit, badge, lap timer |
+| `mt_ring_geom.js`, `mt_ring_shaders.js`, `mt_ring_sheets.js` | the Ring's measures, effect shaders and static art |
+| `mt_meridian.js`, `mer_*.js`, `mer_art/` | Horizon: Meridian's own code, its settings and supervisor side |
+| `mt_map.js` | whether the app Maps on cluster has a phone map (its local socket, read-only) |
+| `mt_smooth.js` | the needle's spring |
+| `mt_format.js` | how each readout is written (speed, clock, dashes) |
+| `mt_sim.js` | the deterministic drive model (demo and emulator) |
 | `mt_probe.js` | Diagnostics → Car signals: reads the head unit's own interface list for names that may carry the speed limit (read-only) |
 | `mt_emufeed.js` | emulator only, loaded only when `MTRACK_EMU_FEED` is set |
 | `cluster_render_client.js` | cluster-render's own Node client (vendored, unmodified, MPL-2.0) |
 
-## On the cluster (target `panel`)
+## The Ring on the cluster (target `panel`)
 
-| Layer | Kind | Rect | What |
-|---|---|---|---|
-Each layer's rect is its design size; the side and centre groups are placed 10 % larger (`C.ZOOM`, the placed size
-in brackets).
+| Layer | Kind | What |
+|---|---|---|
+| bg | effect, whole panel | black level, wing housings, the slide-out panel's lines and car; windows over BMW's gear letter, AUTO H, the (P) light and, on the map page, the hosted map |
+| wingL, wingR | effect + R8 sheet | two arc gauges each, their labels and icons, the hybrid's power bar |
+| ring | effect + R8 sheet | glow, bezel with 8 notches, dial, red wedge, fuel-cut line, ticks and numerals, needle |
+| well | effect + font atlas | speed and gear as distance-field glyph cells, the rule, the badge's plate |
+| 39 text layers | text (SDF font) | everything else that is written |
 
-| Layer | Kind | Rect | What |
-|---|---|---|---|
-| bg | effect + R8 panel art | whole panel | black (the black level), the wings, the side blocks' hairlines and tyre symbol, the range pump; **windows over BMW's gear letter, the car's badge, AUTO H, the (P) parking-brake light and the recognized speed-limit sign** (LIM ASSIST's as an option) |
-| fuel, oil | effect + R8 sheet | 240 × 232 in the lower corners (264 × 255) | BMW-style dials: silver arc, a dark channel, the fill with its white edge line, red pointer toward the dial's focus, grey sweep (amber in reserve; on the oil dial blue while cold, amber from hot, red from critical); labels, ticks, icons from the sheet |
-| revL, revR | effect + R8 sheet | 300 × 540 each (330 × 594) | the mirrored rev brackets: per cross-section the outer contour, band width and scale position (a cubic per half, `mt_geom.bracketFit`), zones, trail, red pointer, contours, cold-limit hatching; ticks and numerals from the sheet |
-| centre | effect + num atlas | 448 × 256 (493 × 282) | the gear, its shifter letter and the km/h speed as distance-field glyph cells, the three setup bars, the rule |
-| shift | effect | 740 × 50 | 2 × 10 slanted shift lights, dark until lit |
-| 44 text layers | text (SDF fonts) | mode, DEMO, km/h, mph, OFF, tyre block, engine block, odometer, BC block, drive overview, bottom row | cluster-render lays the strings out; the unused block's layers hold empty strings |
+44 layers (of 64 per client; 45 with the parked test pattern), 4 assets (the font atlas and 3 sheets), 4 shaders. An rpm change
+costs one uniform message. The phone's map is hosted from these layers (`host` into `panel`), at 1088 × 480, cropped to the slot.
 
-51 layers (of 64 per client; 52 with the parked test pattern), 7 assets (2 font atlases, the 192 × 256 panel art,
-4 sheets: about 1.35 MB of cluster-render's 16 MB pixel memory), 5 distinct shaders (under the 16-shader burst). The speed and gear are drawn by Luma's shader, not text
-layers, so the watchdog value can fade them. An rpm change costs two uniform messages per bracket (its scale
-position and its pointer's place, about 100 bytes each).
+Only one design is connected at a time: when a driving mode asks for the other, the first one's connection closes (its layers go
+at once) and the other's opens. Horizon's layers and shaders are Meridian's own (`mer_theme.js`, `mer_shaders.js`).
 
 ## Safety flow
 

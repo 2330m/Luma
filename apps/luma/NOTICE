@@ -1,4 +1,4 @@
-Luma (luma) 2.1.0 as a whole: GNU General Public License, version 3 or any later version (GPL-3.0), without any warranty.
+Luma (luma) 2.2.0 as a whole: GNU General Public License, version 3 or any later version (GPL-3.0), without any warranty.
 Source: https://github.com/2330m/Luma
 Its Horizon design is Meridian with changes, Copyright (C) 2026 Drake1804 (mer_*.js, mer_art.pack, mt_meridian.js): see MERIDIAN-NOTICE.
 The parts below keep their own licenses.
@@ -41,14 +41,12 @@ https://github.com/markwwd/bmw-apps). This package also contains:
    release cluster-render 0.9.14), unmodified. Its source form is that file itself; the MPL-2.0 text is at
    https://mozilla.org/MPL/2.0/ and in LICENSES/MPL-2.0.txt of the M Track repository.
 
-3. Glyph atlases (javascript/mt_font_num.js, mt_font_lbl.js), SIL Open Font License 1.1
-   Signed-distance-field renderings of Saira (variable, at weight 700 and width 125),
-   Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira),
-   and of Saira Semi Condensed Regular,
-   Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with Reserved Font Name "Saira".
+3. Glyph atlas (javascript/mt_font_ring.js), SIL Open Font License 1.1
+   A signed-distance-field rendering of Inter SemiBold,
+   Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter).
    The font software itself is not modified or redistributed in this package; the license follows.
 
-   Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".
+   Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
    
    This Font Software is licensed under the SIL Open Font License, Version 1.1.
    This license is copied below, and is also available with a FAQ at:

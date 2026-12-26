@@ -5,8 +5,8 @@ it adds nothing to the head unit's system partition and codes nothing in the car
 
 ## What you need
 
-- A BMW with iDrive 7 (MGU) and the live-cockpit digital cluster (KOMBI4). Built for a G21 320d; any iDrive 7
-  car with this cluster should work. Not for iDrive 8.
+- A BMW with iDrive 7 (MGU) and the live-cockpit digital cluster (KOMBI4). Set up for a US 530e (petrol, mph); any
+  iDrive 7 car with this cluster should work. Not for iDrive 8.
 - The MGU Store installed (github.com/robertnisipeanu/mgu-store).
 - **cluster-render 0.10.0 or newer**, from the Store source `robertnisipeanu/idrive-apps`. Luma draws on the
   cluster through it.
@@ -20,7 +20,7 @@ it adds nothing to the head unit's system partition and codes nothing in the car
 
 1. In the Store: **Settings → Add source**, enter `robertnisipeanu/idrive-apps` (if it is not there yet), and
    install **Cluster renderer** (cluster-render).
-2. **Settings → Add source**, enter `markwwd/bmw-apps` and pick the branch **`main`** (the repository's default
+2. **Settings → Add source**, enter `2330m/Luma` and pick the branch **`main`** (the repository's default
    branch: every update goes there). A source added earlier on another branch gets no more updates: remove it and
    add it again on `main`.
 3. Pick **Luma**, Install. The head unit builds it from this repository with its own BMW SDK (nothing from BMW
@@ -40,7 +40,7 @@ the new one: two copies would both try to draw on the cluster. Its settings star
 
 ## Turn it off without removing it (fastest first)
 
-1. Choose **ECO PRO** (BMW's cluster by default; COMFORT shows Horizon since 2.1.0).
+1. Choose **ECO PRO** (BMW's cluster by default; every other mode shows a design of Luma's).
 2. Luma → Home → **BMW display now** (until Resume or the next mode change), or **Luma OFF**.
 3. Create an empty file named `DISABLE` in the app's data folder (its path is on Diagnostics: *Kill file*).
    Luma closes its connection within a second and stays off while the file exists. Delete it to allow it again.

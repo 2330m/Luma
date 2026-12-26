@@ -34,7 +34,7 @@ class FakeOut extends EventEmitter {
 function rig(over, dataDir) {
     const v = {};
     app.settings.forEach((s) => { v[s.key] = s.default; });
-    Object.assign(v, over || {});
+    Object.assign(v, { modeSport: 'mtrack' }, over || {});
     const fns = [];
     const st = { get: (k) => v[k], set: (k, x) => { v[k] = x; fns.forEach((f) => f(k, x)); }, onChange: (f) => fns.push(f) };
     let t = 1e9;
@@ -225,12 +225,6 @@ module.exports = {
         p.feed(P, 'statusTyrePressure', { actualValuePressureTyreFLH: 360 });           // 36 psi
         p.feed(P, 'statusTyreTemperature', { actualValueTemperatureTyreFLH: 120 });      // 80 F
         assert.ok(Math.abs(p.eng.tele.get('tyreT').FL - 26.67) < 0.01);
-    },
-    'status() shows the scale the settings give now, also while Luma is off'() {
-        const r = rig({ enabled: false });
-        r.go(10);
-        r.st.set('redline', 4000);
-        assert.strictEqual(r.eng.status().scale.redline, 4000);
     },
     async 'signals: a value that comes by itself ends the getter\'s back-off (no stale speed after a provider returns)'() {
         const { Signals } = require(A + 'mt_signals');

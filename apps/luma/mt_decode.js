@@ -124,6 +124,47 @@ function tank(v) {
         odoKm: num(m) && m >= 0 && m < 16777215 ? Math.floor(m) : null };
 }
 
+/**
+ * A plug-in hybrid's battery charge in percent, or null. Two sources, after Cockpit+'s G30 530e findings:
+ *   Vehicle2.highVoltageStorageInfoToExternal: the energy present over the most it holds now (raw, one unit)
+ *   Efficiencytainment2.statusChargeOfBatteryHybrid.displayChargingConditionHighVoltageStorage: 0..100, else invalid
+ */
+function hvEnergy(v) {
+    if (!v || typeof v !== 'object') return null;
+    const p = v.energyDischargeHighVoltageStoragePresentDynamic, m = v.energyDischargeHighVoltageStorageMaximalDynamic;
+    return num(p) && num(m) && m > 50 && m < 65530 && p >= 0 && p <= m ? p / m * 100 : null;
+}
+function hvCharge(v) {
+    const r = member(v, 'displayChargingConditionHighVoltageStorage');
+    return num(r) && r >= 0 && r <= 100 ? r : null;
+}
+
+/** KombiIF.displayRangeElectricVehicle: the electric range as the car displays it, km or miles; 4093 and up none. */
+function evRange(v) {
+    const r = member(v, 'displayRangeElectricVehicle');
+    return num(r) && r >= 0 && r < 4093 ? r : null;
+}
+/** Whether the car displays miles, from the BC's speed unit (true mph, false km/h), or null when it does not say. */
+function showsMiles(v) {
+    const u = enumOf(member(v, 'statusUnitOfMeasurementSpeedBC'));
+    if (u === 2 || (typeof u === 'string' && /MPH/.test(u))) return true;
+    if (u === 1 || (typeof u === 'string' && /KMH|KM_?H/.test(u))) return false;
+    return null;
+}
+/**
+ * Efficiencytainment2.statusPowerRelativHybrid: the eDrive needle, -100 (full regeneration) .. 100 (full electric
+ * power), or null. Two fields of 0..254 percent, in the value or in the first entry of a list it holds.
+ */
+function evPower(v) {
+    const D = 'displayActualValuePowerRelativeDrivingElectric', E = 'displayActualValuePowerRelativeRecuperation';
+    if (!v || typeof v !== 'object') return null;
+    let o = v;
+    if (o[D] === undefined) Object.keys(v).forEach((k) => { if (o === v && Array.isArray(v[k]) && v[k][0] && v[k][0][D] !== undefined) o = v[k][0]; });
+    const d = o[D], r = o[E];
+    if (!num(d) || !num(r) || d < 0 || r < 0 || d > 254 || r > 254) return null;
+    return Math.max(-100, Math.min(100, r > d ? -r : d));
+}
+
 const CORNERS = ['FL', 'FR', 'RL', 'RR'];
 /**
  * TPMS pressures (statusTyrePressure.actualValuePressureTyre..H, statusTargetTyrePressure.targetPressureTyre..H):
@@ -295,7 +336,7 @@ function dayNight(v) {
 }
 
 module.exports = {
-    rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, engineType, tank, ambient,
+    rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, engineType, tank, ambient, hvEnergy, hvCharge, evRange, showsMiles, evPower,
     CORNERS, tyreUnit, tyreBar, tyrePressures, tyreTemps, anyCorner,
     toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,
 };

@@ -1,7 +1,7 @@
 'use strict';
 /**
- * mt_page.js - Luma's centre-screen app: Home, Preview, Appearance, RPM, Shift lights, BC widgets, Driving
- * modes, Diagnostics, About. Drawn on the MGU App Kit's canvas screen (1600 x 520 logical px). With the kit's
+ * mt_page.js - Luma's centre-screen app: Home, Driving modes, Ring preview, Ring, Horizon,
+ * Diagnostics, About. Drawn on the MGU App Kit's canvas screen (1600 x 520 logical px). With the kit's
  * GPU renderer every element registered with cv.target() takes a tap on the touchscreen and the iDrive
  * controller's turn and press, in drawing order (the rail first, then the page). Without it the same picture
  * goes to the HMI as an image and the kit's own settings list (the bar's "All settings") does the rest.
@@ -24,13 +24,10 @@ const COL = {
 const RAIL = { x: 16, y: 50, w: 244, h: 41, gap: 3 };
 const CX = 284, CR = 1584;
 const TABS = [
-    ['home', 'Home'], ['preview', 'Theme preview'], ['look', 'Appearance'], ['rpm', 'RPM'], ['shift', 'Shift lights'],
-    ['bc', 'BC widgets'], ['modes', 'Driving modes'], ['meridian', 'Horizon'], ['diag', 'Diagnostics'], ['about', 'About'],
+    ['home', 'Home'], ['modes', 'Driving modes'], ['preview', 'Ring preview'], ['ring', 'Ring'], ['meridian', 'Horizon'],
+    ['diag', 'Diagnostics'], ['about', 'About'],
 ];
-const LOOK_KEYS = ['palette', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'revFill', 'scaleLabels', 'modeTag', 'speed2', 'speedCal', 'strip', 'gearWindowX', 'carBadge', 'badgeWindowX', 'badgeWindowY', 'carHold', 'carSign', 'carLim', 'clock24', 'tankLitres'];
-const RPM_KEYS = ['engineProfile', 'rpmMax', 'redline', 'warnBand', 'coldEngine', 'coldLimit', 'coldWarmC'];
-const SHIFT_KEYS = ['shiftLights', 'shiftStart', 'shiftPoint', 'shiftFlash', 'gearFlash', 'shiftStyle', 'shiftLead'];
-const BC_KEYS = ['bcMode', 'bcPeekSec', 'bcPage_setup', 'bcPage_trip', 'bcPage_range', 'bcPage_dist', 'bcPage_temps', 'leftBlock', 'leftTop', 'leftBottom', 'rightTop', 'rightBottom'];
+const RING_KEYS = ['ringGreen', 'bcMode', 'bcPeekSec', 'tankLitres', 'speedCal', 'clock24', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold'];
 const MODE_KEYS = ['followMode', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback', 'fixedTheme'];
 const MERIDIAN_KEYS = ['merMap', 'merTurns', 'merMessages', 'merCold', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit', 'tankLitres'];
 const SAFETY_KEYS = ['enabled', 'autoStart', 'ccGuard', 'speedTimeout', 'watchdog', 'preload'];
@@ -115,9 +112,7 @@ class Page {
     railValue(id, st) {
         if (!st) return '';
         if (id === 'home') return this.get('enabled') === false ? 'Off' : st.showing ? 'On' : 'Ready';
-        if (id === 'rpm') return st.scale ? (st.scale.max / 1000) + 'k \u00b7 ' + (st.scale.profile === 'petrol' ? 'petrol' : 'diesel') : '';
-        if (id === 'shift') return this.get('shiftLights') === false ? 'Off' : (st.scale ? st.scale.shiftPoint + '' : '');
-        if (id === 'bc') return { mtrack: 'Panel', peek: 'Peek', off: 'Off' }[this.get('bcMode')] || '';
+        if (id === 'ring') return st.design === 'mtrack' && st.showing ? 'On' : '';
         if (id === 'modes') return st.mode ? M.LABEL[st.mode] : 'no signal';
         if (id === 'meridian') return st.design === 'meridian' && st.showing ? 'On' : '';
         if (id === 'diag') return st.errors ? st.errors + ' err' : (st.renderer && st.renderer.link === 'ready' ? 'OK' : '');
@@ -229,7 +224,7 @@ class Page {
         this.card(cv, CX, 52, 610, 222);
         this.title(cv, CX + 24, 82, 'Instrument cluster');
         const on = st && st.showing;
-        cv.text(on ? (st.design === 'meridian' ? 'Horizon is showing' : 'Luma is showing') : this.get('enabled') === false ? 'Luma is off' : 'BMW cluster', CX + 24, 130, 34, on ? '#ffffff' : COL.text, { font: 'bold', literal: true });
+        cv.text(on ? (st.design === 'meridian' ? 'Horizon is showing' : 'Ring is showing') : this.get('enabled') === false ? 'Luma is off' : 'BMW cluster', CX + 24, 130, 34, on ? '#ffffff' : COL.text, { font: 'bold', literal: true });
         cv.text(st ? st.reasonText : 'The engine did not start: see Diagnostics', CX + 24, 166, 17, on ? COL.green : COL.dim, { literal: true });
         // which layer and the service's own words, so a photo of this page says what to fix
         if (st && st.reasonDetail) cv.text(String(st.reasonDetail).slice(0, 72), CX + 24, 186, 13, COL.accentHi, { literal: true });
@@ -246,10 +241,7 @@ class Page {
         else this.button(cv, CX + 208, by, 196, bh, 'BMW display now', () => eng && eng.restore(), 'restore', '');
         if (st && st.demo) this.button(cv, CX + 416, by, 194, bh, 'Stop demo', () => eng.stopDemo('stopped'), 'demo', 'warn');
         else this.button(cv, CX + 416, by, 194, bh, 'Play demo', () => { const r = eng && eng.startDemo(); if (r) this.flash(r); }, 'demo', '');
-        cv.text(st && !st.parked ? 'The demo and the test pattern play only while parked' : 'Demo: about a minute of simulated diesel driving, marked DEMO', CX, by + 82, 15, COL.faint, { literal: true });
-        const sc = st && st.scale;
-        const auto = (this.get('engineProfile') || 'auto') === 'auto';
-        if (sc) cv.text((sc.profile === 'petrol' ? 'Petrol' : 'Diesel') + (auto && st.engine ? ' (from the car)' : auto ? '' : ' (set)') + ' \u00b7 scale ' + sc.max + ' \u00b7 redline ' + sc.redline + ' \u00b7 shift ' + sc.shiftPoint + ' rpm' + (st.cold ? ' \u00b7 cold limit ' + st.cold : ''), CX, by + 112, 15, COL.dim, { literal: true });
+        cv.text(st && !st.parked ? 'The demo and the test pattern play only while parked' : 'Demo: about a minute of simulated driving in the Ring, marked DEMO', CX, by + 82, 15, COL.faint, { literal: true });
         // live preview
         const k = 0.34, px = CR - 1920 * k, py = 66;
         const mer = !!(st && st.design === 'meridian' && st.meridian);
@@ -268,71 +260,23 @@ class Page {
         else this.button(cv, CX, by, 190, bh, 'Play demo', () => { const r = eng && eng.startDemo(); if (r) this.flash(r); }, 'pdemo', 'primary');
         if (st && st.test) this.button(cv, CX + 202, by, 210, bh, 'Test pattern off', () => eng.testPattern(false), 'ptest', 'warn');
         else this.button(cv, CX + 202, by, 210, bh, 'Test pattern', () => { const r = eng && eng.testPattern(true); if (r) this.flash(r); }, 'ptest', '');
-        this.button(cv, CX + 424, by, 180, bh, 'BC page', () => eng && eng.simulateBc(), 'pbc', '');
-        cv.text('The Luma design, simplified: the cluster draws it in full with its own shaders.', CR, by + 30, 15, COL.faint, { align: 'right', literal: true });
+        this.button(cv, CX + 424, by, 180, bh, 'Slide panel', () => eng && eng.simulateBc(), 'pbc', '');
+        if (eng) {
+            const on = st && st.ring && st.ring.lapRunning;
+            this.button(cv, CX + 616, by, 180, bh, on ? 'Lap stop' : 'Lap start', () => eng.lapToggle(), 'plap', on ? 'warn' : '');
+            this.button(cv, CX + 808, by, 180, bh, 'Lap reset', () => eng.lapReset(), 'plapreset', '');
+        }
     }
 
-    lookTab(cv, bottom) {
-        this.title(cv, CX, 74, 'Appearance');
-        this.rows(cv, LOOK_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom);
-    }
-    rpmTab(cv, bottom, st) {
-        this.title(cv, CX, 74, 'RPM scale');
-        this.rows(cv, RPM_KEYS, CX, 88, 620, 1, bottom);
-        // the scale as it is now: zones and the cold limit
-        const sc = st && st.scale;
-        if (!sc) return;
-        const x = CX + 660, w = CR - x, y = 120;
-        this.card(cv, x, 88, w, 300);
-        this.title(cv, x + 22, 116, 'Scale in use');
-        const bx = x + 28, bw = w - 56, by = 170;
-        const px = (rpm) => bx + bw * rpm / sc.max;
-        cv.fillRect(bx, by, bw, 18, '#262931');
-        cv.fillRect(px(0), by, px(sc.warn) - px(0), 18, '#d9dce2');
-        cv.fillRect(px(sc.warn), by, px(sc.redline) - px(sc.warn), 18, COL.accent);
-        cv.fillRect(px(sc.redline), by, px(sc.max) - px(sc.redline), 18, COL.red);
-        if (st.cold) {
-            cv.fillRect(px(st.cold), by - 8, 3, 34, COL.accentHi);
-            cv.text('cold limit ' + st.cold, px(st.cold), by - 14, 14, COL.accentHi, { align: 'center', literal: true });
-        }
-        for (let r = 0; r <= sc.max; r += 1000) cv.text(String(r / 1000), px(r), by + 44, 15, COL.dim, { align: 'center', literal: true });
-        const lines = ['Engine: ' + (sc.profile === 'petrol' ? 'petrol' : 'diesel') + (st.engine ? ' (the car says ' + st.engine + ')' : ' (no engine type from the car yet)'),
-            'Amber from ' + sc.warn + ' rpm, red from ' + sc.redline + ' rpm',
-            st.cold ? 'Engine cold: keep under ' + st.cold + ' rpm (from the oil temperature)' : 'Cold-engine limit: ' + (this.get('coldEngine') === false ? 'off' : 'none now (warm, or no oil temperature)'),
-            'Diesel defaults are typical B47 values: match them to your own tachometer.'];
-        lines.forEach((l, i) => cv.text(l, x + 22, 260 + i * 28, 15, i === 3 ? COL.faint : COL.text, { literal: true }));
-    }
-    shiftTab(cv, bottom, st) {
-        this.title(cv, CX, 74, 'Shift lights');
-        this.rows(cv, SHIFT_KEYS, CX, 88, 620, 1, bottom);
-        const sc = st && st.scale;
-        if (!sc) return;
-        const x = CX + 660, w = CR - x;
-        this.card(cv, x, 88, w, 250);
-        this.title(cv, x + 22, 116, 'In use');
-        cv.text('First light ' + sc.shiftStart + ' rpm \u00b7 all red at ' + (st.shift ? st.shift.point : sc.shiftPoint) + ' rpm', x + 22, 152, 17, COL.text, { literal: true });
-        if (st.cold) cv.text('Cold engine: the shift point follows the cold limit', x + 22, 180, 15, COL.accentHi, { literal: true });
-        // a strip of the lights as they are now
-        const n = C.SHIFT.perSide, lit = st.shift ? st.shift.lit : 0, sw = (w - 80) / (2 * n);
-        const flash = !!(st.shift && st.shift.flash), mono = this.get('shiftStyle') === 'mono', off = this.get('shiftLights') === false;
-        for (let side = 0; side < 2; side++) for (let i = 0; i < n; i++) {
-            const idx = side ? n - 1 - i : i, on = !off && (flash ? st.shift.on : idx < lit);
-            const t = idx / (n - 1);
-            const col = !on ? '#2a2d35' : flash ? COL.red : mono ? '#f2f2f2' : (t < 0.5 ? COL.accent : t < 0.8 ? '#ff6a1a' : COL.red);
-            const xx = x + 40 + (side * n + i) * sw + (side ? 12 : 0);
-            cv.roundRect(xx, 220, sw - 6, 16, 3, col);
-        }
-        cv.text('Lights fill from the outside in; the flash is switched by the app (4 Hz).', x + 22, 290, 15, COL.faint, { literal: true });
-    }
-    bcTab(cv, bottom, st) {
-        this.title(cv, CX, 74, 'BC widgets');
-        this.rows(cv, BC_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom - 70);
+    ringTab(cv, bottom, st) {
+        this.title(cv, CX, 74, 'Ring: settings');
+        this.rows(cv, RING_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom - 70);
         const bc = st && st.bc;
         if (!bc) return;
         const ago = bc.lastAt ? Math.round((Date.now() - bc.lastAt) / 1000) + ' s ago' : 'not yet';
         const sig = bc.available ? 'BC button signal: seen (' + (bc.source || 'waiting for a press') + ')' : 'BC button signal: none from the car yet';
-        cv.text(sig + ' \u00b7 ' + bc.clicks + ' presses \u00b7 last ' + ago + (bc.mode === 'mtrack' && bc.page ? ' \u00b7 page ' + bc.page : '') + (bc.peekLeft ? ' \u00b7 peek ' + Math.ceil(bc.peekLeft / 1000) + ' s' : ''), CX, bottom - 40, 15, COL.dim, { literal: true });
-        cv.text('Luma only watches the BC button; BMW\'s own BC keeps working. BMW\'s BC card cannot show beside a full theme (docs/BC-MENU.md).', CX, bottom - 14, 14, COL.faint, { literal: true });
+        cv.text(sig + ' \u00b7 ' + bc.clicks + ' presses \u00b7 last ' + ago + ' \u00b7 phone map: ' + (st.ring && st.ring.map ? 'yes' : 'none now'), CX, bottom - 40, 15, COL.dim, { literal: true });
+        cv.text('The BC button slides the ring aside: the phone\'s map if there is one, then Tires / This Trip. BMW\'s own BC keeps working.', CX, bottom - 14, 14, COL.faint, { literal: true });
     }
     modesTab(cv, bottom, st) {
         this.title(cv, CX, 74, 'Driving modes');
@@ -386,8 +330,9 @@ class Page {
             if (typeof x === 'object' && typeof x.h === 'number' && typeof x.m === 'number') return x.h + ':' + (x.m < 10 ? '0' : '') + x.m;
             return typeof x === 'object' ? JSON.stringify(x) : String(x);
         };
-        (st.telemetry || []).slice(0, 28).forEach((row, i) => {
-            const ok = row[1] === 'present', col = ok ? COL.green : row[1] === 'missing' ? COL.faint : COL.accent, y = 98 + i * 15.5;
+        const rows = st.telemetry || [], pitch = Math.min(15.5, (bottom - 104) / Math.max(1, rows.length));
+        rows.forEach((row, i) => {
+            const ok = row[1] === 'present', col = ok ? COL.green : row[1] === 'missing' ? COL.faint : COL.accent, y = 98 + i * pitch;
             cv.text(row[0], tx, y, 13, COL.dim, { literal: true });
             cv.text(row[1], tx + 110, y, 13, col, { literal: true });
             cv.text(fmt(row[2]).slice(0, 24), tx + 190, y, 13, COL.text, { literal: true });
@@ -411,17 +356,17 @@ class Page {
     aboutTab(cv, bottom) {
         this.title(cv, CX, 74, 'About');
         cv.text('Luma', CX, 124, 40, '#ffffff', { font: 'bold', literal: true });
-        cv.text('by markwwd \u00b7 version ' + this.version(), CX + 150, 122, 18, COL.accentHi, { literal: true });
+        cv.text('version ' + this.version(), CX + 150, 122, 18, COL.accentHi, { literal: true });
         const lines = [
-            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) in the layout of the M cluster, drawn through cluster-render.',
+            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with two designs, Ring and Horizon, drawn through cluster-render.',
             'Read-only: Luma never writes to the car, codes nothing and changes no firmware.',
             'BMW\'s warning lights stay above the theme; Luma steps aside for Check Control messages, warnings,',
             'missing speed or rpm, renderer errors, and whenever you choose the BMW display.',
             'Unofficial. Not made, approved or supported by BMW. Use at your own risk; set it up parked.',
             '',
             'Horizon is based on Meridian, Copyright (C) 2026 Drake1804, GPL-3.0-or-later. Luma with it: GPL-3.0-or-later, no warranty.',
-            'Source: github.com/2330m/Luma \u00b7 Built on: MGU App Kit (MIT, cauliflowermossgrape/idrive7-apps) \u00b7 cluster-render client (MPL-2.0,',
-            'robertnisipeanu/idrive-apps) \u00b7 Saira and Saira Semi Condensed typefaces (SIL OFL 1.1). Research credits: README.',
+            'Source: github.com/2330m/Luma \u00b7 Built on: M Track (MIT, markwwd) \u00b7 MGU App Kit (MIT, cauliflowermossgrape/idrive7-apps) \u00b7 cluster-render client (MPL-2.0,',
+            'robertnisipeanu/idrive-apps) \u00b7 Inter typeface (SIL OFL 1.1). Research credits: README.',
             'Remove: switch Luma off (BMW cluster at once), or remove the app in the MGU Store.',
         ];
         lines.forEach((l, i) => cv.text(l, CX, 166 + i * 28, 16, i === 4 ? COL.accentHi : COL.text, { literal: true }));

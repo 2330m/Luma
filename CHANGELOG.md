@@ -1,5 +1,20 @@
 # Changelog
 
+## Luma 2.2.0 (2026-12-25)
+
+Two designs: **Ring** (new) and **Horizon**. The M cluster is gone.
+
+- **Ring**, for a 530e: a white 0 to 8 dial in mph, °F and psi, hybrid battery charge, electric range and power, an EV badge, oil
+  temperature warnings, a green shift glow, a lap timer, and a slide-out panel with the phone's live map or Tires / This Trip on
+  the BC button.
+- **Removed:** the M cluster and what only it used: its rev brackets, shift lights, RPM scale and cold-engine settings, BC pages,
+  side-block readouts, color palettes, badge and speed-limit sign windows, and its settings and pages.
+- **Defaults:** Horizon in COMFORT, SPORT and ADAPTIVE; Ring in SPORT INDIVIDUAL and SPORT+; BMW's cluster in ECO PRO. A mode that
+  was saved as *Luma* (the M cluster) shows the Ring. Fuel tank 46 l (a 530e's).
+- New read-only car signals for the Ring: `Vehicle2.highVoltageStorageInfoToExternal`, `KombiIF.displayRangeElectricVehicle`,
+  `Efficiencytainment2.statusChargeOfBatteryHybrid` and `statusPowerRelativHybrid` (optional: they read -- when absent).
+- Not tested in a car.
+
 ## Luma 2.1.0 (2026-12-25)
 
 A second design in the same app: **Horizon**, based on **Meridian 0.1.15** by Drake1804 (https://github.com/Drake1804/meridian-cluster).

@@ -1,8 +1,8 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with km/h and optional mph, tyre pressures, fuel and oil dials, shift lights and a BC panel paged with the BC button, per driving mode. With a second design, Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Based on M Track by markwwd.",
-  "version": "2.1.0",
+  "description": "A digital cluster for BMW iDrive 7 with two designs, chosen per driving mode. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "version": "2.2.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -10,13 +10,14 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für iDrive 7 im Layout von BMWs M-Kombiinstrument: Drehzahlklammern, großer Gang mit km/h und optional mph, Reifendrücke, Tank- und Öltemperaturanzeige, Schaltblitze und ein BC-Feld, per BC-Taste blätterbar, je Fahrmodus. Mit einem zweiten Design, Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Basiert auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit zwei Designs, je Fahrmodus wählbar. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
     }
   },
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "statusCarSpeed2": "rs",
-      "statusVehiclePartType": "rs"
+      "statusVehiclePartType": "rs",
+      "highVoltageStorageInfoToExternal": "s"
     },
     "de.bmw.infotainment.vehicle.CDS": {
       "statusEngineSpeed2": "rs",
@@ -45,6 +46,7 @@
       "statusBordcomputerTravelData": "rs",
       "statusShowTimeDate": "rs",
       "statusKombiSelection": "rs",
+      "displayRangeElectricVehicle": "rs",
       "_optional": "fuel, range, the BC values, the cluster's clock and the BC page (they read --)"
     },
     "de.bmw.infrastructure.EnvironmentalInformation": {
@@ -157,6 +159,11 @@
       "_instances": "*",
       "name": "rs",
       "number": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.Efficiencytainment2": {
+      "statusChargeOfBatteryHybrid": "rs",
+      "statusPowerRelativHybrid": "rs",
+      "_optional": "a plug-in hybrid's battery charge and electric power in the Ring design"
     }
   },
   "screens": [
@@ -199,7 +206,7 @@
       "options": [
         [
           "mtrack",
-          "Luma"
+          "Ring"
         ],
         [
           "meridian",
@@ -219,7 +226,7 @@
       "options": [
         [
           "mtrack",
-          "Luma"
+          "Ring"
         ],
         [
           "meridian",
@@ -235,11 +242,11 @@
       "key": "modeSport",
       "label": "SPORT",
       "type": "choice",
-      "default": "mtrack",
+      "default": "meridian",
       "options": [
         [
           "mtrack",
-          "Luma"
+          "Ring"
         ],
         [
           "meridian",
@@ -259,7 +266,7 @@
       "options": [
         [
           "mtrack",
-          "Luma"
+          "Ring"
         ],
         [
           "meridian",
@@ -279,7 +286,7 @@
       "options": [
         [
           "mtrack",
-          "Luma"
+          "Ring"
         ],
         [
           "meridian",
@@ -299,7 +306,7 @@
       "options": [
         [
           "mtrack",
-          "Luma"
+          "Ring"
         ],
         [
           "meridian",
@@ -319,7 +326,7 @@
       "options": [
         [
           "mtrack",
-          "Luma"
+          "Ring"
         ],
         [
           "meridian",
@@ -339,7 +346,7 @@
       "options": [
         [
           "mtrack",
-          "Luma"
+          "Ring"
         ],
         [
           "meridian",
@@ -352,28 +359,14 @@
       ]
     },
     {
-      "key": "palette",
-      "label": "Colours",
-      "type": "choice",
-      "default": "track",
-      "options": [
-        [
-          "track",
-          "Track (white, amber, red)"
-        ],
-        [
-          "silver",
-          "Silver"
-        ],
-        [
-          "amber",
-          "Amber"
-        ]
-      ]
+      "key": "ringGreen",
+      "label": "Ring: green shift glow",
+      "type": "bool",
+      "default": true
     },
     {
       "key": "brightness",
-      "label": "Brightness",
+      "label": "Ring: brightness",
       "type": "number",
       "default": 100,
       "steps": [
@@ -389,7 +382,7 @@
     },
     {
       "key": "nightDim",
-      "label": "Night dimming",
+      "label": "Ring: night dimming",
       "type": "choice",
       "default": "auto",
       "options": [
@@ -409,7 +402,7 @@
     },
     {
       "key": "nightLevel",
-      "label": "Night brightness",
+      "label": "Ring: night brightness",
       "type": "number",
       "default": 55,
       "steps": [
@@ -425,7 +418,7 @@
     },
     {
       "key": "blackLevel",
-      "label": "Black level",
+      "label": "Ring: black level",
       "type": "number",
       "default": 4,
       "steps": [
@@ -439,86 +432,8 @@
       ]
     },
     {
-      "key": "revFill",
-      "label": "Rev brackets",
-      "type": "choice",
-      "default": "trail",
-      "options": [
-        [
-          "trail",
-          "Pointer with a fading trail"
-        ],
-        [
-          "full",
-          "Filled to the pointer"
-        ],
-        [
-          "pointer",
-          "Pointer only"
-        ]
-      ]
-    },
-    {
-      "key": "scaleLabels",
-      "label": "Scale numerals",
-      "type": "choice",
-      "default": "both",
-      "options": [
-        [
-          "both",
-          "Both brackets"
-        ],
-        [
-          "left",
-          "Left bracket"
-        ],
-        [
-          "off",
-          "Off"
-        ]
-      ]
-    },
-    {
-      "key": "modeTag",
-      "label": "Driving mode in bottom row",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "speed2",
-      "label": "Second speed line",
-      "type": "choice",
-      "default": "off",
-      "options": [
-        [
-          "mph",
-          "mph"
-        ],
-        [
-          "off",
-          "Off"
-        ]
-      ]
-    },
-    {
-      "key": "leftBlock",
-      "label": "Left block",
-      "type": "choice",
-      "default": "tyres",
-      "options": [
-        [
-          "tyres",
-          "Tyre pressures and temperatures"
-        ],
-        [
-          "engine",
-          "Two readouts (below)"
-        ]
-      ]
-    },
-    {
       "key": "speedCal",
-      "label": "Speed calibration",
+      "label": "Ring: speed calibration",
       "type": "number",
       "default": 0,
       "steps": [
@@ -536,24 +451,8 @@
       }
     },
     {
-      "key": "strip",
-      "label": "Bottom row",
-      "type": "choice",
-      "default": "mtrack",
-      "options": [
-        [
-          "mtrack",
-          "Luma (BMW gear letter open)"
-        ],
-        [
-          "bmw",
-          "BMW's own bottom row"
-        ]
-      ]
-    },
-    {
       "key": "gearWindowX",
-      "label": "BMW gear letter position (x)",
+      "label": "Ring: BMW gear letter position (x)",
       "type": "number",
       "default": 1380,
       "steps": [
@@ -571,61 +470,10 @@
       ]
     },
     {
-      "key": "carBadge",
-      "label": "The car's own badge (shown through)",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "badgeWindowX",
-      "label": "Badge window position (x)",
-      "type": "number",
-      "default": 886,
-      "reset": 1,
-      "steps": [
-        846,
-        866,
-        886,
-        906,
-        926
-      ]
-    },
-    {
-      "key": "badgeWindowY",
-      "label": "Badge window position (y)",
-      "type": "number",
-      "default": 64,
-      "reset": 1,
-      "steps": [
-        44,
-        54,
-        64,
-        74,
-        84,
-        94,
-        104,
-        124,
-        144,
-        164
-      ]
-    },
-    {
       "key": "carHold",
-      "label": "BMW's AUTO H (shown through; the parking brake light always is)",
+      "label": "Ring: BMW's AUTO H (shown through)",
       "type": "bool",
       "default": true
-    },
-    {
-      "key": "carSign",
-      "label": "BMW's speed limit sign (shown through)",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "carLim",
-      "label": "BMW's LIM ASSIST (shown through, in the tyre block)",
-      "type": "bool",
-      "default": false
     },
     {
       "key": "clock24",
@@ -637,7 +485,7 @@
       "key": "tankLitres",
       "label": "Fuel tank size",
       "type": "number",
-      "default": 59,
+      "default": 46,
       "steps": [
         40,
         46,
@@ -652,231 +500,6 @@
       "unit": "L"
     },
     {
-      "key": "engineProfile",
-      "label": "Engine",
-      "type": "choice",
-      "default": "auto",
-      "options": [
-        [
-          "auto",
-          "Automatic (from the car)"
-        ],
-        [
-          "diesel",
-          "Diesel"
-        ],
-        [
-          "petrol",
-          "Petrol"
-        ]
-      ]
-    },
-    {
-      "key": "rpmMax",
-      "label": "Scale maximum",
-      "type": "number",
-      "default": 0,
-      "steps": [
-        0,
-        5000,
-        6000,
-        7000,
-        8000,
-        9000
-      ],
-      "unit": "rpm",
-      "labels": {
-        "0": "Auto"
-      }
-    },
-    {
-      "key": "redline",
-      "label": "Redline",
-      "type": "number",
-      "default": 0,
-      "steps": [
-        0,
-        3500,
-        4000,
-        4250,
-        4500,
-        4750,
-        5000,
-        5250,
-        5500,
-        6000,
-        6500,
-        7000,
-        7500
-      ],
-      "unit": "rpm",
-      "labels": {
-        "0": "Auto"
-      },
-      "reset": 1
-    },
-    {
-      "key": "warnBand",
-      "label": "Amber band below the redline",
-      "type": "number",
-      "default": 0,
-      "steps": [
-        0,
-        300,
-        500,
-        800,
-        1000,
-        1500
-      ],
-      "unit": "rpm",
-      "labels": {
-        "0": "Auto"
-      }
-    },
-    {
-      "key": "coldEngine",
-      "label": "Cold-engine indication",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "coldLimit",
-      "label": "Cold-engine limit",
-      "type": "number",
-      "default": 0,
-      "steps": [
-        0,
-        2500,
-        2750,
-        3000,
-        3250,
-        3500,
-        4000,
-        4500
-      ],
-      "unit": "rpm",
-      "labels": {
-        "0": "Auto"
-      }
-    },
-    {
-      "key": "coldWarmC",
-      "label": "Warm from (oil)",
-      "type": "number",
-      "default": 0,
-      "steps": [
-        0,
-        60,
-        70,
-        80,
-        90,
-        100
-      ],
-      "unit": "°C",
-      "labels": {
-        "0": "Auto"
-      }
-    },
-    {
-      "key": "shiftLights",
-      "label": "Shift lights",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "shiftStart",
-      "label": "First light",
-      "type": "number",
-      "default": 0,
-      "steps": [
-        0,
-        2000,
-        2500,
-        2800,
-        3000,
-        3200,
-        3500,
-        4000,
-        4500,
-        5000,
-        5500
-      ],
-      "unit": "rpm",
-      "labels": {
-        "0": "Auto"
-      }
-    },
-    {
-      "key": "shiftPoint",
-      "label": "Shift point (all red)",
-      "type": "number",
-      "default": 0,
-      "steps": [
-        0,
-        3500,
-        3800,
-        4000,
-        4200,
-        4400,
-        4600,
-        5000,
-        5500,
-        6000,
-        6500,
-        7000
-      ],
-      "unit": "rpm",
-      "labels": {
-        "0": "Auto"
-      }
-    },
-    {
-      "key": "shiftFlash",
-      "label": "Flash at the shift point",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "gearFlash",
-      "label": "Gear turns red at the shift point",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "shiftStyle",
-      "label": "Shift light colours",
-      "type": "choice",
-      "default": "progressive",
-      "options": [
-        [
-          "progressive",
-          "Amber to red"
-        ],
-        [
-          "mono",
-          "White, red at the shift point"
-        ]
-      ]
-    },
-    {
-      "key": "shiftLead",
-      "label": "Light-up lead",
-      "type": "number",
-      "default": 40,
-      "steps": [
-        0,
-        20,
-        40,
-        60,
-        80,
-        120
-      ],
-      "unit": "ms",
-      "labels": {
-        "0": "Off"
-      }
-    },
-    {
       "key": "bcMode",
       "label": "BC button",
       "type": "choice",
@@ -884,7 +507,7 @@
       "options": [
         [
           "mtrack",
-          "Luma BC panel"
+          "Ring: slide panel"
         ],
         [
           "peek",
@@ -910,228 +533,6 @@
         30
       ],
       "unit": "s"
-    },
-    {
-      "key": "bcPage_setup",
-      "label": "BC page: drive overview",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "bcPage_trip",
-      "label": "BC page: trip average",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "bcPage_range",
-      "label": "BC page: range and fuel",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "bcPage_dist",
-      "label": "BC page: distance and time",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "bcPage_temps",
-      "label": "BC page: temperatures",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "leftTop",
-      "label": "Left block (engine), top",
-      "type": "choice",
-      "default": "oil",
-      "options": [
-        [
-          "oil",
-          "Oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "outside",
-          "Outside temperature"
-        ],
-        [
-          "range",
-          "Range"
-        ],
-        [
-          "fuelL",
-          "Fuel (litres)"
-        ],
-        [
-          "consumption",
-          "Average consumption"
-        ],
-        [
-          "avgSpeed",
-          "Average speed"
-        ],
-        [
-          "tripKm",
-          "Trip distance"
-        ],
-        [
-          "tripTime",
-          "Drive time"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
-    },
-    {
-      "key": "leftBottom",
-      "label": "Left block (engine), bottom",
-      "type": "choice",
-      "default": "coolant",
-      "options": [
-        [
-          "oil",
-          "Oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "outside",
-          "Outside temperature"
-        ],
-        [
-          "range",
-          "Range"
-        ],
-        [
-          "fuelL",
-          "Fuel (litres)"
-        ],
-        [
-          "consumption",
-          "Average consumption"
-        ],
-        [
-          "avgSpeed",
-          "Average speed"
-        ],
-        [
-          "tripKm",
-          "Trip distance"
-        ],
-        [
-          "tripTime",
-          "Drive time"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
-    },
-    {
-      "key": "rightTop",
-      "label": "Right panel, top (BC panel not in use)",
-      "type": "choice",
-      "default": "consumption",
-      "options": [
-        [
-          "oil",
-          "Oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "outside",
-          "Outside temperature"
-        ],
-        [
-          "range",
-          "Range"
-        ],
-        [
-          "fuelL",
-          "Fuel (litres)"
-        ],
-        [
-          "consumption",
-          "Average consumption"
-        ],
-        [
-          "avgSpeed",
-          "Average speed"
-        ],
-        [
-          "tripKm",
-          "Trip distance"
-        ],
-        [
-          "tripTime",
-          "Drive time"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
-    },
-    {
-      "key": "rightBottom",
-      "label": "Right panel, bottom (BC panel not in use)",
-      "type": "choice",
-      "default": "avgSpeed",
-      "options": [
-        [
-          "oil",
-          "Oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "outside",
-          "Outside temperature"
-        ],
-        [
-          "range",
-          "Range"
-        ],
-        [
-          "fuelL",
-          "Fuel (litres)"
-        ],
-        [
-          "consumption",
-          "Average consumption"
-        ],
-        [
-          "avgSpeed",
-          "Average speed"
-        ],
-        [
-          "tripKm",
-          "Trip distance"
-        ],
-        [
-          "tripTime",
-          "Drive time"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
     },
     {
       "key": "merSpeedUnit",

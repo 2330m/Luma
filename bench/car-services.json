@@ -25,7 +25,8 @@
    "1"
   ],
   "statusCarSpeed2": "rs",
-  "statusVehiclePartType": "rs"
+  "statusVehiclePartType": "rs",
+  "highVoltageStorageInfoToExternal": "s"
  },
  "de.bmw.infrastructure.EnvironmentalInformation": {
   "_seen": "G05 G30",
@@ -58,7 +59,8 @@
   "statusBordcomputerAverage": "rs",
   "statusBordcomputerTravelData": "s",
   "statusShowTimeDate": "rs",
-  "statusKombiSelection": "rs"
+  "statusKombiSelection": "rs",
+  "displayRangeElectricVehicle": "rs"
  },
  "de.bmw.infotainment.vehicle.TPMS": {
   "_seen": "G01 G05 G30",
@@ -228,5 +230,13 @@
  "de.bmw.infotainment.misc.MDrive": {
   "_instances": "1",
   "dataDisplayGearbox": "s"
+ },
+ "de.bmw.infotainment.drivingexcitement.Efficiencytainment2": {
+  "_seen": "G30",
+  "_instances": [
+   "1"
+  ],
+  "statusChargeOfBatteryHybrid": "rs",
+  "statusPowerRelativHybrid": "rs"
  }
 }

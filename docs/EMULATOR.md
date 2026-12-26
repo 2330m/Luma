@@ -8,7 +8,7 @@ cluster-render, and draws the cluster in your browser with the app's own shaders
 ```sh
 xcode-select --install            # git and python3, if not there yet
 brew install node                 # Node 18 or newer (the app itself also runs on Node 8, below)
-git clone https://github.com/markwwd/bmw-apps && cd bmw-apps
+git clone https://github.com/2330m/Luma && cd Luma
 npm install                       # only Playwright, for screenshots and the scenario run
 npx playwright install chromium   # the browser Playwright drives
 ```
@@ -25,11 +25,13 @@ npm run emu          # cluster at http://localhost:8090, centre screen at http:/
 - **Cluster page** (8090): the 1920 × 720 panel over a stand-in for BMW's own cluster. The stand-in is not BMW's
   artwork; it shows the gauges, the slot 0x200 BC card (which the KOMBI hides while a theme shows), the bottom
   strip with BMW's gear letter, the telltales above the theme, and the hood line ("Car view").
-- **Controls:** drive (a looping simulated diesel drive), parked, or manual sliders; the driving-mode buttons; the
+- **Controls:** drive (a looping simulated drive), parked, or manual sliders; the driving-mode buttons; the
   BC button (as the car's stalk and BC-page signals); a Check Control message; night; a cold engine; a low front-right tyre (TPMS); Luma's own
   centre-screen actions (demo, BMW display now, test pattern); faults (lose speed / rpm / drive mode / KombiIF,
   BMW holding the panel, a warning lock, a renderer restart, a quarantine, the kill file); whether the KOMBI plays
   renderer animations (the watchdog).
+- **Ring:** simulates a 530e's hybrid signals (mph; on by default) and a phone map (*Phone map*: a stand-in, not
+  a real map), and runs the lap timer.
 - **Centre screen** (8077): the MGU App Kit's own emulator. It runs the built app with its GPU renderer: mouse =
   touch, mouse wheel or `[` `]` = the iDrive knob, Enter = press, Backspace = BACK. Saving a file under
   `apps/luma/` rebuilds and restarts the app.
@@ -45,7 +47,7 @@ Node 8.16.2 for macOS is at nodejs.org/dist/v8.16.2/ (`node-v8.16.2-darwin-x64.t
 
 ```sh
 npm run shots        # every scenario: checks Luma's decision, saves screenshots/ and screenshots/REPORT.md
-node emulator/shots.js bc cc        # only some
+node emulator/shots.js ring speed        # only some
 ```
 
 It exits non-zero when a scenario's decision is wrong, so it is also the end-to-end test.

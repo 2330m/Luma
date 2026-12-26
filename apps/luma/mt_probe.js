@@ -2,9 +2,8 @@
 /**
  * mt_probe.js - which of this car's signals could carry the recognized speed limit and the limiter's state. Node 8.
  *
- * BMW's own cluster draws the speed-limit sign and LIM ASSIST where its own layout has them; Luma can only leave
- * windows there. To draw them where the M cluster has them (at the foot of the left wing), Luma needs the values
- * from the car, and no signal for them is known yet. This reads the head unit's own list of interfaces (the file its
+ * BMW's own cluster draws the speed-limit sign and LIM ASSIST where its own layout has them; the Ring
+ * covers both. To draw them it needs the values from the car. This reads the head unit's own list of interfaces (the file its
  * installer checks every app against) and picks the names that look related, for Diagnostics > Car signals: a photo
  * of that list says which signal a later version can read.
  *

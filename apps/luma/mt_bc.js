@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_bc.js - the BC (on-board computer) button and pages. Pure, Node 8, read-only by design: Luma only
+ * mt_bc.js - the BC (on-board computer) button. Pure, Node 8, read-only by design: Luma only
  * watches what the car reports about the button; the factory button keeps doing what it does.
  *
  * Two independent sources, either one is enough:
@@ -12,7 +12,6 @@
  * A click seen on both within the debounce counts once.
  *
  *   const bc = new BcButton();  bc.feedStalk(raw, now) / bc.feedSelection(id, now) -> true on a new click
- *   const pages = new BcPages(); pages.set(['trip', 'range']); pages.next(); pages.current()
  *   const peek = new Peek(); peek.press(now, ms); peek.active(now)
  */
 const C = require('./mt_config');
@@ -59,30 +58,6 @@ class BcButton {
     available() { return this.stalkSeen || this.selSeen; }
 }
 
-/** The Luma BC panel's pages. */
-const PAGES = {
-    trip: { title: 'TRIP AVERAGE', sub: 'SINCE RESET', rows: ['consumption', 'avgSpeed'] },
-    range: { title: 'RANGE', sub: 'TANK', rows: ['range', 'fuelL'] },
-    dist: { title: 'SINCE START', sub: 'DISTANCE AND TIME', rows: ['tripKm', 'tripTime'] },
-    temps: { title: 'TEMPERATURES', sub: 'ENGINE AND OUTSIDE', rows: ['coolant', 'outside'] },
-};
-// The drive overview has four live rows instead of the two BC readouts.
-const PAGE_ORDER = ['setup', 'trip', 'range', 'dist', 'temps'];
-
-class BcPages {
-    constructor() { this.list = PAGE_ORDER.slice(); this.i = 0; }
-    set(ids) {
-        const cur = this.current();
-        this.list = PAGE_ORDER.filter((p) => ids.indexOf(p) >= 0);
-        const j = this.list.indexOf(cur);
-        this.i = j >= 0 ? j : 0;
-    }
-    next() { if (this.list.length) this.i = (this.i + 1) % this.list.length; return this.current(); }
-    current() { return this.list.length ? this.list[this.i] : null; }
-    index() { return this.i; }
-    count() { return this.list.length; }
-}
-
 /** Native BC peek: Luma steps aside for a while after each click, so BMW's own BC card shows. */
 class Peek {
     constructor() { this.until = 0; }
@@ -93,4 +68,4 @@ class Peek {
     left(now) { return this.active(now) ? this.until - now : 0; }
 }
 
-module.exports = { BcButton, BcPages, Peek, PAGES, PAGE_ORDER };
+module.exports = { BcButton, Peek };

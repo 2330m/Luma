@@ -12,6 +12,7 @@
  *   - the panel target: acquiring -> shown while a visible layer has content, lingering 3 s after the last one,
  *     then idle; 'preload' keeps it loaded
  *   - layer states: waiting / shown / hidden / error (a shader the page cannot compile is refused as on the car)
+ *   - host / unhost of the target `map` into the panel from a client's layers, and its `hosting` event
  *   - faults: BMW holding the panel (parked behind stock), a warning lock, the service restarting, a quarantine
  *     (the client is parked: everything it sends is dropped until the fault ends, which closes it: an ignition cycle)
  *
@@ -41,7 +42,7 @@ const LINGER_MS = 3000, ACQUIRE_MS = 350;
 const HELLO = {
     ev: 'hello', proto: 1, backend: 'id7', targets: 'map:1088x480,panel:1920x720,hud:800x480',
     preload: 1, samplers: 1, values: 1, text: 1, cutout: 1,
-    curves: 1, host_layers: 1, host_layout: 1,       // for the Meridian design: eased moves are drawn linear here, and no phone sends a map (its bench has both: npm run bench)
+    curves: 1, host_layers: 1, host_layout: 1,       // for the Meridian design: eased moves are drawn linear here (its bench has more: npm run bench)
 };
 
 let nextCid = 1;
@@ -317,12 +318,18 @@ class FakeClusterRender extends EventEmitter {
                 }
                 if (c.values.delete(m.ref)) break;
                 return this._refuse(c, m, 'no such layer');
-            case 'host':
-            case 'unhost':
-                break;              // no producer of a map here: the window stays dark
             case 'cutout':
                 c.cutouts[m.id || 0] = m.w && m.h ? { x: m.x, y: m.y, w: m.w, h: m.h } : null;
                 break;
+            case 'host':
+                if (m.into !== 'panel' || m.target !== 'map') return this._send(c, { ev: 'error', op: 'host', reason: 'emulator: only map into panel', target: m.target, into: m.into });
+                if (!(m.x >= 0 && m.y >= 0 && m.w >= 64 && m.h >= 32 && m.x + m.w <= 1920 && m.y + m.h <= 720) || !(m.src_x >= 0 && m.src_y >= 0 && m.src_x + m.src_w <= 1088 && m.src_y + m.src_h <= 480)) {
+                    c.host = null;
+                    return this._send(c, { ev: 'error', op: 'host', reason: 'x, y, w, h must lie inside the target', target: m.target, into: m.into });
+                }
+                c.host = { x: m.x, y: m.y, w: m.w, h: m.h, src: [m.src_x, m.src_y, m.src_w, m.src_h], state: '' };
+                break;
+            case 'unhost': c.host = null; break;
             case 'status':
                 this._send(c, { ev: 'status', text: 'emulated cluster-render: panel ' + this.panel.state + ', ' + this._layerCount() + ' layers, ' + Math.round(this._pixelUse() / 1024) + ' KB pixel memory' });
                 break;
@@ -422,6 +429,18 @@ class FakeClusterRender extends EventEmitter {
             this.log('target panel: ' + p.state + (p.holder ? ' (' + p.holder + ')' : ''));
             this.clients.forEach((c) => { if (c.hello) this._send(c, { ev: 'target', target: 'panel', state: p.state, holder: p.holder, reason: p.reason, rendering: p.state === 'shown' ? 'verified' : 'none', guide_disabled: 0, disabled: 0 }); });
         }
+        // hosts from layers: live while the panel is on screen and a visible layer of the client lies over the rect
+        this.clients.forEach((c) => {
+            if (!c.host) return;
+            const h = c.host;
+            let over = false;
+            c.layers.forEach((l) => { if (l.visible && !l.error && l.x < h.x + h.w && l.x + l.w > h.x && l.y < h.y + h.h && l.y + l.h > h.y) over = true; });
+            const st = p.state !== 'shown' && p.state !== 'lingering' ? 'panel is not on screen (' + p.state + ')' : over ? 'live' : 'no layer of the client is drawn over its rect on panel';
+            if (st === h.state) return;
+            h.state = st;
+            this._send(c, { ev: 'hosting', target: 'map', into: 'panel', state: st === 'live' ? 'live' : 'waiting', reason: st === 'live' ? '' : st, by: '' });
+            this._scene();
+        });
         // layer states
         this.clients.forEach((c) => c.layers.forEach((l) => {
             let st, why = '';
@@ -487,7 +506,7 @@ class FakeClusterRender extends EventEmitter {
             c.assets.forEach((a) => assets.push({ ref: a.ref, format: a.format, w: a.w, h: a.h, sampling: a.sampling, version: a.version, have: a.have }));
             const fonts = [];
             c.fonts.forEach((f) => fonts.push(f));
-            clients.push({ id: c.id, app: c.app, layers, assets, fonts, errors: c.errors.slice(-8), cutouts: c.cutouts });
+            clients.push({ id: c.id, app: c.app, layers, assets, fonts, errors: c.errors.slice(-8), cutouts: c.cutouts, host: c.host || null });
         });
         const rate = this.window.reduce((a, w) => a + w[1], 0) / 2;
         return { panel: Object.assign({}, this.panel), faults: Object.assign({}, this.faults), clients, pixelKB: Math.round(this._pixelUse() / 1024),

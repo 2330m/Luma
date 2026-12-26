@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Bake Luma's signed-distance-field glyph atlases.
+"""Bake the Ring's signed-distance-field glyph atlas.
 
-    python3 tools/bake_font.py            # writes apps/luma/mt_font_num.js and mt_font_lbl.js
+    python3 tools/bake_font.py            # writes apps/luma/mt_font_ring.js
 
 The car never rasterises fonts. Here, at build time on the developer's machine, each glyph is drawn large,
 turned into a signed distance field (0.5 on the outline, `sdf` atlas px either side) and packed into one R8
@@ -9,8 +9,7 @@ atlas per face. The table uses cluster-render's font format (PROTOCOL.md "Text")
 `code -> [x, y, w, h, left, top, advance]` in atlas px, `line` the line height. Text layers and Luma's own
 digit shader both read it.
 
-Source faces: Saira (variable, at weight 700 / width 125) and Saira Semi Condensed Regular, SIL Open Font
-License 1.1 (tools/fonts-src/). The
+Source face: Inter SemiBold (with its tabular figures), SIL Open Font License 1.1 (tools/fonts-src/). The
 atlases are renderings for this app only: the font files themselves are not modified or redistributed under
 the reserved name.
 
@@ -27,13 +26,9 @@ SRC = os.path.join(HERE, 'fonts-src')
 OUT = os.path.join(ROOT, 'apps', 'luma')
 
 FACES = {
-    # big readouts: gear, speed, scale numerals, panel values. Saira at weight 700, width 125: wide and square,
-    # the closest open face to an M cluster's numerals. 128 px em, 12 px field: sharp from about 20 to 320 px.
-    'num': {'file': 'Saira-Variable.ttf', 'axes': [700, 125], 'size': 128, 'sdf': 12, 'atlas': (2048, 512),
-            'chars': '0123456789.,:-+%/ PRNDSMEFLHC°–'},
-    # labels and units: printable ASCII and a few symbols. 52 px em, 7 px field.
-    'lbl': {'file': 'SairaSemiCondensed-Regular.ttf', 'size': 52, 'sdf': 7, 'atlas': (1024, 512),
-            'chars': ''.join(chr(c) for c in range(32, 127)) + '°·×–…’'},
+    # the Ring: every figure and label. `features`: tabular figures, so a running timer or a speed never shifts.
+    'ring': {'file': 'Inter-SemiBold.otf', 'size': 76, 'sdf': 8, 'atlas': (1024, 1024), 'features': ['tnum'],
+             'chars': ''.join(chr(c) for c in range(32, 127)) + '°·×–▲▼■'},
 }
 SS = 4   # supersampling of the source raster before the distance transform
 
@@ -45,16 +40,16 @@ def load(path, size, axes):
     return f
 
 
-def glyph_field(font, ch, size, spread):
+def glyph_field(font, ch, size, spread, features=None):
     """The glyph's SDF tile (uint8) and its box relative to the pen at the baseline, in base px."""
     big = load(font.path, size * SS, font.axes)
-    l, t, r, b = big.getbbox(ch, anchor='ls')     # left, top (negative: above baseline), right, bottom
+    l, t, r, b = big.getbbox(ch, anchor='ls', features=features)     # left, top (negative: above baseline), right, bottom
     if r <= l or b <= t:
         return None, None
     pad = spread * SS
     w, h = r - l + 2 * pad, b - t + 2 * pad
     img = Image.new('L', (w, h), 0)
-    ImageDraw.Draw(img).text((pad - l, pad - t), ch, font=big, fill=255, anchor='ls')
+    ImageDraw.Draw(img).text((pad - l, pad - t), ch, font=big, fill=255, anchor='ls', features=features)
     a = np.asarray(img).astype(np.float32) / 255.0
     inside = a > 0.5
     # distance to the other side, in supersampled px; the sub-pixel coverage refines the edge
@@ -80,13 +75,14 @@ def bake(name, cfg):
     ascent, descent = font.getmetrics()
     line = ascent + descent
     W, H = cfg['atlas']
+    feats = cfg.get('features')
     atlas = np.zeros((H, W), np.uint8)
     glyphs = {}
     x = y = 1
     row_h = 0
     for ch in cfg['chars']:
-        adv = font.getlength(ch)
-        tile, box = glyph_field(font, ch, size, spread)
+        adv = font.getlength(ch, features=feats)
+        tile, box = glyph_field(font, ch, size, spread, feats)
         code = str(ord(ch))
         if tile is None:              # a space: advance only
             glyphs[code] = [0, 0, 0, 0, 0, 0, round(adv, 2)]
@@ -111,7 +107,7 @@ def bake(name, cfg):
     letters = [c for c in cfg['chars'] if c.strip()]
     for a in letters:
         for b in letters:
-            k = font.getlength(a + b) - font.getlength(a) - font.getlength(b)
+            k = font.getlength(a + b, features=feats) - font.getlength(a, features=feats) - font.getlength(b, features=feats)
             if abs(k) >= 0.5:
                 kerning['%d,%d' % (ord(a), ord(b))] = round(k, 1)
     cap = font.getbbox('H', anchor='ls')

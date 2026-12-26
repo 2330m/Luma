@@ -22,18 +22,19 @@ const CC_IFACE = 'de.bmw.infotainment.checkcontrol.CheckControlMaster';
 
 /** [interface, instance, [fields]]: must match app.json "signals" (test/app_manifest.test.js checks it). */
 const SUBSCRIPTIONS = [
-    ['de.bmw.infotainment.vehicle.Vehicle2', '1', ['statusCarSpeed2', 'statusVehiclePartType']],
+    ['de.bmw.infotainment.vehicle.Vehicle2', '1', ['statusCarSpeed2', 'statusVehiclePartType', 'highVoltageStorageInfoToExternal']],
     ['de.bmw.infotainment.vehicle.CDS', '1', ['statusEngineSpeed2', 'statusEngineTemperature']],
     ['de.bmw.infrastructure.VehicleInformation', '1', ['statusGearboxDrive', 'DataPowerTrain2']],
     ['de.bmw.infotainment.drivingexcitement.FES', '1', ['statusFESVehicleDynamicSwitchHMI']],
     [CC_IFACE, '1', ['basicList']],
     ['de.bmw.infotainment.KombiInterface_2', '1', ['newCCMessage']],
-    ['de.bmw.infotainment.KombiIF', '1', ['statusRangeTankStatus', 'statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusShowTimeDate', 'statusKombiSelection']],
+    ['de.bmw.infotainment.KombiIF', '1', ['statusRangeTankStatus', 'statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusShowTimeDate', 'statusKombiSelection', 'displayRangeElectricVehicle']],
     ['de.bmw.infrastructure.EnvironmentalInformation', '1', ['ExteriorTemperature']],
     ['de.bmw.body.Light', '1', ['IndicatorSteeringColumn']],
     ['de.bmw.infotainment.vehicle.Vehicle', '1', ['statusDayNightChangeOver']],
     ['de.bmw.infotainment.misc.MDrive', '1', ['dataDisplayGearbox']],
     ['de.bmw.infotainment.vehicle.TPMS', '1', ['statusTyrePressure', 'statusTyreTemperature', 'statusTargetTyrePressure']],
+    ['de.bmw.infotainment.drivingexcitement.Efficiencytainment2', '1', ['statusChargeOfBatteryHybrid', 'statusPowerRelativHybrid']],
 ];
 /**
  * Fields polled through their getter: speed and rpm when no notification came for a while; the tyres every

@@ -2,7 +2,7 @@
 const assert = require('assert');
 const A = '../apps/luma/';
 const G = require(A + 'mt_guard');
-const { BcButton, BcPages, Peek } = require(A + 'mt_bc');
+const { BcButton, Peek } = require(A + 'mt_bc');
 
 /** A state where everything allows showing, at time now. */
 const ok = (now, o) => Object.assign({
@@ -99,15 +99,6 @@ module.exports = {
         assert.strictEqual(b.feedSelection(7, 3000), true);
         assert.strictEqual(b.clicks, 2);
         assert.strictEqual(b.feedSelection(null, 4000), false);
-    },
-    'BC pages cycle over the enabled ones'() {
-        const p = new BcPages();
-        p.set(['range', 'temps']);
-        assert.strictEqual(p.current(), 'range');
-        assert.strictEqual(p.next(), 'temps');
-        assert.strictEqual(p.next(), 'range');
-        p.set(['temps', 'trip']); assert.strictEqual(p.current(), 'trip');
-        p.set([]); assert.strictEqual(p.current(), null); assert.strictEqual(p.next(), null);
     },
     'BC peek runs for its time'() {
         const k = new Peek();

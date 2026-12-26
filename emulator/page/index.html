@@ -29,16 +29,16 @@
   <aside id="controls">
     <h3>Vehicle</h3>
     <div class="row">
-      <button data-c='{"action":"scenario","value":"drive"}'>Drive (diesel loop)</button>
+      <button data-c='{"action":"scenario","value":"drive"}'>Drive (loop)</button>
       <button data-c='{"action":"scenario","value":"parked"}'>Parked, idling</button>
       <button data-c='{"action":"scenario","value":"manual"}'>Manual</button>
     </div>
     <div class="manual">
-      <label>RPM <input type="range" id="m_rpm" min="0" max="6500" step="10" value="800"><output></output></label>
+      <label>RPM <input type="range" id="m_rpm" min="0" max="8000" step="10" value="800"><output></output></label>
       <label>Speed <input type="range" id="m_speed" min="0" max="250" step="1" value="0"><output></output></label>
       <label>Gear <input type="range" id="m_gear" min="0" max="8" step="1" value="0"><output></output></label>
       <label>Oil °C <input type="range" id="m_oil" min="-10" max="150" step="1" value="95"><output></output></label>
-      <label>Fuel L <input type="range" id="m_fuelL" min="0" max="59" step="1" value="38"><output></output></label>
+      <label>Fuel L <input type="range" id="m_fuelL" min="0" max="46" step="1" value="33"><output></output></label>
     </div>
     <h3>Driving mode</h3>
     <div class="row">
@@ -57,6 +57,7 @@
       <button data-t="cold">Cold engine</button>
       <button data-t="tyreLow">Low tyre (FR)</button>
       <button data-t="noSign">No speed limit sign</button>
+      <button data-t="map">Phone map</button>
     </div>
     <h3>Luma (its centre-screen buttons)</h3>
     <div class="row">
@@ -66,6 +67,13 @@
       <button data-c='{"action":"app","value":{"do":"resume"}}'>Resume</button>
       <button data-c='{"action":"app","value":{"do":"test"}}'>Test pattern</button>
       <button data-c='{"action":"app","value":{"do":"untest"}}'>Test off</button>
+    </div>
+    <h3>Ring</h3>
+    <div class="row">
+      <button data-c='{"action":"hybrid","value":{"soc":72,"range":19,"power":0}}'>530e hybrid</button>
+      <button data-c='{"action":"hybrid","value":null}'>Not a hybrid</button>
+      <button data-c='{"action":"app","value":{"do":"lap"}}'>Lap start / stop</button>
+      <button data-c='{"action":"app","value":{"do":"lapReset"}}'>Lap reset</button>
     </div>
     <h3>Faults</h3>
     <div class="row">

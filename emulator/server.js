@@ -8,7 +8,7 @@
  *
  * Four parts, nothing talks to a car:
  *   - a stand-in cluster-render (fake_cluster_render.js) on a Unix socket: the app's real messages, limits and states
- *   - simulated vehicle signals (the app's own diesel model, mt_sim.js, or manual values) sent as the car's raw
+ *   - simulated vehicle signals (the app's own drive model, mt_sim.js, or manual values) sent as the car's raw
  *     SOME/IP fields through the emulator-only feed (apps/luma/mt_emufeed.js)
  *   - the centre screen: the MGU App Kit's own emulator (kit/tools/emu.js) running the built app
  *   - the page (emulator/page): draws the panel with the app's real GLSL shaders and text layers in WebGL over a
@@ -28,7 +28,7 @@ const { FakeClusterRender } = require('./fake_cluster_render');
 const ROOT = path.resolve(__dirname, '..');
 const APP_ID = 'luma';
 const APP = path.join(ROOT, 'apps', APP_ID);
-const { DieselSim } = require(path.join(APP, 'mt_sim'));
+const { DriveSim } = require(path.join(APP, 'mt_sim'));
 
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i < 0 ? d : args[i + 1]; };
@@ -39,6 +39,7 @@ const NO_CENTRE = flag('--no-centre');
 const NODE = opt('--node', process.execPath);
 const DATA = path.join(ROOT, 'emulator', '.data', APP_ID);
 const CR_SOCK = path.join(os.tmpdir(), 'mt-cr-' + process.pid + '.sock');
+const MAP_SOCK = path.join(os.tmpdir(), 'mt-map-' + process.pid + '.sock');
 const FEED_SOCK = path.join(os.tmpdir(), 'mt-feed-' + process.pid + '.sock');
 
 const logs = [];
@@ -59,19 +60,22 @@ const IF = {
     FES: 'de.bmw.infotainment.drivingexcitement.FES', KIF: 'de.bmw.infotainment.KombiIF', ENV: 'de.bmw.infrastructure.EnvironmentalInformation',
     LIGHT: 'de.bmw.body.Light', CCM: 'de.bmw.infotainment.checkcontrol.CheckControlMaster', KI2: 'de.bmw.infotainment.KombiInterface_2',
     VEH: 'de.bmw.infotainment.vehicle.Vehicle', MD: 'de.bmw.infotainment.misc.MDrive', TPMS: 'de.bmw.infotainment.vehicle.TPMS',
+    EFF2: 'de.bmw.infotainment.drivingexcitement.Efficiencytainment2',
 };
 const Car = {
-    scenario: 'drive',       // drive (the diesel model loops) | parked | manual
+    scenario: 'drive',       // drive (the model loops) | parked | manual
     t0: Date.now(), at: null, // at: a fixed time into the drive (screenshots), else live
-    sim: new DieselSim({ oilStart: 92, coolantStart: 88 }),
+    sim: new DriveSim({ oilStart: 92, coolantStart: 88 }),
     manual: { rpm: 800, speed: 0, gear: 0, stage: 'P', oil: 95, coolant: 90, fuelL: 38, range: 640 },
     mode: 1,                 // FES wire value: 1 Sport, 2 Sport+, 3 Sport Individual, 4 Comfort, 7 Eco Pro, 10 Adaptive
     dayNight: 'TAG',
     ccList: [],
     bcSel: 1001,
     lost: {},                // signal name -> true: not sent (and the provider reported unavailable)
-    engineType: 'DIESEL_B47',
+    engineType: 'OTTO_B48',
     cold: false,
+    hybrid: { soc: 72, range: 19, power: 0 },   // { soc, range (as displayed), power (-100..100) }: a US 530e (mph and miles); null: not a hybrid
+    map: false,              // a phone sends a map (Maps on cluster)
 };
 function simNow() { return Car.at !== null ? Car.at : (Date.now() - Car.t0) / 1000; }
 
@@ -138,12 +142,22 @@ function sendSlow() {
     feed(IF.V2, 'statusVehiclePartType', { typeEngine: Car.engineType });
     if (!Car.lost.kombi) {
         feed(IF.KIF, 'statusRangeTankStatus', { fluidLevelFuelTank: Math.round(d.fuelL), range: Math.round(d.rangeKm), mileageKilometre: 23810 });
-        feed(IF.KIF, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(t.consumption * 10), statusUnitOfMeasurementConsumptionBC: 1, speedAverage1BC1: Math.round(t.avgSpeed * 10), statusUnitOfMeasurementSpeedBC: 'KMH' });
+        feed(IF.KIF, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(t.consumption * 10), statusUnitOfMeasurementConsumptionBC: 1, speedAverage1BC1: Math.round(t.avgSpeed * 10 / (Car.hybrid ? 1.609344 : 1)), statusUnitOfMeasurementSpeedBC: Car.hybrid ? 'MPH' : 'KMH' });
         feed(IF.KIF, 'statusBordcomputerTravelData', { wayPassed: t.tripKm, rideDurationHours: Math.floor(t.tripMin / 60), rideDurationMinutes: t.tripMin % 60 });
         const now = new Date();
         // statusDisplayClockTimeDate odd: the cluster shows the time
         feed(IF.KIF, 'statusShowTimeDate', { displayHour: now.getHours(), displayMinute: now.getMinutes(), displaySecond: now.getSeconds(), statusDisplayClockTimeDate: 1 });
         feed(IF.KIF, 'statusKombiSelection', { statusActivationInstrumentPackBC: Car.bcSel, statusActivationInstrumentPackContent: 3 });
+    }
+    if (Car.hybrid) {
+        const h = Car.hybrid;
+        feed(IF.V2, 'highVoltageStorageInfoToExternal', { energyDischargeHighVoltageStoragePresentDynamic: Math.round(h.soc * 10), energyDischargeHighVoltageStorageMaximalDynamic: 1000 });
+        feed(IF.EFF2, 'statusChargeOfBatteryHybrid', { displayChargingConditionHighVoltageStorage: Math.round(h.soc) });
+        feed(IF.EFF2, 'statusPowerRelativHybrid', { list: [{ displayActualValuePowerRelativeDrivingElectric: Math.max(0, h.power), displayActualValuePowerRelativeRecuperation: Math.max(0, -h.power) }] });
+        feed(IF.KIF, 'displayRangeElectricVehicle', { displayRangeElectricVehicle: h.range });
+    } else {
+        feed(IF.V2, 'highVoltageStorageInfoToExternal', {}); feed(IF.EFF2, 'statusChargeOfBatteryHybrid', { displayChargingConditionHighVoltageStorage: 255 });
+        feed(IF.EFF2, 'statusPowerRelativHybrid', {}); feed(IF.KIF, 'displayRangeElectricVehicle', { displayRangeElectricVehicle: 4095 });
     }
     if (!Car.lost.outside) feed(IF.ENV, 'ExteriorTemperature', { temperatureExterior: Math.round((4.5 + 40) / 0.5) });
     if (!Car.lost.tyres) {
@@ -186,6 +200,17 @@ function ccMessage() {
     }, 20000);
 }
 
+/* ---------------- Maps on cluster: only what Luma reads of its socket (whether a phone sends a map) ---------------- */
+const mapClients = new Set();
+const mapLine = () => JSON.stringify({ ev: 'map', shown: Car.map ? 1 : 0 }) + '\n';
+const mapServer = net.createServer((s) => {
+    mapClients.add(s);
+    s.on('error', () => {}); s.on('close', () => mapClients.delete(s));
+    s.write(JSON.stringify({ ev: 'hello', version: 1, path: '', slots: 4, slot_bytes: 0, pixels_at: 64 }) + '\n' + mapLine());
+});
+try { fs.unlinkSync(MAP_SOCK); } catch (e) { /* none */ }
+mapServer.listen(MAP_SOCK);
+
 /* ---------------- the app ---------------- */
 let child = null;
 function ensureSdk() {
@@ -205,7 +230,7 @@ function startApp() {
         'de.example.driverassistance.SpeedLimitInfo': { fields: { statusSpeedLimit: { getter: 1, notifier: 1 }, statusSpeedLimitUnit: { getter: 1 } } },
         'de.example.driverassistance.CruiseControl': { fields: { statusLimiterActive: { notifier: 1 }, statusSetSpeed: { getter: 1, notifier: 1 }, statusDistance: { getter: 1 } } },
     }, instanceIDs: {} }));
-    const env = Object.assign({}, process.env, { MTRACK_CR_SOCKET: CR_SOCK, MTRACK_EMU_FEED: FEED_SOCK, MTRACK_SOMEIP_CATALOG: catalog });
+    const env = Object.assign({}, process.env, { MTRACK_CR_SOCKET: CR_SOCK, MTRACK_EMU_FEED: FEED_SOCK, MTRACK_MAP_SOCKET: MAP_SOCK, MTRACK_SOMEIP_CATALOG: catalog });
     if (NO_CENTRE) {
         const b = spawn('python3', [path.join(ROOT, 'kit', 'tools', 'build.py'), APP_ID], { cwd: ROOT });
         b.on('error', (e) => log('could not run python3 to build the app (it needs Python 3): ' + e.message, 'error'));
@@ -247,6 +272,8 @@ function control(m) {
     else if (a === 'night') Car.dayNight = m.value ? 'NACHT' : 'TAG';
     else if (a === 'cold') Car.cold = !!m.value;
     else if (a === 'tyreLow') Car.tyreLow = !!m.value;
+    else if (a === 'hybrid') { Car.hybrid = m.value || null; sendSlow(); }
+    else if (a === 'map') { Car.map = !!m.value; mapClients.forEach((s) => s.write(mapLine())); }
     else if (a === 'noSign') Car.sign = !m.value;       // BMW recognizes no speed limit: no sign under the panel
     else if (a === 'lose') {
         Car.lost[m.value] = !!m.on;
@@ -254,7 +281,7 @@ function control(m) {
         if (!m.on) delete lastFast[m.value];
         const lf = { rpm: [IF.CDS, 'statusEngineSpeed2'], speed: [IF.V2, 'statusCarSpeed2'], mode: [IF.FES, 'statusFESVehicleDynamicSwitchHMI'], kombi: [IF.KIF] }[m.value];
         if (lf && m.on) feedClients.forEach((s) => s.write(JSON.stringify({ iface: lf[0], field: lf[1], available: false }) + '\n'));
-    } else if (a === 'engine') Car.engineType = m.value === 'petrol' ? 'OTTO_B48' : 'DIESEL_B47';
+    }
     else if (a === 'fault') cr.fault(m.value, !!m.on);
     else if (a === 'anims') cr.playAnims = !!m.on;
     else if (a === 'kill') {
@@ -272,7 +299,7 @@ let lastPush = '';
 setInterval(() => {
     if (!streams.size) return;
     const snap = cr.snapshot();
-    const msg = JSON.stringify({ t: 'scene', scene: snap, car: { scenario: Car.scenario, mode: Car.mode, at: Car.at, dayNight: Car.dayNight, lost: Car.lost, cold: Car.cold,
+    const msg = JSON.stringify({ t: 'scene', scene: snap, car: { scenario: Car.scenario, mode: Car.mode, at: Car.at, dayNight: Car.dayNight, lost: Car.lost, cold: Car.cold, hybrid: Car.hybrid, map: Car.map,
         tyreLow: !!Car.tyreLow, sign: Car.sign !== false, kill: fs.existsSync(killFile()), anims: cr.playAnims !== false, ccShown: Date.now() < (Car.ccPopupUntil || 0),
         sim: raw() }, app: appStatus, logs: logs.slice(-40), centre: NO_CENTRE ? null : 'http://localhost:' + CENTRE_PORT });
     if (msg === lastPush) return;
@@ -324,6 +351,6 @@ server.listen(PORT, '127.0.0.1', () => {
     startApp();
 });
 
-function quit() { try { cr.close(); } catch (e) { /* closing */ } try { fs.unlinkSync(FEED_SOCK); } catch (e) { /* gone */ } if (child) child.kill(); process.exit(0); }
+function quit() { try { cr.close(); } catch (e) { /* closing */ } [FEED_SOCK, MAP_SOCK].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* gone */ } }); if (child) child.kill(); process.exit(0); }
 process.on('SIGINT', quit);
 process.on('SIGTERM', quit);

@@ -15,6 +15,8 @@ const PROVEN = {
     DataPowerTrain2: 's', statusFESVehicleDynamicSwitchHMI: 'rs', basicList: 'rs', newCCMessage: 'rs', statusRangeTankStatus: 'rs',
     statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs', statusShowTimeDate: 'rs', statusKombiSelection: 'rs',
     ExteriorTemperature: 's', IndicatorSteeringColumn: 's', statusDayNightChangeOver: 'rs', dataDisplayGearbox: 's',
+    // plug-in hybrid: as Cockpit+ declares them (built around a G30 530e)
+    highVoltageStorageInfoToExternal: 's', statusChargeOfBatteryHybrid: 'rs', statusPowerRelativHybrid: 'rs', displayRangeElectricVehicle: 'rs',
     // TPMS: as cluster_themes (bimmer-lab) and Cockpit+ declare them; read through the getter (polled)
     statusTyrePressure: 'rs', statusTyreTemperature: 'rs', statusTargetTyrePressure: 'rs',
 };
@@ -25,7 +27,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.1.0');
+        assert.strictEqual(app.version, '2.2.0');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);
@@ -70,17 +72,22 @@ module.exports = {
             let m;
             while ((m = re.exec(src))) if (!/(\bt|tele|live)\.$/.test(m[1]) && m[2][0] !== '_') used[m[2]] = f;      // _: kept by the app itself, no row
         });
-        // bcPage_<id> is built from the page list
         Object.keys(used).forEach((k) => assert.ok(keys[k], 'setting ' + k + ' (read in ' + used[k] + ') is not in app.json'));
-        ['bcPage_trip', 'bcPage_range', 'bcPage_dist', 'bcPage_temps'].forEach((k) => assert.ok(keys[k], k));
+        // and every declared one is read: none left over from a design that is gone
+        const src = jsFiles().map((f) => fs.readFileSync(path.join(APP, f), 'utf8')).join('\n');
+        Object.keys(keys).forEach((k) => assert.ok(src.indexOf("'" + k + "'") >= 0, k + ' is read nowhere'));
     },
     'driving-mode defaults are the specified ones'() {
         const d = {};
         app.settings.forEach((s) => { d[s.key] = s.default; });
         assert.strictEqual(d.modeEcoPro, 'factory');
         assert.strictEqual(d.modeComfort, 'meridian');
-        assert.strictEqual(d.modeSport, 'mtrack');
+        assert.strictEqual(d.modeSport, 'meridian');
+        assert.strictEqual(d.modeSportInd, 'mtrack');
         assert.strictEqual(d.modeSportPlus, 'mtrack');
+        const M = require(path.join(APP, 'mt_modes'));
+        M.SLOTS.forEach((m) => assert.strictEqual(M.DEFAULT[m], d[M.KEY[m]], m));
+        app.settings.filter((s) => /^mode|^fixed/.test(s.key)).forEach((s) => assert.deepStrictEqual(s.options.map((o) => o[1]), ['Ring', 'Horizon (map)', 'BMW cluster'], s.key));
         assert.strictEqual(d.enabled, true);
         assert.strictEqual(d.bcMode, 'mtrack');
     },

@@ -8,6 +8,7 @@
  *   eng.startDemo() / stopDemo()         parked only; marked DEMO on the cluster
  *   eng.restore() / resume()             BMW's display now, until resume or the next drive-mode change
  *   eng.testPattern(on)                  parked only: the calibration pattern
+ *   eng.lapToggle() / lapReset()         the Ring design's lap timer
  *   eng.on('status', fn)                 when the decision, the link or a mode changes, and once a second
  *
  * Every callback runs inside the error guard: on the car an uncaught exception would end the app, and the
@@ -18,18 +19,20 @@ const path = require('path');
 const EventEmitter = require('events');
 const C = require('./mt_config');
 const D = require('./mt_decode');
-const R = require('./mt_rpm');
 const M = require('./mt_modes');
-const V = require('./mt_view');
+const Ring = require('./mt_ring');
+const Geom = require('./mt_ring_geom');
 const Gd = require('./mt_guard');
-const { BcButton, BcPages, Peek, PAGE_ORDER } = require('./mt_bc');
+const { BcButton, Peek } = require('./mt_bc');
 const { Telemetry } = require('./mt_telemetry');
-const { Spring, Lead } = require('./mt_smooth');
-const { DieselSim } = require('./mt_sim');
+const { Spring } = require('./mt_smooth');
+const { DriveSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
 const { Signals } = Sg;
 const { ClusterOut } = require('./mt_cluster');
 const { MeridianCore, MeridianOut } = require('./mt_meridian');
+const { RingState, Slide, badge: ringBadge } = require('./mt_ring_state');
+const { MapFeed } = require('./mt_map');
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const T = C.TIMING;
@@ -44,23 +47,22 @@ class Engine extends EventEmitter {
         this.source = o.signals;
         this.OutClass = o.Out || ClusterOut;
         this.MeridianClass = o.MeridianOut || MeridianOut;
-        this.design = 'mtrack';    // which design this.out draws: 'mtrack' | 'meridian'
+        this.design = 'mtrack';    // which design this.out draws: 'mtrack' (Ring) | 'meridian' (Horizon)
         this.mer = null;           // Meridian's reader of the car and the phone, once a mode uses that design
         this.socketPath = o.socket || null;
         this.get = (k) => this.settings.get(k);
         this.tele = new Telemetry(this.now);
         this.bc = new BcButton();
-        this.pages = new BcPages();
         this.peek = new Peek();
-        this.lights = new R.ShiftLights(C.SHIFT.perSide);
         this.spring = new Spring(30);
-        this.lead = new Lead();
         this.sup = new Gd.Supervisor(T.showHoldMs);
         this.guard = Gd.createErrorGuard({ log: this.log, now: this.now });
         this.guard.onTrip(() => { if (this.stopped) return; this.log.error('Luma stopped after repeated errors'); this._tick(); });
         // any error: the theme goes at once (the 'error' hold keeps BMW's display for a moment after)
         this.guard.onError(() => { if (this.out) { try { this.out.setShown(false); this.out.testPattern(false); } catch (e) { /* hiding anyway */ } } });
         this.tickGuarded = this.guard.guard('tick', () => this._tick());
+        this.ring = new RingState();       // the Ring's panel, glows and lap timer
+        this.map = new MapFeed({ log: this.log, path: o.mapSocket });
         this.out = null;
         this.sig = null;
         this.timer = null;
@@ -88,7 +90,6 @@ class Engine extends EventEmitter {
         this.stopped = false;
         this.started = this.now();
         this.ccSubAt = undefined;
-        this.pages.set(this._pageList());
         this.sig = new Signals({ source: this.source, log: this.log, guard: this.guard.guard, onSignal: (i, f, v, polled) => this._signal(i, f, v, polled) });
         this.sig.start().catch((e) => this.log.error('signals: ' + e));
         this._meridian();
@@ -124,6 +125,7 @@ class Engine extends EventEmitter {
         if (this.killTimer) clearInterval(this.killTimer);
         this.timer = this.killTimer = null;
         if (this.sig) this.sig.stop();
+        this.map.stop();
         if (this.out) this.out.stop();
         this.out = null;
         if (this.mer) this.mer.stop();
@@ -154,12 +156,7 @@ class Engine extends EventEmitter {
         const t = this.tele, now = this.now();
         switch (field) {
             case 'statusCarSpeed2': t.set('speed', D.speed(v)); break;
-            case 'statusEngineSpeed2': {
-                const r = D.rpm(v);
-                t.set('rpm', r);
-                if (num(r)) this.lead.feed(r, now, 0);
-                break;
-            }
+            case 'statusEngineSpeed2': t.set('rpm', D.rpm(v)); break;
             case 'statusEngineTemperature': { const x = D.engineTemps(v); t.set('coolant', x.coolant); t.set('oil', x.oil); break; }
             // The selector letter BMW shows (P R N D) is statusGearboxDrive's stage. DataPowerTrain2 is the engaged gear:
             // at a standstill in D (Auto Hold, the gearbox's neutral at a stop) it reads N, and it used to overwrite D
@@ -198,8 +195,13 @@ class Engine extends EventEmitter {
                 break;
             }
             case 'statusTyreTemperature': { const x = D.tyreTemps(v, this.tyreUnit === 'psi'); t.set('tyreT', D.anyCorner(x) ? x : null); break; }
+            // a plug-in hybrid's battery, from two sources: the energy it holds, else the charge BMW displays
+            case 'highVoltageStorageInfoToExternal': this.socEnergy = D.hvEnergy(v); this._soc(); break;
+            case 'statusChargeOfBatteryHybrid': this.socCharge = D.hvCharge(v); this._soc(); break;
+            case 'displayRangeElectricVehicle': this.evRaw = D.evRange(v); this._evRange(); break;
+            case 'statusPowerRelativHybrid': t.set('evPower', D.evPower(v)); break;
             case 'ExteriorTemperature': t.set('outside', D.ambient(v)); break;
-            case 'statusBordcomputerAverage': { const x = D.bcAverage(v); t.set('consumption', x.consumption); t.set('avgSpeed', x.avgSpeed); break; }
+            case 'statusBordcomputerAverage': { const x = D.bcAverage(v); t.set('consumption', x.consumption); t.set('avgSpeed', x.avgSpeed); const mi = D.showsMiles(v); if (mi !== null) { this.miles = mi; this._evRange(); } break; }
             case 'statusBordcomputerTravelData': { const x = D.bcTravel(v); t.set('tripKm', x.tripKm); t.set('tripMin', x.tripMin); break; }
             // the cluster's time and when it came: the readout runs on from it (the car may not send every minute)
             case 'statusShowTimeDate': { const x = D.clock(v); t.set('clock', x ? { h: x.h, m: x.m, s: x.s, at: now } : null); break; }
@@ -256,23 +258,33 @@ class Engine extends EventEmitter {
         void polled;
     }
 
+    _soc() { const s = num(this.socEnergy) ? this.socEnergy : this.socCharge; this.tele.set('soc', num(s) ? s : null); }
+    /** The electric range comes in the unit the car displays: no value until the car has said which. */
+    _evRange() {
+        if (this.evRaw === undefined) return;
+        this.tele.set('evRangeKm', num(this.evRaw) && typeof this.miles === 'boolean' ? this.evRaw * (this.miles ? 1.609344 : 1) : null);
+    }
+
+    /* ---------------- the Ring ---------------- */
+    /** Whether a live map can be shown: a phone sends one, and this cluster-render can draw it in a theme. */
+    _mapPlaying() { return this.map.playing && !!(this.out && this.out.state().features && this.out.state().features.hostMap); }
+    lapToggle() { return this.ring.lap.toggle(this.now()); }
+    lapReset() { this.ring.lap.reset(); }
+
     _bcClick() {
         const mode = this.get('bcMode') || 'mtrack', now = this.now();
         this.lastBc = now;
+        // the panel belongs to the Ring: with Horizon or BMW's cluster up, the button is only BMW's
+        if (mode === 'mtrack' && this.design === 'mtrack' && this.decision.show) { this.log.info('BC button: Ring panel ' + this.ring.panel.press(this._mapPlaying())); return; }
         if (mode === 'peek') {
             this.peek.press(now, Math.max(3, Math.min(60, Number(this.get('bcPeekSec')) || 10)) * 1000);
             this.log.info('BC button: BMW display for ' + Math.round(this.peek.left(now) / 1000) + ' s');
-        } else if (mode === 'mtrack') {
-            this.log.info('BC button: page ' + this.pages.next());
         }
     }
-
-    _pageList() { return PAGE_ORDER.filter((p) => this.get('bcPage_' + p) !== false); }
 
     _setting(key) {
         if (this.stopped) return;
         if (key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) this._meridian();
-        if (/^bcPage_/.test(key)) this.pages.set(this._pageList());
         if (key === 'bcMode') this.peek.cancel();
         if (key === 'enabled' && this.get('enabled') !== false) { this.guard.reset(); }
         // the watchdog off: the fade already armed must not play out
@@ -308,6 +320,7 @@ class Engine extends EventEmitter {
         if (design !== this.design) {      // the other design: its own connection, the old one goes at once
             this.design = design;
             if (this.out) { this.out.stop(); this.out = null; }
+            this.ring.panel = new Slide();     // the Ring always starts closed
             this.log.info('design: ' + M.THEME_LABEL[design]);
         }
         const mer = this.design === 'meridian';
@@ -357,12 +370,6 @@ class Engine extends EventEmitter {
         };
     }
 
-    _scale() {
-        const prof = R.profileOf(this.get('engineProfile'), this.tele.get('engine'));
-        return R.resolveScale(this.get, prof);
-    }
-    _coldOpts() { return { enabled: this.get('coldEngine') !== false, limit: this.get('coldLimit'), fullC: this.get('coldWarmC') }; }
-
     _tick() {
         const now = this.now();
         const dt = this.lastTick ? (now - this.lastTick) / 1000 : 0.033;
@@ -371,13 +378,14 @@ class Engine extends EventEmitter {
         // keep speed and rpm fresh: the car notifies only on change
         if (this.sig) {
             ['speed', 'rpm'].forEach((k) => { const a = this.tele.validAt(k); if (a === null || now - a > T.pollAfterMs) this.sig.poll(k, now); });
-            // the tyres, while the tyre block is chosen (the car is not known to notify them)
-            if ((this.get('leftBlock') || 'tyres') === 'tyres' && now - (this.tyrePollAt || -1e12) >= T.tyrePollMs) {
+            // the tyres (the car is not known to notify them)
+            if (now - (this.tyrePollAt || -1e12) >= T.tyrePollMs) {
                 this.tyrePollAt = now;
                 ['tyreP', 'tyreT', 'tyreTarget'].forEach((k) => this.sig.poll(k, now));
             }
         }
         const s = this._state(now);
+        if (this.design === 'mtrack') this.map.start(); else this.map.stop();     // Horizon asks for its own
         const d = this.decision = this.sup.decide(s, now);
         // the connection: closed for off / kill / error trip, else kept (hidden layers stay loaded)
         if (d.close) {
@@ -389,12 +397,15 @@ class Engine extends EventEmitter {
         }
         if (this.out && this.out.meridian) this.out.setShown(d.show, d.show ? '' : Gd.REASONS[d.reason] || d.reason);
         else if (this.out) {
-            const sc = this._scale();
-            this.out.sheets(sc, { numerals: this.get('scaleLabels') || 'both' });
+            this.out.sheets();
             this.out.setPreload(this.get('preload') !== false);
+            if (this.out.hostMap) {
+                // asked for only while the theme shows; with the car's display back, the map is on its own place again
+                this.out.hostMap(d.show && this.ring.panel.wantsMap(this._mapPlaying()) ? Geom.MAP : null);
+            }
             const willShow = d.show || d.reason === 'hold';
             if (willShow || this.ticks % 8 === 0) {
-                const view = this._view(now, dt, sc, s);
+                const view = this._view(now, dt);
                 this._count(this.out.apply(view), now);
             }
             // the test pattern follows the same decision as the theme: every release reason takes it away too
@@ -419,24 +430,18 @@ class Engine extends EventEmitter {
         return t;
     }
 
-    _view(now, dt, sc, s) {
-        let t;
-        if (this.demo) t = this._demoSnap(now);
-        else t = this._snap(now);
-        const rpmIn = num(t.rpm) ? t.rpm : null;
-        const leadMs = Number(this.get('shiftLead')) || 0;
-        const rpmLead = this.demo ? rpmIn : (num(rpmIn) ? this.lead.feed(rpmIn, now, leadMs, 300) : null);
-        const rpmShown = num(rpmIn) ? this.spring.step(rpmIn, dt) : null;
-        const cold = R.coldLimit(t.oil, sc, this._coldOpts());
-        const shift = this.lights.update(rpmLead, sc, cold, now, this.get('shiftFlash') !== false);
+    _view(now, dt) {
+        const t = this.demo ? this._demoSnap(now) : this._snap(now);
+        const rpm = num(t.rpm) ? this.spring.step(t.rpm, dt) : null;
         const dn = this.get('nightDim') || 'auto';
         const night = dn === 'on' || (dn === 'auto' && t.dayNight === 'night');
-        this.lastShift = shift; this.lastCold = cold; this.lastScale = sc;
-        return V.build({
-            t, sc, cold, rpm: rpmShown, shift, mode: this.demo ? (t.mode || 'sport') : s.mode,
-            bc: { page: this.pages.current(), index: this.pages.index(), count: this.pages.count() },
-            demo: !!this.demo, night, get: this.get,
-        });
+        const panel = this.ring.panel.update(now, this._mapPlaying(), !!(this.out && this.out.mapLive));
+        return this._ringView(now, t, rpm, night, panel, this.ring.glow.update(rpm, now, this.get('ringGreen') !== false));
+    }
+
+    _ringView(now, t, rpm, night, panel, glow) {
+        return Ring.build({ t, rpm, glow, panel, badge: ringBadge(t), lap: this.ring.lap.text(now), lapRunning: this.ring.lap.running,
+            demo: !!this.demo, night, get: this.get });
     }
 
     _count(n, now) {
@@ -449,7 +454,7 @@ class Engine extends EventEmitter {
     startDemo() {
         if (!this._parked()) return 'The demo plays only while the car is parked';
         if (this.out) this.out.setShown(false);
-        this.demo = { start: this.now(), sim: new DieselSim({ oilStart: 45, fuelL: num(this.tele.get('fuelL')) ? this.tele.get('fuelL') : 38 }) };
+        this.demo = { start: this.now(), sim: new DriveSim({ oilStart: 45, fuelL: num(this.tele.get('fuelL')) ? this.tele.get('fuelL') : 33 }) };
         this.spring.reset(0);
         this.log.info('demo started (parked)');
         this._tick();
@@ -465,9 +470,9 @@ class Engine extends EventEmitter {
         const live = this._snap(now);
         return {
             speed: d.speed, rpm: d.rpm, coolant: d.coolant, oil: d.oil, stage: d.stage, gear: d.gear, program: null,
-            mode: live.mode, engine: 'diesel', fuelL: d.fuelL, rangeKm: d.rangeKm, outside: num(live.outside) ? live.outside : d.outside,
+            mode: live.mode, fuelL: d.fuelL, rangeKm: d.rangeKm, outside: num(live.outside) ? live.outside : d.outside,
             consumption: d.consumption, avgSpeed: d.avgSpeed, tripKm: d.tripKm, tripMin: d.tripMin,
-            clock: live.clock || d.clock, dayNight: live.dayNight,
+            clock: live.clock || d.clock, dayNight: live.dayNight, soc: 64, evRangeKm: 26, evPower: d.power,
         };
     }
     restore() { this.restoreOn = true; this.log.info('BMW display restored by the user'); this._tick(); }
@@ -487,26 +492,21 @@ class Engine extends EventEmitter {
      */
     watchdogTest() {
         if (!this._parked()) return 'The watchdog test runs only while the car is parked';
-        if (!this.decision.show) return 'Show Luma first (SPORT, or Play demo)';
-        if (this.design === 'meridian') return 'The watchdog belongs to the Luma design: pick a mode that shows it';
+        if (!this.decision.show) return 'Show the Ring first (its driving mode, or Play demo)';
+        if (this.design === 'meridian') return 'The watchdog belongs to the Ring: pick a mode that shows it';
         if (this.get('watchdog') === false) return 'Turn the renderer watchdog on first';
         this.wdPauseUntil = this.now() + 4000;
         this.log.info('watchdog test: re-arming paused for 4 s');
         return 'Watch the cluster: a fade means this KOMBI plays the watchdog';
     }
 
-    /** What the centre screen's live preview draws: the same view the cluster gets, built on demand. */
+    /** What the centre screen's live preview draws: the view the cluster gets, built on demand. */
     previewModel() {
-        const now = this.now();
-        const t = this.demo ? this._demoSnap(now) : this._snap(now);
-        const sc = this._scale();
-        const cold = R.coldLimit(t.oil, sc, this._coldOpts());
-        if (!this.prevLights) this.prevLights = new R.ShiftLights(C.SHIFT.perSide);
-        const shift = this.prevLights.update(t.rpm, sc, cold, now, this.get('shiftFlash') !== false);
-        const mode = this.demo ? (t.mode || 'sport') : t.mode;
-        const view = V.build({ t, sc, cold, rpm: t.rpm, shift, mode, bc: { page: this.pages.current(), index: this.pages.index(), count: this.pages.count() },
-            demo: !!this.demo, night: false, get: this.get });
-        return { view, t, sc, cold, rpm: t.rpm, shift, mode, get: this.get, speedText: require('./mt_format').speed(t.speed, this.get('speedCal')) };
+        const now = this.now(), t = this.demo ? this._demoSnap(now) : this._snap(now);
+        // the panel as the cluster has it, and no glows: the preview's own look must not advance their state
+        const p = this.ring.panel, panel = { page: p.shown, slide: p.slide.value(now), trip: p.trip.value(now), map: p.shown === 'map' ? 1 : 0 };
+        const view = this._ringView(now, t, t.rpm, false, panel, { green: 0, red: 0, halo: 0, haloGreen: 0, wedge: 0 });
+        return { view, t, rpm: t.rpm, page: p.shown, get: this.get };
     }
 
     /* ---------------- status ---------------- */
@@ -514,9 +514,6 @@ class Engine extends EventEmitter {
         const now = this.now(), d = this.decision, o = this.out ? this.out.state() : null;
         // Meridian may still have a reason of its own to leave BMW's gauges there
         const own = d.show && this.design === 'meridian' && this.out ? this.out.why : '';
-        // the scale and the cold limit as the settings and the car say now (also while no view is built: Luma off)
-        const sc = this._scale();
-        const cold = this.demo ? this.lastCold : R.coldLimit(this.tele.get('oil'), sc, this._coldOpts());
         const rate = this.msgWindow.reduce((a, m) => a + m[1], 0) / 5;
         const sigs = this.sig ? this.sig.status() : {};
         return {
@@ -528,8 +525,8 @@ class Engine extends EventEmitter {
             renderer: o, signals: sigs,
             // fresh as each is meant to be: speed and rpm by their guard timeouts, the tyres by their 10 s reads
             telemetry: this.tele.table({ speed: 1000, rpm: 1500, tyreP: 2.5 * T.tyrePollMs, tyreT: 2.5 * T.tyrePollMs, tyreTarget: 2.5 * T.tyrePollMs }),
-            scale: sc, cold, shift: this.out ? this.lastShift : null,
-            bc: { mode: this.get('bcMode'), page: this.pages.current(), clicks: this.bc.clicks, source: this.bc.lastSource,
+            ring: { page: this.ring.panel.shown, map: this.map.playing, mapLive: !!(this.out && this.out.mapLive), lapRunning: this.ring.lap.running },
+            bc: { mode: this.get('bcMode'), clicks: this.bc.clicks, source: this.bc.lastSource,
                 available: this.bc.available(), lastAt: this.lastBc || null, peekLeft: this.peek.left(now) },
             errors: this.guard.count(), tripped: this.guard.tripped(), killed: this.killed, killPath: this.killPath,
             msgRate: Math.round(rate), engine: this.tele.get('engine'),

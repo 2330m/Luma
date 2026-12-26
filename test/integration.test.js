@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const A = '../apps/luma/';
 const { Engine } = require(A + 'mt_engine');
-const V = require(A + 'mt_view');
+const V = require(A + 'mt_ring');
 const LAYERS = V.EFFECTS.length + V.TEXTS.length;
 const { FakeClusterRender } = require('../emulator/fake_cluster_render');
 const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', 'luma', 'app.json'), 'utf8'));
@@ -23,7 +23,7 @@ async function until(fn, ms, what) {
 function settings(over) {
     const v = {};
     app.settings.forEach((s) => { v[s.key] = s.default; });
-    Object.assign(v, over || {});
+    Object.assign(v, { modeSport: 'mtrack' }, over || {});
     const fns = [];
     return { get: (k) => v[k], set: (k, x) => { v[k] = x; fns.forEach((f) => f(k, x)); }, onChange: (f) => fns.push(f), item: () => null, values: v };
 }
@@ -72,19 +72,19 @@ module.exports = {
             await sleep(150);
             const VI = 'de.bmw.infrastructure.VehicleInformation';
             const both = (stage, gear, sel) => { r.src.feed(VI, 'statusGearboxDrive', { statusActualGearDrive: gear, statusActualStageDrive: stage }); r.src.feed(VI, 'DataPowerTrain2', { statusGearSelectionDrive: sel }); };
-            const shown = () => { const m = r.eng.previewModel(); return require(A + 'mt_view').gearGlyphs(m.t); };
+            const shown = () => { const m = r.eng.previewModel(); return V.gearText(m.t); };
             both('D', 'N_OR_P', 1);                                   // in D, held: the gearbox disengaged (N)
             await sleep(60);
-            assert.deepStrictEqual(shown(), { big: 'D', small: '' });
+            assert.deepStrictEqual(shown(), 'D');
             r.src.feed(VI, 'DataPowerTrain2', { statusGearSelectionDrive: 1 });   // DataPowerTrain2 again, last
             await sleep(60);
-            assert.deepStrictEqual(shown(), { big: 'D', small: '' }, 'N from the engaged gear never replaces D');
+            assert.deepStrictEqual(shown(), 'D', 'N from the engaged gear never replaces D');
             both('D', 'G2', 6);                                       // driving in 2nd
             await sleep(60);
-            assert.deepStrictEqual(shown(), { big: '2', small: 'D' });
+            assert.deepStrictEqual(shown(), '2');
             both('N', 'N_OR_P', 1);                                   // really in N
             await sleep(60);
-            assert.deepStrictEqual(shown(), { big: 'N', small: '' });
+            assert.deepStrictEqual(shown(), 'N');
             const st = r.eng.status().telemetry.filter((row) => row[0] === 'gearBox' || row[0] === 'gearSel').map((row) => row[2]);
             assert.deepStrictEqual(st, ['N/0', 'N/0'], 'both readings in Diagnostics');
         } finally { r.done(); }
@@ -96,7 +96,7 @@ module.exports = {
             await sleep(150);
             r.src.feed('de.bmw.infrastructure.VehicleInformation', 'DataPowerTrain2', { statusGearSelectionDrive: 7 });
             await sleep(60);
-            assert.deepStrictEqual(require(A + 'mt_view').gearGlyphs(r.eng.previewModel().t), { big: '3', small: 'D' });
+            assert.deepStrictEqual(V.gearText(r.eng.previewModel().t), '3');
         } finally { r.done(); }
     },
     async 'shows after the hold, gives way to each guard, comes back'() {
@@ -123,24 +123,23 @@ module.exports = {
             r.eng.ccNewAt = null;            // (the 15 s hold, shortened for the test)
             await until(() => r.eng.status().showing, 3000, 'back after the message');
 
-            // the BC button (read-only stalk bit 0x40): the panel pages on
-            assert.strictEqual(r.eng.status().bc.page, 'setup');
-            r.src.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0 });
-            r.src.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0x40 });
-            await sleep(150);
-            r.src.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0 });
-            await until(() => r.eng.status().bc.page === 'trip', 1000, 'BC page trip');
-            await sleep(1100);
-            r.src.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0 });
-            r.src.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0x40 });
-            await sleep(150);
-            r.src.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0 });
-            await until(() => r.eng.status().bc.page === 'range', 1000, 'BC page range');
-            await sleep(400);
-            const c = r.ours();
+            // the BC button (read-only stalk bit 0x40): the ring slides aside for Tires / This Trip, and back
+            const press = async () => {
+                r.src.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0 });
+                r.src.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0x40 });
+                await sleep(150);
+                r.src.feed('de.bmw.body.Light', 'IndicatorSteeringColumn', { operationColumnStalks: 0 });
+            };
+            assert.strictEqual(r.eng.status().ring.page, 'off');
+            await press();
+            await until(() => r.eng.status().ring.page === 'trip', 1000, 'Tires / This Trip');
+            await sleep(600);
             let title = null;
-            c.layers.forEach((l) => { if (l.text === 'RANGE') title = l; });
-            assert.ok(title, 'the cluster shows the RANGE page');
+            r.ours().layers.forEach((l) => { if (l.text === 'THIS TRIP') title = l; });
+            assert.ok(title, 'the cluster shows it');
+            await sleep(600);
+            await press();
+            await until(() => r.eng.status().ring.page === 'off', 1000, 'closed');
 
             // COMFORT: BMW cluster
             r.car.mode = 4;
@@ -176,7 +175,7 @@ module.exports = {
             // the KOMBI refusing a shader: Luma gives way (layerError)
             const c = r.ours();
             let blade = null;
-            const R0 = V.EFFECTS.filter((e) => e.name === 'revL')[0].place;
+            const R0 = V.EFFECTS.filter((e) => e.name === 'ring')[0].rect;
             c.layers.forEach((l) => { if (l.kind === 'effect' && l.w === R0.w && l.x === R0.x) blade = l.ref; });
             r.cr.shaderError(c.id, blade, 'emulated compile failure');
             await until(() => r.eng.status().reason === 'layerError', 1500, 'a refused layer releases the theme');

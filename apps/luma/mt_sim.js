@@ -1,17 +1,16 @@
 'use strict';
 /**
- * mt_sim.js - simulated diesel telemetry for the parked demo and the emulator. Deterministic: the same time
+ * mt_sim.js - a simulated drive for the parked demo and the emulator. Deterministic: the same time
  * gives the same values, so screenshots repeat. Node 8.
  *
- * A G21 320d-like driveline, from public figures: 8-speed automatic (ratios 5.25 3.36 2.172 1.72 1.316 1.0
+ * A 530e-like petrol plug-in hybrid, from public figures: 8-speed automatic (ratios 5.25 3.36 2.172 1.72 1.316 1.0
  * 0.822 0.64), final drive 2.81, 0.32 m tyre radius, idle about 800 rpm. The script: engine start, idle in P,
- * D, a calm pull to 55 km/h with early diesel upshifts, cruise, a kickdown and a full pull through 3rd to 5th
- * with upshifts at 4450 rpm (the shift lights flash), coast, braking to a stop, auto start-stop (engine off:
- * rpm 0, a valid value) and a restart. After the first 6 s it loops over 6..60 s.
+ * D, a calm pull to 55 km/h with early upshifts, cruise, a kickdown and a full pull through 3rd to 5th
+ * with upshifts at 6,300 rpm (the green glow, then the red wedge), coast, braking to a stop, the engine off (rpm 0, a valid value: electric) and a restart. After the first 6 s it loops over 6..60 s.
  *
  * The demo is clearly marked DEMO on the cluster and plays only while the car is parked (mt_engine.js).
  *
- *   const sim = new DieselSim({ oilStart: 45 });
+ *   const sim = new DriveSim({ oilStart: 45 });
  *   sim.at(t)      -> engineering values at t seconds
  *   sim.raw(t)     -> the same as the car's raw SOME/IP fields (for the emulator's feed)
  */
@@ -46,7 +45,7 @@ function build() {
             a = 0.5; l = 0.9; if (g > 3) { g = 3; shiftUntil = t + 0.3; }
         } else if (t < 34.4) {
             a = [3.6, 3.6, 3.6, 2.8, 2.1, 1.6, 1.2, 1.0][g - 1]; l = 1.0;
-            up(4450);
+            up(6300);
         } else if (t < 36) {
             a = -0.2; l = 0; up(2300);
         } else if (t < 46) {
@@ -81,13 +80,13 @@ function build() {
 
 let TABLE = null;
 
-class DieselSim {
+class DriveSim {
     constructor(o) {
         o = o || {};
         if (!TABLE) TABLE = build();
         this.oilStart = typeof o.oilStart === 'number' ? o.oilStart : 45;
         this.coolStart = typeof o.coolantStart === 'number' ? o.coolantStart : 60;
-        this.fuelStart = typeof o.fuelL === 'number' ? o.fuelL : 38;
+        this.fuelStart = typeof o.fuelL === 'number' ? o.fuelL : 33;
         this.clockStart = o.clock || { h: 7, m: 42 };
         this.outside = typeof o.outside === 'number' ? o.outside : 4.5;
     }
@@ -108,6 +107,7 @@ class DieselSim {
             oil, coolant, fuelL, rangeKm: Math.round(fuelL * 100 / 5.9), outside: this.outside,
             consumption: 5.9, avgSpeed: 47, tripKm: Math.round(23 + t * 0.012), tripMin: 31 + Math.floor(t / 60),
             clock: { h: Math.floor(mins / 60) % 24, m: mins % 60 }, running, load: T.load[i],
+            power: T.stage[i] === 0 ? 0 : Math.round(T.load[i] >= 0.9 ? 80 : i > 0 && T.spd[i] < T.spd[i - 1] - 0.05 ? -45 : T.load[i] * 60),
         };
     }
     /** The car's raw fields for t, keyed 'interface.field'. */
@@ -127,7 +127,7 @@ class DieselSim {
         };
     }
 }
-DieselSim.LOOP = [LOOP_FROM, LOOP_TO];
-DieselSim.RATIOS = RATIOS;
+DriveSim.LOOP = [LOOP_FROM, LOOP_TO];
+DriveSim.RATIOS = RATIOS;
 
-module.exports = { DieselSim };
+module.exports = { DriveSim };

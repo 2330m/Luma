@@ -2,12 +2,10 @@
 const assert = require('assert');
 const A = '../apps/luma/';
 const D = require(A + 'mt_decode');
-const R = require(A + 'mt_rpm');
 const M = require(A + 'mt_modes');
 const F = require(A + 'mt_format');
-const { Spring, Lead } = require(A + 'mt_smooth');
-const { DieselSim } = require(A + 'mt_sim');
-const C = require(A + 'mt_config');
+const { Spring } = require(A + 'mt_smooth');
+const { DriveSim } = require(A + 'mt_sim');
 
 const settings = (o) => (k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
 
@@ -137,69 +135,18 @@ module.exports = {
         assert.strictEqual(none.ok, false);
         assert.ok(/cannot be read/.test(none.error) && none.hits.length === 0);
     },
-    'scale: diesel defaults are consistent'() {
-        const sc = R.resolveScale(settings({}), 'diesel');
-        assert.deepStrictEqual(sc, { profile: 'diesel', max: 6000, redline: 5000, warn: 4200, shiftStart: 3000, shiftPoint: 4400 });
-        const p = R.resolveScale(settings({}), 'petrol');
-        assert.strictEqual(p.max, 8000);
-        assert.ok(p.warn < p.redline && p.shiftStart < p.shiftPoint && p.shiftPoint <= p.redline);
-    },
-    'scale: settings override and are clamped into order'() {
-        const sc = R.resolveScale(settings({ rpmMax: 5000, redline: 7000, shiftPoint: 6800, shiftStart: 6900, warnBand: 600 }), 'diesel');
-        assert.strictEqual(sc.max, 5000);
-        assert.strictEqual(sc.redline, 5000);           // never past max
-        assert.ok(sc.shiftPoint <= sc.redline);
-        assert.ok(sc.shiftStart <= sc.shiftPoint - 200);
-        assert.strictEqual(sc.warn, 4400);
-        const g = R.resolveScale(settings({ rpmMax: 'garbage', redline: -5 }), 'diesel');
-        assert.strictEqual(g.max, 6000);
-        assert.strictEqual(g.redline, 5000);
-    },
-    'profile: setting, then the car, then diesel'() {
-        assert.strictEqual(R.profileOf('petrol', 'diesel'), 'petrol');
-        assert.strictEqual(R.profileOf('auto', 'petrol'), 'petrol');
-        assert.strictEqual(R.profileOf('auto', null), 'diesel');
-    },
-    'cold limit rises with oil and needs data'() {
-        const sc = R.resolveScale(settings({}), 'diesel');
-        assert.strictEqual(R.coldLimit(null, sc, { enabled: true }), null);           // no oil value: no limit
-        assert.strictEqual(R.coldLimit(20, sc, { enabled: false }), null);
-        assert.strictEqual(R.coldLimit(20, sc, { enabled: true }), 3000);
-        const mid = R.coldLimit(55, sc, { enabled: true });
-        assert.ok(mid > 3000 && mid < 5000, mid);
-        assert.strictEqual(R.coldLimit(80, sc, { enabled: true }), null);             // warm
-        assert.strictEqual(R.coldLimit(20, sc, { enabled: true, limit: 2500 }), 2500);
-    },
-    'shift lights: progressive, flash with hysteresis, app-switched phase'() {
-        const sc = R.resolveScale(settings({}), 'diesel');
-        const sl = new R.ShiftLights(10);
-        assert.strictEqual(sl.update(2000, sc, null, 0).lit, 0);
-        const half = sl.update(3700, sc, null, 0);
-        assert.ok(Math.abs(half.lit - 5) < 1e-9 && !half.flash);
-        const at = sl.update(4400, sc, null, 1000);
-        assert.ok(at.flash && at.on && at.lit === 10);
-        assert.strictEqual(sl.update(4400, sc, null, 1000 + 130).on, false);          // second half: dark
-        assert.strictEqual(sl.update(4400, sc, null, 1000 + 260).on, true);
-        assert.ok(sl.update(4360, sc, null, 1300).flash);                              // within hysteresis
-        assert.ok(!sl.update(4300, sc, null, 1400).flash);
-        // cold: the shift point drops under the cold limit
-        const cold = sl.update(2900, sc, 3000, 2000);
-        assert.ok(cold.point <= 2800 && cold.flash, JSON.stringify(cold));
-        // no rpm: nothing lit
-        assert.strictEqual(sl.update(null, sc, null, 3000).lit, 0);
-    },
     'modes: defaults as specified, follow off, fallback'() {
         const g = settings({});
         assert.strictEqual(M.themeFor('ecopro', g).theme, 'factory');
         assert.strictEqual(M.themeFor('comfort', g).theme, 'meridian');
-        assert.strictEqual(M.themeFor('sport', g).theme, 'mtrack');
+        assert.strictEqual(M.themeFor('sport', g).theme, 'meridian');
         assert.strictEqual(M.themeFor('sportplus', g).theme, 'mtrack');
         assert.strictEqual(M.themeFor('sportind', g).theme, 'mtrack');
         assert.strictEqual(M.themeFor(null, g).theme, 'factory');
         assert.strictEqual(M.themeFor(null, g).why, 'fallback');
         assert.strictEqual(M.themeFor('comfort', settings({ modeComfort: 'mtrack' })).theme, 'mtrack');
         assert.strictEqual(M.themeFor('comfort', settings({ followMode: false, fixedTheme: 'mtrack' })).theme, 'mtrack');
-        assert.strictEqual(M.themeFor('sport', settings({ modeSport: 'nonsense' })).theme, 'mtrack');
+        assert.strictEqual(M.themeFor('sport', settings({ modeSport: 'nonsense' })).theme, 'meridian');
         assert.strictEqual(M.usesMeridian(g), true);
         assert.strictEqual(M.usesMeridian(settings({ followMode: false, fixedTheme: 'mtrack' })), false);
     },
@@ -207,9 +154,6 @@ module.exports = {
         assert.strictEqual(F.speed(null), '--');
         assert.strictEqual(F.speed(99.6), '100');
         assert.strictEqual(F.speed(100, 3), '103');
-        assert.strictEqual(F.outside(4.5), '+4.5');
-        assert.strictEqual(F.outside(-0.2), '0');
-        assert.strictEqual(F.outside(-3), '-3');
         assert.strictEqual(F.clock({ h: 7, m: 5 }), '07:05');
         assert.strictEqual(F.clock(null), '--:--');
         assert.strictEqual(F.duration(65), '1:05');
@@ -223,21 +167,13 @@ module.exports = {
         assert.strictEqual(x, 4000);
         assert.ok(max <= 4000.5, max);
     },
-    'lead only while revving fast, capped'() {
-        const l = new Lead();
-        assert.strictEqual(l.feed(2000, 0, 60), 2000);
-        const v = l.feed(2400, 100, 60, 300);       // 4000 rpm/s
-        assert.ok(v > 2400 && v <= 2700, v);
-        const l2 = new Lead();
-        l2.feed(2000, 0, 60); assert.strictEqual(l2.feed(2050, 100, 60), 2050);   // 500 rpm/s: none
-    },
-    'simulator: realistic diesel, deterministic, loops'() {
-        const s = new DieselSim();
+    'simulator: a pull to the red zone, deterministic, loops'() {
+        const s = new DriveSim();
         assert.deepStrictEqual(s.at(27.5), s.at(27.5));
         let max = 0;
         for (let t = 0; t < 60; t += 0.05) max = Math.max(max, s.at(t).rpm);
-        assert.ok(max > 4300 && max < C.PROFILES.diesel.redline, max);
-        assert.strictEqual(s.at(50).rpm, 0);               // auto start-stop
+        assert.ok(max > 6200 && max < 6500, max);
+        assert.strictEqual(s.at(50).rpm, 0);               // the engine off: electric
         assert.strictEqual(Math.round(s.at(66).rpm), Math.round(s.at(12).rpm));   // looped
         const raw = s.raw(27);
         assert.strictEqual(D.rpm(raw['de.bmw.infotainment.vehicle.CDS.statusEngineSpeed2']), Math.round(s.at(27).rpm / 0.25) * 0.25);

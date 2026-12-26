@@ -319,6 +319,22 @@
             ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.arc(536, 620, 34, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#16181c'; ctx.font = '500 34px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('90', 536, 632);
         }
+        // the phone's map in the slot a theme hosts it in: a plain stand-in (the real one is the phone's video), at the
+        // slot's place under the theme's layers
+        const h = scene && panelOn && car && car.map && (scene.clients.find((c) => c.host && c.host.state === 'live') || {}).host;
+        if (h) {
+            ctx.save();
+            ctx.beginPath(); ctx.rect(h.x, h.y, h.w, h.h); ctx.clip();
+            ctx.fillStyle = '#16202c'; ctx.fillRect(h.x, h.y, h.w, h.h);
+            ctx.strokeStyle = '#2b3b4e'; ctx.lineWidth = 7;
+            for (let i = -4; i < 9; i++) { ctx.beginPath(); ctx.moveTo(h.x + i * 70, h.y); ctx.lineTo(h.x + i * 70 + 120, h.y + h.h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(h.x, h.y + i * 66); ctx.lineTo(h.x + h.w, h.y + i * 66 - 40); ctx.stroke(); }
+            ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 12; ctx.lineJoin = 'round';
+            ctx.beginPath(); ctx.moveTo(h.x + 160, h.y + h.h); ctx.lineTo(h.x + 130, h.y + 215); ctx.lineTo(h.x + h.w, h.y + 180); ctx.stroke();
+            ctx.fillStyle = '#eaf3ff'; ctx.beginPath(); ctx.arc(h.x + 146, h.y + 310, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '600 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#8fa6bf';
+            ctx.fillText('EMULATED PHONE MAP', h.x + h.w / 2, h.y + h.h - 24);
+            ctx.restore();
+        }
         // a Check Control pop-up: drawn by the KOMBI UNDER the panel (cluster-render 0.8.19 notes)
         if (scene && car && car.ccShown) {
             ctx.fillStyle = 'rgba(40,40,46,0.97)'; ctx.fillRect(660, 230, 600, 200);
@@ -364,7 +380,7 @@
         ];
         el.innerHTML = items.map((i) => '<span class="chip ' + i[1] + '">' + i[0] + '</span>').join('');
         const why = document.getElementById('why');
-        why.textContent = app ? 'Luma: ' + app.text + (app.bc ? '  |  BC: ' + (app.bc.mode || '') + ' ' + (app.bc.page || '') + ' (' + app.bc.clicks + ' clicks)' : '') +
+        why.textContent = app ? 'Luma: ' + app.text + (app.bc ? '  |  BC: ' + (app.bc.mode || '') + ' (' + app.bc.clicks + ' clicks)' : '') +
             (app.renderer && app.renderer.layerError ? '  |  ' + app.renderer.layerError : '') : '';
     }
     let logText = '';
@@ -380,7 +396,7 @@
         document.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', !!scene.faults[b.dataset.f]));
         document.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('on', !!(car.lost && car.lost[b.dataset.l])));
         // the toggles follow the emulator's state (a reload or a scripted run changes it too)
-        const state = { night: car.dayNight === 'NACHT', cold: !!car.cold, tyreLow: !!car.tyreLow, kill: !!car.kill, noSign: car.sign === false };
+        const state = { night: car.dayNight === 'NACHT', cold: !!car.cold, map: !!car.map, tyreLow: !!car.tyreLow, kill: !!car.kill, noSign: car.sign === false };
         document.querySelectorAll('[data-t]').forEach((b) => { toggles[b.dataset.t] = !!state[b.dataset.t]; b.classList.toggle('on', toggles[b.dataset.t]); });
         if (car.anims !== undefined) document.getElementById('anims').checked = !!car.anims;
         window.__emu.scene = scene; window.__emu.app = app; window.__emu.ready = true;

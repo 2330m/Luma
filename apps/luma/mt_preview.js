@@ -1,158 +1,68 @@
 'use strict';
 /**
- * mt_preview.js - a live miniature of the Luma cluster for the centre screen, drawn with the MGU App Kit's
- * 2D canvas (the centre screen cannot run the cluster's shaders). Same geometry (mt_geom.js) and values as the
- * real theme, simplified: the rev brackets with ticks, numerals and the pointer, gear and speed, shift lights,
- * the dials and every text the cluster shows.
- * Node 8.
+ * mt_preview.js - a live miniature of the Ring for the centre screen, drawn with the MGU App Kit's 2D canvas (the centre
+ * screen cannot run the cluster's shaders): the same geometry (mt_ring_geom.js) and texts, flat colours, no glows. Node 8.
  *
- *   draw(cv, x, y, scale, m)   m: engine.previewModel() ({ view, t, sc, cold, rpm, shift, mode, get })
+ *   draw(cv, x, y, scale, m)   m: engine.previewModel() ({ view, t, rpm, page, get })
  */
 const C = require('./mt_config');
-const G = require('./mt_geom');
-const V = require('./mt_view');
-const S = require('./mt_sheets');
+const R = require('./mt_ring_geom');
+const Rg = require('./mt_ring');
+const Sr = require('./mt_ring_sheets');
 
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
-const hex = (c, k, a) => '#' + hex2(c[0] * (k || 1)) + hex2(c[1] * (k || 1)) + hex2(c[2] * (k || 1)) + (a !== undefined ? hex2(a) : '');
+const hex = (c) => '#' + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
 const num = (v) => typeof v === 'number' && isFinite(v);
 
 function draw(cv, x0, y0, k, m) {
-    const P = (x, y) => [x0 + x * k, y0 + y * k];
-    // the cluster's size groups (C.ZOOM): a design point of a group onto the miniature
-    const Pz = (group) => { const z = G.zoomOf(group); return (x, y) => { const q = G.toPanel(z, x, y); return P(q[0], q[1]); }; };
-    const PC = Pz('centre'), ZK = (G.zoomOf('centre') || { k: 1 }).k;
-    const W = C.PANEL.w, H = C.PANEL.h;
+    const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;
     cv.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 14, '#0a0b0e');
-    cv.roundRect(x0, y0, W * k, H * k, 10, '#030304');
-    if (!m || !m.sc) return;
-    const pal = V.palette(m.get);
-    const sc = m.sc, view = m.view, B = C.BRACKET;
-    const rpmF = num(m.rpm) ? Math.max(0, Math.min(1, m.rpm / sc.max)) : -1;
-    const warnF = sc.warn / sc.max, redF = sc.redline / sc.max;
-    const fill = m.get('revFill') || 'trail';
-    // Simplified wing panels and top emblem for the head-unit miniature.
-    [-1, 1].forEach((side) => {
-        for (let i = 0; i < 16; i++) {
-            const edge = (j) => {
-                const y = 172 + j * 25;
-                const x = G.wingEdgeX(y) + 7;
-                const PS = Pz(side < 0 ? 'left' : 'right'); return [PS(G.mirrorX(x, side), y), PS(G.mirrorX(524, side), y)];
-            };
-            const a = edge(i), b = edge(i + 1);
-            cv.quad([a[0], a[1], b[1], b[0]], '#07182c');
-        }
-    });
-    // where the car's own badge, AUTO H and (P) show through (Luma draws none of them)
-    const bgU = (m.view && m.view.uniforms.bg) || {};
-    [bgU.u_badgeWin, bgU.u_holdWin, bgU.u_parkWin].forEach((w) => {
-        if (w && w[2] > 0) { const a = P(w[0], w[1]); cv.strokeRoundRect(a[0], a[1], w[2] * k, w[3] * k, 4, 1, '#ffffff30'); }
-    });
-    // the rev brackets: the band in slices, the zones, the fill, the contours, ticks, numerals, the pointer
-    const N = 48;
-    [-1, 1].forEach((side) => {
-        const X = (x) => G.mirrorX(x, side);
-        for (let i = 0; i < N; i++) {
-            const ya = B.top + (B.bottom - B.top) * i / N, yb = B.top + (B.bottom - B.top) * (i + 1) / N;
-            const s = G.bracketS((ya + yb) / 2);
-            let col = [pal.unlit[0] * 1.3, pal.unlit[1] * 1.3, pal.unlit[2] * 1.3];
-            if (rpmF >= 0 && s <= rpmF && fill !== 'pointer') {
-                const k2 = fill === 'full' ? 0.36 : 0.46 * Math.exp(-(rpmF - s) * G.bracketLen / 72);
-                col = [col[0] + (pal.lit[0] - col[0]) * k2, col[1] + (pal.lit[1] - col[1]) * k2, col[2] + (pal.lit[2] - col[2]) * k2];
-            }
-            const q = [[X(G.bracketOuterX(ya)), ya], [X(G.bracketInnerX(ya)), ya], [X(G.bracketInnerX(yb)), yb], [X(G.bracketOuterX(yb)), yb]].map((p) => PC(p[0], p[1]));
-            cv.quad(q, hex(col));
-            // the warning and red zones glow along the outer edge only
-            if (s >= warnF) {
-                const z = [[X(G.bracketOuterX(ya)), ya], [X(G.bracketOuterX(ya) + G.bracketWidth(ya) * 0.3), ya], [X(G.bracketOuterX(yb) + G.bracketWidth(yb) * 0.3), yb], [X(G.bracketOuterX(yb)), yb]].map((p) => PC(p[0], p[1]));
-                cv.quad(z, hex(s >= redF ? pal.red : pal.warn, 0.8));
-            }
-        }
-        const outer = [], inner = [];
-        for (let y = B.top; y <= B.bottom; y += 12) { outer.push(PC(X(G.bracketOuterX(y)), y)); inner.push(PC(X(G.bracketInnerX(y)), y)); }
-        cv.polyline(outer, Math.max(1, 2.2 * k * ZK), hex(pal.silver));
-        cv.polyline(inner, Math.max(1, 1 * k), hex(pal.silver, 0.5));
-        cv.polyline(outer.map((pt) => [pt[0] - side * 9 * k, pt[1]]), Math.max(1, k), hex(pal.silver));
-        G.scaleMarks(sc.max).forEach((mk) => {
-            const y = G.bracketY(mk.s), xo = G.bracketOuterX(y), w = G.bracketWidth(y);
-            if (mk.s > 0.004 && mk.s < 0.996) { const a = PC(X(xo + 2), y), b = PC(X(xo + w * (mk.major ? B.tick.major : B.tick.minor)), y); cv.line(a[0], a[1], b[0], b[1], Math.max(1, 2.4 * k), hex(pal.value)); }
-            if (mk.label === null) return;
-            const n = S.numeralPos(mk.s, side), pp = PC(n.x, n.baseline);
-            cv.text(mk.label, pp[0], pp[1], B.numeral.cap * k * ZK * 1.42, hex(pal.value), { align: n.align, font: 'num', literal: true });
-        });
-        if (rpmF >= 0) {
-            const half = B.pointer.h / 2;   // the view's clamp
-            const y = Math.max(B.top + half, Math.min(B.bottom - half, G.bracketY(rpmF)));
-            const a = PC(X(G.bracketOuterX(y) - 1), y), b = PC(X(G.bracketInnerX(y) + 1), y);
-            cv.line(a[0], a[1], b[0], b[1], Math.max(2, B.pointer.h * k * ZK), hex(pal.red));
-        }
-    });
-    // shift lights (dark until lit; none when switched off; white when mono, red at the shift point)
-    const lit = m.shift ? m.shift.lit : 0, flash = m.shift && (m.shift.atPoint || m.shift.flash);
-    const mono = m.get('shiftStyle') === 'mono';
-    for (let i = 0; m.get('shiftLights') !== false && i < C.SHIFT.perSide; i++) {
-        const on = flash ? m.shift.on : i < lit;
-        if (!on) continue;
-        const t = i / (C.SHIFT.perSide - 1);
-        const col = flash ? pal.red : mono ? pal.lit : (t < 0.5 ? pal.warn : t < 0.8 ? [1, 0.4, 0.1] : pal.red);
-        [-1, 1].forEach((side) => cv.quad(G.shiftSegment(i, side).map((p) => P(p[0], p[1])), hex(col)));
-    }
-    // Both side dials share the cluster's scale paths and needle positions.
-    const dialRail = G.gaugeCurve(C.GAUGE.rail);
-    const dial = (side, v) => {
-        const gauge = C.GAUGE, kind = side > 0 ? 'oil' : 'fuel', P = Pz(side > 0 ? 'right' : 'left');
-        const stroke = (pts, colour) => cv.polyline(pts.map((p) => P(G.mirrorX(p[0], side), p[1])), Math.max(1, 2.4 * k), hex(colour));
-        stroke(dialRail, pal.silver);
-        stroke(gauge.bottom, side > 0 ? pal.cold : pal.red);
-        stroke(gauge.top, side > 0 ? pal.red : pal.silver);
-        gauge.marks.forEach((mark) => stroke(mark, pal.silver));
-        if (v >= 0) {
-            const p = G.gaugePoint(v, side), d = G.gaugeDir(v, side), len = gauge.pointer.len * 0.8;
-            const a = P(p[0], p[1]), b = P(p[0] + d[0] * len, p[1] + d[1] * len);
-            cv.line(a[0], a[1], b[0], b[1], Math.max(2, gauge.pointer.w * k), hex(pal.red));
-        }
-        gauge.numbers[kind].forEach((label, i) => {
-            const pos = S.gaugeLabelPos(i / 2, side), at = P(pos[0], pos[1] + gauge.labelCap / 2);
-            cv.text(label, at[0], at[1], gauge.labelCap * k * 1.42, hex(pal.value), { align: 'center', font: 'num', literal: true });
-        });
+    cv.roundRect(x0, y0, W * k, H * k, 10, '#05070a');
+    const U = m.view.uniforms, dx = U.ring.u_dx[0];
+    const arcPts = (r, a, b, cx) => { const o = [], n = Math.max(2, Math.ceil(Math.abs(b - a) / 4)); for (let i = 0; i <= n; i++) { const q = R.polar(r, a + (b - a) * i / n); o.push(P(q[0] - R.CX + cx, q[1])); } return o; };
+    const text = (s, x, y, size, col, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(8, size * k), col, { align, font: 'bold', literal: true }); };
+    const house = (side) => {
+        const at = (x, y) => P(side > 0 ? W - x : x, y);
+        cv.quad([at(380, 86), at(740, 86), at(740, 634), at(380, 634)], '#0d1218');
+        cv.quad([at(250, 250), at(380, 86), at(380, 634), at(250, 470)], '#0d1218');
     };
-    if (view) {
-        dial(-1, view.uniforms.fuel.u_value[0]);
-        dial(1, view.uniforms.oil.u_value[0]);
-        const tx = view.texts, CE = C.CENTRE;
-        const levels = view.uniforms.bg.u_setup;
-        if (levels[0] >= 0) levels.forEach((v, i) => {
-            for (let j = 0; j < (i === 3 ? 2 : 3); j++) {
-                const SU = C.PANELS.setup, x = SU.x - 4 + SU.pitch * j, y = SU.top + SU.barY + SU.rowH * i;
-                const color = j + 1 === v ? (i < 2 ? '#ff4040' : '#ffffff') : hex(pal.silver, v ? 0.88 : 0.25);
-                const PR = Pz('right'); cv.quad([PR(x, y + 4), PR(x + 8, y - 4), PR(x + SU.bar + 8, y - 4), PR(x + SU.bar, y + 4)], color);
-            }
-        });
-        // gear, setup bars, rule, speed
-        const gg = V.gearGlyphs(m.t || {});
-        const gp = PC(CE.gear.x, CE.gear.baseline), spd = PC(CE.speed.x, CE.speed.baseline);
-        cv.text(gg.big, gp[0], gp[1], CE.gear.cap * k * ZK * 1.42, hex(m.shift && m.shift.atPoint && m.shift.on && m.get('gearFlash') !== false ? pal.red : pal.value), { align: 'center', font: 'gear', literal: true });
-        if (gg.small) { const sp = PC(CE.gear.x - 62, CE.gear.baseline - CE.gear.cap + CE.stage.cap); cv.text(gg.small, sp[0], sp[1], CE.stage.cap * k * ZK * 1.42, hex(pal.silver), { align: 'right', font: 'gear', literal: true }); }
-        const st = view.uniforms.centre.u_stack;
-        for (let j = 0; j < 3; j++) {
-            const y = st[1] - CE.stack.bar - j * (CE.stack.bar + CE.stack.barGap), a = PC(st[0], y);
-            cv.roundRect(a[0], a[1], (CE.stack.w - Math.abs(j - 1) * 6) * k, CE.stack.bar * k, CE.stack.bar * k / 2, hex(pal.silver, j < st[2] ? 1 : 0.2));
-        }
-        const ra = PC(960 - CE.rule.half, CE.rule.y);
-        cv.fillRect(ra[0], ra[1], CE.rule.half * 2 * k, 1, hex(pal.silver, 0.5));
-        cv.text(m.speedText || '', spd[0], spd[1], CE.speed.cap * k * ZK * 1.42, hex(pal.value), { align: 'center', font: 'num', literal: true });
-        // every text layer that shows something
-        V.TEXTS.forEach((spec) => {
-            const s = tx[spec.name];
-            if (!s || !s.text || (spec.name === 'demo')) return;
-            if (V.STRIP_TEXTS.indexOf(spec.name) >= 0 && view.show.strip === false) return;
-            const xx = typeof s.x === 'number' ? s.x : spec.x, p = Pz(spec.zoom)(xx, spec.baseline);
-            const isNum = spec.face === 'num', zk = (G.zoomOf(spec.zoom) || { k: 1 }).k;
-            cv.text(s.text, p[0], p[1], Math.max(8, spec.cap * k * zk * (isNum ? 1.42 : 1.45) * (s.scale || 1)), hex([s.color[0], s.color[1], s.color[2]]),
-                { align: spec.align, font: isNum ? 'num' : (spec.name === 'mode' ? 'bold' : 'label'), literal: true });
-        });
-        if (tx.demo && tx.demo.text) { const dp = PC(960, V.TEXT.demo.baseline); cv.text('DEMO', dp[0], dp[1], 15 * k * 1.6, hex(pal.warn), { align: 'center', font: 'bold', spacing: 3, literal: true }); }
+    const gauge = (side, lo, v, state) => {
+        const a = side < 0 ? lo : 360 - lo, dir = side < 0 ? 1 : -1;
+        cv.polyline(arcPts(R.ARC.r, a, a + 21 * dir, R.CX), Math.max(2, 16 * k), '#1e252e');
+        if (v > 0) cv.polyline(arcPts(R.ARC.r, a, a + 21 * v * dir, R.CX), Math.max(2, 14 * k), ['#dce7f2', '#f59e0b', '#ff2e2e'][state]);
+    };
+    const L = U.wingL.u_val, Q = U.wingR.u_val;
+    house(-1); gauge(-1, 276, L[0], L[2]); gauge(-1, 243, L[1], L[3]);
+    if (m.page === 'off') { house(1); gauge(1, 276, Q[0], Q[2]); gauge(1, 243, Q[1], Q[3]); }
+    if (m.page === 'map') {
+        const M = R.MAP, a = P(M.x, M.y);
+        cv.roundRect(a[0], a[1], M.w * k, M.h * k, M.r * k, '#101823');
+        text('Live phone map', M.x + M.w / 2, M.y + M.h / 2, 26, '#7dd3fc', 'center');
     }
+    // the ring
+    const c = P(R.CX + dx, R.CY);
+    [[R.OUTER, '#7c858f'], [313, '#11151b'], [302, '#8b949e'], [294, '#06080b'], [290, '#eef3f8']].forEach((r) => cv.circle(c[0], c[1], r[0] * k, r[1]));
+    cv.polyline(arcPts(243, R.WEDGE.from, R.WEDGE.to, R.CX + dx), 94 * k, '#d91212');
+    cv.circle(c[0], c[1], 196 * k, '#020305');
+    const ray = (deg, r0, r1, w, col) => { const a = R.polar(r0, deg), b = R.polar(r1, deg), p = P(a[0] + dx, a[1]), q = P(b[0] + dx, b[1]); cv.line(p[0], p[1], q[0], q[1], w, col); };
+    for (let n = 0; n <= 8; n++) {
+        const rpm = n * 1000, d = R.degOf(rpm), p = R.polar(232, d - (rpm === R.RED ? 6 : 0));
+        ray(d, 264, 288, Math.max(1, 5 * k), rpm >= R.RED ? '#6e0808' : '#181e26');
+        text(String(n), p[0] + dx, p[1] + 13, 40, rpm > R.RED ? '#ffffff' : '#171c24', 'center');
+    }
+    ray(R.degOf(R.CUT), 198, 288, Math.max(1, 4.5 * k), '#ffffff');
+    if (num(m.rpm)) ray(R.degOf(m.rpm), 188, 288, Math.max(2, 9 * k), '#1a78ff');
+    const l0 = P(858 + dx, 334); cv.fillRect(l0[0], l0[1], 204 * k, 1, '#ffffffa0');
+    const bd = U.well.u_badge;
+    if (bd[3] > 0) { const a = P(960 + dx - bd[3], 431); cv.roundRect(a[0], a[1], bd[3] * 2 * k, 27 * k, 2, hex(bd)); }
+    const kph = m.t && num(m.t.speed) ? String(Math.round(m.t.speed / 1.609344)) : '--';
+    text(kph, 960 + dx, 286, 94, '#f4f7fb', 'center');
+    text(Rg.gearText(m.t || {}), 996 + dx, 416, 84, '#ffffff', 'center');
+    Rg.TEXTS.forEach((spec) => {
+        const s = m.view.texts[spec.name];
+        if (!s || !s.text || s.color[3] < 0.3) return;
+        text(s.text.replace(/[\u25b2\u25bc\u25a0]\s*/g, ''), s.x, spec.baseline, spec.cap / Sr.cap(1), hex(s.color), spec.align);
+    });
 }
 
-module.exports = { draw, hex };
+module.exports = { draw };
