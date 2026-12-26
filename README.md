@@ -2,19 +2,20 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with three designs, Ring, Glass Wing and Horizon, chosen per driving mode.</b><br>
+<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with four designs, Ring, Glass Wing, Apex and Horizon, chosen per driving mode.</b><br>
 An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a US 530e. Built on <a href="https://github.com/markwwd/BMW-Apps">M Track</a> by markwwd and <a href="https://github.com/Drake1804/meridian-cluster">Meridian</a> by Drake1804.</p>
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
 > **Not tested in a car yet.** Everything here was drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
-## Three designs
+## Four designs
 
 Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
 
 - **Ring**, a white rev counter with the speed and gear inside. Default in SPORT INDIVIDUAL and SPORT+.
 - **Glass Wing**, speed and gear on two smoked-glass wings, the phone's map between them. Choose it for any mode: no mode has it by default.
+- **Apex**, a tachometer that climbs and then runs across the whole cluster, with seven rows of your choice. For any mode; by default none.
 - **Horizon**, the phone's map across the screen. Default in COMFORT, SPORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
 ## Ring
@@ -66,6 +67,31 @@ Every emulator scenario is in [screenshots/REPORT.md](screenshots/REPORT.md).
 | **Emerald and violet** | **Ice and graphite** |
 | ![Emerald and violet](screenshots/30-glass-emerald-violet.png) | ![Ice and graphite](screenshots/31-glass-ice-graphite.png) |
 
+## Apex
+
+![Apex with the phone's map (a stand-in here)](screenshots/40-apex-map.png)
+
+- **The revs:** the band fills up to a blade that stands square to it. Red from 6,000 rpm, a white line at the 6,500 cut, the figure in a box that
+  turns red with it. Eleven shift lights: the first at 4,500, one more every 200, the last at the cut. Nothing flashes.
+- **The center** has six pages, stepped by the BC button: the phone's live map with the next turn and the arrival, gear, speed (the average mpg takes
+  its old place), tires, power flow and song. The gear stays in the same corner on all of them.
+- **Power flow** shows what drives, from rpm, speed and electric power: E-Drive, Hybrid Boost, Engine Drive, Regenerating, Charging. The car sends no
+  more than that, so with the engine running, braking and charging by the engine both read *Charging*.
+- **Seven rows**, each of them oil, coolant, boost, battery, electric range, electric power, trip, odometer, average mpg, outside temperature, tires,
+  next turn, G-Force or nothing. *Default rows* and *Sport rows* set all seven; *Sport rows in Sport modes* (off by default) shows the Sport layout in
+  SPORT, SPORT INDIVIDUAL and SPORT+ and your own again after. A tire is red under 30 psi, amber under the car's own target.
+- **G-Force** needs a signal that not every car sends; without it the row is a dash and the Sport layout has boost there. If the dot leans the wrong way in
+  a curve, *G dot, swap left and right*.
+- **Colors:** amber, sapphire, emerald, violet, ice or silver. The red zone, the shift lights and warnings stay as they are.
+
+| The fuel cut, gear in the center | Speed in the center |
+|---|---|
+| ![Fuel cut](screenshots/43-apex-fuel-cut.png) | ![Speed](screenshots/42-apex-speed.png) |
+| **Power flow, regenerating, in ice** | **The song, in its cover's colors** |
+| ![Regenerating](screenshots/45-apex-regen.png) | ![Song](screenshots/46-apex-song.png) |
+| **Sport rows** | **Other rows, a low tire, in violet** |
+| ![Sport](screenshots/47-apex-sport.png) | ![Rows](screenshots/48-apex-rows.png) |
+
 ## Horizon
 
 ![Horizon inside Luma: route, no route, before the phone connects, over the limit with cruise control, a call, a cold engine](screenshots/horizon-states.png)
@@ -87,7 +113,7 @@ Horizon is based on [Meridian](https://github.com/Drake1804/meridian-cluster) by
 
 ## Driving modes
 
-Each mode chooses Ring, Glass Wing, Horizon or BMW's cluster:
+Each mode chooses Ring, Glass Wing, Apex, Horizon or BMW's cluster:
 
 | ECO PRO | COMFORT | SPORT | SPORT INDIVIDUAL | SPORT+ | ADAPTIVE |
 |---|---|---|---|---|---|
@@ -108,14 +134,14 @@ not send and never invents values. It is read-only: no coding, no diagnostics, n
 
 <p align="center"><img src="screenshots/centre/home.png" width="100%" alt="Luma Home on the centre screen"></p>
 
-Home, Driving modes, Ring preview (a live miniature, the slide panel and the lap timer), Ring, Glass Wing, Horizon, Diagnostics
+Home, Driving modes, Ring preview (a live miniature, the slide panel and the lap timer), Ring, Glass Wing, Apex, Horizon, Diagnostics
 (the decision and its reason, renderer state, every signal, a test pattern and a watchdog test for the car),
 and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's
-All settings list). Parked only: **Play demo** (a simulated drive in the Ring, marked DEMO) and the **test pattern**.
+All settings list). Parked only: **Play demo** (a simulated drive in the Ring, the Glass Wing or Apex, marked DEMO) and the **test pattern**.
 
-| Driving modes | Ring | Horizon |
-|---|---|---|
-| ![Modes](screenshots/centre/modes.png) | ![Ring](screenshots/centre/ring.png) | ![Horizon](screenshots/centre/horizon.png) |
+| Driving modes | Ring | Apex | Horizon |
+|---|---|---|---|
+| ![Modes](screenshots/centre/modes.png) | ![Ring](screenshots/centre/ring.png) | ![Apex](screenshots/centre/apex.png) | ![Horizon](screenshots/centre/horizon.png) |
 
 ## Install
 
@@ -127,9 +153,9 @@ Update, remove and recovery are covered in [docs/INSTALL.md](docs/INSTALL.md).
 
 ```sh
 npm install && npx playwright install chromium   # Playwright, for screenshots only
-npm test                                         # 110 unit and integration tests (also on Node 8.16.2)
+npm test                                         # 142 unit and integration tests (also on Node 8.16.2)
 npm run emu                                      # cluster http://localhost:8090, centre screen http://localhost:8077
-npm run shots                                    # 47 scenarios with expected decisions, screenshots/
+npm run shots                                    # 71 scenarios with expected decisions, screenshots/
 npm run build                                    # the Store's build, locally (inspection only: a placeholder SDK)
 ```
 

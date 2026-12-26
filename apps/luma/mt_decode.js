@@ -149,6 +149,12 @@ function hvCharge(v) {
 /** FES.statusSwitchDriveDynamicSport2.displayBoostPressure: x0.01 bar, 255 invalid (Cockpit+, bimmer-lab). */
 function boost(v) { const b = member(v, 'displayBoostPressure'); return num(b) && b >= 0 && b < 255 ? b / 100 : null; }
 
+/** CDS2: acceleration in g (raw x 0.002 - 65 m/s2, 65535 none; as the MGU App Kit reads it). side: 'longitudinal' | 'lateral'. Over 3 g: not a car. */
+function accel(v, side) {
+    const r = member(v, side + 'AccelerationCentreOfGravity'), g = num(r) && r >= 0 && r < 65535 ? (r * 0.002 - 65) / 9.80665 : null;
+    return g !== null && Math.abs(g) <= 3 ? Math.round(g * 1000) / 1000 : null;
+}
+
 /** KombiIF.displayRangeElectricVehicle: the electric range as the car displays it, km or miles; 4093 and up none. */
 function evRange(v) {
     const r = member(v, 'displayRangeElectricVehicle');
@@ -346,7 +352,7 @@ function dayNight(v) {
 }
 
 module.exports = {
-    rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, modeName, engineType, tank, ambient, hvEnergy, hvCharge, evRange, showsMiles, evPower, boost,
+    rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, modeName, engineType, tank, ambient, hvEnergy, hvCharge, evRange, showsMiles, evPower, boost, accel,
     CORNERS, tyreUnit, tyreBar, tyrePressures, tyreTemps, anyCorner,
     toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,
 };

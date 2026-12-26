@@ -54,6 +54,9 @@ function create(path, log) {
         const act = {
             demo: () => e.startDemo(u.value), stopDemo: () => e.stopDemo('stopped'), restore: () => e.restore(), resume: () => e.resume(),
             test: () => e.testPattern(true), untest: () => e.testPattern(false), bc: () => e.simulateBc(), watchdog: () => e.watchdogTest(),
+            // a turn of the phone's route: { icon, dist, road, left, at }, null for none
+            turn: () => { if (!e.lentBefore) { e.lentBefore = e._lent; e._lent = (now) => { const l = e.lentBefore(now); return e.fakeTurn ? Object.assign({ media: null }, l, { turn: e.fakeTurn }) : l; }; } e.fakeTurn = u.value; },
+            sportRows: () => { const r = e.sportRows(); r.forEach((id, i) => s.set('apexR' + (i + 1), id)); },
             lap: () => e.lapToggle(), lapReset: () => e.lapReset(),
             set: () => s && s.set(u.key, u.value), tab: () => attached.page && attached.page.goTab && attached.page.goTab(u.value),
             carSignals: () => { if (attached.page && attached.page.carSignals) { attached.page.carSignals(); attached.page.kick(); } },
@@ -84,7 +87,7 @@ function create(path, log) {
         if (!e) return;
         const st = e.status();
         send({ status: { reason: st.reason, text: st.reasonText, showing: st.showing, mode: st.mode, theme: st.theme, demo: st.demo, test: st.test,
-            parked: st.parked, bc: st.bc, design: st.design, ring: st.ring, glass: st.glass, renderer: st.renderer && { link: st.renderer.link, target: st.renderer.target, errors: st.renderer.errors, layerError: st.renderer.layerError },
+            parked: st.parked, bc: st.bc, design: st.design, ring: st.ring, glass: st.glass, apex: st.apex, renderer: st.renderer && { link: st.renderer.link, target: st.renderer.target, errors: st.renderer.errors, layerError: st.renderer.layerError },
             msgRate: st.msgRate, errors: st.errors, killed: st.killed } });
     };
     return {

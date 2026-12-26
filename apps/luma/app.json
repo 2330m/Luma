@@ -1,8 +1,8 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for BMW iDrive 7 with three designs, chosen per driving mode. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.5.0",
+  "description": "A digital cluster for BMW iDrive 7 with four designs, chosen per driving mode. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "version": "2.6.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -165,6 +165,11 @@
       "statusChargeOfBatteryHybrid": "rs",
       "statusPowerRelativHybrid": "rs",
       "_optional": "a plug-in hybrid's battery charge and electric power in the Ring design"
+    },
+    "de.bmw.infotainment.vehicle.CDS2": {
+      "statusLongitudinalAccelerationMassCenter": "rs",
+      "statusLateralAccelerationMassCenter": "rs",
+      "_optional": "Apex: the G-Force row (it reads a dash)"
     }
   },
   "screens": [
@@ -214,6 +219,10 @@
           "Glass Wing"
         ],
         [
+          "apex",
+          "Apex"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -236,6 +245,10 @@
         [
           "glass",
           "Glass Wing"
+        ],
+        [
+          "apex",
+          "Apex"
         ],
         [
           "meridian",
@@ -262,6 +275,10 @@
           "Glass Wing"
         ],
         [
+          "apex",
+          "Apex"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -284,6 +301,10 @@
         [
           "glass",
           "Glass Wing"
+        ],
+        [
+          "apex",
+          "Apex"
         ],
         [
           "meridian",
@@ -310,6 +331,10 @@
           "Glass Wing"
         ],
         [
+          "apex",
+          "Apex"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -332,6 +357,10 @@
         [
           "glass",
           "Glass Wing"
+        ],
+        [
+          "apex",
+          "Apex"
         ],
         [
           "meridian",
@@ -358,6 +387,10 @@
           "Glass Wing"
         ],
         [
+          "apex",
+          "Apex"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -380,6 +413,10 @@
         [
           "glass",
           "Glass Wing"
+        ],
+        [
+          "apex",
+          "Apex"
         ],
         [
           "meridian",
@@ -782,7 +819,7 @@
       "options": [
         [
           "mtrack",
-          "Ring panel, Glass Wing pages"
+          "Ring panel, Glass Wing and Apex pages"
         ],
         [
           "peek",
@@ -1144,6 +1181,542 @@
       "label": "Glass Wing: driving mode badge",
       "type": "bool",
       "default": true
+    },
+    {
+      "key": "apexCenter",
+      "label": "Apex: center",
+      "type": "choice",
+      "default": "map",
+      "options": [
+        [
+          "map",
+          "Phone map (tires without one)"
+        ],
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "speed",
+          "Speed"
+        ],
+        [
+          "tpms",
+          "Tires"
+        ],
+        [
+          "power",
+          "Power flow"
+        ],
+        [
+          "media",
+          "Song"
+        ]
+      ]
+    },
+    {
+      "key": "apexColor",
+      "label": "Apex: color",
+      "type": "choice",
+      "default": "amber",
+      "options": [
+        [
+          "amber",
+          "Amber"
+        ],
+        [
+          "sapphire",
+          "Sapphire (blue)"
+        ],
+        [
+          "emerald",
+          "Emerald (green)"
+        ],
+        [
+          "violet",
+          "Violet"
+        ],
+        [
+          "ice",
+          "Ice (cyan)"
+        ],
+        [
+          "silver",
+          "Silver"
+        ]
+      ]
+    },
+    {
+      "key": "apexR1",
+      "label": "Apex: row 1",
+      "type": "choice",
+      "default": "oil",
+      "options": [
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "evrange",
+          "Electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "trip",
+          "Trip distance"
+        ],
+        [
+          "odo",
+          "Odometer"
+        ],
+        [
+          "tires",
+          "Tire pressures"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "mpg",
+          "Average mpg"
+        ],
+        [
+          "outside",
+          "Outside temperature"
+        ],
+        [
+          "turn",
+          "Next turn"
+        ],
+        [
+          "gforce",
+          "G-Force"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "apexR2",
+      "label": "Apex: row 2",
+      "type": "choice",
+      "default": "batt",
+      "options": [
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "evrange",
+          "Electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "trip",
+          "Trip distance"
+        ],
+        [
+          "odo",
+          "Odometer"
+        ],
+        [
+          "tires",
+          "Tire pressures"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "mpg",
+          "Average mpg"
+        ],
+        [
+          "outside",
+          "Outside temperature"
+        ],
+        [
+          "turn",
+          "Next turn"
+        ],
+        [
+          "gforce",
+          "G-Force"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "apexR3",
+      "label": "Apex: row 3",
+      "type": "choice",
+      "default": "evrange",
+      "options": [
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "evrange",
+          "Electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "trip",
+          "Trip distance"
+        ],
+        [
+          "odo",
+          "Odometer"
+        ],
+        [
+          "tires",
+          "Tire pressures"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "mpg",
+          "Average mpg"
+        ],
+        [
+          "outside",
+          "Outside temperature"
+        ],
+        [
+          "turn",
+          "Next turn"
+        ],
+        [
+          "gforce",
+          "G-Force"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "apexR4",
+      "label": "Apex: row 4",
+      "type": "choice",
+      "default": "epower",
+      "options": [
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "evrange",
+          "Electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "trip",
+          "Trip distance"
+        ],
+        [
+          "odo",
+          "Odometer"
+        ],
+        [
+          "tires",
+          "Tire pressures"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "mpg",
+          "Average mpg"
+        ],
+        [
+          "outside",
+          "Outside temperature"
+        ],
+        [
+          "turn",
+          "Next turn"
+        ],
+        [
+          "gforce",
+          "G-Force"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "apexR5",
+      "label": "Apex: row 5",
+      "type": "choice",
+      "default": "trip",
+      "options": [
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "evrange",
+          "Electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "trip",
+          "Trip distance"
+        ],
+        [
+          "odo",
+          "Odometer"
+        ],
+        [
+          "tires",
+          "Tire pressures"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "mpg",
+          "Average mpg"
+        ],
+        [
+          "outside",
+          "Outside temperature"
+        ],
+        [
+          "turn",
+          "Next turn"
+        ],
+        [
+          "gforce",
+          "G-Force"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "apexR6",
+      "label": "Apex: row 6",
+      "type": "choice",
+      "default": "odo",
+      "options": [
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "evrange",
+          "Electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "trip",
+          "Trip distance"
+        ],
+        [
+          "odo",
+          "Odometer"
+        ],
+        [
+          "tires",
+          "Tire pressures"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "mpg",
+          "Average mpg"
+        ],
+        [
+          "outside",
+          "Outside temperature"
+        ],
+        [
+          "turn",
+          "Next turn"
+        ],
+        [
+          "gforce",
+          "G-Force"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "apexR7",
+      "label": "Apex: row 7",
+      "type": "choice",
+      "default": "tires",
+      "options": [
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "evrange",
+          "Electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "trip",
+          "Trip distance"
+        ],
+        [
+          "odo",
+          "Odometer"
+        ],
+        [
+          "tires",
+          "Tire pressures"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "mpg",
+          "Average mpg"
+        ],
+        [
+          "outside",
+          "Outside temperature"
+        ],
+        [
+          "turn",
+          "Next turn"
+        ],
+        [
+          "gforce",
+          "G-Force"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "apexSport",
+      "label": "Apex: Sport rows in Sport modes",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "apexMode",
+      "label": "Apex: driving mode",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "apexCover",
+      "label": "Apex: colors from the album cover",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "apexFlipG",
+      "label": "Apex: G dot, swap left and right",
+      "type": "bool",
+      "default": false
     },
     {
       "key": "merSpeedUnit",

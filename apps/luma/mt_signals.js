@@ -36,6 +36,8 @@ const SUBSCRIPTIONS = [
     ['de.bmw.infotainment.vehicle.TPMS', '1', ['statusTyrePressure', 'statusTyreTemperature', 'statusTargetTyrePressure']],
     ['de.bmw.infotainment.drivingexcitement.Efficiencytainment2', '1', ['statusChargeOfBatteryHybrid', 'statusPowerRelativHybrid']],
 ];
+/** Heard only once something shows them (want()): the car sends them many times a second. */
+const LATER = { g: ['de.bmw.infotainment.vehicle.CDS2', '1', ['statusLongitudinalAccelerationMassCenter', 'statusLateralAccelerationMassCenter']] };
 /**
  * Fields polled through their getter: speed and rpm when no notification came for a while; the tyres every
  * TIMING.tyrePollMs (the car is not known to notify them: BMW's own screens read them).
@@ -58,26 +60,39 @@ class Signals {
         this.st = {};
         this.inFlight = {};
         this.fails = {};
+        this.wanted = {}; this.ready = false;
         this.stopped = false;
     }
     async start() {
         for (let i = 0; i < SUBSCRIPTIONS.length && !this.stopped; i++) {
-            const s = SUBSCRIPTIONS[i], iface = s[0];
-            const handlers = {};
-            s[2].forEach((field) => {
-                handlers[field] = this.guard('signal ' + field, (v) => { this._heard(iface, field); this.onSignal(iface, field, v); });
-            });
-            this.st[iface] = 'waiting';
-            try {
-                const sub = await this.source.watch(iface, s[1], handlers, this.log);
-                if (this.stopped) { if (sub && sub.shutdown) sub.shutdown(); return; }
-                this.subs[iface] = sub;
-                this.st[iface] = sub && sub.error ? 'error: ' + sub.error : 'subscribed';
-            } catch (e) {
-                this.st[iface] = 'error: ' + (e && e.message || e);
-            }
+            await this._watch(SUBSCRIPTIONS[i]);
         }
+        if (this.stopped) return;
         this.log.info('signals: ' + Object.keys(this.st).map((k) => k.split('.').pop() + ' ' + this.st[k]).join(', '));
+        this.ready = true;
+        Object.keys(this.wanted).forEach((k) => this.want(k));
+    }
+    /** Subscribes one of LATER's groups, once; before the others are done it waits for them. */
+    want(name) {
+        this.wanted[name] = true;
+        const s = LATER[name];
+        if (!this.ready || this.stopped || !s || this.st[s[0]]) return;
+        this._watch(s).then(() => this.log.info('signals: ' + name + ' ' + this.st[s[0]]), (e) => this.log.error('signals: ' + e));
+    }
+    async _watch(s) {
+        const iface = s[0], handlers = {};
+        s[2].forEach((field) => {
+            handlers[field] = this.guard('signal ' + field, (v) => { this._heard(iface, field); this.onSignal(iface, field, v); });
+        });
+        this.st[iface] = 'waiting';
+        try {
+            const sub = await this.source.watch(iface, s[1], handlers, this.log);
+            if (this.stopped) { if (sub && sub.shutdown) sub.shutdown(); return; }
+            this.subs[iface] = sub;
+            this.st[iface] = sub && sub.error ? 'error: ' + sub.error : 'subscribed';
+        } catch (e) {
+            this.st[iface] = 'error: ' + (e && e.message || e);
+        }
     }
     /**
      * A value came by itself: the provider answers again, so a back-off its getter's failures started ends now (else a
@@ -122,4 +137,4 @@ class Signals {
     }
 }
 
-module.exports = { Signals, SUBSCRIPTIONS, POLL, CC_IFACE };
+module.exports = { Signals, SUBSCRIPTIONS, LATER, POLL, CC_IFACE };

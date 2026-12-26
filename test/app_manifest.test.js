@@ -7,7 +7,7 @@ const APP = path.join(ROOT, 'apps', 'luma');
 const app = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8'));
 const repo = JSON.parse(fs.readFileSync(path.join(ROOT, 'mgu-repo.json'), 'utf8'));
 const MERIDIAN = require('./meridian_signals.json');
-const { SUBSCRIPTIONS } = require(path.join(APP, 'mt_signals'));
+const { SUBSCRIPTIONS, LATER } = require(path.join(APP, 'mt_signals'));
 
 /* Flags other installed apps use for these fields (a wrong 'r' makes the head unit refuse the install). */
 const PROVEN = {
@@ -19,6 +19,8 @@ const PROVEN = {
     highVoltageStorageInfoToExternal: 's', statusChargeOfBatteryHybrid: 'rs', statusPowerRelativHybrid: 'rs', displayRangeElectricVehicle: 'rs',
     // TPMS: as cluster_themes (bimmer-lab) and Cockpit+ declare them; read through the getter (polled)
     statusTyrePressure: 'rs', statusTyreTemperature: 'rs', statusTargetTyrePressure: 'rs',
+    // acceleration: as the MGU App Kit's own G-Force, M Vitals and Warm-Up declare it
+    statusLongitudinalAccelerationMassCenter: 'rs', statusLateralAccelerationMassCenter: 'rs',
 };
 
 function jsFiles() { return fs.readdirSync(APP).filter((f) => /^(mt_.*|mer_.*|main)\.js$/.test(f) && !/^mt_font_/.test(f)); }
@@ -27,14 +29,14 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.5.0');
+        assert.strictEqual(app.version, '2.6.0');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);
     },
     'signals in app.json are exactly what mt_signals and Meridian subscribe, with proven flags'() {
         const fromCode = {};
-        SUBSCRIPTIONS.forEach((s) => { fromCode[s[0]] = s[2].slice().sort(); });
+        SUBSCRIPTIONS.concat(Object.keys(LATER).map((k) => LATER[k])).forEach((s) => { fromCode[s[0]] = s[2].slice().sort(); });
         // Meridian's own manifest, as it was installed in a car: every name and flag of it, and nothing more
         Object.keys(MERIDIAN).forEach((i) => { fromCode[i] = fromCode[i] || []; });
         Object.keys(MERIDIAN).forEach((i) => Object.keys(MERIDIAN[i]).forEach((k) => {
@@ -87,7 +89,7 @@ module.exports = {
         assert.strictEqual(d.modeSportPlus, 'mtrack');
         const M = require(path.join(APP, 'mt_modes'));
         M.SLOTS.forEach((m) => assert.strictEqual(M.DEFAULT[m], d[M.KEY[m]], m));
-        app.settings.filter((s) => /^mode|^fixed/.test(s.key)).forEach((s) => assert.deepStrictEqual(s.options.map((o) => o[1]), ['Ring', 'Glass Wing', 'Horizon (map)', 'BMW cluster'], s.key));
+        app.settings.filter((s) => /^mode|^fixed/.test(s.key)).forEach((s) => assert.deepStrictEqual(s.options.map((o) => o[1]), ['Ring', 'Glass Wing', 'Apex', 'Horizon (map)', 'BMW cluster'], s.key));
         assert.strictEqual(d.enabled, true);
         assert.strictEqual(d.bcMode, 'mtrack');
     },

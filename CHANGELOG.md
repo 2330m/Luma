@@ -1,5 +1,18 @@
 # Changelog
 
+## Luma 2.6.0 (2026-12-26)
+
+- **Apex**, a fourth design, chosen per driving mode: a tachometer that climbs and then runs across the whole cluster, eleven shift lights, a center with
+  six pages (the phone's map, gear, speed, tires, power flow, song) and seven rows of your choice, in six colors. *Default rows* and *Sport rows* set all
+  seven at once; *Sport rows in Sport modes* (off by default) shows the Sport layout by itself. No driving mode has Apex by default.
+- **Faster to respond** (Ring, Glass Wing, Apex): a new rpm or speed is drawn at once instead of with the next frame, and the needle follows more
+  closely. In simulation it is about 30 % less behind the engine (at 20 values a second: 63 ms, before 88).
+- **Less work:** the Glass Wing takes about a quarter less processor time while driving, and coming back to it no longer unpacks its pictures again.
+- **Fixed:** stepping to the phone's map with the BC button showed another page for half a second first. Now the page before stays until the map is there.
+  Quick presses of the BC button are all counted: a second one within 0.8 s used to be lost.
+- New read-only car signals, heard only while an Apex row shows G-Force: `CDS2.statusLongitudinalAccelerationMassCenter`, `statusLateralAccelerationMassCenter`.
+- Not tested in a car.
+
 ## Luma 2.5.0 (2026-12-26)
 
 - **Ring: your gauges and colors.** Each of the four wing gauges can be coolant, fuel, oil, battery, boost or nothing. Under the gear: the lap

@@ -36,7 +36,7 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 | Renderer restart, quarantine, kill file, switch-off | all release / recover as designed | — |
 | Watchdog (hang fade) | value animation sent; the emulator can play it or not | whether this car's KOMBI plays renderer animations |
 | Night dimming | follows `statusDayNightChangeOver` | the signal on this car |
-| Centre screen (all 8 pages, touch targets) | drawn by the kit's centre-screen emulator with its GPU renderer | the real HMI; the iDrive knob on the pages needs the Controller gate |
+| Centre screen (all 9 pages, touch targets) | drawn by the kit's centre-screen emulator with its GPU renderer | the real HMI; the iDrive knob on the pages needs the Controller gate |
 | Startup with the car, settings persistence | kit `autostart` and `data/settings.json` | the platform starting it |
 
 ## The parked test (do this first, parked, parking brake on)
@@ -57,6 +57,9 @@ You need cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer. Photograph t
 8. **Horizon (SPORT):** the checks above. Switch SPORT ↔ SPORT+ a few times.
    **Glass Wing** (choose it for a mode): the scales' top ends clear of the dash, AUTO H and the (P) whole, no half dial of BMW's under the
    wings, boost against BMW's Sport displays, the map between the wings, song and turn right.
+   **Apex** (choose it for a mode): the rpm box clear of AUTO H and whole under the dash's edge, the eleven lights whole, the lowest row and the
+   letters P R N D M above BMW's bottom row, the odometer against BMW's. *Sport rows*: does G-Force show a number? On a short drive in an
+   empty place, with a passenger: braking moves the dot down, a right turn moves it right. If a right turn moves it left, *G dot, swap left and right*.
 9. **Warnings.** In every design: open a door (BMW's warning must show), unbuckle the belt (the telltale must show).
 10. **Ways back.** ECO PRO, *BMW display now*, *Luma OFF*: BMW's cluster each time.
 11. **Watchdog test** (Ring, Diagnostics): a fade and return after 4 s means this KOMBI would also fade out a hung app.

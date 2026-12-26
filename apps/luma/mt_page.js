@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_page.js - Luma's centre-screen app: Home, Driving modes, Ring, Glass Wing, Horizon, Display,
+ * mt_page.js - Luma's centre-screen app: Home, Driving modes, Ring, Glass Wing, Apex, Horizon, Display,
  * Diagnostics, About. Drawn on the MGU App Kit's canvas screen (1600 x 520 logical px). With the kit's
  * GPU renderer every element registered with cv.target() takes a tap on the touchscreen and the iDrive
  * controller's turn and press, in drawing order (the rail first, then the page). Without it the same picture
@@ -14,6 +14,7 @@ const M = require('./mt_modes');
 const Gd = require('./mt_guard');
 const Pv = require('./mt_preview');
 const Probe = require('./mt_probe');
+const Ax = require('./mt_apex_state');
 
 const W = 1600, H = 520;
 const COL = {
@@ -24,13 +25,14 @@ const COL = {
 const RAIL = { x: 16, y: 50, w: 244, h: 41, gap: 3 };
 const CX = 284, CR = 1584;
 const TABS = [
-    ['home', 'Home'], ['modes', 'Driving modes'], ['ring', 'Ring'], ['glass', 'Glass Wing'], ['meridian', 'Horizon'], ['display', 'Display'],
+    ['home', 'Home'], ['modes', 'Driving modes'], ['ring', 'Ring'], ['glass', 'Glass Wing'], ['apex', 'Apex'], ['meridian', 'Horizon'], ['display', 'Display'],
     ['diag', 'Diagnostics'], ['about', 'About'],
 ];
 const RING_KEYS = ['ringLT', 'ringLB', 'ringRT', 'ringRB', 'ringWell', 'ringOutside', 'ringDial', 'ringNeedle', 'ringBezel', 'ringClock', 'ringElectric'];
-/** What the Ring and the Glass Wing share. */
+/** What the Ring, the Glass Wing and Apex share. */
 const DISPLAY_KEYS = ['ringGreen', 'bcMode', 'bcPeekSec', 'tankLitres', 'speedCal', 'clock24', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold'];
 const GLASS_KEYS = ['glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub', 'glassColorL', 'glassColorR', 'glassCover', 'glassBadge'];
+const APEX_KEYS = ['apexR1', 'apexR2', 'apexR3', 'apexR4', 'apexR5', 'apexR6', 'apexR7', 'apexCenter', 'apexColor', 'apexSport', 'apexMode', 'apexCover', 'apexFlipG'];
 const MODE_KEYS = ['followMode', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback', 'fixedTheme'];
 const MERIDIAN_KEYS = ['merAccent', 'merMap', 'merTurns', 'merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage',
     'merCold', 'merSum', 'merWelcome', 'merMessages', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit'];
@@ -119,6 +121,7 @@ class Page {
         if (id === 'ring') return st.design === 'mtrack' && st.showing ? 'On' : '';
         if (id === 'modes') return st.mode ? M.LABEL[st.mode] : 'no signal';
         if (id === 'glass') return st.design === 'glass' && st.showing ? 'On' : '';
+        if (id === 'apex') return st.design === 'apex' && st.showing ? 'On' : '';
         if (id === 'meridian') return st.design === 'meridian' && st.showing ? 'On' : '';
         if (id === 'diag') return st.errors ? st.errors + ' err' : (st.renderer && st.renderer.link === 'ready' ? 'OK' : '');
         if (id === 'about') return this.version();
@@ -249,14 +252,14 @@ class Page {
         else this.button(cv, CX + 208, by, 196, bh, 'BMW display now', () => eng && eng.restore(), 'restore', '');
         if (st && st.demo) this.button(cv, CX + 416, by, 194, bh, 'Stop demo', () => eng.stopDemo('stopped'), 'demo', 'warn');
         else this.button(cv, CX + 416, by, 194, bh, 'Play demo', () => { const r = eng && eng.startDemo(st && st.theme); if (r) this.flash(r); }, 'demo', '');
-        cv.text(st && !st.parked ? 'The demo and the test pattern play only while parked' : 'Demo: about a minute of simulated driving in the ' + (st && st.theme === 'glass' ? 'Glass Wing' : 'Ring') + ', marked DEMO', CX, by + 82, 15, COL.faint, { literal: true });
+        cv.text(st && !st.parked ? 'The demo and the test pattern play only while parked' : 'Demo: about a minute of simulated driving in the ' + (st && (st.theme === 'glass' || st.theme === 'apex') ? M.THEME_LABEL[st.theme] : 'Ring') + ', marked DEMO', CX, by + 82, 15, COL.faint, { literal: true });
         // live preview
         const k = 0.34, px = CR - 1920 * k, py = 66;
         const mer = !!(st && st.design === 'meridian' && st.meridian);
-        if (mer) this.meridianCard(cv, px, py, 1920 * k, 720 * k, st); else if (eng) Pv.draw(cv, px, py, k, eng.previewModel(st && st.design === 'glass'));
+        if (mer) this.meridianCard(cv, px, py, 1920 * k, 720 * k, st); else if (eng) Pv.draw(cv, px, py, k, eng.previewModel(st && st.design));
         if (!mer) this.title(cv, px, 58 + 720 * k + 34, 'Live preview');
         if (!mer) cv.text('Values from the car' + (st && st.demo ? ' (demo)' : ''), px + 160, 58 + 720 * k + 34, 14, COL.faint, { literal: true });
-        cv.target(px, py, 1920 * k, 720 * k, () => { this.tab = mer ? 'meridian' : st && st.design === 'glass' ? 'glass' : 'ring'; this.kick(); }, 'home:preview', 10);
+        cv.target(px, py, 1920 * k, 720 * k, () => { this.tab = mer ? 'meridian' : st && (st.design === 'glass' || st.design === 'apex') ? st.design : 'ring'; this.kick(); }, 'home:preview', 10);
     }
 
     ringTab(cv, bottom, st) {
@@ -278,7 +281,7 @@ class Page {
         cv.text('Brightness, night, clock format, fuel tank, the BC button and the green shift glow are under Display.', CX, bottom - 14, 14, COL.faint, { literal: true });
     }
     displayTab(cv, bottom, st) {
-        this.title(cv, CX, 74, 'Display: for the Ring and the Glass Wing');
+        this.title(cv, CX, 74, 'Display: for the Ring, the Glass Wing and Apex');
         this.rows(cv, DISPLAY_KEYS, CX, 88, (CR - CX - 16) / 2, 2, bottom - 70);
         const bc = st && st.bc;
         if (!bc) return;
@@ -292,13 +295,28 @@ class Page {
         this.title(cv, CX, 74, 'Glass Wing: what it shows, and its colors');
         this.rows(cv, GLASS_KEYS, CX, 88, 372, 2, bottom - 70, 'Glass Wing: ');
         const x = CX + 790, k = (CR - x) / 1920;
-        if (eng) Pv.draw(cv, x, 88, k, eng.previewModel(true));
+        if (eng) Pv.draw(cv, x, 88, k, eng.previewModel('glass'));
         const by = 88 + 720 * k + 22;
         if (st && st.demo) this.button(cv, x, by, 170, 46, 'Stop demo', () => eng.stopDemo('stopped'), 'gdemo', 'warn');
         else this.button(cv, x, by, 170, 46, 'Play demo', () => { const r = eng && eng.startDemo('glass'); if (r) this.flash(r); }, 'gdemo', 'primary');
         if (st && st.design === 'glass') this.button(cv, x + 182, by, 170, 46, 'Next page', () => { const r = eng.nextPage(); if (r) this.flash(r); }, 'gpage', '');
         cv.text('The BC button steps the center: the phone\'s map if there is one, tires, trip, song.', CX, bottom - 40, 15, COL.dim, { literal: true });
         cv.text('Brightness, night, fuel tank, speed calibration, the BC button and the green shift glow are under Display.', CX, bottom - 14, 14, COL.faint, { literal: true });
+    }
+    apexTab(cv, bottom, st) {
+        const eng = this.eng;
+        this.title(cv, CX, 74, 'Apex: its rows, its center and its color');
+        this.rows(cv, APEX_KEYS, CX, 88, 372, 2, bottom - 60, 'Apex: ');
+        const x = CX + 790, k = (CR - x) / 1920, w = 170, say = (r) => { if (r) this.flash(r); };
+        if (eng) Pv.draw(cv, x, 88, k, eng.previewModel('apex'));
+        const by = 88 + 720 * k + 22, rows = (list) => () => Ax.ROW_KEYS.forEach((key, i) => { if (this.get(key) !== list[i]) this.set(key, list[i]); });
+        if (st && st.demo) this.button(cv, x, by, w, 46, 'Stop demo', () => eng.stopDemo('stopped'), 'ademo', 'warn');
+        else this.button(cv, x, by, w, 46, 'Play demo', () => say(eng && eng.startDemo('apex')), 'ademo', 'primary');
+        if (st && st.design === 'apex') this.button(cv, x + w + 12, by, w, 46, 'Next page', () => say(eng.nextPage()), 'apage', '');
+        this.button(cv, x, by + 56, w, 46, 'Default rows', rows(Ax.DEFAULT_ROWS), 'arows', '');
+        this.button(cv, x + w + 12, by + 56, w, 46, 'Sport rows', () => rows(eng ? eng.sportRows() : Ax.sportRows({}))(), 'asport', '');
+        cv.text('The BC button steps the center: the phone\'s map if there is one, gear, speed, tires, power flow, song.', CX, bottom - 32, 15, COL.dim, { literal: true });
+        cv.text('Brightness, night, fuel tank, speed calibration and the BC button are under Display.', CX, bottom - 10, 14, COL.faint, { literal: true });
     }
     modesTab(cv, bottom, st) {
         this.title(cv, CX, 74, 'Driving modes');
@@ -380,7 +398,7 @@ class Page {
         cv.text('Luma', CX, 124, 40, '#ffffff', { font: 'bold', literal: true });
         cv.text('version ' + this.version(), CX + 150, 122, 18, COL.accentHi, { literal: true });
         const lines = [
-            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with three designs, Ring, Glass Wing and Horizon, drawn through cluster-render.',
+            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with four designs, Ring, Glass Wing, Apex and Horizon, drawn through cluster-render.',
             'Read-only: Luma never writes to the car, codes nothing and changes no firmware.',
             'BMW\'s warning lights stay above the theme; Luma steps aside for Check Control messages, warnings,',
             'missing speed or rpm, renderer errors, and whenever you choose the BMW display.',

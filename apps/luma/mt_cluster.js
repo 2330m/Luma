@@ -1,8 +1,8 @@
 'use strict';
 /**
- * mt_cluster.js - the Ring and Glass Wing designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
+ * mt_cluster.js - the Ring, Glass Wing and Apex designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
  *
- *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default) or mt_glass.js
+ *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default), mt_glass.js or mt_apex.js
  *   out.start()                 connect; assets, fonts and every layer are made hidden at once (the client
  *                               sends them when the socket opens, text once the service says it takes text)
  *   out.apply(view)             send what changed since the last view (uniforms, strings, colours, places)
@@ -26,7 +26,7 @@ const SH = require('./mt_ring_shaders');
 const Ring = require('./mt_ring');
 
 /**
- * What is drawn comes from a theme, mt_ring.js or mt_glass.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
+ * What is drawn comes from a theme, mt_ring.js, mt_glass.js or mt_apex.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
  * effect's R8 sheet, and `art` (sheet name -> a function drawing it). The Glass Wing also has PICTURES (RGBA, `painted()` once a
  * connection, others with a view) and text layers that get their place and size with their string.
  */
@@ -82,6 +82,7 @@ class ClusterOut extends EventEmitter {
         this.aliveAnim = 0;
         this.connectAt = 0;
         this.paintKey = null; this.pictureKeys = {};      // the pictures this connection has
+        this.sheetKeys = {};
         this.sheetKey = '';      // the art this connection's sheets hold (a new one's are empty)
         this.textAnims = {};
         this.textArmAt = 0;
@@ -242,7 +243,14 @@ class ClusterOut extends EventEmitter {
             this.paintKey = paint;
         }
         if (this.sheetKey === key) return;
-        Object.keys(this.theme.art).forEach((k) => this.cr.pixels(this.refs['sheet:' + k], null, this.theme.art[k](get).data));
+        // a theme that says which of its sheets a choice changes (artKeys) has only those drawn and sent again
+        const own = this.theme.artKeys || {};
+        Object.keys(this.theme.art).forEach((k) => {
+            const now = own[k] ? own[k](get || (() => undefined)) : key;
+            if (this.sheetKeys[k] === now) return;
+            this.cr.pixels(this.refs['sheet:' + k], null, this.theme.art[k](get).data);
+            this.sheetKeys[k] = now;
+        });
         this.sheetKey = key;     // only once sent: a draw that throws is tried again next time
     }
 

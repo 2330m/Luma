@@ -30,10 +30,11 @@ const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault'
     { action: 'lose', value: 'speed', on: false }, { action: 'lose', value: 'rpm', on: false }, { action: 'lose', value: 'mode', on: false }, { action: 'lose', value: 'kombi', on: false },
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'noSign', value: false },
     { action: 'map', value: false }, { action: 'hybrid', value: { soc: 72, range: 19, power: 0 } }, app({ do: 'stopDemo' }), app({ do: 'untest' }), app({ do: 'resume' }), app({ do: 'lapReset' }),
-    set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), { action: 'boost', value: null }, { action: 'song', value: null },
+    set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), { action: 'boost', value: null }, { action: 'song', value: null }, { action: 'g', value: null }, app({ do: 'turn', value: null }),
+    set('apexCenter', 'map'), set('apexColor', 'amber'), set('apexSport', false), set('apexMode', true)].concat(['oil', 'batt', 'evrange', 'epower', 'trip', 'odo', 'tires'].map((v, i) => set('apexR' + (i + 1), v)), [
     set('glassCenter', 'map'), set('glassLT', 'fuel'), set('glassLB', 'boost'), set('glassRT', 'batt'), set('glassRB', 'epower'), set('glassSub', 'oil'), set('glassColorL', 'sapphire'), set('glassColorR', 'crimson'), set('ringDial', 'white'), set('ringNeedle', 'blue'), set('ringBezel', 'silver'), set('ringLT', 'coolant'), set('ringLB', 'fuel'), set('ringRT', 'oil'), set('ringRB', 'batt'), set('ringWell', 'lap'), set('merAccent', 'copper'), set('merMileage', true), set('glassCover', true), set('glassBadge', true),
     // through COMFORT (Horizon), so that the Ring starts closed; then SPORT+, which has the Ring
-    { action: 'mode', value: 4 }, wait(1500), { action: 'mode', value: 2 }, { action: 'scenario', value: 'drive' }, { action: 'at', value: 20 }];
+    { action: 'mode', value: 4 }, wait(1500), { action: 'mode', value: 2 }, { action: 'scenario', value: 'drive' }, { action: 'at', value: 20 }]);
 
 /** The Ring (SPORT+) with set values. */
 const ring = (car, hv, more) => [{ action: 'hybrid', value: Object.assign({ soc: 72, range: 19, power: 0 }, hv) },
@@ -42,6 +43,10 @@ const R = (page) => ({ showing: true, design: 'mtrack', page: page || 'off' });
 /** The Glass Wing, chosen for SPORT. */
 const glass = (car, hv, more) => [set('modeSport', 'glass'), { action: 'mode', value: 1 }].concat(ring(car, hv, [wait(1600)].concat(more || [])));
 const G = (page) => ({ showing: true, design: 'glass', page });
+/** Apex, chosen for SPORT. */
+const apex = (car, hv, more) => [set('modeSport', 'apex'), { action: 'mode', value: 1 }].concat(ring(car, hv, [wait(1600)].concat(more || [])));
+const A = (page) => ({ showing: true, design: 'apex', page });
+const TURN = app({ do: 'turn', value: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave', left: '14 min · 6.2 mi', at: '11:16' } });
 const SONG = { action: 'song', value: { title: 'Midnight Drive', artist: 'The Night Run' } };
 /** The same with its cover: one of bench/covers. */
 const COVERED = (n) => ({ action: 'song', value: { title: 'Take Me Somewhere', artist: 'Night Arcade', cover: n } });
@@ -81,6 +86,21 @@ const SCENARIOS = [
     ['glass-no-hybrid', glass(cruise, {}, [{ action: 'hybrid', value: null }, wait(1500)]), G('tpms'), null, 'A car that sends no battery values: dashes'],
     ['glass-check-control', glass(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
     ['glass-to-ring', glass(cruise, {}, [{ action: 'mode', value: 2 }, wait(3000)]), R(), null, 'SPORT to SPORT+: the Glass Wing goes, the Ring comes'],
+    ['apex-map', apex(cruise, { power: 22 }, [{ action: 'boost', value: 0.42 }, { action: 'map', value: true }, TURN, wait(2500)]), A('map'), '40-apex-map.png', 'Apex: the phone\'s live map (a stand-in here), the next turn over it'],
+    ['apex-ramp', apex({ rpm: 1000, speed: 24, gear: 2 }, { power: -18 }), A('tpms'), '41-apex-tires.png', 'No phone map: the tires; the blade square to the climb'],
+    ['apex-speed', apex({ rpm: 5200, speed: 112, gear: 5 }, { power: 80 }, [set('apexCenter', 'speed'), { action: 'boost', value: 1.1 }, wait(1500)]), A('speed'), '42-apex-speed.png', 'The speed in the center, the average use in its old place'],
+    ['apex-cut', apex({ rpm: 6500, speed: 122, gear: 3, oil: 141 }, { power: 100 }, [set('apexCenter', 'gear'), { action: 'boost', value: 1.3 }, wait(1500)]), A('gear'), '43-apex-fuel-cut.png', 'The 6,500 rpm fuel cut with the gear in the center; oil over 140 degC in red'],
+    ['apex-power', apex({ speed: 58, gear: 4 }, { soc: 64, range: 17, power: 42 }, [set('apexCenter', 'power'), wait(1500)]), A('power'), '44-apex-power.png', 'The power flow: on the battery'],
+    ['apex-regen', [set('modeComfort', 'apex'), { action: 'mode', value: 17 }].concat(ring({ speed: 42, gear: 4 }, { soc: 64, range: 17, power: -41 }, [set('apexCenter', 'power'), set('apexColor', 'ice'), wait(3000)])), A('power'), '45-apex-regen.png', 'The car in HYBRID, regenerating; in ice'],
+    ['apex-song', apex(cruise, {}, [set('apexCenter', 'media'), COVERED(3), wait(4500)]), A('media'), '46-apex-song.png', 'The song, in its cover\'s colors'],
+    ['apex-sport', apex({ rpm: 4700, speed: 74, gear: 3 }, { power: 60 }, [{ action: 'g', value: [0.42, 0.28] }, set('apexSport', true), wait(2500)]), A('tpms'), '47-apex-sport.png', 'Sport rows by themselves in SPORT: G-Force first'],
+    ['apex-sport-off', [set('modeComfort', 'apex'), set('apexSport', true), { action: 'mode', value: 4 }].concat(ring(cruise, {}, [wait(1600)])), A('tpms'), null, 'The same setting in COMFORT: the driver\'s own rows'],
+    ['apex-rows', apex(cruise, { power: 30 }, [{ action: 'g', value: [-0.3, -0.86] }, TURN, set('apexR1', 'turn'), set('apexR2', 'gforce'), set('apexR3', 'coolant'), set('apexR4', 'boost'), set('apexR5', 'mpg'), set('apexR6', 'outside'), set('apexColor', 'violet'), { action: 'tyreLow', value: true }, wait(11500)]), A('tpms'), '48-apex-rows.png', 'Other rows, one tire low, braking hard; in violet'],
+    ['apex-pages', apex(cruise, {}, [{ action: 'bc' }, wait(500), { action: 'bc' }, wait(500), { action: 'bc' }, wait(1200)]), A('gear'), null, 'BC button, three quick presses: power flow, song, gear (no phone map: it is left out)'],
+    ['apex-no-hybrid', apex(cruise, {}, [{ action: 'hybrid', value: null }, set('apexCenter', 'power'), wait(1500)]), A('power'), '49-apex-no-hybrid.png', 'A car that sends no battery values: dashes'],
+    ['apex-night', apex(cruise, {}, [{ action: 'night', value: true }, wait(900)]), A('tpms'), null, 'Night: dimmed'],
+    ['apex-check-control', apex(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
+    ['apex-to-ring', apex(cruise, {}, [{ action: 'mode', value: 2 }, wait(3000)]), R(), null, 'SPORT to SPORT+: Apex goes, the Ring comes'],
     ['horizon-sport', [{ action: 'at', value: null }, { action: 'mode', value: 1 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'SPORT (default): Horizon, here with no phone, so no map and no song (screenshots/horizon-states.png has them)'],
     ['horizon-accent', [{ action: 'at', value: null }, COVERED(2), { action: 'mode', value: 1 }, set('merAccent', 'sapphire'), set('merMileage', false), wait(9000)], { showing: true, design: 'meridian' }, '12-horizon-sapphire.png', 'Horizon in sapphire, without the mileage'],
     ['horizon-comfort', [{ action: 'at', value: null }, { action: 'mode', value: 4 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'COMFORT (default): Horizon'],
@@ -137,8 +157,8 @@ async function main() {
         const app = await page.evaluate(() => window.__emu.app);
         const scene = await page.evaluate(() => window.__emu.scene && window.__emu.scene.panel);
         const exp = sc[2];
-        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'glass' ? app.glass : app.ring).page === exp.page);
-        if (!ok) fails.push(sc[0] + ': expected ' + JSON.stringify(exp) + ', app says ' + JSON.stringify(app && { showing: app.showing, reason: app.reason, text: app.text, design: app.design, ring: app.ring, glass: app.glass, renderer: app.renderer }));
+        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'glass' ? app.glass : app.design === 'apex' ? app.apex : app.ring).page === exp.page);
+        if (!ok) fails.push(sc[0] + ': expected ' + JSON.stringify(exp) + ', app says ' + JSON.stringify(app && { showing: app.showing, reason: app.reason, text: app.text, design: app.design, ring: app.ring, glass: app.glass, apex: app.apex, renderer: app.renderer }));
         if (sc[3]) await page.screenshot({ path: path.join(OUT, sc[3]) });
         report.push({ name: sc[0], ok, file: sc[3], note: sc[4], app: app ? app.text : '-', reason: app ? app.reason : '-', panel: scene ? scene.state : '-' });
         console.log((ok ? 'ok   ' : 'FAIL ') + sc[0] + ' - ' + (app ? app.text : 'no status') + ' (panel ' + (scene ? scene.state : '-') + ')');

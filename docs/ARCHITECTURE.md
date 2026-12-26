@@ -39,6 +39,7 @@
 | `mt_ring_geom.js`, `mt_ring_looks.js`, `mt_ring_shaders.js`, `mt_ring_sheets.js` | the Ring's measures, what of it the driver chooses, effect shaders and static art |
 | `mt_meridian.js`, `mer_*.js`, `mer_art/` | Horizon: Meridian's own code, its settings and supervisor side |
 | `mt_glass.js`, `mt_glass_state.js`, `mt_glass_geom.js`, `mt_glass_shaders.js`, `mt_glass_cover.js`, `mt_glass_colors.js`, `mt_glass_art.js` | Glass Wing: its layers and art, what its cards and pages say, its measures and shaders, the colors of a cover and of the wings, and the painted parts that never change (baked by `tools/bake_glass.js`: the car reads a picture instead of working out blurs). The song and the next turn come from Horizon's reader (`mt_meridian.js` `lend()`) |
+| `mt_apex.js`, `mt_apex_state.js`, `mt_apex_geom.js`, `mt_apex_shaders.js` | Apex: its layers and sheets, what its rows and pages say, its measures and shaders. It borrows the Glass Wing's signals, pages (`Pages`), badge and cover colors |
 | `mt_map.js` | whether the app Maps on cluster has a phone map (its local socket, read-only) |
 | `mt_smooth.js` | the needle's spring |
 | `mt_format.js` | how each readout is written (speed, clock, dashes) |
@@ -62,6 +63,11 @@ costs one uniform message. The phone's map is hosted from these layers (`host` i
 
 **Glass Wing** has 54 layers: a ground, the center panel, the two wings (one shader, the right folded onto the left; translucent, so
 the hosted map shows through their tips) and 50 text layers. Its sheets are drawn again when the cards change.
+
+**Apex** has 55 layers: a ground, the tachometer (one shader, one sheet for numerals and ticks), the center (one shader for its six pages), five small
+ones, and 47 text layers. Of its sheets only the rows' labels change with the settings (`artKeys`), so another row draws and sends 126 kB, not everything.
+The power flow's moving dashes are one uniform (`Engine._flow`): the rest of the view is not made again. The acceleration (`mt_signals.LATER`) is
+subscribed only once a row shows it, because the car sends it many times a second.
 
 Only one design is connected at a time: when a driving mode asks for the other, the first one's connection closes (its layers go
 at once) and the other's opens. Horizon's layers and shaders are Meridian's own (`mer_theme.js`, `mer_shaders.js`).

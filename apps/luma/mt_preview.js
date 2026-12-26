@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_preview.js - a live miniature of the Ring or the Glass Wing for the centre screen, drawn with the MGU App Kit's 2D canvas (the centre
+ * mt_preview.js - a live miniature of the Ring, the Glass Wing or Apex for the centre screen, drawn with the MGU App Kit's 2D canvas (the centre
  * screen cannot run the cluster's shaders): the same geometry (mt_ring_geom.js) and texts, flat colours, no glows. Node 8.
  *
  *   draw(cv, x, y, scale, m)   m: engine.previewModel() ({ view, t, rpm, page, get })
@@ -14,6 +14,9 @@ const Gg = require('./mt_glass_geom');
 const Gl = require('./mt_glass');
 const Gs = require('./mt_glass_state');
 const Co = require('./mt_glass_colors');
+const Ag = require('./mt_apex_geom');
+const Ap = require('./mt_apex');
+const As = require('./mt_apex_state');
 
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
 const hex = (c) => '#' + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
@@ -56,9 +59,38 @@ function drawGlass(cv, x0, y0, k, m) {
     Gl.TEXTS.forEach((s) => { const x = st.texts[s.name]; if (x && x.text) { const f = Gl.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 
+/** Apex: the band up to the rpm, the lights, the center's panel, the rows, every text. */
+function drawApex(cv, x0, y0, k, m) {
+    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, T = Ag.TACH, col = As.colorOf(m.get), M = Ag.MID;
+    const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
+    const rect = (x, y, w, h, r, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, c); };
+    cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
+    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#05070a');
+    const band = (a, b, c) => { const o = [], n = Math.max(2, Math.ceil((b - a) * 40)); for (let i = 0; i <= n; i++) { const q = Ag.tachNormal(a + (b - a) * i / n); o.push(P((q.x + q.ex) / 2, (q.y + q.ey) / 2)); } cv.polyline(o, Math.max(2, 50 * k), c); };
+    band(0, 0.75, '#161a22'); band(0.75, 1, '#3a0b11');
+    const v = num(m.rpm) ? Math.max(0, Math.min(1, m.rpm / T.max)) : -1;
+    if (v > 0.004) [[0, 0.36, col.scale[0]], [0.36, 0.56, col.scale[1]], [0.56, 0.74, col.scale[2]], [0.74, 1, '#ef4444']].forEach((s) => { if (v > s[0]) band(s[0], Math.min(v, s[1]), s[2]); });
+    if (v >= 0) { const q = Ag.tachNormal(v), a = P(q.x, q.y), b = P(q.ex, q.ey); cv.line(a[0], a[1], b[0], b[1], Math.max(1.5, 5 * k), '#ffffff'); }
+    for (let n = 1; n <= 8; n++) { const q = Ag.tachPoint(n / 8); text(String(n), q[0], q[1] - 16, 28, n >= 6 ? '#ff4a43' : '#e2e8f0', 'center'); }
+    for (let i = 0; i < Ag.LEDS.n; i++) { const c = P(Ag.LEDS.x + i * Ag.LEDS.step, Ag.LEDS.y); cv.circle(c[0], c[1], Math.max(1.5, 8 * k), i < U.leds.u_lit[0] ? (i < 4 ? '#22c55e' : i < 7 ? '#f59e0b' : i < 10 ? '#ff3b36' : '#38bdf8') : '#1b1e24'); }
+    for (let i = 0; i < Ag.FUEL.n; i++) rect(Ag.FUEL.x + i * Ag.FUEL.step, Ag.FUEL.y, Ag.FUEL.w, Ag.FUEL.h, 0, i < U.left.u_fuel[0] ? hex(U.left.u_tone) : '#2a2d33');
+    text('TEMP', 158, 184, 16, '#38bdf8', 'left'); text('BOOST', 158, 222, 16, '#94a3b8', 'left');
+    { const B = Ag.BOX, hot = U.box.u_hot[0] > 0; rect(B.x, B.y, B.w, B.h, B.r, hot ? '#ff4a43' : '#4a4d53'); rect(B.x + 3, B.y + 3, B.w - 6, B.h - 6, B.r - 2, hot ? '#2a0d10' : '#0d0f13'); }
+    if (U.mode.u_half[0] > 0) rect(Ag.MODE.x - Ag.MODE.w / 2, Ag.MODE.y - U.mode.u_half[0], Ag.MODE.w, U.mode.u_half[0] * 2, 9, hex(U.mode.u_tone.map((x) => x * 0.22)));
+    if (m.page !== 'gear' && m.page !== 'speed') rect(M.x, M.y, M.w, M.h, M.r, m.page === 'media' && U.mid.u_ca[3] ? hex(U.mid.u_ca.slice(0, 3).map((x) => x * 0.25)) : '#0b1018');
+    if (m.page === 'map') text('Live phone map', M.cx, M.y + M.h / 2, 26, '#7dd3fc', 'center');
+    if (m.page === 'tpms') { rect(M.cx - 46, 313, 92, 196, 30, '#1e293b'); [[-54, 349], [40, 349], [-54, 439], [40, 439]].forEach((w, i) => rect(M.cx + w[0], w[1], 14, 34, 4, ['#38bdf8', '#f59e0b', '#ff4a43', '#475569'][U.mid.u_warn[i]])); }
+    if (m.page === 'power') [Ag.FLOW.engine, Ag.FLOW.wheels, Ag.FLOW.battery].forEach((b) => rect(b[0] - b[1] / 2, Ag.FLOW.y - b[2] / 2, b[1], b[2], 12, '#172033'));
+    if (m.page === 'media') { rect(Ag.COVER.x, Ag.COVER.y, Ag.COVER.size, Ag.COVER.size, 14, hex(U.mid.u_accent)); if (U.mid.u_song[0] >= 0) { rect(M.cx - 210, 526, 420, 7, 3, '#3a3f49'); rect(M.cx - 210, 526, 420 * U.mid.u_song[0], 7, 3, hex(U.mid.u_accent)); } }
+    if (m.page !== 'gear') { rect(Ag.GEAR.x, Ag.GEAR.y, Ag.GEAR.w, Ag.GEAR.h, 10, col.accent); rect(Ag.GEAR.x + 3, Ag.GEAR.y + 3, Ag.GEAR.w - 6, Ag.GEAR.h - 6, 8, '#080b10'); }
+    m.rows.forEach((id, i) => text(As.LABEL[id], Ag.ROWS.x0, Ag.ROWS.y + i * Ag.ROWS.step, 18, '#94a3b8', 'left'));
+    Ap.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Ap.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
+}
+
 /** The Ring. */
 function draw(cv, x0, y0, k, m) {
     if (m.glass) { drawGlass(cv, x0, y0, k, m); return; }
+    if (m.apex) { drawApex(cv, x0, y0, k, m); return; }
     const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;
     cv.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 14, '#0a0b0e');
     cv.roundRect(x0, y0, W * k, H * k, 10, '#05070a');

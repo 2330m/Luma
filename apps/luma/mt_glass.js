@@ -23,7 +23,8 @@ const { Sheet } = require('./mt_raster');
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const vec = (h) => [1, 3, 5].map((i) => Math.round(parseInt(h.substr(i, 2), 16) / 255 * 1000) / 1000);
+const VEC = {};      // the same few colours again and again; never changed after
+const vec = (h) => VEC[h] || (VEC[h] = [1, 3, 5].map((i) => Math.round(parseInt(h.substr(i, 2), 16) / 255 * 1000) / 1000));
 const face = (k) => (k === 'b' ? F.bold : F.regular);
 /** The capitals' height at a type size, what mt_fonts measures by; and a string's width. */
 const cap = (k, px) => face(k).capHeight * px / face(k).size;
@@ -54,9 +55,12 @@ layer('rpm', 'r', 24, 12, 220); layer('mode', 'b', 22, 18, 220); layer('demo', '
 /* ---------------- the static art: ticks, the cards' labels and icons ---------------- */
 let pics = null;
 const picture = (k) => { if (!pics) pics = require('./mt_glass_art'); return png.decode(Buffer.from(pics[k], 'base64')); };
+/** The icons, and each wing as last painted: coming back to this design then waits for nothing. Never written to after. */
+let icons_ = null;
+const iconsOf = () => icons_ || (icons_ = picture('icons')), kept = {};
 const STRIP = 4;             // where the wing's shader finds the badge's icons in the sheet: its top left corner
 function art(side, get) {
-    const r = side < 0 ? G.RECT_L : G.RECT_R, s = new Sheet(r.w, r.h, r.x, r.y), cfg = St.configOf(get || (() => undefined)), icons = picture('icons');
+    const r = side < 0 ? G.RECT_L : G.RECT_R, s = new Sheet(r.w, r.h, r.x, r.y), cfg = St.configOf(get || (() => undefined)), icons = iconsOf();
     const X = (x) => (side < 0 ? x : G.W - x), majors = side < 0 ? 6 : 8, minor = side < 0 ? 10 : 2, B = G.BAND[0];
     for (let i = 0; i <= majors * minor; i++) {
         const y = G.scaleY(i / (majors * minor)), x = G.outerX(y) + B, big = i % minor === 0, half = i % (minor / 2) === 0, w = big ? 4 : half ? 2 : 1.4;
@@ -237,12 +241,15 @@ module.exports = {
     painted: (get) => {
         const out = {}, a6 = [G.outerX(G.scaleY(0.75)) + G.BAND[0], G.scaleY(0.75)];
         ['left', 'right'].forEach((side) => {
-            const c = Co.of(get || (() => undefined), side), p = picture(side), R = side === 'left' ? G.RECT_L : G.RECT_R;
+            const c = Co.of(get || (() => undefined), side);
+            if (kept[side] && kept[side].id === c.id) { out[side] = kept[side].data; return; }
+            const p = picture(side), R = side === 'left' ? G.RECT_L : G.RECT_R;
             const red = side === 'left' ? null : (x, y) => {
                 const m = G.W - (R.x + x + 0.5), Y = R.y + y + 0.5, o = m - G.outerX(Y); if (o < G.BAND[0] - 1 || o > G.BAND[1] + 1 || Y > a6[1] + 60 || Y < G.S1 - 6) return 0;
                 return clamp(((m - a6[0]) * 0.643 - (Y - a6[1]) * 0.767 + 14) / 14, 0, 1);
             };
             out[side] = c.id === Co.NATIVE[side] ? p.data : Co.paint(p.data, p.width, p.height, c.id, red);
+            kept[side] = { id: c.id, data: out[side] };
         });
         return out;
     },

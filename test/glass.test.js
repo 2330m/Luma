@@ -257,7 +257,7 @@ module.exports = {
         // back up: the page chosen in the settings counts at once, also after the button; the centre screen's button works with the BC button off
         feed(IF + 'checkcontrol.CheckControlMaster', 'basicList', [{ ccId: 5, ccID: 5, id: 5, activeState: 'INAKTIV' }]); run(16000, 1); assert.strictEqual(o.shown, true);
         eng.simulateBc(); v.glassCenter = 'media'; eng._setting('glassCenter'); run(100, 1); assert.strictEqual(eng.status().glass.page, 'media');
-        v.bcMode = 'off'; const was = eng.status().glass.page; eng.simulateBc(); run(100, 1); assert.strictEqual(eng.status().glass.page, was); assert.strictEqual(eng.nextPage(), ''); run(100, 1); assert.notStrictEqual(eng.status().glass.page, was); v.bcMode = 'mtrack';
+        v.bcMode = 'off'; const was = eng.status().glass.page; eng.simulateBc(); run(100, 1); assert.strictEqual(eng.status().glass.page, was); assert.strictEqual(eng.nextPage(), ''); run(100, 1); assert.strictEqual(eng.status().glass.page, was, 'the song stays until the map is there'); run(800, 1); assert.strictEqual(eng.status().glass.page, 'map'); v.bcMode = 'mtrack';
         run(1500, 2); assert.strictEqual(eng.design, 'mtrack'); assert.ok(o.stopped);
         eng.map.stop();
     },

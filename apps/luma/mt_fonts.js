@@ -43,6 +43,21 @@ function codes(str) {
 
 /** Width in atlas px at the face's own size (advances, kerning, spacing in atlas px between characters). */
 function rawWidth(face, str, spacingAtlas) {
+    return spacingAtlas ? measure(face, str, spacingAtlas) : known(face, str).width;
+}
+/**
+ * What was measured before: the same few words and numbers come back many times a second. { width, covers }. At KEEP strings it
+ * starts afresh, so it never grows.
+ */
+const KEEP = 600;
+function known(face, str) {
+    let m = face.known;
+    if (!m || m.size >= KEEP) m = face.known = new Map();
+    let k = m.get(str);
+    if (!k) m.set(str, k = { width: measure(face, str, 0), covers: codes(str).every((c) => !!face.glyphs[c]) });
+    return k;
+}
+function measure(face, str, spacingAtlas) {
     const cs = codes(str);
     let w = 0;
     for (let i = 0; i < cs.length; i++) {
@@ -59,8 +74,7 @@ function rawWidth(face, str, spacingAtlas) {
 /** Width in screen px with capitals capPx tall, spacing px between characters. */
 function width(face, str, capPx, spacing) {
     const k = capPx / face.capHeight;
-    const n = codes(str).length;
-    return rawWidth(face, str, 0) * k + (spacing || 0) * Math.max(0, n - 1);
+    return rawWidth(face, str, 0) * k + (spacing ? spacing * Math.max(0, codes(str).length - 1) : 0);
 }
 
 /** A text layer for capitals capPx tall on baseline: its size (line height in px) and its rect's top. */
@@ -77,13 +91,13 @@ function glyphTable(face) {
 function kerningTable(face) {
     return Object.keys(face.kern).map((k) => k + ':' + Math.round(face.kern[k])).join(' ');
 }
-/** Whether every character of str is in the face (a text layer advances past a missing one). */
 /** str in the face's own letters: accents it lacks are left off, anything else it lacks is a question mark. */
 function fit(face, str) {
     return Array.from(String(str)).map((ch) => (face.glyphs[ch.codePointAt(0)] ? ch
         : Array.from(ch.normalize('NFD')).filter((c) => !/[\u0300-\u036f]/.test(c)).map((c) => (face.glyphs[c.codePointAt(0)] ? c : '?')).join(''))).join('');
 }
-function covers(face, str) { return codes(str).every((c) => !!face.glyphs[c]); }
+/** Whether every character of str is in the face (a text layer advances past a missing one). */
+function covers(face, str) { return known(face, str).covers; }
 
 const exp = module.exports = { ring, codes, rawWidth, width, textBox, glyphTable, kerningTable, covers, fit };
 Object.defineProperty(exp, 'bold', { enumerable: true, get: face('bold', () => require('./mt_font_bold')) });

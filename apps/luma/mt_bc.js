@@ -9,7 +9,7 @@
  *     The stalk's other bits (indicators, high beam, flash) never count.
  *   - KombiIF.statusKombiSelection.statusActivationInstrumentPackBC: changes when the cluster's BC page
  *     changes, i.e. after a click.
- * A click seen on both within the debounce counts once.
+ * A click seen on both within the debounce counts once. Two presses of the stalk are two clicks however fast they come.
  *
  *   const bc = new BcButton();  bc.feedStalk(raw, now) / bc.feedSelection(id, now) -> true on a new click
  *   const peek = new Peek(); peek.press(now, ms); peek.active(now)
@@ -30,7 +30,9 @@ class BcButton {
         this.lastSource = null;
     }
     _click(now, source) {
-        if (now - this.lastClick < this.debounce) return false;
+        const since = now - this.lastClick;
+        // the stalk itself saw both presses: only its own bounce is none. Anything else this soon is the same click again
+        if (since < (source === 'stalk' && this.lastSource === 'stalk' ? C.TIMING.bcBounceMs : this.debounce)) return false;
         this.lastClick = now;
         this.clicks++;
         this.lastSource = source;

@@ -20,6 +20,7 @@ const SIDE_WIDGETS = ['fuel', 'boost', 'batt', 'epower', 'oil', 'coolant', 'trip
 const SUB_READOUTS = ['oil', 'coolant', 'none'];
 const DEFAULT_CONFIG = Object.freeze({ center: 'map', leftTop: 'fuel', leftBottom: 'boost', rightTop: 'batt', rightBottom: 'epower', subReadout: 'oil' });
 const THRESHOLDS = Object.freeze({ OIL_WARN_F: C.GAUGE.oil.hot * 9 / 5 + 32, OIL_CRIT_F: C.GAUGE.oil.crit * 9 / 5 + 32, MAX_SPEED_MPH: 180, MAX_RPM: 8000, BOOST_MAX_BAR: 1.8 });
+const MAP_WAIT_MS = 2000;
 const MAP_SETTLE_MS = 400;     // the map's producer needs a moment to draw a newly hosted map
 
 const num = (v) => typeof v === 'number' && isFinite(v);
@@ -152,14 +153,18 @@ function buildGlassState(cfg, s, page) {
 }
 
 class Pages {
-    constructor() { this.want = null; this.liveAt = null; this.shown = 'map'; }
+    /** list: the pages the button steps through; last: the one for a car that sends no tires, while there is no map. */
+    constructor(list, last) { this.list = list || CENTER_WIDGETS; this.last = last || 'trip'; this.want = null; this.liveAt = null; this.shown = 'map'; this.stay = null; }
     /** Back to the page chosen in the settings. */
-    reset() { this.want = null; this.liveAt = null; }
-    /** The BC button: the next page; the map only while a phone sends one. */
-    press(playing) {
-        const list = CENTER_WIDGETS.filter((p) => p !== 'map' || playing);
-        this.want = list[(list.indexOf(this.shown) + 1) % list.length];
-        this.shown = this.want;
+    reset() { this.want = null; this.liveAt = null; this.stay = null; }
+    /** The BC button: the next page; the map only while a phone sends one, and never `without`. */
+    press(playing, without) {
+        const list = this.list.filter((p) => (p !== 'map' || playing) && p !== without);
+        // on the way to the map already: the page after it, not the map again
+        const from = this.stay ? 'map' : this.shown;
+        this.want = list[(list.indexOf(from) + 1) % list.length];
+        this.stay = this.want === 'map' && from !== 'map' ? { page: from, at: null } : null;
+        if (!this.stay) this.shown = this.want;
         return this.want;
     }
     wanted(first) { return this.want || first; }
@@ -169,7 +174,12 @@ class Pages {
     update(now, first, playing, live, hasTires) {
         if (this.wantsMap(first, playing) && live) { if (this.liveAt === null || now < this.liveAt) this.liveAt = now; } else this.liveAt = null;
         const map = this.liveAt !== null && now - this.liveAt >= MAP_SETTLE_MS;
-        this.shown = resolveCenterSlot(this.wanted(first), { mapActive: map, tpms: hasTires });
+        // the button asked for the map: the page before stays until it is really there, a moment at most
+        if (this.stay && this.stay.at === null) this.stay.at = now;
+        if (this.stay && (map || !this.wantsMap(first, playing) || now - this.stay.at > MAP_WAIT_MS || now < this.stay.at)) this.stay = null;
+        if (this.stay) return this.stay.page;
+        const page = resolveCenterSlot(this.wanted(first), { mapActive: map, tpms: hasTires });
+        this.shown = this.list.indexOf(page) >= 0 ? page : this.last;
         return this.shown;
     }
 }

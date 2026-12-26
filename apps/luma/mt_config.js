@@ -45,6 +45,7 @@ const GAUGE = {
 /** Timings (ms) and the guards' fixed bounds. */
 const TIMING = {
     tickMs: 33,              // the render loop while shown: cluster-render flushes at most 30 times a second
+    soonMs: 14,              // a new rpm or speed is drawn at once when the last frame is at least this old
     idleMs: 250,             // the supervisor while hidden
     showHoldMs: 1000,        // every condition holds this long before Luma shows
     speedStaleMs: 1000,      // no valid speed for this long: released (bounds below)
@@ -62,6 +63,7 @@ const TIMING = {
     killPollMs: 1000,
     errorWindowMs: 10000, errorLimit: 5, errorHoldMs: 2000,
     bcPressMaxMs: 1200,      // a longer press is BMW's trip reset: not a BC click
+    bcBounceMs: 120,         // two releases of the stalk's button closer than this are one press
     bcDebounceMs: 800,       // the stalk and the BC page id report the same click: once within this
     demoMaxMs: 90000,
     parkedKmh: 3,

@@ -101,7 +101,7 @@ class MeridianCore {
         this.stopped = true;
         [this.feed, this.media, this.turns].forEach((x) => { try { if (x && x.stop) x.stop(); } catch (e) { /* ending anyway */ } });
     }
-    /* For the Glass Wing design, which shows the song and the next turn too: called while it is up. -> { media, turn }, each
+    /* For the Glass Wing and the Apex designs, which show the song and the next turn too: called while it is up. -> { media, turn }, each
      * null when there is none. The song keeps its place between two reports; the turn is written as Horizon writes it */
     lend(now) {
         this.lent = true;

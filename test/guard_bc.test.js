@@ -89,6 +89,13 @@ module.exports = {
         assert.strictEqual(b.feedStalk(0x41, 1000), false);      // BC while indicating
         assert.strictEqual(b.feedStalk(0x01, 1300), true);
     },
+    'BC button: two quick presses are two clicks, each one\'s echo on the BC page none'() {
+        const b = new BcButton(), got = [];
+        b.feedStalk(0, 0); b.feedSelection(5, 0);
+        [1000, 1400, 1800].forEach((t, i) => { b.feedStalk(0x40, t); got.push(b.feedStalk(0, t + 100)); got.push(b.feedSelection(6 + i, t + 320)); });
+        assert.deepStrictEqual(got, [true, false, true, false, true, false]);
+        b.feedStalk(0x40, 1950); assert.strictEqual(b.feedStalk(0, 1990), false, 'a bounce'); assert.strictEqual(b.feedSelection(20, 4000), true); b.feedStalk(0x40, 4050); assert.strictEqual(b.feedStalk(0, 4150), false, 'the page came first: the same press');
+    },
     'BC button: selection changes count, deduplicated with the stalk'() {
         const b = new BcButton();
         b.feedStalk(0, 0); b.feedSelection(5, 0);
