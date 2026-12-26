@@ -14,7 +14,7 @@ const Gs = require('./mt_glass_state');
 const num = (v) => typeof v === 'number' && isFinite(v);
 const KM = 1.609344, PSI = 14.5038, DASH = Gs.DASH;
 const OK = '#f8fafc', AMBER = '#f59e0b', RED = '#ff4a43', BLUE = '#38bdf8', TEAL = '#2dd4bf', GRAY = '#94a3b8';
-const TIRE = { lowPsi: 30, warmF: 160 };
+const TIRE = { warmF: 160 };
 
 const CENTERS = ['map', 'gear', 'speed', 'tpms', 'power', 'media'];
 const ROW_IDS = ['oil', 'batt', 'evrange', 'epower', 'trip', 'odo', 'tires', 'coolant', 'boost', 'mpg', 'outside', 'turn', 'gforce', 'none'];
@@ -46,14 +46,19 @@ function selector(s) {
     return { at, letters: ['P', 'R', 'N', s.stage === 'D' && s.program === 'S' ? 'S' : 'D', 'M'] };
 }
 
+/** Oil that is too hot while no row shows it takes the first one. The coolant always stands at the top left. was: it did a moment ago (it goes back 3 degC under). */
+function withWarning(rows, oilC, was) {
+    const hot = num(oilC) && oilC >= C.GAUGE.oil.hot - (was ? 3 : 0) && rows.indexOf('oil') < 0;
+    return { rows: hot ? ['oil'].concat(rows.slice(1)) : rows, on: hot };
+}
+
 const comma = (v, d) => v.toFixed(d || 0).replace(/\B(?=(\d{3})+(?!\d)(?=\.|$))/, ',');
 const show = (v, unit, d) => (num(v) ? comma(v, d) + unit : DASH);
 const level = (v, amber, red) => (!num(v) ? 0 : v >= red ? 2 : v >= amber ? 1 : 0);
 const toF = (c) => c * 9 / 5 + 32;
 const oilLevel = (f) => level(f, toF(C.GAUGE.oil.hot), toF(C.GAUGE.oil.crit)), waterLevel = (f) => level(f, toF(C.GAUGE.coolant.hot), toF(C.GAUGE.coolant.crit));
 const TONE = [OK, AMBER, RED];
-/** A tire: red under 30 psi, amber as far under the car's own target as in the other designs. */
-const tireLevel = (w) => (!w || !num(w.psi) ? 0 : w.psi < TIRE.lowPsi ? 2 : w.warn ? 1 : 0);
+const tireLevel = (w) => (w ? w.level : 0);
 /** '+22 %', '–18 %'; with a dash of its own when there is none. */
 function signed(p) { if (!num(p)) return DASH; const r = Math.round(p); return (r > 0 ? '+' : r < 0 ? '–' : '') + Math.abs(r) + ' %'; }
 
@@ -112,4 +117,4 @@ const COLORS = {
 const colorOf = (get) => (Object.prototype.hasOwnProperty.call(COLORS, get('apexColor')) ? COLORS[get('apexColor')] : COLORS.amber);
 
 module.exports = { CENTERS, ROW_IDS, ROW_KEYS, DEFAULT_ROWS, SPORT_ROWS, SPORT_MODES, NEEDS, LABEL, TIRE, COLORS, OK, AMBER, RED, BLUE, TEAL, GRAY, TONE,
-    sportRows, rowsOf, signalsOf, gearText, selector, show, signed, oilLevel, waterLevel, tireLevel, row, arrowOf, power, colorOf };
+    sportRows, rowsOf, withWarning, signalsOf, gearText, selector, show, signed, oilLevel, waterLevel, tireLevel, row, arrowOf, power, colorOf };

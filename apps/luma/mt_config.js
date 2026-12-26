@@ -40,6 +40,8 @@ const GAUGE = {
     oil: { hot: 130, crit: 140 },
     coolant: { hot: 112, crit: 118 },      // where Horizon's coolant scale turns amber and red
     fuel: { low: 0.15, reserveKm: 50 },
+    tire: { lowPsi: 30, underBar: 0.3 },   // red under so many psi; amber so far under the car's own target
+    boost: { maxPsi: 24 },
 };
 
 /** Timings (ms) and the guards' fixed bounds. */
@@ -48,6 +50,7 @@ const TIMING = {
     soonMs: 14,              // a new rpm or speed is drawn at once when the last frame is at least this old
     idleMs: 250,             // the supervisor while hidden
     showHoldMs: 1000,        // every condition holds this long before Luma shows
+    swapHoldMs: 300, swapWithinMs: 3000,      // from one design to another while nothing else changes (mt_guard.js Supervisor.swap)
     speedStaleMs: 1000,      // no valid speed for this long: released (bounds below)
     speedStaleMinMs: 500, speedStaleMaxMs: 3000,
     rpmStaleMs: 1500,

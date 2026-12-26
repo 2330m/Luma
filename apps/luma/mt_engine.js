@@ -166,7 +166,7 @@ class Engine extends EventEmitter {
     /** 30 a second while the theme shows or is about to; 4 a second otherwise. */
     _nextMs() {
         if (this.design === 'meridian' && !this.demo && !this.test) return 100;    // it moves by itself: only the guards run here
-        return this.decision.show || this.decision.reason === 'hold' || this.demo || this.test ? T.tickMs : T.idleMs;
+        return this.decision.show || this.decision.reason === 'hold' || this.sup.swapAt !== null || this.demo || this.test ? T.tickMs : T.idleMs;
     }
 
     /* ---------------- the car's signals ---------------- */
@@ -350,6 +350,7 @@ class Engine extends EventEmitter {
         if (design !== this.design) {      // the other design: its own connection, the old one goes at once
             this.design = design;
             if (this.out) { this.out.stop(); this.out = null; }
+            this.sup.swap(now);
             this.ring.panel = new Slide();     // the Ring always starts closed
             this.glass.reset(); this.apex.reset();      // and the others on their chosen page
             this.log.info('design: ' + M.THEME_LABEL[design]);
@@ -511,7 +512,8 @@ class Engine extends EventEmitter {
     /** The rows Apex shows now: the chosen ones, or in a sporty mode (if that is switched on) the Sport layout. The G row's signals are asked for with it. */
     _apexRows() {
         const sport = this.get('apexSport') === true && ApexState.SPORT_MODES.indexOf(this.tele.get('mode')) >= 0;
-        const rows = sport ? this.sportRows() : ApexState.rowsOf(this.get);
+        const own = sport ? this.sportRows() : ApexState.rowsOf(this.get), w = ApexState.withWarning(own, this.demo ? null : this.tele.get('oil'), this.oilRow), rows = w.rows;
+        this.oilRow = w.on;
         if (rows.indexOf('gforce') >= 0 && this.sig) this.sig.want('g');
         if (rows.join() !== this.apexGet.rows.join()) this.apexGet.rows = rows;
     }

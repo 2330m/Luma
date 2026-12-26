@@ -10,6 +10,7 @@
 const C = require('./mt_config');
 const F = require('./mt_fonts');
 const Fm = require('./mt_format');
+const { tireLevel } = require('./mt_glass_state');
 const R = require('./mt_ring_geom');
 const S = require('./mt_ring_sheets');
 const SH = require('./mt_ring_shaders');
@@ -162,10 +163,10 @@ function build(input) {
     const tp = t.tyreP || {}, tt = t.tyreT || {}, tg = t.tyreTarget || {};
     TYRES.forEach((c) => {
         const k = c[0], v = num(tp[k]) ? String(Math.round(tp[k] * 14.5038)) : Fm.DASH, d = num(tt[k]) ? Math.round(toF(tt[k])) + '°' : Fm.DASH;
-        put('p' + k, v, num(tp[k]) && num(tg[k]) && tp[k] < tg[k] - 0.3 ? '#f59e0b' : shade(v, '#e8eef5'));
+        put('p' + k, v, tireLevel(tp[k], tg[k]) ? ['', '#f59e0b', '#ff4a43'][tireLevel(tp[k], tg[k])] : shade(v, '#e8eef5'));
         put('t' + k, d, shade(d, '#7c8a9b'));
     });
-    const vals = { Mpg: [Fm.dec1(Fm.mpg(t.consumption)), 'mpg'], Dist: [num(t.tripKm) ? Fm.int(t.tripKm / KM) : Fm.DASH, 'mi'],
+    const vals = { Mpg: [Fm.dec1(Fm.mpg(t.consumption)), 'mpg'], Dist: [num(t.tripKm) ? (t.tripKm / KM < 100 ? Fm.dec1 : Fm.int)(t.tripKm / KM) : Fm.DASH, 'mi'],
         Avg: [num(t.avgSpeed) ? Fm.int(t.avgSpeed / KM) : Fm.DASH, 'mph'], Time: [Fm.duration(t.tripMin), 'h'] };
     STATS.forEach((c) => {
         const v = vals[c[0]], n = 's' + c[0];

@@ -32,7 +32,7 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 | Driving modes (FES) | ECO PRO, COMFORT, SPORT, SPORT INDIVIDUAL, SPORT+, ADAPTIVE mapped; defaults as specified | the values this car sends for each mode |
 | BC button (stalk bit 0x40, BC page signal) | press, release, long press, other bits, deduplication | that this car sends them (Cockpit+ verified them on its car) |
 | BC peek | releases, comes back after its time | the delay until BMW's BC card shows (about 3 s expected) |
-| Tyre pressures and temperatures (TPMS, read every 10 s) | decoded (the unit from an inflated tyre, then held; + 40 °C), amber 0.3 bar under the car's target, dashes when missing; the emulator answers only the getters | that a G21 answers the getters; the values against BMW's tyre page; how fresh they are while driving |
+| Tyre pressures and temperatures (TPMS, read every 10 s) | decoded (the unit from an inflated tyre, then held; + 40 °C), amber 0.3 bar under the car's target, red under 30 psi, dashes when missing; the emulator answers only the getters | that a G21 answers the getters; the values against BMW's tyre page; how fresh they are while driving |
 | Renderer restart, quarantine, kill file, switch-off | all release / recover as designed | — |
 | Watchdog (hang fade) | value animation sent; the emulator can play it or not | whether this car's KOMBI plays renderer animations |
 | Night dimming | follows `statusDayNightChangeOver` | the signal on this car |

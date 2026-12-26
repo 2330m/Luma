@@ -82,17 +82,24 @@ function blocker(s, now) {
 }
 
 class Supervisor {
-    constructor(holdMs) { this.holdMs = num(holdMs) ? holdMs : C.TIMING.showHoldMs; this.since = null; this.reason = 'starting'; this.shown = false; }
+    constructor(holdMs) { this.holdMs = num(holdMs) ? holdMs : C.TIMING.showHoldMs; this.since = null; this.reason = 'starting'; this.shown = false; this.swapAt = null; }
+    /**
+     * Another design takes over from the one that shows: every condition has just held for it, so the new one waits only until its
+     * layers have had a moment (swapHoldMs). It counts for nothing but the new connection: any other reason to leave, or
+     * swapWithinMs without getting there, and the full hold is back.
+     */
+    swap(now) { this.swapAt = this.shown ? now : null; }
     /** -> { show, reason, close }. */
     decide(s, now) {
         const b = blocker(s, now);
+        if (this.swapAt !== null && ((b && b !== 'starting') || now < this.swapAt || now - this.swapAt > C.TIMING.swapWithinMs)) this.swapAt = null;
         if (b) {
             this.since = null; this.shown = false; this.reason = b;
             return { show: false, reason: b, close: !!CLOSE[b] };
         }
         if (this.shown) { this.reason = ''; return { show: true, reason: '', close: false }; }
         if (this.since === null || now < this.since) this.since = now;
-        if (now - this.since >= this.holdMs) { this.shown = true; this.reason = ''; return { show: true, reason: '', close: false }; }
+        if (now - this.since >= (this.swapAt !== null ? Math.min(C.TIMING.swapHoldMs, this.holdMs) : this.holdMs)) { this.shown = true; this.swapAt = null; this.reason = ''; return { show: true, reason: '', close: false }; }
         this.reason = 'hold';
         return { show: false, reason: 'hold', close: false };
     }

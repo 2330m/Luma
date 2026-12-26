@@ -20,7 +20,7 @@ const GAUGES = {
     fuel: { icon: 'fuel', red: 2, marks: [[1, '1/1'], [0.5, ''], [0, '0']] },
     oil: { icon: 'oil', red: r3((toF(O.hot) - 100) / 220), marks: [[1, '320 °F'], [0.5, '210'], [0, '100']] },
     batt: { icon: 'batt', red: 2, marks: [[1, '100'], [0.5, '50'], [0, '0 %']] },
-    boost: { icon: 'boost', red: 2, marks: [[1, '1.8 bar'], [0.5, '0.9'], [0, '0']] },
+    boost: { icon: 'boost', red: 2, marks: [[1, C.GAUGE.boost.maxPsi + ' psi'], [0.5, String(C.GAUGE.boost.maxPsi / 2)], [0, '0']] },
     none: { icon: null, red: 2, marks: [] },
 };
 const hot = (c, K) => (!num(c) ? 0 : c >= K.crit ? 2 : c >= K.hot ? 1 : 0);
@@ -33,7 +33,7 @@ function gauge(id, t, get) {
             return { v, state: (num(t.rangeKm) && t.rangeKm < C.GAUGE.fuel.reserveKm) || (v >= 0 && v < C.GAUGE.fuel.low) ? 1 : 0 };
         }
         case 'batt': return { v: part(t.soc, 0, 100), state: 0 };
-        case 'boost': return { v: part(t.boost, 0, 1.8), state: 0 };
+        case 'boost': return { v: part(num(t.boost) ? t.boost * 14.5038 : null, 0, C.GAUGE.boost.maxPsi), state: 0 };
         default: return { v: -2, state: 0 };                 // no gauge at all, not even its track
     }
 }

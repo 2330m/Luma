@@ -19,13 +19,13 @@ const CENTER_WIDGETS = ['map', 'tpms', 'trip', 'media'];
 const SIDE_WIDGETS = ['fuel', 'boost', 'batt', 'epower', 'oil', 'coolant', 'trip', 'ambient', 'tpms', 'media', 'none'];
 const SUB_READOUTS = ['oil', 'coolant', 'none'];
 const DEFAULT_CONFIG = Object.freeze({ center: 'map', leftTop: 'fuel', leftBottom: 'boost', rightTop: 'batt', rightBottom: 'epower', subReadout: 'oil' });
-const THRESHOLDS = Object.freeze({ OIL_WARN_F: C.GAUGE.oil.hot * 9 / 5 + 32, OIL_CRIT_F: C.GAUGE.oil.crit * 9 / 5 + 32, MAX_SPEED_MPH: 180, MAX_RPM: 8000, BOOST_MAX_BAR: 1.8 });
+const THRESHOLDS = Object.freeze({ OIL_WARN_F: C.GAUGE.oil.hot * 9 / 5 + 32, OIL_CRIT_F: C.GAUGE.oil.crit * 9 / 5 + 32, COOLANT_WARN_F: C.GAUGE.coolant.hot * 9 / 5 + 32, COOLANT_CRIT_F: C.GAUGE.coolant.crit * 9 / 5 + 32, MAX_SPEED_MPH: 180, MAX_RPM: 8000 });
 const MAP_WAIT_MS = 2000;
 const MAP_SETTLE_MS = 400;     // the map's producer needs a moment to draw a newly hosted map
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const KM = 1.609344;
+const KM = 1.609344, PSI = 14.5038;
 const toF = (c) => (num(c) ? c * 9 / 5 + 32 : null);
 const DASH = '–', BLUE = '#2f8cff', GREEN = '#18d45c', AMBER = '#ff9f0a', RED = '#ff3b30';
 /** Under this many percent the electric power has no direction worth a word. */
@@ -45,10 +45,10 @@ function configOf(get) {
     return resolveConfig({ center: get('glassCenter'), leftTop: get('glassLT'), leftBottom: get('glassLB'), rightTop: get('glassRT'), rightBottom: get('glassRB'), subReadout: get('glassSub') });
 }
 
-function resolveOilSeverity(oilF) {
-    if (!num(oilF)) return 'none';
-    return oilF >= THRESHOLDS.OIL_CRIT_F ? 'critical' : oilF >= THRESHOLDS.OIL_WARN_F ? 'warning' : 'normal';
-}
+const severity = (f, hot, crit) => (!num(f) ? 'none' : f >= crit ? 'critical' : f >= hot ? 'warning' : 'normal');
+const resolveOilSeverity = (f) => severity(f, THRESHOLDS.OIL_WARN_F, THRESHOLDS.OIL_CRIT_F);
+const resolveCoolantSeverity = (f) => severity(f, THRESHOLDS.COOLANT_WARN_F, THRESHOLDS.COOLANT_CRIT_F);
+const bad = (s) => s === 'warning' || s === 'critical';
 const SEVERITY_COLOR = { critical: '#ff4a40', warning: '#ffa51e', normal: '#58aaff', none: '#58aaff' };
 const SEVERITY_BAR = { critical: RED, warning: AMBER, normal: BLUE, none: BLUE };
 
@@ -80,10 +80,16 @@ function resolveCenterSlot(want, signals) {
     return want;
 }
 
+/** A tire, both in bar: 0 fine or not known, 1 under the car's own target, 2 under 30 psi as it is shown. The same in every design. */
+function tireLevel(bar, target) {
+    if (!num(bar)) return 0;
+    return Math.round(bar * PSI) < C.GAUGE.tire.lowPsi ? 2 : num(target) && bar < target - C.GAUGE.tire.underBar ? 1 : 0;
+}
+
 function signalsOf(t, o) {
     const tank = num(o.tankLitres) && o.tankLitres > 0 ? o.tankLitres : 46;
     const P = t.tyreP || null, T = t.tyreT || {}, W = t.tyreTarget || {};
-    const corner = (k) => ({ psi: P && num(P[k]) ? P[k] * 14.5038 : null, temp: toF(T[k]), warn: !!P && num(P[k]) && num(W[k]) && P[k] < W[k] - 0.3 });
+    const corner = (k) => ({ psi: P && num(P[k]) ? P[k] * PSI : null, temp: toF(T[k]), level: P ? tireLevel(P[k], W[k]) : 0 });
     return {
         speedMph: num(t.speed) ? t.speed / KM : null, rpm: num(o.rpm) ? o.rpm : null, gear: formatGear(t),
         fuelPct: num(t.fuelL) ? clamp(t.fuelL / tank * 100, 0, 100) : null, fuelRangeMi: num(t.rangeKm) ? t.rangeKm / KM : null,
@@ -113,7 +119,7 @@ const bar = (label, value, ratio, accent) => ({ kind: 'bar', label, value, ratio
 function buildSideCardData(id, s) {
     switch (id) {
         case 'fuel': return bar('FUEL', join([[s.fuelPct, '%'], [s.fuelRangeMi, ' mi']]), num(s.fuelPct) ? s.fuelPct / 100 : null, num(s.fuelPct) && s.fuelPct < C.GAUGE.fuel.low * 100 ? AMBER : BLUE);
-        case 'boost': return bar('BOOST', join([[s.boostBar, ' bar', 2]]), num(s.boostBar) ? s.boostBar / THRESHOLDS.BOOST_MAX_BAR : null, BLUE);
+        case 'boost': return bar('BOOST', join([[num(s.boostBar) ? s.boostBar * PSI : null, ' psi', 1]]), num(s.boostBar) ? s.boostBar * PSI / C.GAUGE.boost.maxPsi : null, BLUE);
         case 'batt': return bar('BATT', join([[s.battSocPct, '%'], [s.evRangeMi, ' mi']]), num(s.battSocPct) ? s.battSocPct / 100 : null, GREEN);
         // the car sends the electric power as a share of its full scale, not in kW
         case 'epower': {
@@ -123,11 +129,11 @@ function buildSideCardData(id, s) {
                 ratio: num(p) ? clamp(p / 100, -1, 1) : 0, accent: GREEN };
         }
         case 'oil': return bar('OIL', join([[s.oilTempF, ' °F']]), num(s.oilTempF) ? (s.oilTempF - 100) / 210 : null, SEVERITY_BAR[resolveOilSeverity(s.oilTempF)]);
-        case 'coolant': return bar('COOLANT', join([[s.coolantTempF, ' °F']]), num(s.coolantTempF) ? (s.coolantTempF - 100) / 160 : null, BLUE);
+        case 'coolant': return bar('COOLANT', join([[s.coolantTempF, ' °F']]), num(s.coolantTempF) ? (s.coolantTempF - 100) / 160 : null, SEVERITY_BAR[resolveCoolantSeverity(s.coolantTempF)]);
         case 'trip': return { kind: 'text', label: 'TRIP', value: join([[s.tripMpg, ' mpg', 1], [s.tripMi, ' mi', num(s.tripMi) && s.tripMi < 100 ? 1 : 0]]), accent: BLUE };
         case 'ambient': return { kind: 'text', label: 'OUTSIDE', value: join([[s.ambientF, ' °F']]), accent: BLUE };
         case 'tpms': {
-            const t = s.tpms || {}, c = (k, w) => ({ id: k, psi: show(w && w.psi), warn: !!(w && w.warn) });
+            const t = s.tpms || {}, c = (k, w) => ({ id: k, psi: show(w && w.psi), level: w ? w.level : 0 });
             return { kind: 'tpms_grid', label: '', accent: BLUE, corners: [c('FL', t.fl), c('FR', t.fr), c('RL', t.rl), c('RR', t.rr)] };
         }
         case 'media': {
@@ -143,8 +149,14 @@ function buildSideCardData(id, s) {
 /** page: the center page (Pages), else the chosen one. */
 function buildGlassState(cfg, s, page) {
     const config = resolveConfig(cfg), sev = resolveOilSeverity(s.oilTempF);
-    const sub = config.subReadout === 'none' ? null
-        : config.subReadout === 'coolant' ? { label: 'COOLANT', value: join([[s.coolantTempF, ' °F']]), severity: 'normal' } : { label: 'OIL', value: join([[s.oilTempF, ' °F']]), severity: sev };
+    // a temperature that is too high comes under the speed when nothing else on the cluster shows it
+    const cards = [config.leftTop, config.leftBottom, config.rightTop, config.rightBottom], water = resolveCoolantSeverity(s.coolantTempF);
+    let under = config.subReadout;
+    const hidden = (id, sv) => bad(sv) && config.subReadout !== id && cards.indexOf(id) < 0;
+    if (hidden('coolant', water) && !(under === 'oil' && bad(sev))) under = 'coolant';
+    if (hidden('oil', sev) && !(under === 'coolant' && water === 'critical' && sev !== 'critical')) under = 'oil';
+    const sub = under === 'none' ? null
+        : under === 'coolant' ? { label: 'COOLANT', value: join([[s.coolantTempF, ' °F']]), severity: water } : { label: 'OIL', value: join([[s.oilTempF, ' °F']]), severity: sev };
     return {
         config, activeCenter: resolveCenterSlot(page || config.center, s), speedMph: num(s.speedMph) ? Math.max(0, s.speedMph) : null, rpm: num(s.rpm) ? Math.max(0, s.rpm) : null,
         gear: s.gear || DASH, badge: resolveBadge(s.mode), oilSeverity: sev, subReadout: sub,
@@ -185,4 +197,4 @@ class Pages {
 }
 
 module.exports = { PLAIN: BLUE, PLAIN_TEXT: SEVERITY_COLOR.normal, CENTER_WIDGETS, SIDE_WIDGETS, SUB_READOUTS, DEFAULT_CONFIG, THRESHOLDS, SEVERITY_COLOR, MAP_SETTLE_MS, DASH,
-    resolveConfig, configOf, resolveOilSeverity, resolveBadge, MODES, STILL, formatGear, truncateText, turnText, resolveCenterSlot, signalsOf, buildSideCardData, buildGlassState, Pages };
+    resolveConfig, configOf, tireLevel, resolveOilSeverity, resolveCoolantSeverity, resolveBadge, MODES, STILL, formatGear, truncateText, turnText, resolveCenterSlot, signalsOf, buildSideCardData, buildGlassState, Pages };

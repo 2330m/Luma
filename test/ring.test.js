@@ -186,7 +186,7 @@ module.exports = {
         assert.deepStrictEqual(build({}, { panel: OPEN }).uniforms.bg.u_map, [0, 0]);
         assert.deepStrictEqual(build({}, { panel: MAP }).uniforms.bg.u_map, [1, 1]);
         const trip = build({}, { panel: OPEN }), map = build({}, { panel: MAP }), closed = build({});
-        assert.strictEqual(trip.texts.tiresTitle.text, 'TIRES'); assert.strictEqual(trip.texts.sDist.text, '14');
+        assert.strictEqual(trip.texts.tiresTitle.text, 'TIRES'); assert.strictEqual(trip.texts.sDist.text, '14.3');
         assert.strictEqual(map.texts.tiresTitle.text, ''); assert.strictEqual(closed.texts.tiresTitle.text, '');
         assert.strictEqual(closed.texts.clockLeft.text, ''); assert.strictEqual(trip.texts.clockLeft.text, '07:42'); assert.strictEqual(trip.texts.clock.text, '');
         assert.strictEqual(trip.uniforms.wingR.u_fade[0], 0); assert.strictEqual(trip.move.ring - closed.move.ring, G.SLIDE);
@@ -244,7 +244,7 @@ module.exports = {
         assert.ok(Sh.left().data.equals(Sh.left(d).data) && Sh.right().data.equals(Sh.right(d).data));
     },
     'choices: any gauge in any place, with its own scale, warning and nothing made up'() {
-        const u = build({ boost: 0.9, oil: 141, coolant: 113 }, {}, { ringLT: 'boost', ringLB: 'oil', ringRT: 'none', ringRB: 'coolant' }).uniforms;
+        const u = build({ boost: 12 / 14.5038, oil: 141, coolant: 113 }, {}, { ringLT: 'boost', ringLB: 'oil', ringRT: 'none', ringRB: 'coolant' }).uniforms;
         assert.deepStrictEqual(u.wingL.u_val, [0.5, 0.845, 0, 2]); assert.deepStrictEqual([u.wingR.u_val[0], u.wingR.u_val[3]], [-2, 1], 'no gauge, and hot coolant'); assert.ok(u.wingL.u_red[0] > 1 && u.wingL.u_red[1] < 1);
         assert.deepStrictEqual(build({ coolant: null, oil: null, soc: null, fuelL: null, boost: null, rangeKm: null }, {}, { ringLT: 'boost' }).uniforms.wingL.u_val.slice(0, 2), [-1, -1]);
         const state = (c) => build({ coolant: c }).uniforms.wingL.u_val[2]; assert.deepStrictEqual([111, 112, 117, 118].map(state), [0, 1, 1, 2], 'the coolant warns from the start of its red part');
@@ -255,6 +255,18 @@ module.exports = {
                 if (w[0] === 'left' && id !== 'none' && id !== 'fuel') { const y = Sh.iconY('left', id); let gap = 0; for (let x = 0; x < r.w; x++) if (s.data[(y[1] + 1 - r.y) * r.w + x] > 40 && r.x + x > 520) gap++; assert.strictEqual(gap, 0, id + ': the icon ends inside its place'); }
                 assert.ok(id === 'none' ? n === 0 : n > 300, id + ' ' + n); }); });
         assert.notStrictEqual(Ring.artKey(get({ ringLT: 'boost' })), Ring.artKey(get()));
+    },
+    'warnings: hot coolant has the badge too, the worse of the two; a tire red under 30 psi'() {
+        const B = require(A + 'mt_ring_state').badge, b = (oil, coolant) => { const x = B({ oil, coolant, rpm: 2000 }); return [x.kind, x.text]; };
+        assert.deepStrictEqual([b(100, 92), b(131, 92), b(100, 112), b(131, 118), b(141, 118)], [['', ''], ['hot', 'OIL TEMP HIGH'], ['hot', 'COOLANT HOT'], ['crit', 'COOLANT HOT'], ['crit', 'OIL TEMP HIGH']]);
+        const psi = (p) => build({ tyreP: { FL: p / 14.5038, FR: 2.5, RL: 2.6, RR: 2.6 }, tyreTarget: { FL: 2.5, FR: 2.5, RL: 2.6, RR: 2.6 } }, { panel: OPEN }).texts.pFL.color.slice(0, 3).map((v) => Math.round(v * 10));
+        const red = psi(28), amber = psi(31), fine = psi(36); assert.ok(red[0] === 10 && red[1] < 4, String(red)); assert.ok(amber[1] > 5 && amber[2] < 2, String(amber)); assert.ok(fine[2] > 8, String(fine));
+    },
+    'slide: opening for the map, the tires do not flash up in the moment it takes; if none comes they do come'() {
+        const { Slide } = require(A + 'mt_ring_state'), s = new Slide(); s.update(0, true, false); s.press(true);
+        for (let t = 100; t <= 900; t += 100) assert.strictEqual(s.update(t, true, t > 300).trip, 0, String(t)); assert.strictEqual(s.update(1000, true, true).page, 'map');
+        const n = new Slide(); n.press(true); n.update(0, true, false); assert.strictEqual(n.update(1900, true, false).trip, 0); n.update(2100, true, false); assert.strictEqual(n.update(2600, true, false).trip, 1);
+        const g = new Slide(); g.press(true); g.update(0, true, false); g.update(100, false, false); assert.strictEqual(g.update(500, false, false).trip, 1, 'the phone went');
     },
     'choices: under the gear, and what can be left out'() {
         const t = (s, over) => { const x = build(over || {}, {}, s).texts; return [x.lapStart.text, x.lap.text, x.lapReset.text]; };

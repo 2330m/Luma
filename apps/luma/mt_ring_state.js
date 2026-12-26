@@ -9,7 +9,7 @@
  *   Glow     the dial's glows from the displayed rpm: green before the red zone, the wedge's gentle pulse, the whole
  *            ring in red at the fuel cut. Nothing here flashes more than twice a second.
  *   Lap      the lap timer.
- *   badge(t) the well's badge: an oil temperature warning, else EV, else none.
+ *   badge(t) the well's badge: an oil or coolant temperature warning (the worse one), else EV, else none.
  */
 const C = require('./mt_config');
 
@@ -18,11 +18,13 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 const SLIDE_MS = 420, SWAP_MS = 220;
 /** The producer needs a moment to draw a newly hosted map: the window onto it opens after this. */
-const MAP_SETTLE_MS = 400;
+const MAP_SETTLE_MS = 400, MAP_WAIT_MS = 2000;
 
 /** A value that eases to its target in a fixed time (ease-out, as the design's cubic-bezier(.22, 1, .36, 1)). */
 class Ease {
     constructor(ms) { this.ms = ms; this.from = 0; this.to = 0; this.at = -1e12; }
+    /** There without a movement. */
+    jump(to) { this.from = this.to = to; this.at = -1e12; }
     set(to, now) { if (to !== this.to) { this.from = this.value(now); this.to = to; this.at = now; } }
     value(now) {
         const t = now < this.at ? 1 : clamp((now - this.at) / this.ms, 0, 1);
@@ -39,10 +41,12 @@ class Slide {
         this.trip = new Ease(SWAP_MS);
         this.trip.from = this.trip.to = 1;
         this.shown = 'off';
+        this.waitAt = null;            // since when the opening panel waits for the map
     }
     /** The BC button: closed -> map (when a phone sends one) -> Tires / This Trip -> closed. */
     press(mapPlaying) {
-        if (!this.open) { this.open = true; this.want = mapPlaying ? 'map' : 'trip'; }
+        this.waitAt = null;
+        if (!this.open) { this.open = true; this.want = mapPlaying ? 'map' : 'trip'; if (mapPlaying) { this.waitAt = -1; this.trip.jump(0); } }
         else if (this.want === 'map' && mapPlaying) this.want = 'trip';
         else this.open = false;
         return this.open ? this.want : 'off';
@@ -53,9 +57,12 @@ class Slide {
     update(now, mapPlaying, live) {
         if (this.wantsMap(mapPlaying) && live) { if (this.liveAt === null || now < this.liveAt) this.liveAt = now; } else this.liveAt = null;
         const map = this.liveAt !== null && now - this.liveAt >= MAP_SETTLE_MS;
+        // it opens for the map: Tires / This Trip does not flash up in the moment the map takes, only if none comes
+        if (this.waitAt === -1) this.waitAt = now;
+        if (this.waitAt !== null && (map || !this.wantsMap(mapPlaying) || now - this.waitAt > MAP_WAIT_MS || now < this.waitAt)) this.waitAt = null;
         this.shown = !this.open ? 'off' : map ? 'map' : 'trip';
         this.slide.set(this.open ? 1 : 0, now);
-        this.trip.set(map ? 0 : 1, now);
+        this.trip.set(map || this.waitAt !== null ? 0 : 1, now);
         return { page: this.shown, slide: this.slide.value(now), trip: this.trip.value(now), map: map ? 1 : 0 };
     }
 }
@@ -120,7 +127,8 @@ function oilLevel(c) {
 function isEv(t) { return num(t.rpm) && t.rpm < 1 && num(t.soc) && (t.stage === 'D' || t.stage === 'R' || t.stage === 'N'); }
 /** -> { kind: 'crit' | 'hot' | 'ev' | '', text } */
 function badge(t) {
-    const oil = oilLevel(t.oil);
+    const oil = oilLevel(t.oil), W = C.GAUGE.coolant, water = !num(t.coolant) ? 0 : t.coolant >= W.crit ? 2 : t.coolant >= W.hot ? 1 : 0;
+    if (water > oil) return { kind: water === 2 ? 'crit' : 'hot', text: 'COOLANT HOT' };
     if (oil) return { kind: oil === 2 ? 'crit' : 'hot', text: 'OIL TEMP HIGH' };
     return isEv(t) ? { kind: 'ev', text: 'EV' } : { kind: '', text: '' };
 }

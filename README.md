@@ -25,7 +25,7 @@ One white 0 to 8 dial round a dark center, in mph, °F and psi, for a petrol plu
 - **The dial:** the red zone from 6,000 rpm, a white line at the 6,500 cut. From 5,600 to 5,999 it glows green (*Ring: green
   shift glow*); from 6,000 the red wedge pulses gently; at the cut the whole ring is red and pulses twice a second, never faster.
 - **The center:** speed, gear, a lap timer (started from the app's *Ring preview* page), and a badge: **EV** at a valid 0 rpm out
-  of Park, **OIL TEMP HIGH** amber from 130 °C (266 °F) and red from 140 °C (284 °F).
+  of Park, **OIL TEMP HIGH** amber from 130 °C (266 °F) and red from 140 °C (284 °F), **COOLANT HOT** from 112 and 118 °C (234 and 244 °F).
 - **The wings:** coolant and fuel; oil temperature, the **hybrid battery's charge**, electric range and electric power.
 - **The BC button** slides the ring aside: the phone's live map when *Maps on cluster* has one, then Tires / This Trip, then
   closed. Without a map it is always Tires / This Trip. Or set it to step aside for BMW's own BC card ([docs/BC-MENU.md](docs/BC-MENU.md)).
@@ -103,7 +103,7 @@ cold, range, fuel use, temperatures, the next turn with its lanes, the song with
 volume, and a welcome and goodbye light. Its accent color, what it leaves out, and its units (US by default) are under *Horizon* on the center screen.
 The map needs [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps), which the Store installs with Luma.
 
-**Before you drive with Horizon:** set *Fuel tank size* to your car's. Its red zone is fixed at 6,500 rpm. It has run in one
+**Before you drive with Horizon:** set *Fuel tank size* to your car's. Its red zone is fixed at 6,000 rpm. It has run in one
 car so far, an X5 xDrive40i, and inside Luma in none. Luma's own rules stand over it: moving without a current speed or
 engine speed, BMW's gauges come back.
 
@@ -153,9 +153,9 @@ Update, remove and recovery are covered in [docs/INSTALL.md](docs/INSTALL.md).
 
 ```sh
 npm install && npx playwright install chromium   # Playwright, for screenshots only
-npm test                                         # 142 unit and integration tests (also on Node 8.16.2)
+npm test                                         # 146 unit and integration tests (also on Node 8.16.2)
 npm run emu                                      # cluster http://localhost:8090, centre screen http://localhost:8077
-npm run shots                                    # 71 scenarios with expected decisions, screenshots/
+npm run shots                                    # 74 scenarios with expected decisions, screenshots/
 npm run build                                    # the Store's build, locally (inspection only: a placeholder SDK)
 ```
 

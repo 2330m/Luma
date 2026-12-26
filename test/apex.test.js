@@ -173,6 +173,9 @@ module.exports = {
         run(300, 1, true); assert.deepStrictEqual(o.rows, S.DEFAULT_ROWS); assert.strictEqual(eng._snap(t).gLat, null, 'nobody shows it');
         v.apexSport = true; run(300, 1, true); assert.deepStrictEqual(o.rows.slice(0, 3), ['gforce', 'mpg', 'oil']); assert.ok(/ G$/.test(o.view.texts.row0.text)); assert.strictEqual(eng.apexGet('apexR1'), 'oil', 'the driver\'s own rows are not touched');
         run(3300, 1); assert.strictEqual(o.view.texts.row0.text, '–', 'an old G value does not stay'); run(200, 4); assert.deepStrictEqual(o.rows, S.DEFAULT_ROWS);
+        // hot oil while no row shows it: it takes the first one, and gives it back only when it is well under the limit
+        const oil = (c) => { feed(IF + 'vehicle.CDS', 'statusEngineTemperature', { temperatureEngineDrive: 140, temperatureEngineOilDrive: c + 48 }); run(100, 4); return o.rows[0]; };
+        v.apexR1 = 'mpg'; assert.deepStrictEqual([oil(129), oil(130), oil(128), oil(126)], ['mpg', 'oil', 'oil', 'mpg']); v.apexR3 = 'oil'; assert.strictEqual(oil(135), 'mpg', 'a row shows it already');
         feed(IF + 'checkcontrol.CheckControlMaster', 'basicList', [{ ccId: 5, ccID: 5, id: 5 }]); run(100, 4); assert.strictEqual(o.shown, false); assert.strictEqual(eng.decision.reason, 'cc');
         eng.map.stop();
     },

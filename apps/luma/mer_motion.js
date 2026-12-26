@@ -1,6 +1,6 @@
 'use strict';
 /* From Meridian 0.1.15 by Drake1804 (https://github.com/Drake1804/meridian-cluster, commit 612cbd4). Changed for Luma on
- * 2026-12-25: the file name and its require() paths. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
+ * 2026-12-25: the file name and its require() paths; on 2026-12-26: a shorter curve (1.3 instead of 1.5 times the usual gap), so the needle follows more closely. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
 /* motion.js - movement for the drawing service, which plays lists of keys (time, value) by itself on every frame.
  *
  *   Glide  a value the car reports about ten times a second (the revs) becomes one unbroken movement. Each report starts
@@ -17,7 +17,7 @@ class Glide {
    * curve may take, o.digits: decimals that matter */
   constructor(send, o) {
     o = o || {};
-    this.send = send; this.gap = o.gap || 110; this.min = o.min || 70; this.max = o.max || 900; this.digits = o.digits === undefined ? 4 : o.digits;
+    this.send = send; this.gap = o.gap || 110; this.min = o.min || 65; this.max = o.max || 900; this.digits = o.digits === undefined ? 4 : o.digits;
     this.clock = o.clock || mono; this.wait = o.wait || setTimeout; this.unwait = o.unwait || clearTimeout;
     this.gaps = []; this.goal = null; this.last = null; this.curve = null; this.timer = null;
   }
@@ -38,7 +38,7 @@ class Glide {
     const usual = this.usual(), trend = this.goal === null || since > 1500 ? 0 : (v - this.goal) / Math.max(since, usual * 0.5);
     const first = this.goal === null;
     this.last = now; this.goal = v;
-    this.run(now, p, v, trend, first ? this.min : clamp(usual * 1.5, this.min, this.max));
+    this.run(now, p, v, trend, first ? this.min : clamp(usual * 1.3, this.min, this.max));
     this.unwait(this.timer);
     this.timer = this.wait(() => this.settle(), usual * 1.3);
     if (this.timer && this.timer.unref) this.timer.unref();

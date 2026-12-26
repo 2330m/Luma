@@ -1,5 +1,16 @@
 # Changelog
 
+## Luma 2.7.0 (2026-12-26)
+
+- **Changing the driving mode is quicker:** from one design to another BMW's cluster used to show for well over a second. Now it is about half a second (to Horizon a second or two). The
+  full one second wait stays at the start and after every warning, lost signal or error.
+- **Warnings that were missing:** the Glass Wing never said that the coolant was too hot. Oil or coolant that is too hot while the driver has taken it off the
+  cluster now shows anyway: in the Glass Wing under the speed, in Apex (oil) in the first row, in the Ring (coolant) as a badge.
+- **The four designs agree:** a tire under 30 psi is red in all of them, boost is in psi, and Horizon's red zone starts at 6,000 rpm instead of 6,500.
+- **Fixed:** the Ring's panel, opened for the phone's map, showed the tires for a moment first. The Ring's trip distance has its decimal under 100 miles.
+- **Less work and less delay:** the Glass Wing draws in about a fifth less time (software renderer), Horizon's needle follows about 13 % more closely.
+- Not tested in a car.
+
 ## Luma 2.6.0 (2026-12-26)
 
 - **Apex**, a fourth design, chosen per driving mode: a tachometer that climbs and then runs across the whole cluster, eleven shift lights, a center with

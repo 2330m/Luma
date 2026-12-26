@@ -95,7 +95,7 @@ function cells(str, px, baseline, x) {
 }
 /** Every setting build() and the state read: see mt_engine.js. */
 const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub', 'glassColorL', 'glassColorR', 'glassCover', 'glassBadge'];
-const WHITE = '#ffffff', GRAY = '#c2cbd9', DIM = '#6f7d92', AMBER = '#ffa51e';
+const WHITE = '#ffffff', GRAY = '#c2cbd9', DIM = '#6f7d92', AMBER = '#ffa51e', LOW = [WHITE, AMBER, '#ff5a50'];      // a tire's figure, by its level
 const has = (s) => /\d/.test(s);
 /** A value's pieces: numbers bold, units after them, the dots between. px, unit: their sizes. */
 function pieces(value, px, unit) {
@@ -165,12 +165,12 @@ function build(input) {
     const colors = cover && get('glassCover') !== false ? cover.colors : tone, tint = Cv.uniformsOf(colors);
     const wheels = [tp.fl, tp.fr, tp.rl, tp.rr];
     U.mid = { u_rect: win(G.MID_RECT), u_bright: [bright], u_page: [St.CENTER_WIDGETS.indexOf(page)], u_prog: [song && num(song.progress) ? r3(clamp(song.progress, 0, 1)) : -1],
-        u_pill: [960].concat(pill.slice(1), 0), u_warn: wheels.map((w) => (w && w.warn ? 1 : 0)), u_ca: tint.u_ca, u_cb: tint.u_cb, u_art: [cover ? 1 : 0],
+        u_pill: [960].concat(pill.slice(1), 0), u_warn: wheels.map((w) => (w ? w.level : 0)), u_ca: tint.u_ca, u_cb: tint.u_cb, u_art: [cover ? 1 : 0],
         // a tire that is fine must not have the colour of one that is low
         u_tire: vec(col.left.info), u_top: own([15, 40, 80], 'left'), u_low: own([7, 20, 46], 'left'), u_left: own([56, 138, 255], 'left'), u_right: own([240, 56, 76], 'right') };
     if (page === 'tpms') wheels.forEach((w, i) => {
         const c = w || {}, right = i % 2, x = 960 + (right ? 92 : -92), y = 344 + (i < 2 ? -52 : 66), al = right ? 'left' : 'right';
-        line('mid', [[num(c.psi) ? String(Math.round(c.psi)) : St.DASH, 'b', 30, c.warn ? AMBER : num(c.psi) ? WHITE : DIM], ['psi', 'r', 21, '#aab4c4', 6]], x, y, al);
+        line('mid', [[num(c.psi) ? String(Math.round(c.psi)) : St.DASH, 'b', 30, c.level ? LOW[c.level] : num(c.psi) ? WHITE : DIM], ['psi', 'r', 21, '#aab4c4', 6]], x, y, al);
         line('mid', [[num(c.temp) ? Math.round(c.temp) + ' °F' : St.DASH, 'r', 19, '#93a0b4']], x, y + 26, al);
     });
     if (page === 'trip') {
@@ -222,7 +222,7 @@ function build(input) {
     if (input.demo) line('demo', [['DEMO', 'b', 16, '#f58b1f']], 960, 116, 'center');
     st.sideCards.forEach((c, n) => {
         const side = n < 2 ? -1 : 1, k = G.CARDS[n % 2], al = side < 0 ? 'left' : 'right', pool = 'c' + n, x = side < 0 ? k.text : G.W - k.text;
-        if (c.kind === 'tpms_grid') c.corners.forEach((q, i) => line(pool, [[q.psi, 'b', 23, q.warn ? AMBER : has(q.psi) ? WHITE : DIM]], tyreX(side, n % 2, i) + PSI_AT + PSI_W, tyreY(k, i), 'right', PSI_W));
+        if (c.kind === 'tpms_grid') c.corners.forEach((q, i) => line(pool, [[q.psi, 'b', 23, q.level ? LOW[q.level] : has(q.psi) ? WHITE : DIM]], tyreX(side, n % 2, i) + PSI_AT + PSI_W, tyreY(k, i), 'right', PSI_W));
         else if (c.kind === 'media_compact') {
             const at = side < 0 ? k.song : G.W - k.song;
             line(pool, [[c.title, 'b', 24, c.idle ? '#93a0b4' : WHITE]], at, k.top + 38, al, k.songRoom); if (c.artist) line(pool, [[c.artist, 'r', 18, GRAY]], at, k.top + 63, al, k.songRoom);

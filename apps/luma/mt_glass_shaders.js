@@ -79,7 +79,7 @@ function mid() {
 uniform float u_page;    // 0 map, 1 tires, 2 trip, 3 media
 uniform float u_prog;    // media: the song's progress; below 0 none
 uniform vec4 u_pill;     // map: y, z half the turn banner's and the arrival pill's width; 0 none
-uniform vec4 u_warn;     // a low tire: front left, front right, rear left, rear right
+uniform vec4 u_warn;     // a tire, 0 fine, 1 amber, 2 red: front left, front right, rear left, rear right
 uniform vec4 u_ca;       // media: the cover's colour (as at half lightness), and how much darker it is as a large area
 uniform vec4 u_cb;       // and a second one
 uniform float u_art;     // 1: there is a cover
@@ -135,7 +135,7 @@ void main() {
             acc = over(acc, ${rgb8([160, 182, 214])}, 0.45 * cov(abs(glass) - 1.1));
             vec2 w = vec2(abs(c.x) - 55.0, c.y < 0.0 ? c.y + 54.0 : c.y - 62.0);
             float low = c.y < 0.0 ? (c.x < 0.0 ? u_warn.x : u_warn.y) : (c.x < 0.0 ? u_warn.z : u_warn.w), tyre = box(w, vec2(7.0, 20.0), 4.0);
-            vec3 hue = mix(u_tire, ${rgb('#ff9f0a')}, low);
+            vec3 hue = low > 1.5 ? ${rgb('#ff3b30')} : mix(u_tire, ${rgb('#ff9f0a')}, low);
             acc = over(acc, hue, max(cov(tyre), 0.42 * (1.0 - smoothstep(0.0, 12.0, tyre))));
         }
         if (song < 0.5) { vec2 h = vec2(c.x, (p.y - 134.0) / 0.24); acc = over(acc, mix(u_left, vec3(1.0), 0.16), 0.42 * clamp(1.0 - length(h) / 270.0, 0.0, 1.0)); }
@@ -231,6 +231,8 @@ void main() {
     vec4 acc = vec4(b.rgb * b.a, b.a);
     float up = step(p.y, ${f(G.BEND)}), cs = mix(${f(lean(slope[1]))}, ${f(lean(slope[0]))}, up);
     float o = m.x - ${f(G.outerX(G.BEND))} - (p.y - ${f(G.BEND)}) * mix(${f(slope[1])}, ${f(slope[0])}, up);
+    // outside the frame's light only the painted numerals; between and beside the cards nothing at all: done
+    if (o < -34.0 || (o > 116.0 && b.a < 0.002)) { ${OUT} return; }
     if (o < 100.0) {
         // over 6,000 the light is red, whatever colour the wing has
         float zone = R * step(0.0, dot(m - ${v2([a6, y6])}, vec2(0.643, -0.767)));

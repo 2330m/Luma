@@ -89,6 +89,14 @@ module.exports = {
         assert.strictEqual(b.feedStalk(0x41, 1000), false);      // BC while indicating
         assert.strictEqual(b.feedStalk(0x01, 1300), true);
     },
+    'from one design to another: the short hold, only while nothing but the connection was missing'() {
+        const s = new G.Supervisor(1000); let t = 0; const at = (ms, o) => { t += ms; return s.decide(ok(t, o), t).show; };
+        at(0); assert.strictEqual(at(999), false); assert.strictEqual(at(1), true);
+        s.swap(t); assert.strictEqual(at(10, { link: 'connecting' }), false); assert.strictEqual(at(50), false); assert.strictEqual(at(299), false); assert.strictEqual(at(1), true, '300 ms');
+        s.swap(t); at(10, { link: 'connecting' }); at(10, { speedAt: null }); at(10); assert.strictEqual(at(900), false, 'the speed was gone: the full hold'); assert.strictEqual(at(100), true);
+        s.swap(t); at(3100, { link: 'connecting' }); at(10); assert.strictEqual(at(900), false, 'it took too long: the full hold'); assert.strictEqual(at(100), true);
+        at(10, { restore: true }); s.swap(t); at(10); assert.strictEqual(at(900), false, 'nothing showed before');
+    },
     'BC button: two quick presses are two clicks, each one\'s echo on the BC page none'() {
         const b = new BcButton(), got = [];
         b.feedStalk(0, 0); b.feedSelection(5, 0);

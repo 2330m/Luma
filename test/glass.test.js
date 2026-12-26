@@ -51,6 +51,14 @@ module.exports = {
         const t = build({ oil: 131 }).texts;
         assert.deepStrictEqual([t.subr0.text, t.subb0.text, t.subr1.text], ['OIL', '268', '°F']); assert.ok(t.subb0.color[0] > 0.9 && t.subb0.color[2] < 0.2);
     },
+    'coolant warns as in the other designs; what is too hot and hidden comes under the speed'() {
+        assert.deepStrictEqual([111, 112, 118].map((c) => card('coolant', { coolant: c }).accent), ['#2f8cff', '#ff9f0a', '#ff3b30']);
+        const sub = (over, cfg) => build(over, {}, cfg).texts.subr0.text, bare = { subReadout: 'none' };
+        assert.deepStrictEqual([sub({}, bare), sub({ oil: 131 }, bare), sub({ coolant: 113 }, bare), sub({ coolant: 113 }, {}), sub({ oil: 131 }, { subReadout: 'coolant' })], ['', 'OIL', 'COOLANT', 'COOLANT', 'OIL']);
+        assert.strictEqual(sub({ oil: 131 }, { subReadout: 'none', leftTop: 'oil' }), '', 'a card shows it already'); assert.strictEqual(sub({ oil: 131, coolant: 119 }, { subReadout: 'coolant' }), 'COOLANT', 'the critical one'); assert.strictEqual(sub({ oil: 131, coolant: 113 }, {}), 'OIL');
+        const t = build({ coolant: 119 }, {}, { subReadout: 'coolant' }).texts.subb0.color; assert.ok(t[0] > 0.9 && t[1] < 0.4);
+        assert.deepStrictEqual(build({ tyreP: { FL: 2.5, FR: 2.15, RL: 2.0, RR: 2.6 } }).uniforms.mid.u_warn, [0, 1, 2, 0]);
+    },
     'badge: the driving mode the car reports, by its own name; nothing heard is a dash, never a guess'() {
         const name = (v) => D.modeName({ actualValueModeDrivingExperience: v }), says = (v) => { const v2 = build({ modeName: name(v) }); return v2.texts.modeb0.text; };
         assert.deepStrictEqual([1, 2, 3, 4, 7, 10].map(says), ['SPORT', 'SPORT+', 'SPORT INDIVIDUAL', 'COMFORT', 'ECO PRO', 'ADAPTIVE']);
@@ -85,10 +93,10 @@ module.exports = {
     },
     'cards: the values as the design writes them'() {
         const v = (id, o) => card(id, o).value;
-        assert.strictEqual(v('fuel'), '72% · 265 mi'); assert.strictEqual(v('boost'), '1.10 bar'); assert.strictEqual(v('batt'), '84% · 18 mi');
+        assert.strictEqual(v('fuel'), '72% · 265 mi'); assert.strictEqual(v('boost'), '16.0 psi'); assert.strictEqual(v('batt'), '84% · 18 mi');
         assert.strictEqual(v('epower'), '22% · E-DRIVE'); assert.strictEqual(v('epower', { evPower: -40 }), '40% · REGEN'); assert.strictEqual(v('epower', { evPower: 0 }), '0%'); assert.strictEqual(v('epower', { evPower: 1.4 }), '1%'); assert.strictEqual(v('epower', { evPower: -1.6 }), '2% · REGEN');
         assert.strictEqual(v('trip'), '34.2 mpg · 37.2 mi'); assert.strictEqual(v('ambient'), '45 °F');
-        const t = card('tpms').corners; assert.deepStrictEqual(t.map((c) => c.psi + (c.warn ? '!' : '')), ['36', '28!', '38', '38']);
+        const t = card('tpms').corners; assert.deepStrictEqual(t.map((c) => c.psi + '!'.repeat(c.level)), ['36', '28!!', '38', '38']);
         assert.strictEqual(card('media', {}, { media: SONG }).title, 'Midnight Drive'); assert.strictEqual(card('media').title, 'No media');
     },
     'nothing made up: a car that sends nothing gives dashes, empty bars and no marker'() {
@@ -249,7 +257,7 @@ module.exports = {
             feed(IF + 'drivingexcitement.FES', 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: mode }); eng._tick(); } };
         run(1500, 1);
         const o = outs[outs.length - 1];
-        assert.strictEqual(eng.design, 'glass'); assert.strictEqual(o.o.theme.id, 'glass'); assert.strictEqual(o.shown, true); assert.strictEqual(o.view.texts.c1b0.text, '0.42');
+        assert.strictEqual(eng.design, 'glass'); assert.strictEqual(o.o.theme.id, 'glass'); assert.strictEqual(o.shown, true); assert.strictEqual(o.view.texts.c1b0.text, '6.1');
         assert.strictEqual(eng.status().glass.page, 'trip', 'no tires, no map');
         eng.map.playing = true; run(800, 1); assert.strictEqual(o.slot, G.MAP); assert.strictEqual(eng.status().glass.page, 'map');
         eng.simulateBc(); run(100, 1); assert.strictEqual(o.slot, null); assert.strictEqual(eng.status().glass.page, 'tpms');
