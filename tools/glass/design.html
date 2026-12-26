@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Glass Wing Cluster — 530e</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #000;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 16px 36px;
+    gap: 16px;
+  }
+  .frame {
+    width: 100%;
+    max-width: 1280px;
+    aspect-ratio: 1920 / 720;
+    background: #000;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.95);
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls {
+    width: 100%;
+    max-width: 1280px;
+    background: #090d14;
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px 16px;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #94a3b8; }
+  .ctrl label { display: flex; justify-content: space-between; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .ctrl label span { color: #f8fafc; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+  select {
+    background: #101724; color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 6px; padding: 5px 8px; font-size: 13px; cursor: pointer;
+  }
+  .note { font-size: 12px; color: #64748b; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="frame">
+  <canvas id="c" width="1920" height="720"></canvas>
+</div>
+
+<div class="controls">
+  <div class="ctrl"><label>Speed <span id="lblSpeed">0 MPH</span></label><input id="inSpeed" type="range" min="0" max="180" value="0" /></div>
+  <div class="ctrl"><label>RPM <span id="lblRpm">0 RPM</span></label><input id="inRpm" type="range" min="0" max="8000" step="50" value="0" /></div>
+  <div class="ctrl"><label>Oil Temp <span id="lblOil">210 °F</span></label><input id="inOil" type="range" min="150" max="300" value="210" /></div>
+  <div class="ctrl"><label>E-Power <span id="lblEpow">0%</span></label><input id="inEpow" type="range" min="-100" max="100" value="0" /></div>
+  <div class="ctrl">
+    <label>BMW's own signs</label>
+    <select id="inBmw"><option value="on" selected>Show</option><option value="off">Hide</option></select>
+  </div>
+  <div class="ctrl">
+    <label>Drive</label>
+    <button id="play" style="background:#0c4a6e;color:#f8fafc;border:1px solid #38bdf8;border-radius:6px;padding:7px;font-size:13px">Play a drive</button>
+  </div>
+  <div class="ctrl"><label>E-Power shown in</label><select id="inEpUnit"><option value="pct" selected>% (what the car sends)</option><option value="kw">kW (look only)</option></select></div>
+  <div class="ctrl"><label>Album cover</label><select id="inCover"><option value="sunset" selected>Sunset</option><option value="neon">Neon</option><option value="forest">Forest</option><option value="gold">Gold</option><option value="gray">Black and white</option><option value="none">No cover</option><option value="own">Your own (choose below)</option></select></div>
+  <div class="ctrl"><label>Try your own cover</label><input id="inOwn" type="file" accept="image/*" style="color:#94a3b8;font-size:12px;width:100%" /></div>
+  <div class="ctrl"><label>Driving mode</label><select id="inMode"><option value="sport">Sport</option><option value="hybrid" selected>Hybrid</option><option value="electric">Electric</option><option value="battery">Battery Control</option><option value="adaptive">Adaptive</option><option value="sportind">Sport Individual</option><option value="sportplus">Sport+</option><option value="comfort">Comfort</option><option value="ecopro">Eco Pro</option><option value="none">No signal</option></select></div>
+  <div class="ctrl"><label>Gear</label>
+    <select id="inGear"><option>P</option><option>R</option><option>N</option><option selected>D1</option><option>D2</option><option>D3</option><option>D4</option><option>S3</option></select>
+  </div>
+  <div class="ctrl"><label>Center</label>
+    <select id="inCenter"><option value="map" selected>Map</option><option value="tpms">TPMS</option><option value="trip">This Trip</option><option value="media">Media</option></select>
+  </div>
+  <div class="ctrl"><label>Left Top</label><select id="inLT"></select></div>
+  <div class="ctrl"><label>Left Bottom</label><select id="inLB"></select></div>
+  <div class="ctrl"><label>Right Top</label><select id="inRT"></select></div>
+  <div class="ctrl"><label>Right Bottom</label><select id="inRB"></select></div>
+  <div class="ctrl"><label>iDrive Safe Zone</label>
+    <select id="inBar"><option value="blank" selected>Blank (Y ≥ 615)</option><option value="guide">Show Guide</option></select>
+  </div>
+</div>
+<canvas id="gallery" role="img" aria-label="Album covers to choose from" style="width:100%;max-width:1280px;height:auto;cursor:pointer"></canvas>
+<div class="note">Preview with made-up values. The green signs, the bottom strip and the dark top edge stand in for what the car shows itself. Turn your phone sideways for a larger view.</div>
+
+<script>
+const W = 1920, H = 720, SAFE_Y = 615;
+const canvas = document.getElementById('c');
+let ctx = canvas.getContext('2d', { alpha: false });
+
+const backCanvas = document.createElement('canvas');
+backCanvas.width = W; backCanvas.height = H;
+const bctx = backCanvas.getContext('2d');
+
+const STEPS = [2, 4, 8, 16, 32, 16, 8, 4].map(d => { const c = document.createElement('canvas'); c.width = W / d; c.height = Math.round(H / d); return c; });
+const blurCanvas = document.createElement('canvas');
+blurCanvas.width = W / 2; blurCanvas.height = H / 2;
+const blurCtx = blurCanvas.getContext('2d');
+
+const SIDE_OPTS = [
+  ['fuel', 'FUEL'], ['boost', 'BOOST'], ['batt', 'BATT'], ['epower', 'E-POWER'],
+  ['oil', 'OIL'], ['coolant', 'COOLANT'], ['trip', 'TRIP'], ['ambient', 'OUTSIDE'],
+  ['tpms', 'TPMS (2×2)'], ['media', 'MEDIA'],
+];
+function fillSel(id, def) {
+  const el = document.getElementById(id);
+  SIDE_OPTS.forEach(([v, l]) => {
+    const o = document.createElement('option');
+    o.value = v; o.textContent = l; if (v === def) o.selected = true;
+    el.appendChild(o);
+  });
+}
+fillSel('inLT', 'fuel'); fillSel('inLB', 'boost'); fillSel('inRT', 'batt'); fillSel('inRB', 'epower');
+
+const state = { epUnit: 'pct', cover: 'sunset', own: null, ownId: 0, mode: 'hybrid', bmw: true,
+  speed: 0, rpm: 0, oilF: 210, ePowerPct: 0, gear: 'D1', center: 'map',
+  leftTop: 'fuel', leftBottom: 'boost', rightTop: 'batt', rightBottom: 'epower', barMode: 'blank',
+};
+const sig = {
+  fuelPct: 72, fuelRangeMi: 265, boostBar: 1.10, battSocPct: 84, evRangeMi: 18,
+  coolantF: 198, ambientF: 45, tripMpg: 34.2, tripMi: 37.2, tripAvgSpeed: 41, tripTime: '0:54 h',
+  tpms: { fl: { psi: 36, temp: 68 }, fr: { psi: 36, temp: 68 }, rl: { psi: 38, temp: 66 }, rr: { psi: 38, temp: 66 } },
+  media: { title: 'Midnight Drive', artist: 'The Night Run', progress: 0.62 },
+};
+
+const bind = (id, fn) => document.getElementById(id).addEventListener('input', fn);
+bind('inSpeed', e => { state.speed = +e.target.value; document.getElementById('lblSpeed').textContent = `${state.speed} MPH`; });
+bind('inRpm', e => { state.rpm = +e.target.value; document.getElementById('lblRpm').textContent = `${state.rpm.toLocaleString()} RPM`; });
+bind('inOil', e => { state.oilF = +e.target.value; document.getElementById('lblOil').textContent = `${state.oilF} °F`; });
+bind('inEpow', e => { state.ePowerPct = +e.target.value; document.getElementById('lblEpow').textContent = `${state.ePowerPct}%`; });
+bind('inBmw', e => state.bmw = e.target.value === 'on');
+bind('inEpUnit', e => state.epUnit = e.target.value);
+bind('inCover', e => state.cover = e.target.value);
+document.getElementById('inOwn').addEventListener('change', e => {           // stays on this device
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => { state.own = img; state.ownId++; state.cover = 'own'; document.getElementById('inCover').value = 'own'; state.center = 'media'; document.getElementById('inCenter').value = 'media'; };
+  img.src = url;
+});
+bind('inMode', e => state.mode = e.target.value);
+bind('inGear', e => state.gear = e.target.value);
+bind('inCenter', e => state.center = e.target.value);
+bind('inLT', e => state.leftTop = e.target.value);
+bind('inLB', e => state.leftBottom = e.target.value);
+bind('inRT', e => state.rightTop = e.target.value);
+bind('inRB', e => state.rightBottom = e.target.value);
+bind('inBar', e => state.barMode = e.target.value);
+
+const FONT = '-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif';
+const font = (weight, px) => `${weight} ${px}px ${FONT}`;
+
+// ---------- One set of measurements: the left side; the right side is its mirror ----------
+const TOP = 84, BEND = 282, BOT = 584;                       // the outer frame
+const S0 = 568, S1 = 100;                                    // where the scales read 0 and full
+const outerX = y => y <= BEND ? 350 + (y - TOP) / (BEND - TOP) * (184 - 350) : 184 + (y - BEND) / (BOT - BEND) * (376 - 184);
+const BAND_A = 11, BAND_B = 68, LINE = 82, GLASS = 108;      // channel, inner light line and glass, measured in from the frame
+const TRAY = [[722, 134], [1198, 134], [1302, 330], [1198, 556], [722, 556], [618, 330]];
+const trayX = y => 618 + (y - 330) / (556 - 330) * (722 - 618);
+const WING = [[outerX(104) + GLASS, 104], [619, 104], [762, 306], [736, 346], [outerX(346) + GLASS, 346], [outerX(BEND) + GLASS, BEND]];
+const scaleY = t => S0 + (S1 - S0) * t;
+const mirror = side => side === 'left' ? x => x : x => W - x;
+const flip = (pts, side) => pts.map(([x, y]) => [mirror(side)(x), y]);
+
+function roundedPoly(t, pts, radius, open) {
+  if (!open) t.beginPath();
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n];
+    const l1 = Math.hypot(p0[0] - p1[0], p0[1] - p1[1]) || 1, l2 = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) || 1;
+    const r = Math.min(radius, l1 * 0.44, l2 * 0.44);
+    const s = [p1[0] + (p0[0] - p1[0]) / l1 * r, p1[1] + (p0[1] - p1[1]) / l1 * r];
+    const e = [p1[0] + (p2[0] - p1[0]) / l2 * r, p1[1] + (p2[1] - p1[1]) / l2 * r];
+    if (i === 0) t.moveTo(s[0], s[1]); else t.lineTo(s[0], s[1]);
+    t.quadraticCurveTo(p1[0], p1[1], e[0], e[1]);
+  }
+  t.closePath();
+}
+function roundedLine(t, pts, radius) {
+  t.beginPath(); t.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) t.arcTo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], radius);
+  t.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+}
+function roundRect(t, x, y, w, h, r) {
+  r = Math.min(r, Math.abs(w) / 2, h / 2);
+  t.beginPath(); t.moveTo(x + r, y); t.arcTo(x + w, y, x + w, y + h, r); t.arcTo(x + w, y + h, x, y + h, r); t.arcTo(x, y + h, x, y, r); t.arcTo(x, y, x + w, y, r); t.closePath();
+}
+function gradient(t, x0, y0, x1, y1, stops) {
+  const g = t.createLinearGradient(x0, y0, x1, y1);
+  stops.forEach(([at, c]) => g.addColorStop(at, c));
+  return g;
+}
+function glowAt(t, x, y, r, stops) {
+  const g = t.createRadialGradient(x, y, 0, x, y, r);
+  stops.forEach(([at, c]) => g.addColorStop(at, c));
+  return g;
+}
+// str cut to maxW in the font set on t, with an ellipsis
+function truncateText(t, str, maxW) {
+  if (t.measureText(str).width <= maxW) return str;
+  const c = Array.from(str); while (c.length && t.measureText(c.join('').trimEnd() + '…').width > maxW) c.pop();
+  return c.join('').trimEnd() + '…';
+}
+// Text made of parts, [text, weight, px, colour, gap before]. Too wide for maxW: it shrinks, to minK of its size at most;
+// still too wide: the longest words are shortened. A number is never cut (half a number is a wrong number): it shrinks on.
+function parts(t, list, x, y, align, maxW, minK) {
+  let k = 1, w; const floor = minK || 0.72;
+  const width = () => list.reduce((a, [s, wt, px, , gap]) => { t.font = font(wt, px * k); return a + (gap || 0) * k + t.measureText(s).width; }, 0);
+  w = width();
+  if (maxW && w > maxW) {
+    k = Math.max(floor, maxW / w); w = width();
+    const n = list.reduce((m, p, i) => !/^[-\d.,:%\s]+$/.test(p[0]) && p[0].length > 7 && (m < 0 || p[0].length > list[m][0].length) ? i : m, -1);
+    if (w > maxW + 0.5 && n < 0) { k = k * maxW / w; w = width(); }
+    else if (w > maxW + 0.5) {
+      const [s, wt, px] = list[n];
+      t.font = font(wt, px * k); const own = t.measureText(s).width;
+      list = list.map((p, i) => i === n ? [truncateText(t, s, Math.max(0, own - (w - maxW)))].concat(p.slice(1)) : p); w = width();
+    }
+  }
+  let at = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+  t.textAlign = 'left';
+  list.forEach(([s, wt, px, c, gap]) => { at += (gap || 0) * k; t.font = font(wt, px * k); t.fillStyle = c; t.fillText(s, at, y); at += t.measureText(s).width; });
+  return w;
+}
+
+function drawIcon(t, type, x, y, color, k) {
+  t.save(); t.translate(x, y); t.scale(k || 1, k || 1);
+  t.strokeStyle = color; t.fillStyle = color; t.lineWidth = 1.5; t.lineCap = 'round'; t.lineJoin = 'round';
+  if (type === 'fuel') {
+    roundRect(t, -7, -7, 9, 14, 1.5); t.stroke(); t.fillRect(-7, 0, 9, 7);
+    t.beginPath(); t.moveTo(2, 1); t.lineTo(4, 1); t.quadraticCurveTo(5, 1, 5, 3); t.quadraticCurveTo(5, 5.5, 6.7, 5.5); t.quadraticCurveTo(8, 5.5, 8, 3.5); t.lineTo(8, -2.5); t.lineTo(5.4, -6); t.stroke();
+  } else if (type === 'boost') {
+    t.beginPath(); t.arc(0, 1, 5.6, 0.1 * Math.PI, 1.5 * Math.PI); t.lineTo(-8, -4.6); t.stroke();
+    t.beginPath(); t.moveTo(8, 6.6); t.lineTo(0, 6.6); t.stroke();
+    t.beginPath(); t.arc(0, 1, 5.6, 1.5 * Math.PI, 0.35 * Math.PI); t.stroke(); t.beginPath(); t.arc(0, 1, 1.9, 0, 7); t.stroke();
+  } else if (type === 'batt') {
+    roundRect(t, -9, -4.5, 18, 11, 1.5); t.stroke(); t.fillRect(-6, -7.4, 3.4, 2.6); t.fillRect(2.6, -7.4, 3.4, 2.6);
+    t.beginPath(); t.moveTo(-6, 1); t.lineTo(-3, 1); t.moveTo(3, 1); t.lineTo(6, 1); t.moveTo(4.5, -0.5); t.lineTo(4.5, 2.5); t.stroke();
+  } else if (type === 'epower') {
+    t.beginPath(); t.moveTo(2, -8); t.lineTo(-5, 1.4); t.lineTo(-0.4, 1.4); t.lineTo(-2, 8); t.lineTo(5, -1.4); t.lineTo(0.4, -1.4); t.closePath(); t.fill();
+  } else if (type === 'plug') {
+    t.beginPath(); t.moveTo(-2.6, -7); t.lineTo(-2.6, -3); t.moveTo(2.6, -7); t.lineTo(2.6, -3); t.stroke();
+    roundRect(t, -5.4, -3, 10.8, 7, 2.6); t.fill(); t.beginPath(); t.moveTo(0, 4); t.lineTo(0, 7.4); t.stroke();
+  }
+  if (type === 'flag') {                                     // checkered flag
+    t.lineWidth = 1.7; t.beginPath(); t.moveTo(-7, -8); t.lineTo(-7, 8); t.stroke(); t.strokeRect(-7, -7.2, 14, 9.6);
+    [[0, 0], [2, 0], [1, 1], [3, 1], [0, 2], [2, 2]].forEach(([c, q]) => t.fillRect(-7 + c * 3.5, -7.2 + q * 3.2, 3.5, 3.2));
+  } else if (type === 'leaf') {
+    t.beginPath(); t.moveTo(7, -7); t.quadraticCurveTo(-8, -7, -6, 5); t.quadraticCurveTo(7, 7, 7, -7); t.closePath(); t.fill(); t.beginPath(); t.moveTo(-8, 8); t.lineTo(-5, 4); t.stroke();
+  } else if (type === 'adapt') {                             // two arrows chasing each other
+    t.lineWidth = 1.9; [0, Math.PI].forEach(a => { t.save(); t.rotate(a); t.beginPath(); t.arc(0, 0, 6, -2.7, -0.35); t.stroke(); t.beginPath(); t.moveTo(9, -3.4); t.lineTo(5.4, 1.4); t.lineTo(2.6, -3.6); t.closePath(); t.fill(); t.restore(); });
+  }
+  t.restore();
+}
+
+// ---------- Behind the glass: backdrop, frames and the center ----------
+const FULL = [[0, 0], [W, 0], [W, SAFE_Y], [0, SAFE_Y]];
+function drawBackdrop(t) {
+  t.clearRect(0, 0, W, H);
+  t.fillStyle = '#010206'; t.fillRect(0, 0, W, SAFE_Y);
+  t.fillStyle = glowAt(t, 420, 320, 560, [[0, 'rgba(10, 38, 78, 0.55)'], [0.55, 'rgba(5, 18, 40, 0.32)'], [1, 'rgba(0, 0, 0, 0)']]); t.fillRect(0, 0, W, SAFE_Y);
+  t.fillStyle = glowAt(t, W - 420, 320, 560, [[0, 'rgba(84, 14, 24, 0.55)'], [0.55, 'rgba(38, 6, 12, 0.34)'], [1, 'rgba(0, 0, 0, 0)']]); t.fillRect(0, 0, W, SAFE_Y);
+  drawFrame(t, 'left'); drawFrame(t, 'right');
+  drawCenter(t);
+}
+
+// The frame: a bright rim, a dark gap, then a second thin line of light
+function drawFrame(t, side) {
+  const X = mirror(side), blue = side === 'left', rgb = blue ? '64, 148, 255' : '255, 48, 64';
+  const shape = [[350, TOP], [722, TOP], [752, 128], [752, 560], [728, BOT], [376, BOT], [184, BEND]];
+  roundedPoly(t, flip(shape, side), 26);
+  t.fillStyle = blue ? 'rgba(1, 7, 17, 0.72)' : 'rgba(11, 2, 5, 0.72)'; t.fill();
+
+  // channel
+  const bandPts = flip([[outerX(S1 - 5) + BAND_A, S1 - 5], [outerX(S1 - 5) + BAND_B, S1 - 5], [outerX(BEND) + BAND_B, BEND], [outerX(S0 + 3) + BAND_B, S0 + 3], [outerX(S0 + 3) + BAND_A, S0 + 3], [outerX(BEND) + BAND_A, BEND]], side);
+  roundedPoly(t, bandPts, 9);
+  t.fillStyle = blue ? gradient(t, 0, S1, 0, S0, [[0, 'rgba(26, 72, 146, 0.66)'], [0.42, 'rgba(18, 56, 120, 0.64)'], [1, 'rgba(12, 42, 100, 0.66)']])
+    : gradient(t, 0, S1, 0, S0, [[0, 'rgba(126, 16, 32, 0.66)'], [0.42, 'rgba(116, 18, 34, 0.64)'], [1, 'rgba(96, 12, 28, 0.66)']]);
+  t.fill();
+
+  // inner line, with a flare on its upper half
+  t.save();
+  roundedLine(t, flip([[outerX(TOP) + LINE, TOP], [outerX(BEND) + LINE, BEND], [outerX(BOT) + LINE, BOT]], side), 24);
+  t.strokeStyle = blue ? gradient(t, 0, TOP, 0, BOT, [[0, 'rgba(96, 150, 224, 0.50)'], [0.28, 'rgba(206, 232, 255, 1)'], [0.46, 'rgba(110, 172, 250, 0.90)'], [1, 'rgba(70, 116, 190, 0.35)']])
+    : gradient(t, 0, TOP, 0, BOT, [[0, 'rgba(214, 90, 96, 0.55)'], [0.28, 'rgba(255, 214, 212, 1)'], [0.46, 'rgba(240, 96, 104, 0.90)'], [1, 'rgba(170, 56, 64, 0.35)']]);
+  t.shadowColor = `rgba(${rgb}, 0.95)`; t.shadowBlur = 12; t.lineWidth = 2; t.stroke();
+  t.restore();
+
+  // outer rim: wide soft light, body, then a thin highlight
+  const rim = flip([[752, 128], [722, TOP], [350, TOP], [184, BEND], [376, BOT], [728, BOT]], side);
+  const across = (a, b) => gradient(t, X(184), 0, X(752), 0, [[0, `rgba(${a})`], [0.55, `rgba(${b}, 0.75)`], [0.92, `rgba(${b}, 0.10)`], [1, `rgba(${b}, 0)`]]);
+  t.save(); t.lineJoin = 'round';
+  roundedLine(t, rim, 24);
+  t.shadowColor = `rgba(${rgb}, 0.6)`; t.shadowBlur = 17; t.strokeStyle = across(blue ? '40, 122, 240, 0.98' : '226, 34, 52, 0.98', blue ? '30, 92, 200' : '186, 24, 42'); t.lineWidth = 6; t.stroke();
+  t.shadowBlur = 0;
+  t.strokeStyle = gradient(t, 0, TOP, 0, BOT, blue ? [[0, 'rgba(98, 164, 255, 0.85)'], [0.36, 'rgba(176, 220, 255, 1)'], [0.62, 'rgba(84, 158, 255, 0.90)'], [1, 'rgba(44, 108, 230, 0.65)']]
+    : [[0, 'rgba(255, 92, 104, 0.85)'], [0.36, 'rgba(255, 164, 164, 1)'], [0.62, 'rgba(255, 72, 84, 0.90)'], [1, 'rgba(214, 28, 46, 0.65)']]);
+  t.lineWidth = 2;
+  roundedLine(t, rim.slice(2, 5).concat(), 24); t.stroke();
+  t.restore();
+}
+
+function drawCenter(t) {
+  const song = state.center === 'media', tone = song ? colors().a : null, tone2 = song ? colors().b : null;
+  t.save();
+  roundedPoly(t, TRAY, 26); t.save(); t.shadowColor = 'rgba(0,0,0,0.8)'; t.shadowBlur = 30; t.fillStyle = '#0a1528'; t.fill(); t.restore();
+  t.save(); roundedPoly(t, TRAY, 26); t.clip();
+  t.fillStyle = gradient(t, 0, 134, 0, 556, [[0, '#0f2850'], [1, '#07142e']]); t.fillRect(600, 120, 720, 450);
+  if (state.center === 'map') drawMap(t);
+  else if (state.center === 'tpms') drawTpmsCenter(t, 960, 344);
+  else if (state.center === 'trip') drawTripCenter(t, 960, 128);
+  else drawMediaCenter(t, 960, 122);
+  if (!song) { t.save(); t.translate(960, 134); t.scale(1, 0.24);
+  t.fillStyle = glowAt(t, 0, 0, 270, song ? [[0, wide(tone, 68, 0.42)], [1, wide(tone, 68, 0)]] : [[0, 'rgba(92, 164, 255, 0.42)'], [1, 'rgba(92, 164, 255, 0)']]); t.fillRect(-300, 0, 600, 300); t.restore(); }      // not over a cover: it would wash it out
+  t.restore();
+  roundedPoly(t, TRAY, 26);
+  t.strokeStyle = gradient(t, 618, 0, 1302, 0, song ? [[0, hsl(tone, 60, 0.95)], [0.6, hsl(tone, 48, 0.85)], [1, hsl(tone2, 58, 0.95)]] : [[0, 'rgba(56, 138, 255, 0.95)'], [0.5, 'rgba(88, 126, 214, 0.80)'], [0.8, 'rgba(150, 84, 160, 0.80)'], [1, 'rgba(240, 56, 76, 0.95)']]);
+  t.lineWidth = 2.4; t.stroke();
+  t.strokeStyle = gradient(t, 830, 0, 1090, 0, [[0, 'rgba(186,220,255,0)'], [0.5, 'rgba(255,255,255,1)'], [1, 'rgba(186,220,255,0)']]);
+  t.shadowColor = song ? hsl(tone, 65) : '#7db8ff'; t.shadowBlur = 16; t.lineWidth = 3; t.beginPath(); t.moveTo(830, 134); t.lineTo(1090, 134); t.stroke();
+  t.restore();
+}
+
+// A stand-in map, tilted away from the driver. In the car this is the phone's own map.
+const at = (u, v) => { const k = 0.40 + 0.60 * v; return [960 + u * k * 1.15, 120 + 440 * Math.pow(v, 1.12)]; };
+function street(t, pts) { t.beginPath(); pts.forEach(([u, v], i) => { const p = at(u, v); if (i) t.lineTo(p[0], p[1]); else t.moveTo(p[0], p[1]); }); t.stroke(); }
+function drawMap(t) {
+  t.save(); t.lineCap = 'round'; t.lineJoin = 'round';
+  const park = [[-120, 0.36], [-60, 0.22], [40, 0.20], [120, 0.30], [140, 0.44], [70, 0.50], [0, 0.44]].map(([u, v]) => at(u, v));
+  t.fillStyle = 'rgba(16, 124, 88, 0.42)'; roundedPoly(t, park, 18); t.fill();
+  t.strokeStyle = 'rgba(64, 122, 220, 0.38)'; t.lineWidth = 2.6;
+  [[[-470, 0.16], [-250, 0.16], [-160, 0.10]], [[-500, 0.27], [-250, 0.27]], [[-500, 0.40], [-240, 0.40]], [[-420, 0], [-440, 0.52]], [[-340, 0], [-350, 0.40]],
+    [[-380, 0.72], [-20, 0.71]], [[-370, 0.86], [-60, 0.86]], [[-110, 0.55], [-120, 1]], [[-300, 0.52], [-310, 1]], [[-60, 0.10], [150, 0.09]],
+    [[140, 0.56], [150, 1]], [[140, 0.72], [460, 0.70]], [[150, 0.87], [450, 0.86]], [[250, 0.40], [290, 1]], [[380, 0.0], [390, 1]], [[260, 0.20], [500, 0.18]], [[230, 0.32], [500, 0.30]],
+    [[40, 0.72], [44, 1]], [[-215, 0.62], [0, 0.61]], [[320, 0.58], [330, 0.86]], [[-60, 0.36], [20, 0.33], [120, 0.36]]].forEach(l => street(t, l));
+  t.strokeStyle = 'rgba(70, 136, 240, 0.52)'; t.lineWidth = 6;
+  street(t, [[-150, 0.04], [-205, 0.30], [-215, 0.55], [-222, 1.05]]);                                    // Mill Rd
+  street(t, [[60, 0.02], [150, 0.20], [205, 0.42], [225, 0.70], [232, 1.05]]);                             // Birch St
+  street(t, [[-520, 0.57], [-215, 0.56], [-20, 0.52], [205, 0.42], [520, 0.34]]);                          // Harbor Ave
+  street(t, [[-150, 0.12], [-60, 0.30], [0, 0.52]]);
+  t.strokeStyle = 'rgba(70, 104, 156, 0.75)'; t.lineWidth = 13; street(t, [[0, 0.80], [0, 1.05]]);
+  const path = [at(0, 0.78), at(0, 0.62), at(-8, 0.52), at(60, 0.485), at(192, 0.425)];
+  const go = () => { t.beginPath(); t.moveTo(path[0][0], path[0][1]); t.lineTo(path[1][0], path[1][1]); t.arcTo(path[2][0], path[2][1], path[3][0], path[3][1], 16); t.lineTo(path[4][0], path[4][1]); };
+  t.shadowColor = '#3aa0ff'; t.shadowBlur = 18; t.strokeStyle = 'rgba(66, 152, 255, 0.55)'; t.lineWidth = 17; go(); t.stroke();
+  t.strokeStyle = gradient(t, 0, 440, 0, 300, [[0, '#4f9bff'], [0.5, '#66ccff'], [1, '#4c9cff']]); t.lineWidth = 11; go(); t.stroke(); t.shadowBlur = 0;
+  const [ax, ay] = path[4], ang = Math.atan2(path[4][1] - path[3][1], path[4][0] - path[3][0]);
+  t.save(); t.translate(ax, ay); t.rotate(ang); t.fillStyle = '#5aa8ff'; t.beginPath(); t.moveTo(30, 0); t.lineTo(-2, -13); t.lineTo(-2, 13); t.closePath(); t.fill(); t.restore();
+  t.strokeStyle = 'rgba(225, 244, 255, 0.95)'; t.lineWidth = 2.4;
+  [0.60, 0.66, 0.72].forEach(v => { const p = at(0, v); t.beginPath(); t.moveTo(p[0] - 4, p[1] + 5); t.lineTo(p[0], p[1]); t.lineTo(p[0] + 4, p[1] + 5); t.stroke(); });
+  t.fillStyle = 'rgba(190, 212, 244, 0.85)'; t.font = font(500, 14); t.textAlign = 'center';
+  const lab = (s, u, v, a, dy) => { const p = at(u, v); t.save(); t.translate(p[0], p[1] + (dy || 0)); t.rotate(a); t.fillText(s, 0, 0); t.restore(); };
+  lab('HARBOR AVE', 110, 0.46, ang, 30); lab('MILL RD', -238, 0.76, -1.36); lab('BIRCH ST', 246, 0.68, 1.36);
+  const [cx, cy] = at(0, 0.80);
+  t.save(); t.translate(cx, cy); t.shadowColor = '#3a8dff'; t.shadowBlur = 20;
+  t.fillStyle = gradient(t, 0, -24, 0, 18, [[0, '#9fd0ff'], [1, '#2f7bf0']]); t.strokeStyle = '#e4f1ff'; t.lineWidth = 2.4;
+  t.beginPath(); t.moveTo(0, -23); t.lineTo(22, 17); t.lineTo(0, 8); t.lineTo(-22, 17); t.closePath(); t.fill(); t.shadowBlur = 0; t.stroke(); t.restore();
+  pill(t, 760, 160, 400, 48);
+  t.strokeStyle = '#fff'; t.fillStyle = '#fff'; t.lineWidth = 4; t.lineCap = 'butt'; t.lineJoin = 'round';
+  t.beginPath(); t.moveTo(784, 196); t.lineTo(784, 186); t.quadraticCurveTo(784, 180, 790, 180); t.lineTo(799, 180); t.stroke();
+  t.beginPath(); t.moveTo(798, 171); t.lineTo(810, 180); t.lineTo(798, 189); t.closePath(); t.fill();
+  parts(t, [['0.4 mi', 700, 23, '#fff'], ['·', 500, 23, '#cfd8e6', 7], ['Right on Harbor Ave', 400, 23, '#eef3fb', 7]], 824, 192, 'left', 322);
+  pill(t, 780, 484, 360, 48);
+  parts(t, [['14 min', 700, 22, '#fff'], ['·', 500, 22, '#cfd8e6', 7], ['6.2 mi', 400, 22, '#eef3fb', 7], ['·', 500, 22, '#cfd8e6', 7], ['11:16 PM', 400, 22, '#eef3fb', 7]], 960, 516, 'center', 330);
+  t.restore();
+}
+function pill(t, x, y, w, h) {
+  t.save(); roundRect(t, x, y, w, h, 11); t.shadowColor = 'rgba(0,0,0,0.6)'; t.shadowBlur = 14; t.shadowOffsetY = 5; t.fillStyle = 'rgba(10, 34, 82, 0.95)'; t.fill(); t.restore();
+  roundRect(t, x, y, w, h, 11); t.strokeStyle = 'rgba(76, 146, 250, 0.55)'; t.lineWidth = 1.6; t.stroke();
+}
+function drawTpmsCenter(t, cx, cy) {
+  t.save(); t.strokeStyle = 'rgba(160,182,214,0.75)'; t.fillStyle = gradient(t, 0, cy - 118, 0, cy + 118, [[0, 'rgba(34, 96, 190, 0.50)'], [1, 'rgba(16, 52, 116, 0.55)']]); t.lineWidth = 2.2;
+  roundRect(t, cx - 54, cy - 118, 108, 236, 38); t.fill(); t.stroke();
+  roundRect(t, cx - 38, cy - 64, 76, 40, 11); t.strokeStyle = 'rgba(160,182,214,0.45)'; t.stroke(); roundRect(t, cx - 36, cy + 32, 72, 34, 10); t.stroke();
+  t.shadowColor = '#4f9bff'; t.shadowBlur = 12; t.fillStyle = '#2f8cff';
+  [[-62, -74], [48, -74], [-62, 42], [48, 42]].forEach(([dx, dy]) => { roundRect(t, cx + dx, cy + dy, 14, 40, 4); t.fill(); });
+  t.restore();
+  [[sig.tpms.fl, -92, -52, 'right'], [sig.tpms.fr, 92, -52, 'left'], [sig.tpms.rl, -92, 66, 'right'], [sig.tpms.rr, 92, 66, 'left']].forEach(([c, dx, dy, al]) => {
+    parts(t, [[String(c.psi), 700, 30, '#fff'], ['psi', 400, 21, '#aab4c4', 6]], cx + dx, cy + dy, al); parts(t, [[`${c.temp} °F`, 400, 19, '#93a0b4']], cx + dx, cy + dy + 26, al);
+  });
+}
+function drawTripCenter(t, cx, y) {
+  parts(t, [['THIS TRIP', 600, 17, '#93a0b4']], cx, y + 92, 'center');
+  [['AVERAGE', sig.tripMpg.toFixed(1), 'mpg', -108, 178], ['DISTANCE', sig.tripMi.toFixed(1), 'mi', 108, 178], ['AVG SPEED', String(sig.tripAvgSpeed), 'mph', -108, 292], ['TIME', sig.tripTime.replace(' h', ''), 'h', 108, 292]].forEach(([l, v, u, dx, dy]) => {
+    parts(t, [[v, 700, 38, '#fff'], [u, 400, 23, '#aab4c4', 7]], cx + dx, y + dy, 'center'); parts(t, [[l, 500, 15, '#8290a6']], cx + dx, y + dy + 26, 'center');
+  });
+}
+// ---------- The song page takes its colours from the album cover ----------
+const hsl = (c, l, a, sat) => `hsla(${Math.round(c.h)}, ${Math.round(Math.min(1, c.s * (sat || 1)) * 100)}%, ${l}%, ${a === undefined ? 1 : a})`;
+// The eye sees yellow and green much brighter than blue: large areas in those colours are drawn darker, for the night
+const wide = (c, l, a) => hsl(c, l * (1 - 0.42 * Math.max(0, Math.cos((c.h - 88) * Math.PI / 180))), a);
+const PLAIN = { a: { h: 213, s: 0.95 }, b: { h: 232, s: 0.85 } };      // no cover, or one without colour: the cluster's own blue
+// The strongest colour of a picture and a second one well apart from it. Grey, black and white do not count.
+function coverColors(img) {
+  const n = 48, c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d'), q = Math.min(img.width, img.height); g.drawImage(img, (img.width - q) / 2, (img.height - q) / 2, q, q, 0, 0, n, n);
+  const d = g.getImageData(0, 0, n, n).data, bin = new Array(36).fill(0), sat = new Array(36).fill(0); let all = 0;
+  for (let k = 0; k < d.length; k += 4) {
+    const R = d[k] / 255, G = d[k + 1] / 255, B = d[k + 2] / 255, hi = Math.max(R, G, B), lo = Math.min(R, G, B), v = hi - lo;
+    if (v < 0.12) continue;
+    const h = (hi === R ? ((G - B) / v + 6) % 6 : hi === G ? (B - R) / v + 2 : (R - G) / v + 4) * 60, w = v * v * (0.4 + hi), b = Math.floor(h / 10) % 36;
+    bin[b] += w; sat[b] += w * v / hi; all += w;
+  }
+  if (all < n * n * 0.006) return PLAIN;
+  const near = bin.map((_, k) => bin[(k + 35) % 36] * 0.6 + bin[k] + bin[(k + 1) % 36] * 0.6), top = near.indexOf(Math.max(...near));
+  const apart = near.map((v, k) => { const e = Math.abs(k - top); return Math.min(e, 36 - e) >= 4 ? v : 0; }), two = apart.indexOf(Math.max(...apart));
+  const tone = k => ({ h: k * 10 + 5, s: Math.max(0.72, Math.min(1, bin[k] ? sat[k] / bin[k] : 0.8)) }), a = tone(top);
+  return { a, b: apart[two] > near[top] * 0.12 ? tone(two) : { h: (a.h + (a.h > 25 && a.h < 100 ? 338 : 28)) % 360, s: a.s } };
+}
+// Made-up covers to try it with
+function sample(draw) { const c = document.createElement('canvas'); c.width = c.height = 280; draw(c.getContext('2d')); return c; }
+const disc = (g, x, y, R, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); };
+const COVERS = {
+  sunset: sample(g => { g.fillStyle = gradient(g, 0, 0, 0, 280, [[0, '#3a0d52'], [0.5, '#e0326e'], [1, '#ff9b2f']]); g.fillRect(0, 0, 280, 280); disc(g, 140, 150, 62, '#ffd65a'); g.fillStyle = '#2a0a3c'; for (let k = 0; k < 6; k++) g.fillRect(0, 176 + k * 18, 280, 5 + k * 2); }),
+  neon: sample(g => { g.fillStyle = '#12062e'; g.fillRect(0, 0, 280, 280); g.lineWidth = 12; ['#8b2bff', '#b04bff', '#24e0ff'].forEach((c, k) => { g.strokeStyle = c; g.strokeRect(40 + k * 28, 40 + k * 28, 200 - k * 56, 200 - k * 56); }); }),
+  forest: sample(g => { g.fillStyle = gradient(g, 0, 0, 0, 280, [[0, '#bfe8a8'], [1, '#1d7a48']]); g.fillRect(0, 0, 280, 280); [['#2f9a55', 170, 0], ['#17693c', 200, 40], ['#0a4327', 235, 15]].forEach(([c, y, o]) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, 280); for (let x = 0; x <= 280; x += 35) g.lineTo(x, y - ((x + o) % 70 ? 46 : 0)); g.lineTo(280, 280); g.fill(); }); }),
+  gold: sample(g => { g.fillStyle = '#14100a'; g.fillRect(0, 0, 280, 280); for (let k = 9; k > 0; k--) disc(g, 140, 140, k * 13, k % 2 ? '#e8a81c' : '#1c1509'); }),
+  gray: sample(g => { g.fillStyle = gradient(g, 0, 0, 280, 280, [[0, '#e6e6e6'], [1, '#2a2a2a']]); g.fillRect(0, 0, 280, 280); disc(g, 110, 120, 70, '#8a8a8a'); }),
+};
+const seen = new Map();
+const cover = () => state.cover === 'none' ? null : state.cover === 'own' ? state.own || null : COVERS[state.cover] || null;
+const paletteOf = c => { if (!c) return PLAIN; if (!seen.has(c)) seen.set(c, coverColors(c)); return seen.get(c); };
+const colors = () => paletteOf(cover());
+
+// A cover in a square box: the middle of the picture, never stretched
+function drawCover(t, x, y, size, art, { a }) {
+  const r = size * 0.082;
+  t.save(); roundRect(t, x, y, size, size, r); t.shadowColor = hsl(a, 55); t.shadowBlur = size * 0.19; t.fillStyle = hsl(a, 20); t.fill(); t.restore();
+  t.save(); roundRect(t, x, y, size, size, r); t.clip();
+  if (art) { const q = Math.min(art.width, art.height); t.drawImage(art, (art.width - q) / 2, (art.height - q) / 2, q, q, x, y, size, size); }
+  else { t.fillStyle = gradient(t, x, y, x + size, y + size, [[0, hsl(a, 56)], [0.5, hsl(a, 40)], [0.501, hsl(a, 32)], [1, hsl(a, 20)]]); t.fillRect(x, y, size, size); t.textAlign = 'center'; t.fillStyle = '#fff'; t.font = font(500, size * 0.43); t.fillText('♫', x + size / 2, y + size * 0.65); }
+  t.fillStyle = 'rgba(255,255,255,0.05)'; t.beginPath(); t.moveTo(x + size * 0.6, y); t.lineTo(x + size, y); t.lineTo(x + size, y + size); t.lineTo(x + size * 0.72, y + size); t.closePath(); t.fill(); t.restore();
+  roundRect(t, x, y, size, size, r); t.strokeStyle = hsl(a, 74, 0.85); t.lineWidth = 2; t.stroke();
+}
+function songFill(t, x, y, w, h, { a, b }) {
+  t.fillStyle = gradient(t, 0, y, 0, y + h, [[0, wide(a, 21)], [0.55, wide(a, 12)], [1, wide(a, 6)]]); t.fillRect(x, y, w, h);
+  t.fillStyle = glowAt(t, x + w * 0.32, y + h * 0.28, h * 0.78, [[0, wide(a, 46, 0.55)], [1, wide(a, 46, 0)]]); t.fillRect(x, y, w, h);
+  t.fillStyle = glowAt(t, x + w * 0.80, y + h * 0.80, h * 0.70, [[0, wide(b, 42, 0.42)], [1, wide(b, 42, 0)]]); t.fillRect(x, y, w, h);
+}
+// A song on a card of its own, for lists of covers. Everything is measured from the card, so it keeps its proportions at any size.
+function drawMediaCard(t, x, y, w, h, art, title, artist, progress, chosen) {
+  const p = paletteOf(art), pad = h * 0.12, size = Math.min(h - pad * 2, w * 0.42), tx = x + pad + size + pad, room = x + w - pad - tx, r = h * 0.12;
+  t.save(); roundRect(t, x, y, w, h, r); t.clip(); songFill(t, x, y, w, h, p); t.restore();
+  roundRect(t, x + 1, y + 1, w - 2, h - 2, r); t.strokeStyle = chosen ? '#fff' : hsl(p.a, 58, 0.9); t.lineWidth = chosen ? 4 : 2; t.stroke();
+  t.save(); roundRect(t, x, y, w, h, r); t.clip(); drawCover(t, x + pad, y + (h - size) / 2, size, art, p); t.restore();
+  if (room < 60) return;                                     // too narrow for words: the cover alone
+  parts(t, [[title, 700, h * 0.150, '#fff']], tx, y + h * 0.42, 'left', room); parts(t, [[artist, 400, h * 0.108, '#dbe1ea']], tx, y + h * 0.58, 'left', room);
+  levelBar(t, tx, y + h * 0.72, room, 0, progress, gradient(t, tx, 0, tx + room * 0.7, 0, [[0, hsl(p.b, 58)], [1, hsl(p.a, 60)]]), '#fff');
+}
+
+function drawMediaCenter(t, cx) {
+  const p = colors(), { a, b } = p, size = 244;
+  songFill(t, 600, 120, 720, 450, p);
+  drawCover(t, cx - size / 2, 152, size, cover(), p);
+  parts(t, [[sig.media.title, 700, 32, '#fff']], cx, 437, 'center', 400); parts(t, [[sig.media.artist, 400, 22, '#dbe1ea']], cx, 468, 'center', 380);
+  t.save(); t.shadowColor = hsl(a, 55); t.shadowBlur = 12; levelBar(t, cx - 160, 496, 320, 0, sig.media.progress, gradient(t, cx - 160, 0, cx + 40, 0, [[0, hsl(b, 58)], [1, hsl(a, 60)]]), '#fff'); t.restore();
+}
+
+// ---------- Glass ----------
+function drawWing(side) {
+  const X = mirror(side), blue = side === 'left', pts = flip(WING, side);
+  // Order: center (inside its own clip) -> its blur -> this wing's hue over that -> the wing's own gradients.
+  // 'color' keeps the light and dark of what is behind and swaps its hue for the wing's, so no cover or map can stain the glass.
+  const ownColor = () => { ctx.save(); ctx.globalCompositeOperation = 'color'; ctx.fillStyle = blue ? '#0a48b4' : '#b40a28'; ctx.fillRect(0, 90, W, 270); ctx.restore(); };
+  ctx.save(); roundedPoly(ctx, pts, 24); ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 6; ctx.fillStyle = '#060a12'; ctx.fill(); ctx.restore();
+  ctx.save(); roundedPoly(ctx, pts, 24); ctx.clip();
+  ctx.drawImage(blurCanvas, 0, 0, W, H); ownColor();
+  // smoked body
+  ctx.fillStyle = blue ? gradient(ctx, X(300), 346, X(640), 104, [[0, 'rgba(12, 66, 154, 0.84)'], [0.45, 'rgba(8, 36, 94, 0.84)'], [1, 'rgba(7, 28, 74, 0.84)']])
+    : gradient(ctx, X(300), 346, X(640), 104, [[0, 'rgba(136, 10, 30, 0.86)'], [0.45, 'rgba(74, 6, 22, 0.86)'], [1, 'rgba(54, 6, 22, 0.86)']]);
+  ctx.fillRect(0, 90, W, 270);
+  ctx.fillStyle = glowAt(ctx, X(330), 316, 210, blue ? [[0, 'rgba(32, 136, 255, 0.50)'], [1, 'rgba(32, 136, 255, 0)']] : [[0, 'rgba(255, 30, 54, 0.46)'], [1, 'rgba(255, 30, 54, 0)']]); ctx.fillRect(0, 90, W, 270);
+  // where the glass lies over the center it brightens in its own colour, with the center's edge showing through
+  ctx.save(); roundedPoly(ctx, TRAY, 26); ctx.clip();
+  ctx.globalAlpha = 0.30; ctx.drawImage(blurCanvas, 0, 0, W, H); ctx.globalAlpha = 1; ownColor();
+  ctx.fillStyle = blue ? 'rgba(52, 132, 255, 0.24)' : 'rgba(255, 52, 88, 0.20)'; ctx.fillRect(0, 90, W, 270); ctx.restore();
+  ctx.save(); roundedPoly(ctx, TRAY, 26); ctx.shadowColor = blue ? 'rgba(170,204,240,0.7)' : 'rgba(232,150,160,0.7)'; ctx.shadowBlur = 8; ctx.strokeStyle = blue ? 'rgba(104, 176, 255, 0.50)' : 'rgba(255, 108, 128, 0.50)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+  // one sharp reflection
+  ctx.beginPath(); ctx.moveTo(X(521), 90); ctx.lineTo(X(556), 360); ctx.lineTo(X(800), 360); ctx.lineTo(X(800), 90); ctx.closePath();
+  ctx.fillStyle = gradient(ctx, 0, 104, 0, 346, blue ? [[0, 'rgba(84, 160, 255, 0.34)'], [0.5, 'rgba(70, 146, 255, 0.16)'], [1, 'rgba(70, 146, 255, 0.03)']] : [[0, 'rgba(255, 84, 108, 0.30)'], [0.5, 'rgba(255, 70, 96, 0.14)'], [1, 'rgba(255, 70, 96, 0.03)']]); ctx.fill();
+  // light just inside the rim
+  ctx.save(); roundedPoly(ctx, pts, 24); ctx.shadowColor = blue ? 'rgba(72, 160, 255, 0.95)' : 'rgba(255, 72, 92, 0.90)'; ctx.shadowBlur = 16; ctx.strokeStyle = blue ? 'rgba(84, 166, 255, 0.40)' : 'rgba(255, 82, 100, 0.36)'; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+  ctx.restore();
+  // rim
+  roundedPoly(ctx, pts, 24); ctx.lineWidth = 2.6;
+  ctx.strokeStyle = blue ? gradient(ctx, X(300), 330, X(740), 120, [[0, '#2f8cff'], [0.4, '#4c96f6'], [0.7, '#64aaff'], [1, '#8cc4ff']]) : gradient(ctx, X(300), 330, X(740), 120, [[0, '#ff3148'], [0.4, '#e84a5e'], [0.7, '#f4687c'], [1, '#ff90a0']]);
+  ctx.stroke();
+  // flare on the outer upper edge
+  const e = k => [X(outerX(104 + 178 * k) + GLASS), 104 + 178 * k];
+  ctx.save(); ctx.lineCap = 'round'; ctx.shadowColor = blue ? '#6db4ff' : '#ff6a72'; ctx.shadowBlur = 14; ctx.lineWidth = 2.6;
+  ctx.strokeStyle = gradient(ctx, 0, 150, 0, 274, [[0, 'rgba(255,255,255,0)'], [0.55, blue ? 'rgba(222,240,255,1)' : 'rgba(255,224,222,1)'], [1, 'rgba(255,255,255,0)']]);
+  ctx.beginPath(); ctx.moveTo(...e(0.24)); ctx.lineTo(...e(0.95)); ctx.stroke(); ctx.restore();
+
+}
+
+// The two shift lights at full strength; a frame only sets how much of one shows. Outside the glass, along its outer edge.
+function drawHalo(side, halo) {
+  const pts = flip(WING, side);
+    const edge = flip([[outerX(104) + GLASS - 3, 104], [outerX(BEND) + GLASS - 3, BEND], [outerX(346) + GLASS - 3, 346]], side);
+    const fade = (r, g, b) => gradient(ctx, 0, 108, 0, 344, [[0, `rgba(${r},${g},${b},0)`], [0.14, `rgb(${r},${g},${b})`], [0.88, `rgb(${r},${g},${b})`], [1, `rgba(${r},${g},${b},0)`]]);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, SAFE_Y); roundedPoly(ctx, pts, 24, true); ctx.clip('evenodd');
+    // and never past the thin inner line: the gap between glass and rail is all the room it has, so the redline stays crisp
+    const stop = y => outerX(y) + LINE + 2, gap = flip([[stop(90), 90], [W / 2, 90], [W / 2, 360], [stop(360), 360], [stop(BEND), BEND]], side);
+    ctx.beginPath(); gap.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath(); ctx.clip();
+    ctx.shadowColor = halo === 'green' ? '#22c55e' : '#ef4444'; roundedLine(ctx, edge, 22);
+    if (halo === 'red') { ctx.strokeStyle = fade(255, 40, 40); ctx.lineWidth = 20; ctx.shadowBlur = 24; ctx.stroke(); }
+    else if (halo === 'core') { ctx.strokeStyle = fade(255, 226, 220); ctx.lineWidth = 11; ctx.shadowBlur = 10; ctx.stroke(); }
+    else { ctx.strokeStyle = fade(44, 226, 104); ctx.lineWidth = 14; ctx.shadowBlur = 24; ctx.stroke(); ctx.stroke(); }
+    ctx.restore();
+}
+
+// Long level bar with a white marker at its end
+function levelBar(t, x, y, w, from, to, col, tip, rightToLeft) {
+  const a = rightToLeft ? 1 - Math.max(from, to) : Math.min(from, to), b = rightToLeft ? 1 - Math.min(from, to) : Math.max(from, to);
+  roundRect(t, x, y, w, 6, 3); t.fillStyle = 'rgba(255, 255, 255, 0.17)'; t.fill();
+  if (b - a > 0.004) { roundRect(t, x + w * a, y, w * (b - a), 6, 3); t.fillStyle = col; t.fill(); }
+  const m = x + w * (rightToLeft ? 1 - to : to);
+  if (tip) { t.fillStyle = tip; t.fillRect(m - 1.2, y - 3, 2.4, 12); }
+}
+
+function drawCard(side, yT, yB, id) {
+  const X = mirror(side), left = side === 'left';
+  const xl = y => outerX(y) + GLASS, xr = y => trayX(y) - 14;
+  const pts = flip([[xl(yT), yT], [xr(yT), yT], [xr(yB), yB], [xl(yB), yB]], side);
+  ctx.save(); roundedPoly(ctx, pts, 15); ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 16; ctx.fillStyle = '#070b14'; ctx.fill(); ctx.restore();
+  ctx.save(); roundedPoly(ctx, pts, 15); ctx.clip();
+  ctx.fillStyle = left ? gradient(ctx, xl(yT), yT, xr(yB), yB, [[0, 'rgba(12, 48, 116, 0.96)'], [0.55, 'rgba(7, 30, 78, 0.96)'], [1, 'rgba(7, 26, 66, 0.96)']])
+    : gradient(ctx, X(xl(yT)), yT, X(xr(yB)), yB, [[0, 'rgba(100, 9, 27, 0.96)'], [0.55, 'rgba(60, 6, 20, 0.96)'], [1, 'rgba(48, 6, 20, 0.96)']]);
+  ctx.fillRect(0, yT, W, yB - yT);
+  ctx.fillStyle = gradient(ctx, 0, yT, 0, yB, left ? [[0, 'rgba(84, 160, 255, 0.20)'], [0.35, 'rgba(84, 160, 255, 0.03)'], [1, 'rgba(0,0,0,0.12)']] : [[0, 'rgba(255, 84, 108, 0.18)'], [0.35, 'rgba(255, 84, 108, 0.03)'], [1, 'rgba(0,0,0,0.12)']]); ctx.fillRect(0, yT, W, yB - yT);
+  ctx.restore();
+  roundedPoly(ctx, pts, 15); ctx.lineWidth = 2; ctx.strokeStyle = left ? 'rgba(74, 144, 250, 0.62)' : 'rgba(244, 74, 96, 0.58)'; ctx.stroke();
+
+  const hot = state.oilF >= 284 ? ['#ff3b30', '#ff8a80'] : state.oilF >= 266 ? ['#ff9f0a', '#ffcf6b'] : ['#2f8cff', '#7cc0ff'];
+  const BLUE = ['#2f8cff', '#7cc0ff'], GREEN = ['#18d45c', '#6dff9a'], G = '#c2cbd9', T = '#fff';
+  const ep = state.ePowerPct, zero = Math.abs(ep) < 2;
+  const num = (v, u) => [[v, 700, 28, T], [u, 400, 23, G, 6]], dot = ['·', 700, 26, '#c9d2e0', 7];
+  const map = {
+    fuel: ['FUEL', [[`${sig.fuelPct}%`, 700, 28, T], dot, [String(sig.fuelRangeMi), 700, 28, T, 7], ['mi', 400, 23, G, 6]], sig.fuelPct / 100, BLUE, 'fuel'],
+    boost: ['BOOST', num(sig.boostBar.toFixed(2), 'bar'), sig.boostBar / 1.8, BLUE, 'boost'],
+    batt: ['BATT', [[`${sig.battSocPct}%`, 700, 28, T], dot, [String(sig.evRangeMi), 700, 28, T, 7], ['mi', 400, 23, G, 6]], sig.battSocPct / 100, GREEN, 'batt'],
+    // one size for every value, the one at which the widest text fits: it must not grow and shrink as the number moves
+    epower: ['E-POWER', [[state.epUnit === 'kw' ? String(Math.round(Math.abs(ep) * 0.8)) : `${Math.abs(ep)}%`, 700, 23.5, T]].concat(state.epUnit === 'kw' ? [['kW', 400, 19, G, 5]] : [], zero ? [] : [['·', 700, 22, '#c9d2e0', 6], [ep > 0 ? 'E-DRIVE' : 'REGEN', 400, 19, G, 6]]), 0.5 + ep / 200, GREEN, 'epower'],
+    oil: ['OIL', num(String(state.oilF), '°F'), (state.oilF - 100) / 210, hot, null],
+    coolant: ['COOLANT', num(String(sig.coolantF), '°F'), (sig.coolantF - 100) / 160, BLUE, null],
+    trip: ['TRIP', num(sig.tripMpg.toFixed(1), 'mpg').concat([dot], [[sig.tripMi < 100 ? sig.tripMi.toFixed(1) : String(Math.round(sig.tripMi)), 700, 28, T, 7], ['mi', 400, 23, G, 6]]), null, BLUE, null],
+    ambient: ['OUTSIDE', num(String(sig.ambientF), '°F'), null, BLUE, null],
+  };
+  const al = left ? 'left' : 'right';
+  const tx = outerX(yT + 33) + GLASS + 86, room = xr(yT + 66) - 18 - tx;                                    // text column
+  if (id === 'tpms') {
+    [['FL', sig.tpms.fl], ['FR', sig.tpms.fr], ['RL', sig.tpms.rl], ['RR', sig.tpms.rr]].forEach(([k, c], i) => {
+      const x0 = left ? tx - 36 + (i % 2) * 118 : W - (tx - 36) - 236 + (i % 2) * 118 + 6;
+      parts(ctx, [[k, 500, 16, G], [String(c.psi), 700, 23, T, 9], ['psi', 400, 17, G, 4]], x0, yT + (i < 2 ? 41 : 76), 'left');
+    });
+    return;
+  }
+  if (id === 'media') {
+    const x = X(tx - 36), w = room + 32;
+    parts(ctx, [[sig.media.title, 700, 24, T]], x, yT + 38, al, w); parts(ctx, [[sig.media.artist, 400, 18, G]], x, yT + 63, al, w);
+    levelBar(ctx, left ? x : x - w, yB - 20, w, 0, sig.media.progress, hsl(colors().a, 60), '#fff'); return;
+  }
+  const [label, value, ratio, col, icon] = map[id] || ['—', [['—', 700, 28, T]], null, BLUE, null];
+  const r = ratio === null ? null : Math.max(0, Math.min(1, ratio)), mid = id === 'epower';
+  if (r !== null) {                                          // small slanted gauge, parallel to the scale
+    const y0 = yB - 16, y1 = yT + 16, gx = y => outerX(y) + GLASS + 20, yv = y0 + (y1 - y0) * r;
+    const slab = (ya, yb) => { const p = flip([[gx(ya), ya], [gx(ya) + 15, ya], [gx(yb) + 15, yb], [gx(yb), yb]], side); ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath(); };
+    slab(y1, y0); ctx.fillStyle = left ? 'rgba(96, 156, 246, 0.26)' : 'rgba(255, 120, 138, 0.24)'; ctx.fill();
+    const from = mid ? (y0 + y1) / 2 : y0;
+    if (Math.abs(from - yv) > 1) { ctx.save(); slab(Math.min(yv, from), Math.max(yv, from)); ctx.shadowColor = col[0]; ctx.shadowBlur = 12; ctx.fillStyle = gradient(ctx, 0, yv, 0, from, [[0, col[1]], [0.35, col[0]], [1, col[0]]]); ctx.fill(); ctx.restore(); }
+    ctx.lineWidth = 2; const tick = (y, len, c) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(X(gx(y) + 19), y); ctx.lineTo(X(gx(y) + 19 + len), y); ctx.stroke(); };
+    tick(y1 + 1, 5, 'rgba(190, 204, 226, 0.45)'); tick(y0 - 1, 5, 'rgba(190, 204, 226, 0.60)');
+    ctx.save(); ctx.shadowColor = col[0]; ctx.shadowBlur = 8; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(X(gx(yv) - 1), yv); ctx.lineTo(X(gx(yv) + 20), yv); ctx.stroke(); ctx.restore();
+  }
+  if (icon) drawIcon(ctx, icon, X(tx - 19), yT + 28, G, 1.2);
+  parts(ctx, [[label, 500, 21, G]], X(tx), yT + 35, al);
+  parts(ctx, value, X(tx), yT + 67, al, room);
+  if (r !== null) {
+    const x = left ? tx : W - tx - room;
+    ctx.save(); ctx.shadowColor = col[0]; ctx.shadowBlur = 6; if (mid) { ctx.fillStyle = 'rgba(226, 234, 246, 0.70)'; ctx.fillRect(x + room / 2 - 1, yB - 22, 2, 12); } levelBar(ctx, x, yB - 19, room, mid ? 0.5 : 0, r, gradient(ctx, x, 0, x + room, 0, left ? [[0, col[0]], [1, col[1]]] : [[0, col[1]], [1, col[0]]]), '#fff', !left && !mid); ctx.restore();
+  }
+}
+
+// ---------- The scales ----------
+// Three parts: what never moves under the light (channel, redline, numbers), the light and the pointer, and the ticks over the light
+const SCALE = { left: [6, 10, ['0', '30', '60', '90', '120', '150', '180']], right: [8, 2, ['0', '1', '2', '3', '4', '5', '6', '7', '8']] };
+const channel = {};                                          // the channel's outline, kept as a path
+function clipChannel(side) {
+  if (!channel[side]) { const p = channel[side] = new Path2D(); p.beginPath = () => {}; roundedPoly(p, flip([[outerX(S1) + BAND_A, S1 - 5], [outerX(S1) + BAND_B, S1 - 5], [outerX(BEND) + BAND_B, BEND], [outerX(S0 + 3) + BAND_B, S0 + 3], [outerX(S0 + 3) + BAND_A, S0 + 3], [outerX(BEND) + BAND_A, BEND]], side), 9); }
+  ctx.clip(channel[side]);
+}
+function drawScaleStill(side) {
+  const X = mirror(side), left = side === 'left', [major, , labels] = SCALE[side];
+  ctx.save(); clipChannel(side);
+  const y6 = scaleY(0.75), nx = 0.767, ny = 0.643;           // the redline starts on a line square to the scale
+  const reach = (BAND_B - BAND_A) * nx, a6 = [outerX(y6) + BAND_A, y6], b6 = [a6[0] + nx * reach, a6[1] + ny * reach];
+  if (!left) {
+    const zone = flip([a6, b6, [outerX(S1 - 8) + BAND_B, S1 - 8], [outerX(S1 - 8) + BAND_A, S1 - 8]], side);
+    ctx.beginPath(); zone.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath();
+    ctx.fillStyle = gradient(ctx, 0, S1, 0, b6[1], [[0, 'rgba(120, 12, 18, 0.86)'], [0.6, 'rgba(172, 20, 26, 0.88)'], [1, 'rgba(214, 34, 36, 0.92)']]); ctx.fill();
+    const strip = flip([a6, [a6[0] + 14 * nx, a6[1] + 14 * ny], [outerX(S1 - 8) + BAND_A + 18, S1 - 8], [outerX(S1 - 8) + BAND_A, S1 - 8]], side);
+    ctx.save(); ctx.beginPath(); strip.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath(); ctx.shadowColor = '#ff2a2a'; ctx.shadowBlur = 14; ctx.fillStyle = '#ff2424'; ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+  for (let i = 0; i <= major; i++) {
+    const y = scaleY(i / major), x = outerX(y);
+    ctx.strokeStyle = 'rgba(178, 186, 200, 0.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(x - 11), y); ctx.lineTo(X(x - 23), y); ctx.stroke();
+    parts(ctx, [[labels[i], 600, 27, '#b4bac4']], X(x - 32), y + 9.5, left ? 'right' : 'left');
+  }
+  if (!left) parts(ctx, [['×1000 RPM', 400, 20, '#9aa1ac']], 1446, 68, 'center');
+}
+function drawScaleTicks(side) {
+  const X = mirror(side), left = side === 'left', [major, minor] = SCALE[side];
+  ctx.save(); clipChannel(side);
+  // ticks, inside the channel along its outer edge
+  const total = major * minor;
+  for (let i = 0; i <= total; i++) {
+    const y = scaleY(i / total), big = i % minor === 0, half = i % (minor / 2) === 0, x = outerX(y) + BAND_A;
+    ctx.strokeStyle = big ? '#f4f8ff' : half ? 'rgba(222, 232, 246, 0.78)' : 'rgba(200, 214, 234, 0.50)'; ctx.lineWidth = big ? 4 : half ? 2 : 1.4;
+    ctx.beginPath(); ctx.moveTo(X(x - 2), y); ctx.lineTo(X(x + (big ? 25 : half ? 17 : 12)), y); ctx.stroke();
+  }
+  ctx.restore();
+  const y6 = scaleY(0.75), nx = 0.767, ny = 0.643;           // the redline starts on a line square to the scale
+  const reach = (BAND_B - BAND_A) * nx, a6 = [outerX(y6) + BAND_A, y6], b6 = [a6[0] + nx * reach, a6[1] + ny * reach];
+  if (!left) {
+    ctx.save(); ctx.lineCap = 'round'; ctx.shadowColor = '#ff3a34'; ctx.shadowBlur = 18; ctx.strokeStyle = '#ff7a70'; ctx.lineWidth = 4;      // 6,000: where the red begins
+    ctx.beginPath(); ctx.moveTo(X(a6[0] - 5), a6[1] - 4); ctx.lineTo(X(b6[0]), b6[1]); ctx.stroke(); ctx.restore();
+    const yc = scaleY(6.5 / 8); ctx.fillStyle = '#fff'; ctx.fillRect(X(outerX(yc) + BAND_A + 34), yc - 1.5, 34, 3);                              // 6,500: the fuel cut
+  }
+}
+function drawScaleLight(side, f) {
+  const left = side === 'left', yv = scaleY(f);
+  ctx.save(); clipChannel(side);
+  // light filling the channel, strongest under the pointer
+  if (f > 0.002) {
+    ctx.fillStyle = left ? gradient(ctx, 0, yv, 0, S0 + 4, [[0, 'rgba(64, 168, 255, 1)'], [0.22, 'rgba(24, 126, 255, 0.92)'], [1, 'rgba(14, 88, 232, 0.80)']])
+      : gradient(ctx, 0, yv, 0, S0 + 4, [[0, 'rgba(255, 62, 56, 1)'], [0.22, 'rgba(246, 24, 36, 0.92)'], [1, 'rgba(196, 10, 28, 0.82)']]);
+    ctx.fillRect(0, yv, W, S0 + 6 - yv);
+  }
+  const g = left ? '88, 166, 255' : '255, 74, 66';
+  ctx.fillStyle = gradient(ctx, 0, yv - 44, 0, yv + 22, [[0, `rgba(${g}, 0)`], [0.66, `rgba(${g}, 0.62)`], [1, `rgba(${g}, 0)`]]); ctx.fillRect(0, yv - 44, W, 66);
+  ctx.restore();
+}
+function drawPointerGlow(side) {                              // around (60, 30) of its own little picture
+  const left = side === 'left', w = BAND_B - BAND_A + 4;
+  ctx.save(); ctx.shadowColor = left ? '#5fb0ff' : '#ff4a42'; ctx.shadowBlur = 20; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5.5;
+  ctx.beginPath(); ctx.moveTo(60 - w / 2, 30); ctx.lineTo(60 + w / 2, 30); ctx.stroke(); ctx.stroke(); ctx.restore();
+}
+
+// The badge under the gear: the driving mode the car reports, [words, colour, dark backing, icon]
+const MODES = {
+  sport: ['SPORT', '#ff9a2e', 'rgba(64, 26, 2, 0.74)', 'flag'], sportind: ['SPORT INDIVIDUAL', '#ff9a2e', 'rgba(64, 26, 2, 0.74)', 'flag'], sportplus: ['SPORT+', '#ff9a2e', 'rgba(64, 26, 2, 0.74)', 'flag'],
+  hybrid: ['HYBRID', '#2fe3f2', 'rgba(4, 52, 66, 0.74)', 'plug'], electric: ['ELECTRIC', '#4fb0ff', 'rgba(4, 34, 78, 0.78)', 'epower'], battery: ['BATTERY CONTROL', '#4fb0ff', 'rgba(4, 34, 78, 0.78)', 'batt'],
+  comfort: ['COMFORT', '#dfe8f6', 'rgba(30, 38, 54, 0.74)', null], ecopro: ['ECO PRO', '#35e27a', 'rgba(3, 52, 26, 0.76)', 'leaf'], adaptive: ['ADAPTIVE', '#c79bff', 'rgba(38, 18, 74, 0.76)', 'adapt'],
+  none: ['—', '#aeb7c6', 'rgba(24, 28, 38, 0.74)', null],          // nothing heard from the car: a dash, never a guess
+};
+function drawMode(x) {
+  const [words, col, back, icon] = MODES[state.mode] || MODES.none;
+  let px = 22; ctx.font = font(700, px); let w = ctx.measureText(words).width; const max = icon ? 176 : 200;
+  if (w > max) { px *= max / w; w = max; }
+  const lead = icon ? 30 : 0, full = Math.max(120, w + lead + 40), a = x - (w + lead) / 2;
+  roundRect(ctx, x - full / 2, 282, full, 42, 21); ctx.fillStyle = back; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+  if (icon) drawIcon(ctx, icon, a + 10, 303, col, 1.2);
+  parts(ctx, [[words, 700, px, col]], a + lead, 303 + px * 0.36, 'left');
+}
+
+// Covers to pick from, under the controls
+const GALLERY = [['sunset', 'Sunset'], ['neon', 'Neon'], ['forest', 'Forest'], ['gold', 'Gold'], ['gray', 'Black and white'], ['none', 'No cover']];
+const gal = document.getElementById('gallery'), CW = 600, CH = 240, GAP = 24;
+function drawGallery() {
+  const cols = gal.clientWidth < 700 ? 2 : 3, rows = Math.ceil(GALLERY.length / cols);
+  gal.width = cols * CW + (cols - 1) * GAP; gal.height = rows * CH + (rows - 1) * GAP; gal.dataset.cols = cols;
+  const t = gal.getContext('2d');
+  GALLERY.forEach(([id, name], i) => drawMediaCard(t, (i % cols) * (CW + GAP), Math.floor(i / cols) * (CH + GAP), CW, CH, COVERS[id] || null, name, id === 'gray' || id === 'none' ? 'Cluster blue' : 'From the cover', 0.62, state.cover === id));
+}
+gal.addEventListener('click', e => {
+  const b = gal.getBoundingClientRect(), k = gal.width / b.width, hit = GALLERY[Math.floor((e.clientY - b.top) * k / (CH + GAP)) * gal.dataset.cols + Math.floor((e.clientX - b.left) * k / (CW + GAP))];
+  if (hit) { state.cover = document.getElementById('inCover').value = hit[0]; state.center = document.getElementById('inCenter').value = 'media'; }
+});
+window.addEventListener('resize', drawGallery);
+
+// ---------- Drawing only what changed ----------
+// A layer is a finished picture with a key. It is drawn again only when its key changes; a frame just puts the pictures together.
+const layers = {};
+function layer(name, [x, y, w, h], key, draw) {
+  let L = layers[name];
+  if (!L) { const c = document.createElement('canvas'); c.width = w; c.height = h; L = layers[name] = { canvas: c, g: c.getContext('2d'), x, y, key: null }; }
+  if (L.key !== key) {
+    const back = ctx; ctx = L.g; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h); ctx.translate(-x, -y);
+    draw(); ctx = back; L.key = key;
+  }
+  return L;
+}
+const put = L => ctx.drawImage(L.canvas, L.x, L.y);
+
+// Everything that stands still on a page, in one picture. The last few pages are kept, so going back to one costs nothing.
+const PAGES_KEPT = 4, scenes = new Map(), ORDER = ['map', 'tpms', 'trip', 'media'];
+function scene() {
+  const song = state.center === 'media', key = song ? 'media|' + state.cover + '|' + state.ownId + '|' + [sig.media.title, sig.media.artist, sig.media.progress].join() : state.center + '|' + JSON.stringify(state.center === 'tpms' ? sig.tpms : state.center === 'trip' ? [sig.tripMpg, sig.tripMi, sig.tripAvgSpeed, sig.tripTime] : 0);
+  let c = scenes.get(key);
+  if (c) { scenes.delete(key); scenes.set(key, c); return c; }
+  if (scenes.size >= PAGES_KEPT) { const [old, spare] = scenes.entries().next().value; scenes.delete(old); c = spare; }      // its picture is used again: no new memory
+  else { c = document.createElement('canvas'); c.width = W; c.height = SAFE_Y; }
+  drawBackdrop(bctx);
+  let from = backCanvas;
+  STEPS.forEach(q => { const g = q.getContext('2d'); g.clearRect(0, 0, q.width, q.height); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(from, 0, 0, q.width, q.height); from = q; });
+  blurCtx.clearRect(0, 0, blurCanvas.width, blurCanvas.height); blurCtx.imageSmoothingEnabled = true; blurCtx.imageSmoothingQuality = 'high';
+  blurCtx.drawImage(from, 0, 0, blurCanvas.width, blurCanvas.height);
+  const back = ctx; ctx = c.getContext('2d', { alpha: false });
+  ctx.drawImage(backCanvas, 0, 0);
+  drawScaleStill('left'); drawScaleStill('right'); drawWing('left'); drawWing('right');
+  ORDER.forEach((p, i) => { const on = p === state.center; ctx.beginPath(); ctx.arc(960 + (i - 1.5) * 21, 580, on ? 5.5 : 5, 0, 7); ctx.fillStyle = on ? '#f1f5f9' : 'rgba(148,163,184,0.40)'; ctx.fill(); });
+  ctx = back; scenes.set(key, c);
+  return c;
+}
+
+const CARD_BOX = { leftTop: [312, 332, 372, 146], leftBottom: [380, 440, 354, 146] };
+CARD_BOX.rightTop = [W - 312 - 372, 332, 372, 146]; CARD_BOX.rightBottom = [W - 380 - 354, 440, 354, 146];
+const cardKey = id => {
+  switch (id) {
+    case 'fuel': return [id, sig.fuelPct, sig.fuelRangeMi]; case 'boost': return [id, sig.boostBar]; case 'batt': return [id, sig.battSocPct, sig.evRangeMi];
+    case 'epower': return [id, state.ePowerPct, state.epUnit]; case 'oil': return [id, state.oilF]; case 'coolant': return [id, sig.coolantF];
+    case 'trip': return [id, sig.tripMpg, sig.tripMi]; case 'ambient': return [id, sig.ambientF]; case 'tpms': return [id, JSON.stringify(sig.tpms)];
+    default: return [id, sig.media.title, sig.media.artist, sig.media.progress, state.cover, state.ownId];
+  }
+};
+const LX = 519, RX = W - 519;
+function big(str, x) {
+  ctx.save(); ctx.textAlign = 'center'; ctx.font = font(700, 98); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  ctx.fillStyle = gradient(ctx, 0, 158, 0, 228, [[0, '#ffffff'], [0.55, '#fafbfd'], [1, '#c9cfd8']]); ctx.fillText(str, x, 228); ctx.restore();
+}
+const oilColor = f => f >= 284 ? '#ff4a40' : f >= 266 ? '#ffa51e' : '#58aaff';
+
+let galleryOf = null;
+let cutUntil = 0, demo = null, last = '';
+function render(ms) {
+  requestAnimationFrame(render);
+  if (demo !== null) stepDemo(ms);
+  let halo = '', haloAlpha = 0;
+  if (state.rpm >= 6500) cutUntil = ms + 500;                // held half a second, so a bouncing limiter never flickers
+  if (ms < cutUntil) { halo = 'red'; haloAlpha = 0.5 + 0.5 * Math.sin(2 * Math.PI * 1.8 * ms / 1000); }
+  else if (state.rpm >= 5600 && state.rpm < 6000) { halo = 'green'; haloAlpha = 0.95; }
+
+  // nothing changed since the last frame: nothing to draw
+  const keys = [cardKey(state.leftTop), cardKey(state.leftBottom), cardKey(state.rightTop), cardKey(state.rightBottom)].map(k => k.join('|'));
+  const now = keys.join('/') + '/' + [state.speed, state.rpm, state.oilF, state.gear, state.mode, state.center, state.cover, state.ownId, state.bmw, state.barMode, halo, haloAlpha.toFixed(2)].join('|');
+  if (now === last) return;
+  last = now;
+
+  ctx.drawImage(scene(), 0, 0);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, SAFE_Y, W, H - SAFE_Y);
+  [['left', state.speed / 180], ['right', state.rpm / 8000]].forEach(([side, v]) => {
+    const f = Math.max(0, Math.min(1, v)), X = mirror(side), y = scaleY(f), a = outerX(y) + BAND_A - 3, b = outerX(y) + BAND_B + 1, left = side === 'left';
+    drawScaleLight(side, f);
+    put(layer('ticks' + side, [left ? 170 : W - 170 - 290, 60, 290, 530], 1, () => drawScaleTicks(side)));
+    ctx.drawImage(layer('glow' + side, [0, 0, 120, 60], 1, () => drawPointerGlow(side)).canvas, X((a + b) / 2) - 60, y - 30);
+    ctx.fillStyle = '#fff'; ctx.fillRect(Math.min(X(a), X(b)), y - 2.75, b - a, 5.5);
+  });
+  const light = (kind, a) => { ctx.globalAlpha = a; put(layer('halo' + kind, [W - 500, 60, 270, 330], 1, () => drawHalo('right', kind))); ctx.globalAlpha = 1; };
+  if (halo === 'green') light('green', haloAlpha);
+  else if (halo === 'red') { light('red', 0.62 + 0.38 * haloAlpha); light('core', haloAlpha); }      // the red stays lit, its bright middle beats: never grey
+  [['leftTop', 'left', 356], ['leftBottom', 'left', 464], ['rightTop', 'right', 356], ['rightBottom', 'right', 464]].forEach(([slot, side, y], i) =>
+    put(layer(slot, CARD_BOX[slot], keys[i], () => drawCard(side, y, y + 98, state[slot]))));
+
+  put(layer('speed', [LX - 140, 140, 280, 130], state.speed, () => { big(String(state.speed), LX); parts(ctx, [['MPH', 400, 24, '#b9c1ce']], LX, 260, 'center'); }));
+  put(layer('oil', [LX - 140, 284, 280, 46], state.oilF, () => parts(ctx, [['OIL', 400, 24, '#b9c1ce'], [String(state.oilF), 700, 32, oilColor(state.oilF), 9], ['°F', 400, 21, '#b9c1ce', 8]], LX, 318, 'center')));
+  put(layer('gear', [RX - 140, 140, 280, 194], state.gear + state.mode, () => { big(state.gear, RX); drawMode(RX); }));
+  parts(ctx, [[`${state.rpm.toLocaleString()} RPM`, 400, 24, '#c6c0c6']], RX, 260, 'center');
+
+  if (state.barMode === 'guide') { ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(0, SAFE_Y); ctx.lineTo(W, SAFE_Y); ctx.stroke(); ctx.setLineDash([]); }
+  if (state.bmw) put(layer('bmw', [0, 0, W, H], state.gear, drawBmw));
+  const picked = state.cover + state.ownId; if (galleryOf !== picked) { galleryOf = picked; drawGallery(); }
+}
+// Stand-ins for what BMW draws itself, at measured places: only to see whether this design leaves them room
+const HOOD = [[0,273],[100,138],[200,85],[300,57],[400,36],[500,21],[600,18],[700,12],[800,3],[1000,1],[1200,5],[1300,10],[1400,19],[1500,37],[1600,67],[1700,84],[1800,128],[1900,196],[1920,240]];
+function drawBmw() {
+  ctx.save();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(0, 0); HOOD.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.lineTo(W, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(148,163,184,.28)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = '#3ddc53'; ctx.strokeStyle = '#3ddc53';
+  ctx.font = '700 27px -apple-system, sans-serif'; ctx.fillText('AUTO H', 1826, 199, 97);
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(1873, 236, 19, 0, 7); ctx.stroke(); ctx.font = '700 24px -apple-system, sans-serif'; ctx.fillText('P', 1873, 245);
+  ctx.fillStyle = '#cbd5e1'; ctx.font = '500 26px -apple-system, sans-serif';
+  ctx.fillText('11:02', 430, 700); ctx.fillText('+45 °F', 1540, 700); ctx.fillText(state.gear, 1420, 700);
+  ctx.restore();
+}
+
+// A short simulated drive
+function stepDemo(ms) {
+  const t = ((ms - demo) / 1000) % 24, set = (id, v) => { const e = document.getElementById(id); if (e.value !== String(v)) { e.value = v; e.dispatchEvent(new Event('input')); } };
+  let v = 0, rpm = 0, g = 'D1', ep = 0;
+  if (t < 5) { v = t * 7; ep = 45; g = t < 2 ? 'D1' : t < 4 ? 'D2' : 'D3'; }                                   // on the battery
+  else if (t < 15) { v = 35 + (t - 5) * 7.5; const k = ((t - 5) % 3.34) / 3.34; rpm = 3200 + k * 3300; ep = 80; g = t < 8.34 ? 'D2' : t < 11.68 ? 'D3' : 'D4'; }
+  else if (t < 22) { v = 110 * (1 - (t - 15) / 7); rpm = t < 16 ? 1800 : 0; ep = -45; g = v > 60 ? 'D4' : v > 30 ? 'D3' : 'D2'; }
+  set('inSpeed', Math.round(v)); set('inRpm', Math.round(rpm / 50) * 50); set('inGear', g); set('inEpow', ep);
+}
+document.getElementById('play').onclick = (e) => { demo = demo === null ? performance.now() : null; e.target.textContent = demo === null ? 'Play a drive' : 'Stop'; };
+requestAnimationFrame(render);
+</script>
+</body>
+</html>

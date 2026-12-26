@@ -60,6 +60,7 @@ const IF = {
     FES: 'de.bmw.infotainment.drivingexcitement.FES', KIF: 'de.bmw.infotainment.KombiIF', ENV: 'de.bmw.infrastructure.EnvironmentalInformation',
     LIGHT: 'de.bmw.body.Light', CCM: 'de.bmw.infotainment.checkcontrol.CheckControlMaster', KI2: 'de.bmw.infotainment.KombiInterface_2',
     VEH: 'de.bmw.infotainment.vehicle.Vehicle', MD: 'de.bmw.infotainment.misc.MDrive', TPMS: 'de.bmw.infotainment.vehicle.TPMS',
+    HMI: 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState',
     EFF2: 'de.bmw.infotainment.drivingexcitement.Efficiencytainment2',
 };
 const Car = {
@@ -75,6 +76,8 @@ const Car = {
     engineType: 'OTTO_B48',
     cold: false,
     hybrid: { soc: 72, range: 19, power: 0 },   // { soc, range (as displayed), power (-100..100) }: a US 530e (mph and miles); null: not a hybrid
+    boost: null,             // bar; null: the model's
+    song: null,              // { title, artist }
     map: false,              // a phone sends a map (Maps on cluster)
 };
 function simNow() { return Car.at !== null ? Car.at : (Date.now() - Car.t0) / 1000; }
@@ -149,6 +152,12 @@ function sendSlow() {
         feed(IF.KIF, 'statusShowTimeDate', { displayHour: now.getHours(), displayMinute: now.getMinutes(), displaySecond: now.getSeconds(), statusDisplayClockTimeDate: 1 });
         feed(IF.KIF, 'statusKombiSelection', { statusActivationInstrumentPackBC: Car.bcSel, statusActivationInstrumentPackContent: 3 });
     }
+    feed(IF.FES, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: Math.round(Math.max(0, Math.min(2.5, Car.boost === null ? t.boost || 0 : Car.boost)) * 100) });
+    if (Car.song) {
+        feed(IF.HMI, 'mainMenuMetadata', { firstLineText: Car.song.title, secondLineText: Car.song.artist, thirdLineText: '' });
+        feed(IF.HMI, 'playerMetadata', { firstLineText: Car.song.title, firstLineType: 3, secondLineText: Car.song.artist, secondLineType: 1, uiType: 'TWO_ROWS', trackId: 7 });
+        feed(IF.HMI, 'trackProgress', { elapsedTime: 131000, totalTime: 212000, elapsed: 131000, total: 212000, trackId: 7 });
+    }
     if (Car.hybrid) {
         const h = Car.hybrid;
         feed(IF.V2, 'highVoltageStorageInfoToExternal', { energyDischargeHighVoltageStoragePresentDynamic: Math.round(h.soc * 10), energyDischargeHighVoltageStorageMaximalDynamic: 1000 });
@@ -185,6 +194,13 @@ function bcPress() {
         Car.bcSel++;
         if (!Car.lost.kombi) feed(IF.KIF, 'statusKombiSelection', { statusActivationInstrumentPackBC: Car.bcSel });
     }, 220);
+}
+/** The head unit writes a song's cover to a folder a moment after its name. n: one of bench/covers. */
+const COVERS = path.join(DATA, 'covers');
+let coverNo = 0;
+function cover(n) {
+    fs.mkdirSync(COVERS, { recursive: true });
+    setTimeout(() => fs.copyFileSync(path.join(ROOT, 'bench', 'covers', n + '.jpg'), path.join(COVERS, 'cover_MGU_MediaEngineWifi_' + (++coverNo) + '.jpg')), 250);
 }
 let ccNext = 100;
 function ccMessage() {
@@ -230,7 +246,7 @@ function startApp() {
         'de.example.driverassistance.SpeedLimitInfo': { fields: { statusSpeedLimit: { getter: 1, notifier: 1 }, statusSpeedLimitUnit: { getter: 1 } } },
         'de.example.driverassistance.CruiseControl': { fields: { statusLimiterActive: { notifier: 1 }, statusSetSpeed: { getter: 1, notifier: 1 }, statusDistance: { getter: 1 } } },
     }, instanceIDs: {} }));
-    const env = Object.assign({}, process.env, { MTRACK_CR_SOCKET: CR_SOCK, MTRACK_EMU_FEED: FEED_SOCK, MTRACK_MAP_SOCKET: MAP_SOCK, MTRACK_SOMEIP_CATALOG: catalog });
+    const env = Object.assign({}, process.env, { MTRACK_CR_SOCKET: CR_SOCK, MTRACK_EMU_FEED: FEED_SOCK, MTRACK_MAP_SOCKET: MAP_SOCK, MTRACK_SOMEIP_CATALOG: catalog, MERIDIAN_COVERS: COVERS });
     if (NO_CENTRE) {
         const b = spawn('python3', [path.join(ROOT, 'kit', 'tools', 'build.py'), APP_ID], { cwd: ROOT });
         b.on('error', (e) => log('could not run python3 to build the app (it needs Python 3): ' + e.message, 'error'));
@@ -273,6 +289,8 @@ function control(m) {
     else if (a === 'cold') Car.cold = !!m.value;
     else if (a === 'tyreLow') Car.tyreLow = !!m.value;
     else if (a === 'hybrid') { Car.hybrid = m.value || null; sendSlow(); }
+    else if (a === 'boost') Car.boost = m.value;
+    else if (a === 'song') { Car.song = m.value; sendSlow(); if (m.value && m.value.cover !== undefined) cover(m.value.cover); }
     else if (a === 'map') { Car.map = !!m.value; mapClients.forEach((s) => s.write(mapLine())); }
     else if (a === 'noSign') Car.sign = !m.value;       // BMW recognizes no speed limit: no sign under the panel
     else if (a === 'lose') {

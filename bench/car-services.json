@@ -92,7 +92,8 @@
   "_instances": [
    "1"
   ],
-  "statusFESVehicleDynamicSwitchHMI": "rs"
+  "statusFESVehicleDynamicSwitchHMI": "rs",
+  "statusSwitchDriveDynamicSport2": "rs"
  },
  "de.bmw.infotainment.resetlogic.ResetLogic": {
   "_seen": "G05 G20",

@@ -106,7 +106,7 @@ class DriveSim {
             rpm: T.rpm[i], speed: T.spd[i], gear: T.gear[i], stage: T.stage[i] === 0 ? 'P' : 'D',
             oil, coolant, fuelL, rangeKm: Math.round(fuelL * 100 / 5.9), outside: this.outside,
             consumption: 5.9, avgSpeed: 47, tripKm: Math.round(23 + t * 0.012), tripMin: 31 + Math.floor(t / 60),
-            clock: { h: Math.floor(mins / 60) % 24, m: mins % 60 }, running, load: T.load[i],
+            clock: { h: Math.floor(mins / 60) % 24, m: mins % 60 }, running, load: T.load[i], boost: running ? Math.round(Math.max(0, (T.load[i] - 0.2) * 1.4) * 100) / 100 : 0,
             power: T.stage[i] === 0 ? 0 : Math.round(T.load[i] >= 0.9 ? 80 : i > 0 && T.spd[i] < T.spd[i - 1] - 0.05 ? -45 : T.load[i] * 60),
         };
     }

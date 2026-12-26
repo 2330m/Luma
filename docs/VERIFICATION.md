@@ -20,8 +20,8 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 | Area | Emulator / tests | Needs the car |
 |---|---|---|
 | Package build (kit `build.py`, RHMI screens, manifest, signals) | built and parsed; flags match those other installed apps use | the Store's build on the head unit with its own oap-sdk; installation; the tile |
-| Node 8 compatibility | every app file compiled and the whole app run on Node 8.16.2; 94 automated tests on 8.16.2 and 22 | — |
-| cluster-render messages (assets, fonts, effect and text layers, uniforms, values, links, animations) | exact message stream checked against the protocol, layer and asset limits, field ranges, refs and frames as the real service checks them, pixel memory (44 layers of 64, 45 with the test pattern) | the real service accepting every message (0.9.0+) |
+| Node 8 compatibility | every app file compiled and the whole app run on Node 8.16.2; 115 automated tests on 8.16.2 and 22 | — |
+| cluster-render messages (assets, fonts, effect and text layers, uniforms, values, links, animations) | exact message stream checked against the protocol, layer and asset limits, field ranges, refs and frames as the real service checks them, pixel memory (Ring 44 layers of 64, Glass Wing 47) | the real service accepting every message (0.9.0+) |
 | Shaders (GLSL ES 1.00) | compiled and drawn in WebGL 1; budgets inside the KOMBI marks (≤ 2 texture reads, ≤ 22 uniform vectors, small fixed loops, under 4,000 tokens) | the KOMBI's GPU compiling them, frame rate, no restarts (cluster-render's loss guard would quarantine) |
 | Text layers (distance-field fonts) | laid out as the service does, drawn in WebGL | the service's own SDF text shader on the KOMBI |
 | Geometry: 1920 × 720, hood line, BMW gear window, seat-belt light | every layer checked against the X3 measurements; test pattern | **this car's real visible area** (photograph the test pattern) and where BMW's gear letter really sits |
@@ -36,7 +36,7 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 | Renderer restart, quarantine, kill file, switch-off | all release / recover as designed | — |
 | Watchdog (hang fade) | value animation sent; the emulator can play it or not | whether this car's KOMBI plays renderer animations |
 | Night dimming | follows `statusDayNightChangeOver` | the signal on this car |
-| Centre screen (all 7 pages, touch targets) | drawn by the kit's centre-screen emulator with its GPU renderer | the real HMI; the iDrive knob on the pages needs the Controller gate |
+| Centre screen (all 8 pages, touch targets) | drawn by the kit's centre-screen emulator with its GPU renderer | the real HMI; the iDrive knob on the pages needs the Controller gate |
 | Startup with the car, settings persistence | kit `autostart` and `data/settings.json` | the platform starting it |
 
 ## The parked test (do this first, parked, parking brake on)
@@ -55,7 +55,9 @@ You need cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer. Photograph t
 7. **BC button:** Tires / This Trip. With a CarPlay or Android Auto map: the live map, inside its frame, clear of the ring. End the
    map: Tires / This Trip within a second.
 8. **Horizon (SPORT):** the checks above. Switch SPORT ↔ SPORT+ a few times.
-9. **Warnings.** In both designs: open a door (BMW's warning must show), unbuckle the belt (the telltale must show).
+   **Glass Wing** (choose it for a mode): the scales' top ends clear of the dash, AUTO H and the (P) whole, no half dial of BMW's under the
+   wings, boost against BMW's Sport displays, the map between the wings, song and turn right.
+9. **Warnings.** In every design: open a door (BMW's warning must show), unbuckle the belt (the telltale must show).
 10. **Ways back.** ECO PRO, *BMW display now*, *Luma OFF*: BMW's cluster each time.
 11. **Watchdog test** (Ring, Diagnostics): a fade and return after 4 s means this KOMBI would also fade out a hung app.
 

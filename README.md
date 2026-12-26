@@ -2,18 +2,19 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with two designs, Ring and Horizon, chosen per driving mode.</b><br>
+<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with three designs, Ring, Glass Wing and Horizon, chosen per driving mode.</b><br>
 An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a US 530e. Built on <a href="https://github.com/markwwd/BMW-Apps">M Track</a> by markwwd and <a href="https://github.com/Drake1804/meridian-cluster">Meridian</a> by Drake1804.</p>
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
 > **Not tested in a car yet.** Everything here was drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
-## Two designs
+## Three designs
 
 Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
 
 - **Ring**, a white rev counter with the speed and gear inside. Default in SPORT INDIVIDUAL and SPORT+.
+- **Glass Wing**, speed and gear on two smoked-glass wings, the phone's map between them. Choose it for any mode: no mode has it by default.
 - **Horizon**, the phone's map across the screen. Default in COMFORT, SPORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
 ## Ring
@@ -36,6 +37,24 @@ One white 0 to 8 dial round a dark center, in mph, °F and psi, for a petrol plu
 
 Every emulator scenario is in [screenshots/REPORT.md](screenshots/REPORT.md).
 
+## Glass Wing
+
+![Glass Wing with the phone's map (a stand-in here)](screenshots/21-glass-map.png)
+
+- **The wings:** speed, with the oil or coolant temperature under it; gear, rpm and a badge with the driving mode the car reports
+  (HYBRID, ELECTRIC, SPORT, ...; a dash when it reports none). The bent scales outside run to 180 mph and 8,000 rpm. The right wing
+  glows green from 5,600 to 5,999 rpm and red at the 6,500 cut, its bright middle pulsing twice a second at most.
+- **Four cards** of your choice: fuel, boost, battery, electric power (in %: the car sends no kW), oil, coolant, trip, outside
+  temperature, tires, song.
+- **The center:** the phone's live map with the next turn and the arrival, or tires, trip or song. The BC button steps them. Without a
+  map it shows the tires. The song page takes its colors from the album cover; the wings keep their own blue and red.
+
+| On the battery, in HYBRID | The shift light |
+|---|---|
+| ![Hybrid](screenshots/28-glass-hybrid.png) | ![Green](screenshots/22-glass-shift-green.png) |
+| **The song, with its cover's colors** | **Trip** |
+| ![Song](screenshots/27-glass-cover.png) | ![Trip](screenshots/24-glass-trip.png) |
+
 ## Horizon
 
 ![Horizon inside Luma: route, no route, before the phone connects, over the limit with cruise control, a call, a cold engine](screenshots/horizon-states.png)
@@ -57,7 +76,7 @@ Horizon is based on [Meridian](https://github.com/Drake1804/meridian-cluster) by
 
 ## Driving modes
 
-Each mode chooses Ring, Horizon or BMW's cluster:
+Each mode chooses Ring, Glass Wing, Horizon or BMW's cluster:
 
 | ECO PRO | COMFORT | SPORT | SPORT INDIVIDUAL | SPORT+ | ADAPTIVE |
 |---|---|---|---|---|---|
@@ -78,7 +97,7 @@ not send and never invents values. It is read-only: no coding, no diagnostics, n
 
 <p align="center"><img src="screenshots/centre/home.png" width="100%" alt="Luma Home on the centre screen"></p>
 
-Home, Driving modes, Ring preview (a live miniature, the slide panel and the lap timer), Ring, Horizon, Diagnostics
+Home, Driving modes, Ring preview (a live miniature, the slide panel and the lap timer), Ring, Glass Wing, Horizon, Diagnostics
 (the decision and its reason, renderer state, every signal, a test pattern and a watchdog test for the car),
 and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's
 All settings list). Parked only: **Play demo** (a simulated drive in the Ring, marked DEMO) and the **test pattern**.
@@ -97,9 +116,9 @@ Update, remove and recovery are covered in [docs/INSTALL.md](docs/INSTALL.md).
 
 ```sh
 npm install && npx playwright install chromium   # Playwright, for screenshots only
-npm test                                         # 94 unit and integration tests (also on Node 8.16.2)
+npm test                                         # 110 unit and integration tests (also on Node 8.16.2)
 npm run emu                                      # cluster http://localhost:8090, centre screen http://localhost:8077
-npm run shots                                    # 36 scenarios with expected decisions, screenshots/
+npm run shots                                    # 47 scenarios with expected decisions, screenshots/
 npm run build                                    # the Store's build, locally (inspection only: a placeholder SDK)
 ```
 
@@ -109,7 +128,7 @@ npm run build                                    # the Store's build, locally (i
 | [`emulator`](emulator) | stand-in cluster-render, simulated signals, the WebGL cluster page, scenario runner ([docs/EMULATOR.md](docs/EMULATOR.md)) |
 | [`test`](test) | dependency-free tests, Node 8 and current Node |
 | [`kit`](kit) | the MGU App Kit (MIT), vendored; `kit/tools/build.py` also packs `cluster-map-layouts.json` and names the app's license ([kit/NOTICE.md](kit/NOTICE.md)) |
-| [`tools`](tools) | `bake_font.py` (glyph atlases), `luma_icon.py` (the icon), font sources |
+| [`tools`](tools) | `bake_font.py` (glyph atlases), `bake_glass.js` (the Glass Wing's painted parts, from `glass/design.html`), `luma_icon.py` (the icon), font sources |
 | [`docs`](docs) | research, BC menu, safety, verification, install, emulator, architecture |
 | `mgu-repo.json` | how the Store builds the app (repo tree, the kit's `build.py`) |
 

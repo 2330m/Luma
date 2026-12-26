@@ -1,8 +1,8 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for BMW iDrive 7 with two designs, chosen per driving mode. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.2.0",
+  "description": "A digital cluster for BMW iDrive 7 with three designs, chosen per driving mode. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "version": "2.3.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -10,7 +10,7 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit zwei Designs, je Fahrmodus wählbar. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit drei Designs, je Fahrmodus wählbar. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Glass Wing: Tempo und Gang auf zwei Glasflügeln mit vier wählbaren Karten, dazwischen Karte, Reifen, Fahrt oder Musik. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
     }
   },
   "signals": {
@@ -29,7 +29,8 @@
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
       "statusFESVehicleDynamicSwitchHMI": "rs",
-      "_optional": "the driving mode: without it Luma uses 'When the car sends no driving mode'"
+      "_optional": "the driving mode: without it Luma uses 'When the car sends no driving mode'",
+      "statusSwitchDriveDynamicSport2": "rs"
     },
     "de.bmw.infotainment.checkcontrol.CheckControlMaster": {
       "basicList": "rs",
@@ -209,6 +210,10 @@
           "Ring"
         ],
         [
+          "glass",
+          "Glass Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -227,6 +232,10 @@
         [
           "mtrack",
           "Ring"
+        ],
+        [
+          "glass",
+          "Glass Wing"
         ],
         [
           "meridian",
@@ -249,6 +258,10 @@
           "Ring"
         ],
         [
+          "glass",
+          "Glass Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -267,6 +280,10 @@
         [
           "mtrack",
           "Ring"
+        ],
+        [
+          "glass",
+          "Glass Wing"
         ],
         [
           "meridian",
@@ -289,6 +306,10 @@
           "Ring"
         ],
         [
+          "glass",
+          "Glass Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -307,6 +328,10 @@
         [
           "mtrack",
           "Ring"
+        ],
+        [
+          "glass",
+          "Glass Wing"
         ],
         [
           "meridian",
@@ -329,6 +354,10 @@
           "Ring"
         ],
         [
+          "glass",
+          "Glass Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -349,6 +378,10 @@
           "Ring"
         ],
         [
+          "glass",
+          "Glass Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -360,13 +393,13 @@
     },
     {
       "key": "ringGreen",
-      "label": "Ring: green shift glow",
+      "label": "Green shift glow",
       "type": "bool",
       "default": true
     },
     {
       "key": "brightness",
-      "label": "Ring: brightness",
+      "label": "Brightness",
       "type": "number",
       "default": 100,
       "steps": [
@@ -382,7 +415,7 @@
     },
     {
       "key": "nightDim",
-      "label": "Ring: night dimming",
+      "label": "Night dimming",
       "type": "choice",
       "default": "auto",
       "options": [
@@ -402,7 +435,7 @@
     },
     {
       "key": "nightLevel",
-      "label": "Ring: night brightness",
+      "label": "Night brightness",
       "type": "number",
       "default": 55,
       "steps": [
@@ -418,7 +451,7 @@
     },
     {
       "key": "blackLevel",
-      "label": "Ring: black level",
+      "label": "Black level",
       "type": "number",
       "default": 4,
       "steps": [
@@ -433,7 +466,7 @@
     },
     {
       "key": "speedCal",
-      "label": "Ring: speed calibration",
+      "label": "Speed calibration",
       "type": "number",
       "default": 0,
       "steps": [
@@ -452,7 +485,7 @@
     },
     {
       "key": "gearWindowX",
-      "label": "Ring: BMW gear letter position (x)",
+      "label": "BMW gear letter position (x)",
       "type": "number",
       "default": 1380,
       "steps": [
@@ -471,7 +504,7 @@
     },
     {
       "key": "carHold",
-      "label": "Ring: BMW's AUTO H (shown through)",
+      "label": "BMW's AUTO H (shown through)",
       "type": "bool",
       "default": true
     },
@@ -507,7 +540,7 @@
       "options": [
         [
           "mtrack",
-          "Ring: slide panel"
+          "Ring panel, Glass Wing pages"
         ],
         [
           "peek",
@@ -533,6 +566,242 @@
         30
       ],
       "unit": "s"
+    },
+    {
+      "key": "glassCenter",
+      "label": "Glass Wing: center",
+      "type": "choice",
+      "default": "map",
+      "options": [
+        [
+          "map",
+          "Phone map (tires without one)"
+        ],
+        [
+          "tpms",
+          "Tires"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "media",
+          "Song"
+        ]
+      ]
+    },
+    {
+      "key": "glassLT",
+      "label": "Glass Wing: left, upper card",
+      "type": "choice",
+      "default": "fuel",
+      "options": [
+        [
+          "fuel",
+          "Fuel and range"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "batt",
+          "Battery and electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "trip",
+          "Trip"
+        ],
+        [
+          "ambient",
+          "Outside temperature"
+        ],
+        [
+          "tpms",
+          "Tires"
+        ],
+        [
+          "media",
+          "Song"
+        ]
+      ]
+    },
+    {
+      "key": "glassLB",
+      "label": "Glass Wing: left, lower card",
+      "type": "choice",
+      "default": "boost",
+      "options": [
+        [
+          "fuel",
+          "Fuel and range"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "batt",
+          "Battery and electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "trip",
+          "Trip"
+        ],
+        [
+          "ambient",
+          "Outside temperature"
+        ],
+        [
+          "tpms",
+          "Tires"
+        ],
+        [
+          "media",
+          "Song"
+        ]
+      ]
+    },
+    {
+      "key": "glassRT",
+      "label": "Glass Wing: right, upper card",
+      "type": "choice",
+      "default": "batt",
+      "options": [
+        [
+          "fuel",
+          "Fuel and range"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "batt",
+          "Battery and electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "trip",
+          "Trip"
+        ],
+        [
+          "ambient",
+          "Outside temperature"
+        ],
+        [
+          "tpms",
+          "Tires"
+        ],
+        [
+          "media",
+          "Song"
+        ]
+      ]
+    },
+    {
+      "key": "glassRB",
+      "label": "Glass Wing: right, lower card",
+      "type": "choice",
+      "default": "epower",
+      "options": [
+        [
+          "fuel",
+          "Fuel and range"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "batt",
+          "Battery and electric range"
+        ],
+        [
+          "epower",
+          "Electric power"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "trip",
+          "Trip"
+        ],
+        [
+          "ambient",
+          "Outside temperature"
+        ],
+        [
+          "tpms",
+          "Tires"
+        ],
+        [
+          "media",
+          "Song"
+        ]
+      ]
+    },
+    {
+      "key": "glassSub",
+      "label": "Glass Wing: under the speed",
+      "type": "choice",
+      "default": "oil",
+      "options": [
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
     },
     {
       "key": "merSpeedUnit",

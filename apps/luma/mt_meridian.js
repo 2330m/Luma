@@ -22,6 +22,7 @@ const { Model } = require('./mer_model');
 const { Start } = require('./mer_start');
 const { Theme } = require('./mer_theme');
 const { mono } = require('./mer_motion');
+const glassCover = require('./mt_glass_cover');
 
 const COVERS = process.env.MERIDIAN_COVERS || '/var/cache/mediaramdisk/covers';
 const TICK = 100;
@@ -61,7 +62,7 @@ function reader(get) {
 class MeridianCore {
     /* o: { log, settings, signals, guard(name, fn), clock(): the cluster's time as the engine keeps it } */
     constructor(o) {
-        this.o = o; this.log = o.log; this.out = null; this.phone = null; this.turns = null; this.stopped = false; this.offset = null;
+        this.o = o; this.log = o.log; this.out = null; this.phone = null; this.turns = null; this.lent = false; this.lentAt = 0; this.stopped = false; this.offset = null;
         const set = this.set = reader((k) => o.settings.get(k));
         const cruise = { known: () => { const v = o.settings.get('_merCruise'); return v === undefined ? null : v === 'us'; }, learned: (us) => { if (cruise.known() !== us) o.settings.set('_merCruise', us ? 'us' : 'metric'); } };
         const draw = (name, f) => o.guard('meridian ' + name, (a, b) => { const t = this.out && this.out.theme; if (t) f(t, a, b); });
@@ -78,7 +79,7 @@ class MeridianCore {
         this.o.guard('meridian signals', () => this.feed.start())();
         setImmediate(this.o.guard('meridian signals', () => {
             if (this.stopped) return;
-            this.turns = nav.start({ signals: this.o.signals }, this.log, { wanted: () => this.out !== null && this.set('turns') !== 'off', onField: (src, name, v) => {
+            this.turns = nav.start({ signals: this.o.signals }, this.log, { wanted: () => (this.out !== null || this.lent) && this.set('turns') !== 'off', onField: (src, name, v) => {
                 if (src !== 'carplay') return;
                 if (name === 'available' && !v) this.phone = null;
                 if (name === 'entryButtonSetup') this.phone = Number(v) > 0;
@@ -89,6 +90,23 @@ class MeridianCore {
     stop() {
         this.stopped = true;
         [this.feed, this.media, this.turns].forEach((x) => { try { if (x && x.stop) x.stop(); } catch (e) { /* ending anyway */ } });
+    }
+    /* For the Glass Wing design, which shows the song and the next turn too: called while it is up. -> { media, turn }, each
+     * null when there is none. The song keeps its place between two reports; the turn is written as Horizon writes it */
+    lend(now) {
+        this.lent = true;
+        if (now - this.lentAt >= TICK || now < this.lentAt) {
+            this.lentAt = now; this.feed.tick(); this.media.tick();
+            const song = this.media.song, p = song ? this.media.time() : null, M = this.model, us = M.us('distance');
+            const far = (km) => { const x = us ? km / 1.609344 : km; return x < 99.95 ? x.toFixed(1) : String(Math.round(x)); };
+            const next = this.turns && this.set('turns') !== 'off' ? M.next(this.turns.view('route').show, mono(), Date.now(), far) : null;
+            // the cover, with its two colours; id: another number for another picture
+            const picture = song ? this.media.shownCover || null : null;
+            if (picture !== this.picture) { this.picture = picture; this.cover = picture ? { id: this.covers = (this.covers || 0) + 1, image: picture, colors: glassCover.colorsOf(picture) } : null; }
+            this.loan = { media: song ? { title: song.title, artist: song.artist, progress: p && p.len > 0 ? p.at / p.len : null, cover: this.cover || null } : null,
+                turn: next ? { icon: next.icon, dist: next.dist === null || next.dist === undefined || next.dist === '' ? '' : (next.dist + ' ' + (next.unit || '')).trim(), road: next.road || '', at: next.at || '', left: next.left || '' } : null };
+        }
+        return this.loan;
     }
     /* the car says that it is switched off (also: nobody is in it) */
     carOff() { return this.feed.isOff(); }

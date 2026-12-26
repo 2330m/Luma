@@ -52,7 +52,7 @@ function create(path, log) {
         const e = attached && attached.engine, s = attached && attached.settings;
         if (!e) return;
         const act = {
-            demo: () => e.startDemo(), stopDemo: () => e.stopDemo('stopped'), restore: () => e.restore(), resume: () => e.resume(),
+            demo: () => e.startDemo(u.value), stopDemo: () => e.stopDemo('stopped'), restore: () => e.restore(), resume: () => e.resume(),
             test: () => e.testPattern(true), untest: () => e.testPattern(false), bc: () => e.simulateBc(), watchdog: () => e.watchdogTest(),
             lap: () => e.lapToggle(), lapReset: () => e.lapReset(),
             set: () => s && s.set(u.key, u.value), tab: () => attached.page && attached.page.goTab && attached.page.goTab(u.value),
@@ -84,7 +84,7 @@ function create(path, log) {
         if (!e) return;
         const st = e.status();
         send({ status: { reason: st.reason, text: st.reasonText, showing: st.showing, mode: st.mode, theme: st.theme, demo: st.demo, test: st.test,
-            parked: st.parked, bc: st.bc, design: st.design, ring: st.ring, renderer: st.renderer && { link: st.renderer.link, target: st.renderer.target, errors: st.renderer.errors, layerError: st.renderer.layerError },
+            parked: st.parked, bc: st.bc, design: st.design, ring: st.ring, glass: st.glass, renderer: st.renderer && { link: st.renderer.link, target: st.renderer.target, errors: st.renderer.errors, layerError: st.renderer.layerError },
             msgRate: st.msgRate, errors: st.errors, killed: st.killed } });
     };
     return {

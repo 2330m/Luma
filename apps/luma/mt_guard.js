@@ -50,7 +50,7 @@ const CLOSE = { off: true, kill: true, tripped: true };
  *   heldUntil (ms: after BMW took the panel, wait before asking again),
  *   speedAt, rpmAt (ms of the last valid value), speedStaleMs,
  *   lastErrorAt, demo (a demo is playing), moving (speed over the parked limit, or unknown),
- *   bcPeek, theme ('mtrack' | 'meridian' | 'factory'), themeWhy ('mode' | 'fallback' | 'fixed'),
+ *   bcPeek, theme ('mtrack' | 'glass' | 'meridian' | 'factory'), themeWhy ('mode' | 'fallback' | 'fixed'),
  * }
  */
 function blocker(s, now) {
@@ -77,7 +77,7 @@ function blocker(s, now) {
     }
     if (num(s.lastErrorAt) && now - s.lastErrorAt >= 0 && now - s.lastErrorAt < T.errorHoldMs) return 'error';
     if (s.bcPeek) return 'bcpeek';
-    if (!s.demo && s.theme !== 'mtrack' && s.theme !== 'meridian') return s.themeWhy === 'fallback' ? 'fallback' : 'mode';
+    if (!s.demo && s.theme !== 'mtrack' && s.theme !== 'glass' && s.theme !== 'meridian') return s.themeWhy === 'fallback' ? 'fallback' : 'mode';
     return '';
 }
 

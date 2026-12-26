@@ -1,5 +1,18 @@
 # Changelog
 
+## Luma 2.3.0 (2026-12-26)
+
+- **Glass Wing**, a third design, chosen per driving mode: speed and gear on two smoked-glass wings, four cards of your choice, and the
+  phone's map with the next turn, the tires, the trip or the song between them. The badge under the gear is the driving mode the car
+  reports; the song page takes its colors from the album cover. No driving mode has it by default.
+- **Less work for the car, same look:** the Ring's dial and background and Horizon's glass and blurred cover draw faster, the Ring sends
+  about a third fewer messages while driving. `node emulator/perf.js` measures it.
+- **Horizon at a perfectly steady speed** (cruise control): it used to leave after 2.5 s without a new number from the car. Now it asks the
+  car, and leaves 5 s after the car's last word of its own, or at once when the car says that it has no speed.
+- New read-only car signal: `FES.statusSwitchDriveDynamicSport2` (boost pressure).
+- Accented letters in song titles. The brightness, night, clock and fuel tank settings count for the Ring and the Glass Wing.
+- Not tested in a car.
+
 ## Luma 2.2.0 (2026-12-25)
 
 Two designs: **Ring** (new) and **Horizon**. The M cluster is gone.

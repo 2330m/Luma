@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_preview.js - a live miniature of the Ring for the centre screen, drawn with the MGU App Kit's 2D canvas (the centre
+ * mt_preview.js - a live miniature of the Ring or the Glass Wing for the centre screen, drawn with the MGU App Kit's 2D canvas (the centre
  * screen cannot run the cluster's shaders): the same geometry (mt_ring_geom.js) and texts, flat colours, no glows. Node 8.
  *
  *   draw(cv, x, y, scale, m)   m: engine.previewModel() ({ view, t, rpm, page, get })
@@ -9,12 +9,54 @@ const C = require('./mt_config');
 const R = require('./mt_ring_geom');
 const Rg = require('./mt_ring');
 const Sr = require('./mt_ring_sheets');
+const Gg = require('./mt_glass_geom');
+const Gl = require('./mt_glass');
+const Gs = require('./mt_glass_state');
 
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
 const hex = (c) => '#' + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
 const num = (v) => typeof v === 'number' && isFinite(v);
 
+/** The Glass Wing: the wings and the center as flat shapes, the scales, the cards, every text. */
+function drawGlass(cv, x0, y0, k, m) {
+    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, st = m.view, O = Gg.outerX;
+    const text = (s, x, y, size, col, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(7, size * k), col, { align, font: 'bold', literal: true }); };
+    const poly = (pts, col) => cv.convex(pts, col), cfg = Gs.configOf(m.get), ids = [cfg.leftTop, cfg.leftBottom, cfg.rightTop, cfg.rightBottom];
+    cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
+    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#020408');
+    const song = m.page === 'media', ca = U.mid.u_ca, shade = (f) => hex(ca.slice(0, 3).map((v) => v * ca[3] * f));
+    poly(Gg.TRAY.map((p) => P(p[0], p[1])), song ? shade(0.3) : '#0b1e3e');
+    if (m.page === 'map') text('Live phone map', 960, 350, 26, '#7dd3fc', 'center');
+    if (m.page === 'tpms') { const a = P(906, 226); cv.roundRect(a[0], a[1], 108 * k, 236 * k, 38 * k, '#1a4486'); }
+    if (song) { const a = P(Gg.COVER.x, Gg.COVER.y); cv.roundRect(a[0], a[1], Gg.COVER.size * k, Gg.COVER.size * k, 20 * k, hex(ca)); }
+    [[-1, U.wingL, ['#0a3a86', '#0a2350', '#0d2f6e', '#2f8cff'], 180, 6], [1, U.wingR, ['#7c1024', '#3a0a16', '#560c1c', '#ff3148'], 8, 8]].forEach((w) => {
+        const side = w[0], u = w[1], q = w[2], X = (x) => (side < 0 ? x : Gg.W - x), at = (o, y) => P(X(O(y) + o), y), mid = (Gg.BAND[0] + Gg.BAND[1]) / 2, thick = (Gg.BAND[1] - Gg.BAND[0]) * 0.8 * k;
+        cv.polyline([P(X(720), Gg.TOP), at(0, Gg.TOP), at(0, Gg.BEND), at(0, Gg.BOT), P(X(728), Gg.BOT)], Math.max(1.5, 5 * k), q[3]);
+        cv.polyline([at(mid, Gg.S1), at(mid, Gg.BEND), at(mid, Gg.S0)], thick, q[2]);
+        if (side > 0) cv.polyline([at(mid, Gg.S1), at(mid, Gg.scaleY(0.75))], thick, '#b01820');
+        const v = u.u_val[0], y = Gg.scaleY(v);
+        if (v >= 0) { cv.polyline(y < Gg.BEND ? [at(mid, Gg.S0), at(mid, Gg.BEND), at(mid, y)] : [at(mid, Gg.S0), at(mid, y)], thick, side < 0 ? '#1c7cff' : '#f0202c'); const a = at(Gg.BAND[0] - 3, y), b = at(Gg.BAND[1] + 1, y); cv.line(a[0], a[1], b[0], b[1], Math.max(1.5, 5 * k), '#ffffff'); }
+        for (let i = 0; i <= w[4]; i++) { const t = Gg.scaleY(i / w[4]); text(String(w[3] * i / w[4]), X(O(t) - 30), t + 9, 27, '#b4bac4', side < 0 ? 'right' : 'left'); }
+        poly([[O(104) + Gg.GLASS + 14, 104], [600, 104], [762, 306], [736, 346], [O(346) + Gg.GLASS, 346], [O(Gg.BEND) + Gg.GLASS, Gg.BEND]].map((p) => P(X(p[0]), p[1])), q[0]);
+        Gg.CARDS.forEach((c, i) => {
+            const e = i ? u.u_c1 : u.u_c0, r = u.u_ratio[i], y1 = c.bottom - 19;
+            cv.quad([at(Gg.GLASS, c.top), P(X(Gg.trayX(c.top) - 14), c.top), P(X(Gg.trayX(c.bottom) - 14), c.bottom), at(Gg.GLASS, c.bottom)], q[1]);
+            text(Gs.buildSideCardData(ids[(side < 0 ? 0 : 2) + i], {}).label, X(c.text), c.top + 35, 21, '#c2cbd9', side < 0 ? 'left' : 'right');
+            if (e[3] < 1) return;
+            const isSong = e[3] > 2.5, x = isSong ? c.song : c.text, room = isSong ? c.songRoom : c.room, fromLeft = side < 0 || e[3] > 1.5, from = e[3] === 2 ? 0.5 : 0, lo = Math.min(from, r), hi = Math.max(from, r), left = side < 0 ? x : Gg.W - x - room;
+            const bar = (a0, a1, col) => { const p = P(left + room * (fromLeft ? a0 : 1 - a1), y1); cv.fillRect(p[0], p[1], Math.max(1, room * (a1 - a0) * k), Math.max(1, 6 * k), col); };
+            bar(0, 1, '#ffffff30'); if (hi - lo > 0.004) bar(lo, hi, hex(e));
+        });
+    });
+    const b = U.wingR.u_badge, bp = P(Gg.BADGE.x - b[3], Gg.BADGE.y - Gg.BADGE.h / 2); cv.roundRect(bp[0], bp[1], b[3] * 2 * k, Gg.BADGE.h * k, Gg.BADGE.h * k / 2, '#141a26');
+    const t = m.t || {};
+    text(num(t.speed) ? String(Math.round(t.speed / 1.609344)) : '–', Gg.LX, 228, 98, '#ffffff', 'center'); text('MPH', Gg.LX, 260, 24, '#b9c1ce', 'center'); text(m.gear, Gg.RX, 228, 98, '#ffffff', 'center');
+    Gl.TEXTS.forEach((s) => { const x = st.texts[s.name]; if (x && x.text) { const f = Gl.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
+}
+
+/** The Ring. */
 function draw(cv, x0, y0, k, m) {
+    if (m.glass) { drawGlass(cv, x0, y0, k, m); return; }
     const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;
     cv.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 14, '#0a0b0e');
     cv.roundRect(x0, y0, W * k, H * k, 10, '#05070a');

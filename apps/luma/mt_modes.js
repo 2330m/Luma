@@ -3,7 +3,7 @@
  * mt_modes.js - which display each driving mode gets. Pure, Node 8.
  *
  * Slots (mt_decode.driveMode): ecopro, comfort, sport, sportind, sportplus, adaptive. Each has a setting whose
- * value is 'mtrack' (the Ring design, mt_ring.js), 'meridian' (Horizon, the map design, mt_meridian.js) or 'factory' (BMW's own
+ * value is 'mtrack' (the Ring design, mt_ring.js), 'glass' (Glass Wing, mt_glass.js), 'meridian' (Horizon, the map design, mt_meridian.js) or 'factory' (BMW's own
  * cluster). 'mtrack' was the M cluster that Ring replaced: the value kept its name so that a car's saved choice goes on working.
  * Defaults (app.json): Eco Pro BMW's, the way back at a button; Comfort, Sport and Adaptive Horizon; Sport Individual and
  * Sport+ Ring. With no drive mode from the car, modeFallback.
@@ -17,10 +17,10 @@ const KEY = {
 const DEFAULT = { ecopro: 'factory', comfort: 'meridian', sport: 'meridian', sportind: 'mtrack', sportplus: 'mtrack', adaptive: 'meridian' };
 const LABEL = { ecopro: 'ECO PRO', comfort: 'COMFORT', sport: 'SPORT', sportind: 'SPORT INDIVIDUAL', sportplus: 'SPORT+', adaptive: 'ADAPTIVE' };
 
-const theme = (v, d) => (v === 'mtrack' || v === 'meridian' || v === 'factory' ? v : d);
+const theme = (v, d) => (v === 'mtrack' || v === 'glass' || v === 'meridian' || v === 'factory' ? v : d);
 
 /**
- * The display for slot under the settings (get(key)): { theme: 'mtrack' | 'meridian' | 'factory', why }.
+ * The display for slot under the settings (get(key)): { theme: 'mtrack' | 'glass' | 'meridian' | 'factory', why }.
  * followMode off: fixedTheme for every mode.
  */
 function themeFor(slot, get) {
@@ -30,11 +30,12 @@ function themeFor(slot, get) {
 }
 
 /** What a display is called on the centre screen. */
-const THEME_LABEL = { mtrack: 'Ring', meridian: 'Horizon', factory: 'BMW cluster' };
-/** Does any driving mode (or the fixed display) use Meridian? */
-function usesMeridian(get) {
-    if (get('followMode') === false) return themeFor(null, get).theme === 'meridian';
-    return SLOTS.concat([null]).some((s) => themeFor(s, get).theme === 'meridian');
+const THEME_LABEL = { mtrack: 'Ring', glass: 'Glass Wing', meridian: 'Horizon', factory: 'BMW cluster' };
+/** Does any driving mode (or the fixed display) use one of these designs? */
+function uses(get, list) {
+    if (get('followMode') === false) return list.indexOf(themeFor(null, get).theme) >= 0;
+    return SLOTS.concat([null]).some((s) => list.indexOf(themeFor(s, get).theme) >= 0);
 }
+const usesMeridian = (get) => uses(get, ['meridian']);
 
-module.exports = { THEME_LABEL, usesMeridian, SLOTS, KEY, DEFAULT, LABEL, themeFor };
+module.exports = { THEME_LABEL, uses, usesMeridian, SLOTS, KEY, DEFAULT, LABEL, themeFor };

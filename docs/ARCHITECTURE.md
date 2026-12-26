@@ -31,13 +31,14 @@
 | `mt_modes.js`, `mt_bc.js` | the design each driving mode gets; BC button detection, peek |
 | `mt_cluster.js` | the Ring's cluster-render transport: build, diff, show/hide, preload, watchdog, test pattern, events |
 | `mt_raster.js` | draws static art into R8 coverage sheets |
-| `mt_fonts.js`, `mt_font_*.js` | the Ring's distance-field face (baked by `tools/bake_font.py`) |
+| `mt_fonts.js`, `mt_font_*.js` | the distance-field faces of the Ring and the Glass Wing (baked by `tools/bake_font.py`) |
 | `mt_engine.js` | ties it together; demo, restore, test pattern, watchdog test, status |
 | `mt_page.js`, `mt_preview.js` | the centre-screen app and the Ring's live miniature |
 | `mt_ring.js` | the Ring as data: its layers and texts, one frame from the values |
 | `mt_ring_state.js` | what the Ring decides: slide-out panel, glows and their flash limit, badge, lap timer |
 | `mt_ring_geom.js`, `mt_ring_shaders.js`, `mt_ring_sheets.js` | the Ring's measures, effect shaders and static art |
 | `mt_meridian.js`, `mer_*.js`, `mer_art/` | Horizon: Meridian's own code, its settings and supervisor side |
+| `mt_glass.js`, `mt_glass_state.js`, `mt_glass_geom.js`, `mt_glass_shaders.js`, `mt_glass_cover.js`, `mt_glass_art.js` | Glass Wing: its layers and art, what its cards and pages say, its measures and shaders, the colors of a cover, and the painted parts that never change (baked by `tools/bake_glass.js`: the car reads a picture instead of working out blurs). The song and the next turn come from Horizon's reader (`mt_meridian.js` `lend()`) |
 | `mt_map.js` | whether the app Maps on cluster has a phone map (its local socket, read-only) |
 | `mt_smooth.js` | the needle's spring |
 | `mt_format.js` | how each readout is written (speed, clock, dashes) |
@@ -58,6 +59,9 @@
 
 44 layers (of 64 per client; 45 with the parked test pattern), 4 assets (the font atlas and 3 sheets), 4 shaders. An rpm change
 costs one uniform message. The phone's map is hosted from these layers (`host` into `panel`), at 1088 × 480, cropped to the slot.
+
+**Glass Wing** has 54 layers: a ground, the center panel, the two wings (one shader, the right folded onto the left; translucent, so
+the hosted map shows through their tips) and 50 text layers. Its sheets are drawn again when the cards change.
 
 Only one design is connected at a time: when a driving mode asks for the other, the first one's connection closes (its layers go
 at once) and the other's opens. Horizon's layers and shaders are Meridian's own (`mer_theme.js`, `mer_shaders.js`).

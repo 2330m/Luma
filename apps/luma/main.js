@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Luma (from M Track by markwwd) - a cluster theme for BMW iDrive 7 (MGU + KOMBI4) with two designs, Ring and Horizon, drawn on the
+ * Luma (from M Track by markwwd) - a cluster theme for BMW iDrive 7 (MGU + KOMBI4) with three designs, Ring, Glass Wing and Horizon, drawn on the
  * instrument cluster's 1920 x 720 panel through cluster-render, with its settings on the centre screen.
  *
  * The platform starts the app with the car (app.json "autostart"): background() starts the engine without any

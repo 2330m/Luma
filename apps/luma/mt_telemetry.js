@@ -8,8 +8,8 @@
  *   t.snapshot()                   { speed, rpm, ... } of the values (null where none)
  */
 
-const KEYS = ['speed', 'rpm', 'coolant', 'oil', 'stage', 'gear', 'program', 'mode', 'engine', 'fuelL', 'rangeKm', 'outside',
-    'consumption', 'avgSpeed', 'tripKm', 'tripMin', 'clock', 'dayNight', 'ccCount', 'bcSel', 'stalk', 'odoKm', 'tyreP', 'tyreT', 'tyreTarget', 'gearBox', 'gearSel', 'soc', 'evRangeKm', 'evPower'];
+const KEYS = ['speed', 'rpm', 'coolant', 'oil', 'stage', 'gear', 'program', 'mode', 'modeName', 'engine', 'fuelL', 'rangeKm', 'outside',
+    'consumption', 'avgSpeed', 'tripKm', 'tripMin', 'clock', 'dayNight', 'ccCount', 'bcSel', 'stalk', 'odoKm', 'tyreP', 'tyreT', 'tyreTarget', 'gearBox', 'gearSel', 'soc', 'evRangeKm', 'evPower', 'boost'];
 
 class Telemetry {
     constructor(now) {

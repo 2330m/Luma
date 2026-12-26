@@ -260,7 +260,8 @@ class FakeClusterRender extends EventEmitter {
                 break;
             }
             case 'value':
-                if (c.values.has(m.ref) && m.target === undefined) { c.values.get(m.ref).v = String(m.v).split(' ').map(Number); break; }
+                if (c.values.has(m.ref)) {      // a client may send target and type again with the new value
+                    c.values.get(m.ref).v = String(m.v).split(' ').map(Number); break; }
                 if (this._refUsed(c, m.ref)) return this._refuse(c, m, 'ref in use');
                 c.values.set(m.ref, { ref: m.ref, target: m.target, type: m.type || 'float', v: String(m.v === undefined ? '0' : m.v).split(' ').map(Number), anim: null });
                 break;

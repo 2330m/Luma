@@ -1,6 +1,6 @@
 'use strict';
 /* From Meridian 0.1.15 by Drake1804 (https://github.com/Drake1804/meridian-cluster, commit 612cbd4). Changed for Luma on
- * 2026-12-25: the file name and its require() paths. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
+ * 2026-12-25: the file name and its require() paths; on 2026-12-26: askSpeed(). Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
 /* feed.js - what the car says, in plain units. It only listens: nothing here writes to the car.
  *
  * A value the car does not send, or stops sending, is null here, and its place on the screen stays empty. The first value
@@ -108,6 +108,10 @@ const read = {
 };
 
 /* ---------- all of it, kept up to date ---------- */
+/* how long without a word before the car is asked for its speed, and how long
+ * after the car's last word of its own the speed is believed at all */
+const ASK = 700, STEADY = 5000;
+
 class Feed {
   constructor(o) {
     this.o = o; this.log = o.log; this.subs = []; this.stopped = false; this.said = {}; this.lines = {};
@@ -143,7 +147,7 @@ class Feed {
       if (n !== null && c.kmh !== null && this.at.kmh) this.trip.km += c.kmh * Math.min(1500, t - this.at.kmh) / 3600000;
       this.put('kmh', n); this.at.kmh = t; if (this.o.onSpeed) this.o.onSpeed(n);
     });
-    watch('speed', V2, '1', { statusCarSpeed2: this.heard }, () => this.put('kmh', null));      // the first one: seek() counts on it
+    watch('speed', V2, '1', { statusCarSpeed2: (v) => { this.told = now(); this.heard(v); } }, () => this.put('kmh', null));      // the first one: seek() counts on it
     watch('engine', CDS, '1', {
       statusEngineSpeed2: (v) => { c.rpm = read.rpm(v); this.at.rpm = now(); if (this.o.onRpm) this.o.onRpm(c.rpm); },
       statusEngineTemperature: (v) => { this.put('oil', read.oil(v)); this.put('water', read.water(v)); }
@@ -280,6 +284,19 @@ class Feed {
     if (L.n < 40 && s !== L.last) { L.n++; L.last = s; this.log.info('car: ' + name + ' ' + String(s).slice(0, 300)); }
   }
 
+  /* Driving, and nothing heard for a moment: the speed may just be perfectly steady, on cruise control. So the car is asked. Another
+   * number, or that there is none, counts like any news. The same number again counts too, but only for STEADY after the last real
+   * word: a car that no longer measures could give its old answer for ever, and then BMW's own speedometer has to come back */
+  askSpeed(now) {
+    const c = this.car, S = this.subs[0], p = S && S.res && S.res.available && S.res.proxy, q = this.asked || (this.asked = { busy: false, at: -1e9 });
+    if (!p || typeof p.getValue !== 'function' || q.busy || c.kmh === null || c.kmh < 3 || this.told === undefined || now - this.told > STEADY || now - this.at.kmh < ASK || now - q.at < ASK) return;
+    const told = this.told; q.busy = true; q.at = now;
+    Promise.resolve().then(() => p.getValue('statusCarSpeed2', 500)).then((v) => {
+      q.busy = false; const t = mono(); if (this.stopped || this.told !== told || t - told > STEADY || t - this.at.kmh > 2500) return;      // the car spoke meanwhile, or it is too late
+      if (read.kmh(v) !== c.kmh) this.told = t; this.heard(v);
+    }).catch(() => { q.busy = false; });
+  }
+
   /* about ten times a second */
   tick() {
     const now = mono(), dt = this.ticked ? Math.min(1000, now - this.ticked) : 0, c = this.car; this.ticked = now;
@@ -293,7 +310,7 @@ class Feed {
     if (this.vague && this.isOff() && this.speed() >= 3) { c.condition = null; this.off = null; }     // it drives, so it cannot be off
     if (this.modeSeen !== null && now - this.modeAt > 1200) c.sport = this.modeSeen === 'sport';      // the switch runs through other modes on its way
     if (this.fresh && !keep && c.kmh !== null) this.fresh = false;                                // it drives: too late for a welcome
-    this.seek(now); this.classes(now); c.next = this.ahead(this.next.n);
+    this.seek(now); this.askSpeed(now); this.classes(now); c.next = this.ahead(this.next.n);
     if (this.next.n !== null && (now > this.next.till || !c.limit || (c.next && c.next.value === c.limit.value))) { this.next.n = null; c.next = null; }      // it is told once: it has come by then, or it was on another road
     if (c.limit && now > this.limitTill) c.limit = null;                                         // an old sign may belong to another road
     // the trip: since the car was started, and again after it stood switched off for a quarter of an hour
@@ -318,8 +335,8 @@ class Feed {
   /* its unit, true for mph: found out on this drive, on an earlier one, or else taken to be the driver's own */
   cruiseIn(us) { const was = this.o.cruise.known(); return this.cruiseUs !== null ? this.cruiseUs : was !== null ? was : us; }
 
-  /* Signals only come when a value changes. A moving car changes its speed all the time, so silence means trouble; a standing one is quiet. */
-  speed() { const c = this.car; return c.kmh === null || (c.kmh >= 3 && mono() - this.at.kmh > 2500) ? null : c.kmh; }
+  /* Signals only come when a value changes. A moving car changes its speed all the time, so silence means trouble, unless it says itself that nothing has changed (askSpeed); a standing one is quiet. */
+  speed() { const c = this.car; return c.kmh === null || (c.kmh >= 3 && (mono() - this.at.kmh > 2500 || mono() - this.told > STEADY)) ? null : c.kmh; }
   rpm() { const c = this.car; return c.rpm === null || (c.rpm >= 300 && mono() - this.at.rpm > 2500) ? null : c.rpm; }
   running() { const r = this.rpm(); return r !== null && r >= 400; }
 }

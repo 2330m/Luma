@@ -1,15 +1,15 @@
 'use strict';
 /**
- * mt_cluster.js - the Ring design on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
+ * mt_cluster.js - the Ring and Glass Wing designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
  *
- *   const out = new ClusterOut({ log, now });
+ *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default) or mt_glass.js
  *   out.start()                 connect; assets, fonts and every layer are made hidden at once (the client
  *                               sends them when the socket opens, text once the service says it takes text)
  *   out.apply(view)             send what changed since the last view (uniforms, strings, colours, places)
  *   out.setShown(on)            every layer visible or hidden in one go (cluster-render flushes a target's
  *                               changes together, so the theme appears and goes whole)
  *   out.setPreload(on)          keep the scene loaded while hidden (instant return; iDrive 7)
- *   out.sheets()                draw the static art, once a connection
+ *   out.sheets(get)             draw the static art, once a connection
  *   out.watchdog(on)            re-arm the fade the KOMBI plays if the app stops (no effect if it plays none)
  *   out.testPattern(on)         the calibration pattern alone
  *   out.hostMap(slot)           the live phone map drawn under the theme in slot { x, y, w, h, src } (null: not);
@@ -26,8 +26,9 @@ const SH = require('./mt_ring_shaders');
 const Ring = require('./mt_ring');
 
 /**
- * What is drawn comes from mt_ring.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
- * effect's R8 sheet, and `art` (sheet name -> a function drawing it).
+ * What is drawn comes from a theme, mt_ring.js or mt_glass.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
+ * effect's R8 sheet, and `art` (sheet name -> a function drawing it). The Glass Wing also has PICTURES (RGBA, `painted()` once a
+ * connection, others with a view) and text layers that get their place and size with their string.
  */
 let ClusterRender = null;
 try { ClusterRender = require('./cluster_render_client').ClusterRender; } catch (e) { /* tested without it */ }
@@ -80,9 +81,11 @@ class ClusterOut extends EventEmitter {
         this.test = false;
         this.aliveAnim = 0;
         this.connectAt = 0;
+        this.paintedOnce = false; this.pictureKeys = {};      // the pictures this connection has
         this.sheetKey = '';      // the art this connection's sheets hold (a new one's are empty)
         this.textAnims = {};
         this.textArmAt = 0;
+        this.lastView = null;    // the view last sent
         this.hosted = null;      // the map slot asked for
         this.mapLive = false;    // cluster-render draws the map there now
         this.hostRefused = false;   // refused: not asked again on this connection
@@ -201,6 +204,10 @@ class ClusterOut extends EventEmitter {
             const size = theme.sheetSize(e);
             add('sheet:' + e.sheet, cr.asset({ target, format: 'r8', w: size.w, h: size.h, sampling: 'bilinear' }));
         });
+        Object.keys(theme.PICTURES || {}).forEach((k) => {
+            const p = theme.PICTURES[k];
+            add('picture:' + k, cr.asset({ target, format: 'rgba8', w: p.w, h: p.h, sampling: 'bilinear' }));
+        });
         // the watchdog: one shared value every layer's u_alive follows; its own value 1
         this.alive = add('value:alive', cr.value({ target, type: 'float', v: 1 }));
         const shaders = theme.shaders();
@@ -212,6 +219,7 @@ class ClusterOut extends EventEmitter {
             cr.uniform(ref, 'u_bright', [1]);
             if (e.sheet) cr.bind(ref, 'u_sheet', this.refs['sheet:' + e.sheet]);
             if (e.atlas) cr.bind(ref, 'u_atlas', faces[e.atlas].asset);
+            Object.keys(e.pictures || {}).forEach((u) => cr.bind(ref, u, this.refs['picture:' + e.pictures[u]]));
             if (this.alive) cr.link(ref, 'u_alive', this.alive);
         });
         theme.TEXTS.forEach((t) => {
@@ -222,16 +230,24 @@ class ClusterOut extends EventEmitter {
         });
     }
 
-    /** Draws and sends the static art, once a connection. */
-    sheets() {
-        if (!this.cr || this.sheetKey) return;
-        Object.keys(this.theme.art).forEach((k) => this.cr.pixels(this.refs['sheet:' + k], null, this.theme.art[k]().data));
-        this.sheetKey = 'drawn';     // only once sent: a draw that throws is tried again next time
+    /** Draws and sends the static art, once a connection (the Glass Wing's again when its cards change). get: the settings. */
+    sheets(get) {
+        const key = this.theme.artKey ? this.theme.artKey(get || (() => undefined)) : 'drawn';
+        if (!this.cr || this.sheetKey === key) return;
+        if (this.theme.PICTURES && !this.paintedOnce) {
+            const P = this.theme.PICTURES, done = this.theme.painted();
+            // a layer waits until all its pictures are there: one that comes later starts black
+            Object.keys(P).forEach((k) => this.cr.pixels(this.refs['picture:' + k], null, done[k] || Buffer.alloc(P[k].w * P[k].h * 4)));
+            this.paintedOnce = true;
+        }
+        Object.keys(this.theme.art).forEach((k) => this.cr.pixels(this.refs['sheet:' + k], null, this.theme.art[k](get).data));
+        this.sheetKey = key;     // only once sent: a draw that throws is tried again next time
     }
 
-    /** Sends what changed in view (mt_ring.build()). Returns the number of messages sent. */
+    /** Sends what changed in view (mt_ring.build(); never changed after it is handed over). Returns the number of messages sent. */
     apply(view) {
-        if (!this.cr) return 0;
+        if (!this.cr || view === this.lastView) return 0;      // the engine hands out the same view while nothing changes
+        this.lastView = view;
         let n = 0;
         const U = view.uniforms;
         Object.keys(U).forEach((layer) => {
@@ -246,6 +262,13 @@ class ClusterOut extends EventEmitter {
                 this.cr.uniform(ref, name, u[name], type ? { type } : undefined);
                 n++;
             });
+        });
+        // a picture that came with the view (the song's cover); 0: none, the one there is not drawn
+        Object.keys(view.pictures || {}).forEach((k) => {
+            const p = view.pictures[k];
+            if (!this.paintedOnce || !p.key || this.pictureKeys[k] === p.key) return;
+            this.pictureKeys[k] = p.key;
+            this.cr.pixels(this.refs['picture:' + k], null, p.make()); n++;
         });
         // the test pattern's boxes follow the windows
         if (this.refs.test && U.bg) n += this._testWindows(U.bg);
@@ -263,7 +286,8 @@ class ClusterOut extends EventEmitter {
             const ref = this.refs[spec.name];
             if (!want || !ref) return;
             const sent = this.sent[spec.name] || (this.sent[spec.name] = {});
-            const text = F.covers(FACES[spec.face], want.text) ? want.text : String(want.text).replace(/[^\x20-\x7e\u00b0\u00b7\u00d7]/g, '?');
+            const text = F.covers(FACES[spec.face], want.text) ? want.text : F.fit(FACES[spec.face], want.text);
+            const came = !!text && !sent.text;
             if (sent.text !== text) { this.cr.setText(ref, text); sent.text = text; n++; }
             if (!sameNums(sent.color, want.color)) {
                 this.cr.textStyle(ref, { color: want.color.map((c) => Math.round(c * 1000) / 1000) });
@@ -275,6 +299,11 @@ class ClusterOut extends EventEmitter {
                 this.cr.set(ref, { x: Math.round(x) });
                 sent.x = want.x; n++;
             }
+            if (typeof want.y === 'number' && sent.y !== want.y) { this.cr.set(ref, { y: want.y }); sent.y = want.y; n++; }
+            if (typeof want.size === 'number' && sent.size !== want.size) { this.cr.textStyle(ref, { size: want.size }); sent.size = want.size; n++; }
+            // only lettering that is there has a fade: one that comes gets its own at once, one that goes gives it up
+            if (came && this.aliveAnim && !this.textAnims[spec.name]) { this._armText(spec.name); n++; }
+            else if (!text && this.textAnims[spec.name]) { this.cr.stop(ref, this.textAnims[spec.name]); this.textAnims[spec.name] = 0; n++; }
         });
         return n;
     }
@@ -325,7 +354,7 @@ class ClusterOut extends EventEmitter {
             // text layers cannot follow the shared value: each one's colour gets a fade of its own, re-armed every second
             if (this.now() - (this.textArmAt || 0) >= T.textArmMs) {
                 this.textArmAt = this.now();
-                this.theme.TEXTS.forEach((t) => this._armText(t.name));
+                this.theme.TEXTS.forEach((t) => { if (this.sent[t.name] && this.sent[t.name].text) this._armText(t.name); });
             }
         } else {
             if (this.aliveAnim) { this.cr.stop(this.alive, this.aliveAnim); this.aliveAnim = 0; }
@@ -338,8 +367,9 @@ class ClusterOut extends EventEmitter {
      * One text layer's fade: its colour held for textHoldMs, then to transparent (the KOMBI plays it, if it plays
      * any). The keys go into the text shader's u_color as they are, and that colour is premultiplied (the service
      * premultiplies only a text message's colour): so the keys are premultiplied, and transparent is 0,0,0,0 (a
-     * colour with alpha 0 alone would be drawn added on top, at full strength). Every text layer is armed, empty
-     * or hidden ones too, so a string that appears or a layer shown again is never left on an ended fade.
+     * colour with alpha 0 alone would be drawn added on top, at full strength). Only a layer with
+     * a string is armed (an empty one draws nothing, and 20 or more a second would be sent for them); apply() arms one whose string
+     * appears in the same go, so it is never left without a fade or on an ended one.
      */
     _armText(name) {
         const ref = this.refs[name], sent = this.sent[name];

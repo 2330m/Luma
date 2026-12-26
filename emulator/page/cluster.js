@@ -244,6 +244,23 @@
         });
     }
 
+    /**
+     * How long each effect layer takes to draw (emulator/perf.js): every visible one on its own, n times, in ms a draw. A software
+     * GPU, so only good for comparing one shader with another: the KOMBI's numbers are its own.
+     */
+    window.__emu.shaderCost = function (n) {
+        const px = new Uint8Array(4), done = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), out = [];
+        gl.viewport(0, 0, W, H); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        scene.clients.forEach((c) => c.layers.forEach((l) => {
+            if (l.target !== 'panel' || !l.visible || l.error || l.kind !== 'effect') return;
+            drawEffect(c.id, c, l); done();
+            const t = performance.now();
+            for (let i = 0; i < n; i++) drawEffect(c.id, c, l);
+            done(); out.push({ ref: l.ref, z: l.z, w: l.w, h: l.h, x: l.x, y: l.y, ms: (performance.now() - t) / n });
+        }));
+        return out;
+    };
+
     /* ---------------- BMW's cluster, a stand-in (not BMW's artwork) ---------------- */
     function arcGauge(x, y, r, v, max, label, unit, ticks) {
         const ctx = bctx, a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;

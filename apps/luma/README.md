@@ -1,8 +1,8 @@
-# Luma (`luma`) 2.2.0
+# Luma (`luma`) 2.3.0
 
 <img src="icon.png" width="72" align="left" alt="Luma icon">
 
-A digital cluster for BMW iDrive 7 (MGU, KOMBI4) with two designs, **Ring** and **Horizon**, chosen per driving mode. It draws on
+A digital cluster for BMW iDrive 7 (MGU, KOMBI4) with three designs, **Ring**, **Glass Wing** and **Horizon**, chosen per driving mode. It draws on
 the instrument cluster's whole 1920 × 720 panel through **cluster-render**, with its settings on the center screen.
 
 Not tested in a car yet. Do the parked test in [docs/VERIFICATION.md](../../docs/VERIFICATION.md) first.

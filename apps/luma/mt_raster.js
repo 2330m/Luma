@@ -29,8 +29,9 @@ class Sheet {
         return [Math.max(0, Math.floor(x0 - this.ox)), Math.max(0, Math.floor(y0 - this.oy)),
             Math.min(this.w - 1, Math.ceil(x1 - this.ox)), Math.min(this.h - 1, Math.ceil(y1 - this.oy))];
     }
-    /** A segment of the given width (round caps), anti-aliased by its distance field. */
-    line(xa, ya, xb, yb, width) {
+    /** A segment of the given width (round caps), anti-aliased by its distance field. level: how strong, 1 when left out. */
+    line(xa, ya, xb, yb, width, level) {
+        const most = level === undefined ? 1 : level;
         const hw = width / 2, b = this._box(Math.min(xa, xb) - hw - 1, Math.min(ya, yb) - hw - 1, Math.max(xa, xb) + hw + 1, Math.max(ya, yb) + hw + 1);
         const dx = xb - xa, dy = yb - ya, L2 = dx * dx + dy * dy || 1e-9;
         for (let y = b[1]; y <= b[3]; y++) {
@@ -38,9 +39,14 @@ class Sheet {
                 const px = x + 0.5 + this.ox, py = y + 0.5 + this.oy;
                 const t = clamp01(((px - xa) * dx + (py - ya) * dy) / L2);
                 const ex = px - (xa + t * dx), ey = py - (ya + t * dy);
-                this.plot(x, y, hw + 0.5 - Math.sqrt(ex * ex + ey * ey));
+                this.plot(x, y, clamp01(hw + 0.5 - Math.sqrt(ex * ex + ey * ey)) * most);
             }
         }
+    }
+    /** A cell of a one-channel picture { width, height, data RGBA }: w x h px of it from (sx, 0), its corner at (x, y). */
+    picture(img, sx, w, h, x, y) {
+        const ox = Math.round(x - this.ox), oy = Math.round(y - this.oy);
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.plot(ox + i, oy + j, img.data[(j * img.width + sx + i) * 4] / 255);
     }
     poly(pts, width) { for (let i = 1; i < pts.length; i++) this.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], width); }
     disc(cx, cy, r) {

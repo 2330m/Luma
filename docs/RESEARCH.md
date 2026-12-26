@@ -58,6 +58,7 @@ No source code was copied from cluster_themes, adam_mtrack, adam_shiftlights or 
 | Hybrid battery | `vehicle.Vehicle2` · `highVoltageStorageInfoToExternal` · `energyDischargeHighVoltageStoragePresentDynamic` / `…MaximalDynamic`; else `drivingexcitement.Efficiencytainment2` · `statusChargeOfBatteryHybrid` · `displayChargingConditionHighVoltageStorage` | present / maximal; else %, over 100 invalid | Cockpit+ |
 | Electric range | `KombiIF` · `displayRangeElectricVehicle` | in the unit the car displays (km or mi, from the BC's speed unit); 4093+ none | Cockpit+ |
 | Electric power | `Efficiencytainment2` · `statusPowerRelativHybrid` · `displayActualValuePowerRelativeDrivingElectric`, `…Recuperation` | % each | Cockpit+ |
+| Boost | `drivingexcitement.FES` · `statusSwitchDriveDynamicSport2` · `displayBoostPressure` | ×0.01 bar, 255 invalid | Cockpit+, bimmer-lab |
 | Day / night | `vehicle.Vehicle` · `statusDayNightChangeOver` · `dayNightChangeOver` | `TAG` day, `NACHT` night | Shift Lights |
 
 ## Why the BC card disappears, and what we can do

@@ -90,6 +90,9 @@ function gearText(t) {
     return t.stage === 'D' ? 'D' : '–';
 }
 
+/** Every setting build() reads: a view is made again only when one of them, or its other inputs, changed (mt_engine.js). */
+const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24'];
+
 function build(input) {
     const get = input.get, t = input.t, panel = input.panel, glow = input.glow, b = input.badge;
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) *
@@ -107,7 +110,7 @@ function build(input) {
     U.bg = {
         u_rect: [0, 0, C.PANEL.w, C.PANEL.h], u_bright: [bright], u_base: [black, black, black * 1.15], u_gearWin: gearWin,
         u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow),
-        u_right: [r3(rightA), rightDx], u_trip: [r3(tripA), tripDx], u_map: [panel.map ? 1 : 0, r3(1 - panel.trip)],
+        u_right: [r3(rightA), rightDx], u_trip: [r3(tripA), tripDx], u_map: [panel.map ? 1 : 0, r3(1 - panel.trip)], u_dx: [dx],
     };
     const wing = (side, rect, a, c, sa, sc, red, fade, power) => ({ u_rect: [rect.x, rect.y, rect.w, rect.h], u_bright: [bright], u_side: [side],
         u_fade: [r3(fade)], u_val: [a, c, sa, sc], u_red: [red], u_power: power });
@@ -175,7 +178,7 @@ const TEXT = {};
 TEXTS.forEach((t) => { TEXT[t.name] = t; });
 
 module.exports = {
-    id: 'ring', EFFECTS, TEXTS, TEXT, FACES: { ring: FACE }, build, cells, gearText,
+    id: 'ring', SETTINGS, EFFECTS, TEXTS, TEXT, FACES: { ring: FACE }, build, cells, gearText,
     shaders: () => ({ background: SH.background(), ring: SH.ring(), well: SH.well(), wing: SH.wing() }),
     sheetSize: (e) => (e.sheet === 'dial' ? R.SHEET : e.rect),
     art: { dial: S.dial, left: S.left, right: S.right },

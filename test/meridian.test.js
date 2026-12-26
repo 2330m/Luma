@@ -98,4 +98,20 @@ module.exports = {
         const at = Date.UTC(2026, 11, 25, 3, 7, 30);
         assert.strictEqual(offsetOf({ h: 19, m: 7, s: 0, at }), -480); assert.strictEqual(offsetOf({ h: 8, m: 37, s: 20, at }), 330); assert.strictEqual(offsetOf(null), null);
     },
+    async 'speed: a perfectly steady one is asked for, so the design stays; one that is really gone still leaves'() {
+        const { Feed } = require('../apps/luma/mer_feed'), { mono } = require('../apps/luma/mer_motion');
+        const RAW = (kmh) => ({ speedVehicleCentreOfGravity: Math.round(kmh / 0.015625) }), tick = () => new Promise((r) => setTimeout(r, 5));
+        const make = (answer) => { const f = new Feed({ log: { info() {}, warn() {} }, cruise: { known: () => null, learned() {} }, signals: { watch: (iface, inst, h) => { if (h.statusCarSpeed2) f.say = h.statusCarSpeed2;
+            return Promise.resolve({ available: true, proxy: { getValue: (name) => { f.n = (f.n || 0) + 1; return answer(name); } } }); } } }); f.start(); return f; };
+        // asked after `silent` ms without a number, `word` ms after the car's last own word -> the speed 100 ms before and after the limit
+        const after = async (answer, silent, word) => { const f = make(answer); await tick(); f.say(RAW(100)); f.n = 0; f.at.kmh = mono() - silent; f.told = mono() - word; f.tick(); await tick(); const age = mono() - f.at.kmh; return { f, asked: f.n, fresh: age < 200, kmh: f.speed() }; };
+        const same = () => Promise.resolve(RAW(100));
+        let r = await after(same, 1000, 1000); assert.strictEqual(r.asked, 1); assert.ok(r.fresh, 'the same answer keeps it'); assert.strictEqual(r.kmh, 100);
+        r = await after(same, 300, 300); assert.strictEqual(r.asked, 0, 'heard a moment ago: nothing to ask');
+        r = await after(same, 1000, 5100); assert.strictEqual(r.asked, 0, 'five seconds without a word of its own: not believed any more'); assert.ok(!r.fresh);
+        r = await after(same, 2600, 2600); assert.strictEqual(r.kmh, null, 'gone already: an old answer does not bring it back');
+        r = await after(() => Promise.resolve(RAW(98)), 1000, 4500); assert.strictEqual(r.kmh, 98); assert.ok(mono() - r.f.told < 200, 'another number is news');
+        r = await after(() => Promise.reject(new Error('no answer')), 1000, 1000); assert.ok(!r.fresh); assert.strictEqual(r.f.asked.busy, false);
+        r = await after(() => Promise.resolve({}), 1000, 1000); r.f.tick(); r.kmh = r.f.speed(); assert.strictEqual(r.kmh, null, 'the car says it has none: gone at once');
+    },
 };

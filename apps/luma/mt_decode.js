@@ -103,6 +103,13 @@ function driveMode(v) {
     return null;
 }
 
+/** The same signal by the name the driver knows, for the Glass Wing's badge: a hybrid's own modes stay apart here. null: not known. */
+function modeName(v) {
+    const raw = enumOf(member(v, 'actualValueModeDrivingExperience')), name = num(raw) ? MODE_NAMES[raw] : typeof raw === 'string' ? raw : '';
+    const hv = /^(?:PHEV_)?(HYBRID|ELECTRIC|BATTERY)/.exec(name || '');
+    return hv && !/HYBRID_ECO/.test(name) ? hv[1].toLowerCase() : driveMode(v);
+}
+
 /**
  * Vehicle2.statusVehiclePartType.typeEngine (VehicleTypes.TypeEngine, as the kit's engine.js reads it): 'diesel'
  * (6, 7, DIESEL_*), 'petrol' (4, 5, 8, 9, BENZIN_* / OTTO_*, ELEKTROMOTOR, HYBRIDMOTOR: the petrol scale), else null
@@ -138,6 +145,9 @@ function hvCharge(v) {
     const r = member(v, 'displayChargingConditionHighVoltageStorage');
     return num(r) && r >= 0 && r <= 100 ? r : null;
 }
+
+/** FES.statusSwitchDriveDynamicSport2.displayBoostPressure: x0.01 bar, 255 invalid (Cockpit+, bimmer-lab). */
+function boost(v) { const b = member(v, 'displayBoostPressure'); return num(b) && b >= 0 && b < 255 ? b / 100 : null; }
 
 /** KombiIF.displayRangeElectricVehicle: the electric range as the car displays it, km or miles; 4093 and up none. */
 function evRange(v) {
@@ -336,7 +346,7 @@ function dayNight(v) {
 }
 
 module.exports = {
-    rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, engineType, tank, ambient, hvEnergy, hvCharge, evRange, showsMiles, evPower,
+    rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, modeName, engineType, tank, ambient, hvEnergy, hvCharge, evRange, showsMiles, evPower, boost,
     CORNERS, tyreUnit, tyreBar, tyrePressures, tyreTemps, anyCorner,
     toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,
 };

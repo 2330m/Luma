@@ -1,20 +1,23 @@
 'use strict';
 /**
- * mt_fonts.js - the Ring design's distance-field face (tools/bake_font.py): measuring, layout, and the glyph table
+ * mt_fonts.js - the distance-field faces of the Ring and the Glass Wing (tools/bake_font.py): measuring, layout, and the glyph table
  * in cluster-render's font format. Node 8.
  *
  *   const F = require('./mt_fonts');
  *   F.ring                       Inter SemiBold, tabular figures: { name, size, line, ascent, capHeight, sdf, w, h, glyphs, kerning, pixels() }
+ *   F.bold, F.regular            the Glass Wing's: Inter Bold and Regular
  *   F.width(face, str, capPx, spacing)        the string's width in px when its capitals are capPx tall
  *   F.textBox(face, capPx, baseline)          { size, top }: a text layer's size (line height) and rect top
  *   F.glyphTable(face) / F.kerningTable(face) the strings for cluster-render's `font` op
  */
 
+const zlib = require('zlib');
+
 function prepare(f) {
     let px = null;
     f.pixels = () => {
         if (px) return px;
-        px = Buffer.from(f.data, 'base64');
+        px = zlib.inflateSync(Buffer.from(f.z, 'base64'));
         return px;
     };
     // cluster-render takes whole atlas pixels only (`code:x,y,w,h,left,top,advance`, `first,second:amount`, all
@@ -27,6 +30,9 @@ function prepare(f) {
     return f;
 }
 const ring = prepare(require('./mt_font_ring'));
+/** The Glass Wing's faces, read only when it is first used: Inter Bold and Regular. */
+const later = {};
+const face = (name, load) => () => later[name] || (later[name] = prepare(load()));
 
 /** Code points of a string (Node 8 has for..of over strings). */
 function codes(str) {
@@ -72,6 +78,13 @@ function kerningTable(face) {
     return Object.keys(face.kern).map((k) => k + ':' + Math.round(face.kern[k])).join(' ');
 }
 /** Whether every character of str is in the face (a text layer advances past a missing one). */
+/** str in the face's own letters: accents it lacks are left off, anything else it lacks is a question mark. */
+function fit(face, str) {
+    return Array.from(String(str)).map((ch) => (face.glyphs[ch.codePointAt(0)] ? ch
+        : Array.from(ch.normalize('NFD')).filter((c) => !/[\u0300-\u036f]/.test(c)).map((c) => (face.glyphs[c.codePointAt(0)] ? c : '?')).join(''))).join('');
+}
 function covers(face, str) { return codes(str).every((c) => !!face.glyphs[c]); }
 
-module.exports = { ring, codes, rawWidth, width, textBox, glyphTable, kerningTable, covers };
+const exp = module.exports = { ring, codes, rawWidth, width, textBox, glyphTable, kerningTable, covers, fit };
+Object.defineProperty(exp, 'bold', { enumerable: true, get: face('bold', () => require('./mt_font_bold')) });
+Object.defineProperty(exp, 'regular', { enumerable: true, get: face('regular', () => require('./mt_font_regular')) });

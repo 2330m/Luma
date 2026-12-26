@@ -30,7 +30,8 @@ const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault'
     { action: 'lose', value: 'speed', on: false }, { action: 'lose', value: 'rpm', on: false }, { action: 'lose', value: 'mode', on: false }, { action: 'lose', value: 'kombi', on: false },
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'noSign', value: false },
     { action: 'map', value: false }, { action: 'hybrid', value: { soc: 72, range: 19, power: 0 } }, app({ do: 'stopDemo' }), app({ do: 'untest' }), app({ do: 'resume' }), app({ do: 'lapReset' }),
-    set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'),
+    set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), { action: 'boost', value: null }, { action: 'song', value: null },
+    set('glassCenter', 'map'), set('glassLT', 'fuel'), set('glassLB', 'boost'), set('glassRT', 'batt'), set('glassRB', 'epower'), set('glassSub', 'oil'),
     // through COMFORT (Horizon), so that the Ring starts closed; then SPORT+, which has the Ring
     { action: 'mode', value: 4 }, wait(1500), { action: 'mode', value: 2 }, { action: 'scenario', value: 'drive' }, { action: 'at', value: 20 }];
 
@@ -38,6 +39,12 @@ const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault'
 const ring = (car, hv, more) => [{ action: 'hybrid', value: Object.assign({ soc: 72, range: 19, power: 0 }, hv) },
     { action: 'manual', value: Object.assign({ rpm: 0, speed: 0, gear: 0, stage: 'D', oil: 95, coolant: 92, fuelL: 33, range: 480 }, car) }, { action: 'scenario', value: 'manual' }, wait(1600)].concat(more || []);
 const R = (page) => ({ showing: true, design: 'mtrack', page: page || 'off' });
+/** The Glass Wing, chosen for SPORT. */
+const glass = (car, hv, more) => [set('modeSport', 'glass'), { action: 'mode', value: 1 }].concat(ring(car, hv, [wait(1600)].concat(more || [])));
+const G = (page) => ({ showing: true, design: 'glass', page });
+const SONG = { action: 'song', value: { title: 'Midnight Drive', artist: 'The Night Run' } };
+/** The same with its cover: one of bench/covers. */
+const COVERED = (n) => ({ action: 'song', value: { title: 'Take Me Somewhere', artist: 'Night Arcade', cover: n } });
 const cruise = { rpm: 2100, speed: 68, gear: 5 };
 
 /* name, steps, expect ({ showing, reason, design, page }), file, note */
@@ -55,6 +62,19 @@ const SCENARIOS = [
     ['ring-map-gone', ring(cruise, {}, [{ action: 'map', value: true }, wait(500), { action: 'bc' }, wait(2200), { action: 'map', value: false }, wait(900)]), R('trip'), null, 'The phone\'s map ends while shown: back to Tires / This Trip'],
     ['ring-night', ring(cruise, {}, [{ action: 'night', value: true }, wait(900)]), R(), '11-ring-night.png', 'Night: dimmed to 55 %'],
     ['ring-no-hybrid', ring(cruise, {}, [{ action: 'hybrid', value: null }, wait(1500)]), R(), null, 'A car that sends no battery values: an empty battery arc, no range'],
+    ['glass-idle', glass({ oil: 98, coolant: 92 }), G('tpms'), '20-glass-idle.png', 'Glass Wing, stopped in D, no phone map: the tires in the center'],
+    ['glass-map', glass(cruise, { power: 22 }, [{ action: 'boost', value: 0.42 }, { action: 'map', value: true }, wait(2500)]), G('map'), '21-glass-map.png', 'The phone\'s live map under the wings (a stand-in here)'],
+    ['glass-green', glass({ rpm: 5800, speed: 109, gear: 3 }, { power: 80 }, [{ action: 'boost', value: 1.1 }, { action: 'map', value: true }, wait(2500)]), G('map'), '22-glass-shift-green.png', '5,800 rpm: the right wing glows green'],
+    ['glass-cut', glass({ rpm: 6500, speed: 122, gear: 3, oil: 141 }, { power: 100 }, [{ action: 'boost', value: 1.3 }, { action: 'map', value: true }, wait(2500)]), G('map'), '23-glass-fuel-cut.png', 'The 6,500 rpm fuel cut: red, pulsing twice a second; oil over 140 degC in red'],
+    ['glass-trip', glass(cruise, { power: -38 }, [{ action: 'bc' }, wait(1200)]), G('trip'), '24-glass-trip.png', 'BC button: the trip; regenerating'],
+    ['glass-song', glass(cruise, {}, [SONG, { action: 'bc' }, wait(1200), { action: 'bc' }, wait(2500)]), G('media'), '25-glass-song.png', 'BC button twice: the song'],
+    ['glass-cover', glass(cruise, {}, [{ action: 'bc' }, wait(1200), { action: 'bc' }, wait(800), COVERED(3), wait(3500)]), G('media'), '27-glass-cover.png', 'A song with its cover: the center takes the cover\'s colors, the wings keep their own'],
+    ['glass-hybrid', [set('modeComfort', 'glass'), { action: 'mode', value: 17 }].concat(ring({ speed: 58 }, { soc: 64, range: 17, power: -38 }, [wait(1600)])), G('tpms'), '28-glass-hybrid.png', 'The car in HYBRID (it follows the setting of COMFORT): the badge says so; on the battery, regenerating'],
+    ['glass-cards', glass(cruise, {}, [SONG, set('glassLT', 'tpms'), set('glassLB', 'media'), set('glassRT', 'oil'), set('glassRB', 'trip'), set('glassSub', 'coolant'), { action: 'tyreLow', value: true }, wait(11000)]), G('tpms'), '26-glass-cards.png', 'Other cards: tires (one low), song, oil, trip; coolant under the speed'],
+    ['glass-map-gone', glass(cruise, {}, [{ action: 'map', value: true }, wait(2500), { action: 'map', value: false }, wait(900)]), G('tpms'), null, 'The phone\'s map ends: the tires'],
+    ['glass-no-hybrid', glass(cruise, {}, [{ action: 'hybrid', value: null }, wait(1500)]), G('tpms'), null, 'A car that sends no battery values: dashes'],
+    ['glass-check-control', glass(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
+    ['glass-to-ring', glass(cruise, {}, [{ action: 'mode', value: 2 }, wait(3000)]), R(), null, 'SPORT to SPORT+: the Glass Wing goes, the Ring comes'],
     ['horizon-sport', [{ action: 'at', value: null }, { action: 'mode', value: 1 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'SPORT (default): Horizon, here with no phone, so no map and no song (screenshots/horizon-states.png has them)'],
     ['horizon-comfort', [{ action: 'at', value: null }, { action: 'mode', value: 4 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'COMFORT (default): Horizon'],
     ['horizon-to-ring', [{ action: 'at', value: null }, { action: 'mode', value: 1 }, wait(4000), { action: 'mode', value: 2 }, wait(3000)], R(), null, 'SPORT to SPORT+: Horizon goes, the Ring comes'],
@@ -110,8 +130,8 @@ async function main() {
         const app = await page.evaluate(() => window.__emu.app);
         const scene = await page.evaluate(() => window.__emu.scene && window.__emu.scene.panel);
         const exp = sc[2];
-        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.ring && app.ring.page === exp.page));
-        if (!ok) fails.push(sc[0] + ': expected ' + JSON.stringify(exp) + ', app says ' + JSON.stringify(app && { showing: app.showing, reason: app.reason, text: app.text, design: app.design, ring: app.ring, renderer: app.renderer }));
+        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'glass' ? app.glass : app.ring).page === exp.page);
+        if (!ok) fails.push(sc[0] + ': expected ' + JSON.stringify(exp) + ', app says ' + JSON.stringify(app && { showing: app.showing, reason: app.reason, text: app.text, design: app.design, ring: app.ring, glass: app.glass, renderer: app.renderer }));
         if (sc[3]) await page.screenshot({ path: path.join(OUT, sc[3]) });
         report.push({ name: sc[0], ok, file: sc[3], note: sc[4], app: app ? app.text : '-', reason: app ? app.reason : '-', panel: scene ? scene.state : '-' });
         console.log((ok ? 'ok   ' : 'FAIL ') + sc[0] + ' - ' + (app ? app.text : 'no status') + ' (panel ' + (scene ? scene.state : '-') + ')');

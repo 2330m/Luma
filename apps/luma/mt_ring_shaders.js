@@ -18,13 +18,13 @@ const rgb = (h) => 'vec3(' + [1, 3, 5].map((i) => f(parseInt(h.substr(i, 2), 16)
 /** A gradient over t: stops [[t, '#rrggbb'], ...] as nested mixes. */
 function grad(stops, t) {
     let s = rgb(stops[0][1]);
-    for (let i = 1; i < stops.length; i++) s = 'mix(' + s + ', ' + rgb(stops[i][1]) + ', seg(' + f(stops[i - 1][0]) + ', ' + f(stops[i][0]) + ', ' + t + '))';
+    for (let i = 1; i < stops.length; i++) s = 'mix(' + s + ', ' + rgb(stops[i][1]) + ', seg(' + f(stops[i - 1][0]) + ', ' + f(1 / (stops[i][0] - stops[i - 1][0])) + ', ' + t + '))';
     return s;
 }
 /** The same for one number a stop. */
 function ramp(stops, t) {
     let s = f(stops[0][1]);
-    for (let i = 1; i < stops.length; i++) s = 'mix(' + s + ', ' + f(stops[i][1]) + ', seg(' + f(stops[i - 1][0]) + ', ' + f(stops[i][0]) + ', ' + t + '))';
+    for (let i = 1; i < stops.length; i++) s = 'mix(' + s + ', ' + f(stops[i][1]) + ', seg(' + f(stops[i - 1][0]) + ', ' + f(1 / (stops[i][0] - stops[i - 1][0])) + ', ' + t + '))';
     return s;
 }
 const dirOf = (deg) => { const a = deg * Math.PI / 180; return 'vec2(' + f(Math.sin(a)) + ', ' + f(-Math.cos(a)) + ')'; };
@@ -39,7 +39,8 @@ uniform vec4 u_rect;
 uniform float u_alive;
 uniform float u_bright;
 float cov(float d) { return clamp(0.5 - d, 0.0, 1.0); }
-float seg(float a, float b, float t) { return clamp((t - a) / (b - a), 0.0, 1.0); }
+// how far t is from a towards the next stop; k: 1 over their distance
+float seg(float a, float k, float t) { return clamp((t - a) * k, 0.0, 1.0); }
 vec4 over(vec4 d, vec3 c, float a) { return vec4(c * a + d.rgb * (1.0 - a), a + d.a * (1.0 - a)); }
 `;
 const OUT = 'gl_FragColor = vec4(acc.rgb / max(acc.a, 0.001) * u_bright, clamp(acc.a, 0.0, 1.0) * u_alive);';
@@ -55,6 +56,7 @@ uniform vec4 u_parkWin;
 uniform vec2 u_right;   // the right wing: opacity, x offset
 uniform vec2 u_trip;    // Tires / This Trip: opacity, x offset
 uniform vec2 u_map;     // the map slot: 1 open (what is under the panel shows), its frame's opacity
+uniform float u_dx;     // how far the ring has slid
 float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, vec2(0.0))) + min(max(a.x, a.y), 0.0) - r; }
 // 0 inside a window onto the KOMBI's own drawing, 1 outside, the edge fading over f px
 float win(vec2 p, vec4 r, float f) {
@@ -73,6 +75,9 @@ vec3 wing(vec3 col, vec2 p, float a) {
 }
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
+    // the ring lies over this part, solid: nothing here is seen (BMW's gear letter is right of it or under y 655)
+    vec2 o = p - vec2(960.0 + u_dx, 360.0);
+    if (dot(o, o) < 113000.0 && p.y < 655.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, u_alive); return; }
     float t = length((p - vec2(960.0, 360.0)) / vec2(1305.6, 684.0));
     vec3 col = ${grad([[0, '#0d1117'], [0.58, '#05070a'], [1, '#030406']], 't')};
     vec2 q = vec2(1920.0 - p.x + u_right.y, p.y);
@@ -90,7 +95,8 @@ void main() {
         col = mix(col, ${rgb('#5b6776')}, cov(abs(box(c, vec2(24.0, 57.0), 18.0)) - 1.25) * u_trip.x);
     }
     col = max(col, u_base);
-    float a = win(p, u_gearWin, 0.0) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0);
+    // BMW's own drawing shows through only at the right
+    float a = p.x > 1200.0 ? win(p, u_gearWin, 0.0) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) : 1.0;
     if (u_map.y > 0.0 && p.x > ${f(M.x - 4)} && p.x < ${f(M.x + M.w + 4)}) {
         float d = box(p - vec2(${f(M.x + M.w / 2)}, ${f(M.y + M.h / 2)}), vec2(${f(M.w / 2)}, ${f(M.h / 2)}), ${f(M.r)});
         col = mix(col, vec3(0.30), cov(abs(d) - 0.75) * u_map.y);
@@ -114,7 +120,11 @@ uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec2 d = p - vec2(${f(R.CX)}, ${f(R.CY)});
-    float r = length(d);
+    float r2 = dot(d, d);
+    // outside the bezel with no glow, and the well's floor: most of the layer, and nothing to work out
+    if (r2 > 115600.0 && u_glow.z <= 0.0) { gl_FragColor = vec4(0.0); return; }
+    if (r2 < 28900.0) { gl_FragColor = vec4(${rgb('#010203')} * u_bright, u_alive); return; }
+    float r = sqrt(r2);
     vec4 acc = vec4(0.0);
     if (r > 337.0) acc = over(acc, u_halo, u_glow.z * max(cov(r - 342.0), 0.43 * exp(-(r - 334.0) * (r - 334.0) / 438.0)));
     vec3 col = ${rgb('#06080b')};
@@ -135,25 +145,29 @@ void main() {
     if (r < 291.0) {
         float t = r / 290.0;
         vec3 dial = ${grad([[0.63, '#e3e9ef'], [0.72, '#f5f8fc'], [0.93, '#eef3f8'], [1, '#cfd6df']], 't')};
-        dial = mix(dial, ${grad([[0.65, '#22ff66'], [0.82, '#22e85c'], [1, '#0ec245']], 't')}, u_glow.x * ${ramp([[0.65, 0.18], [0.82, 0.72], [1, 0.96]], 't')});
-        dial = mix(dial, ${grad([[0.84, '#ff1a1a'], [1, '#d40000']], 't')}, u_glow.y * ${ramp([[0.65, 0.18], [0.84, 0.72], [1, 0.92]], 't')});
+        if (u_glow.x > 0.0) dial = mix(dial, ${grad([[0.65, '#22ff66'], [0.82, '#22e85c'], [1, '#0ec245']], 't')}, u_glow.x * ${ramp([[0.65, 0.18], [0.82, 0.72], [1, 0.96]], 't')});
+        if (u_glow.y > 0.0) dial = mix(dial, ${grad([[0.84, '#ff1a1a'], [1, '#d40000']], 't')}, u_glow.y * ${ramp([[0.65, 0.18], [0.84, 0.72], [1, 0.92]], 't')});
         // the red wedge: right of the line at 6,000 rpm and left of the one past 8,000
         vec2 e1 = ${dirOf(W.from)}, e2 = ${dirOf(W.to)}, e3 = ${dirOf(R.degOf(R.CUT))};
         float s1 = e1.x * d.y - e1.y * d.x, s2 = d.x * e2.y - d.y * e2.x;
         float wedge = cov(-min(s1, s2));
+        if (wedge > 0.0) {
         float g = length((p - vec2(${f(W.gx)}, ${f(W.gy)})) / vec2(${f(W.gw)}, ${f(W.gh)}));
         vec3 red = ${grad([[0.65, '#cc1010'], [0.82, '#f01818'], [1, '#9e0808']], 'g')};
         dial = mix(dial, mix(red, ${rgb('#ff2a2a')}, u_glow.w), wedge);
+        }
         float art = texture2D(u_sheet, (p - vec2(${f(R.SHEET.x)}, ${f(R.SHEET.y)})) / ${f(R.SHEET.w)}).r;
         float hot = step(-3.0, s1) * step(0.0, s2);
         vec3 ink = r > 256.0 ? mix(${rgb('#181e26')}, ${rgb('#6e0808')}, hot) : mix(${rgb('#171c24')}, vec3(1.0), step(0.5, wedge));
         dial = mix(dial, ink, art);
         dial = mix(dial, vec3(1.0), cov(abs(e3.x * d.y - e3.y * d.x) - 2.25) * step(0.0, dot(d, e3)));
         // the recessed well
+        if (r < 197.5) {
         float w = r / 196.0;
         vec3 wc = ${grad([[0.88, '#010203'], [0.95, '#0a121c'], [0.985, '#384f64'], [1, '#c8dff4']], 'w')};
         dial = mix(dial, wc, cov(r - 196.0) * ${ramp([[0.95, 1], [0.985, 0.45], [1, 0.72]], 'w')});
         dial = mix(dial, ${rgb('#dceeff')}, 0.22 * cov(abs(r - 196.0) - 0.7));
+        }
         col = mix(col, dial, cov(r - 290.0));
     }
     acc = over(acc, col, cov(r - 339.0));
@@ -236,10 +250,13 @@ void main() {
         acc = over(acc, fill, step(0.0, v) * cov(max(abs(r - ${f(A.r)}) - 7.0, s - v * ${f(A.len)})) * ends);
         acc = over(acc, vec3(1.0), 0.35 * cov(abs(r - ${f(A.r + 9)}) - 0.6) * ends);
     }
+    float art = texture2D(u_sheet, v_uv).r;
+    if (art > 0.0) {
     vec3 ink = ${rgb('#aeb8c4')};
     if (inBox(p, ${pick(I.L[0], I.R[0])}) > 0.5) ink = tint(${rgb('#b8c3cf')}, u_val.z);
     if (inBox(p, ${pick(I.L[1], I.R[1])}) > 0.5) ink = tint(${rgb('#b8c3cf')}, u_val.w);
-    acc = over(acc, ink, texture2D(u_sheet, v_uv).r);
+    acc = over(acc, ink, art);
+    }
     // power (right, white) and regeneration (left, green) about a centre mark
     if (u_side > 0.0 && u_power.y > 0.5 && abs(p.y - ${f(P.y)}) < 8.0) {
         float x = p.x - ${f(P.x)};
@@ -303,4 +320,4 @@ ${hood}    col = mix(col, vec3(1.0, 0.62, 0.1), 1.0 - smoothstep(1.0, 2.5, abs(p
 `;
 }
 
-module.exports = { background, ring, well, wing, testPattern };
+module.exports = { background, ring, well, wing, testPattern, HEAD, OUT, f, rgb };

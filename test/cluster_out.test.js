@@ -96,7 +96,8 @@ module.exports = {
         c.sent = [];
         out.watchdog(true);
         const textAnims = c.sent.filter((x) => x[0] === 'animate' && x[2].property === 'uniform' && x[2].name === 'u_color');
-        assert.strictEqual(textAnims.length, V.TEXTS.length, 'every text layer, empty or hidden ones too');
+        const says = V.TEXTS.filter((x) => c.sent.length && out.sent[x.name] && out.sent[x.name].text);
+        assert.strictEqual(textAnims.length, says.length, 'every text layer with something in it'); assert.ok(says.length > 5 && says.length < V.TEXTS.length - 10);
         // the text shader's u_color is premultiplied: the keys are, and the end is all zeros (alpha 0 alone would add)
         textAnims.forEach((a) => assert.ok(/^0:([\d.]+,[\d.]+,[\d.]+,[\d.]+) 2500:\1 2540:0,0,0,0$/.test(a[2].keys), a[2].keys));
         const dim = textAnims.map((a) => a[2].keys.split(' ')[0].slice(2).split(',').map(Number)).filter((c) => c[3] < 1);
@@ -105,10 +106,19 @@ module.exports = {
         t += 150; out.watchdog(true);
         assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1, 'within the second: only the shared value');
         t += 1000; c.sent = []; out.watchdog(true);
-        assert.ok(c.sent.filter((x) => x[0] === 'animate').length > 15, 'a second later: the texts again');
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1 + says.length, 'a second later: the texts again');
+        // a string that appears between two arms gets its fade with it, one that goes gives it up
+        const view = (oil) => ringView({ speed: 50, rpm: 2000, oil, coolant: 90, stage: 'D', gear: 3, clock: { h: 7, m: 5 } });
+        const badge = out.refs.badge;
+        c.sent = []; out.apply(view(142));
+        const come = c.sent.filter((x) => x[1] === badge).map((x) => x[0]);
+        assert.ok(come.indexOf('text') >= 0 || come.indexOf('setText') >= 0, come.join()); assert.strictEqual(come[come.length - 1], 'animate', 'armed at once, with its string');
+        c.sent = []; out.apply(view(90));
+        assert.ok(c.sent.some((x) => x[0] === 'stop' && x[1] === badge), 'gone: its fade too');
+        const same = view(90); out.apply(same); c.sent = []; assert.strictEqual(out.apply(same), 0); assert.strictEqual(c.sent.length, 0, 'the same view again: nothing');
         c.sent = [];
         out.setShown(false);
-        assert.ok(c.sent.filter((x) => x[0] === 'stop').length > 15, 'hidden: every fade stopped');
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'stop').length, 1 + says.length, 'hidden: every fade stopped');
     },
     'a stopped output started again sends its sheets again (a new connection\'s sheets are empty)'() {
         const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient });
