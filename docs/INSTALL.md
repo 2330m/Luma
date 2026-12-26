@@ -40,7 +40,7 @@ the new one: two copies would both try to draw on the cluster. Its settings star
 
 ## Turn it off without removing it (fastest first)
 
-1. Choose **ECO PRO** (BMW's cluster by default; COMFORT shows Meridian since 2.1.0).
+1. Choose **ECO PRO** (BMW's cluster by default; COMFORT shows Horizon since 2.1.0).
 2. Luma → Home → **BMW display now** (until Resume or the next mode change), or **Luma OFF**.
 3. Create an empty file named `DISABLE` in the app's data folder (its path is on Diagnostics: *Kill file*).
    Luma closes its connection within a second and stays off while the file exists. Delete it to allow it again.

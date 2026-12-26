@@ -3,11 +3,11 @@
 M Track's own code is MIT (`LICENSE`, Copyright (c) 2026 markwwd). These third-party parts are included, each
 under its own licence; the full texts are in `LICENSES/`.
 
-**Meridian** (`apps/luma/mer_*.js`, `apps/luma/mer_art/`, `apps/luma/cluster-map-layouts.json`, `bench/`, `test/meridian_signals.json`, and `apps/luma/mt_meridian.js`, adapted
+**Meridian**, shown in Luma as **Horizon** (`apps/luma/mer_*.js`, `apps/luma/mer_art/`, `apps/luma/cluster-map-layouts.json`, `bench/`, `test/meridian_signals.json`, and `apps/luma/mt_meridian.js`, adapted
 from its main.js) is Copyright (C) 2026 Drake1804, GPL-3.0-or-later (`LICENSES/GPL-3.0.txt`), from
 [Drake1804/meridian-cluster](https://github.com/Drake1804/meridian-cluster) 0.1.15, commit `612cbd4`. Its own third-party parts:
 `LICENSES/MERIDIAN-NOTICE.txt`. Luma as a whole is therefore distributed under GPL-3.0-or-later; M Track's and Luma's own files
-stay available under MIT. What was changed in Meridian's files stands at the top of each.
+stay available under MIT. What was changed in Meridian's files stands at the top of each; in the letter atlas (`mer_art/`), the welcome light's word (2026-12-25, `tools/bake_horizon_word.py`).
 
 | Part | Where | Licence | Source |
 |---|---|---|---|

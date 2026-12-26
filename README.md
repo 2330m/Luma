@@ -16,23 +16,25 @@ An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), built for a 
 Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
 
 - **Luma**, the M layout, described below. Default in SPORT, SPORT INDIVIDUAL and SPORT+.
-- **Meridian** by [Drake1804](https://github.com/Drake1804/meridian-cluster), the phone's map across the screen. Default in
+- **Horizon**, the phone's map across the screen. Default in
   COMFORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
-![Meridian inside Luma: route, no route, before the phone connects, over the limit with cruise control, a call, a cold engine](screenshots/meridian-states.png)
+![Horizon inside Luma: route, no route, before the phone connects, over the limit with cruise control, a call, a cold engine](screenshots/horizon-states.png)
 
 *From the test bench, with an invented map and invented songs.*
 
-Meridian shows the phone's map, speed with the limit and the next one, cruise control, revs with a limit while the oil is
+Horizon shows the phone's map, speed with the limit and the next one, cruise control, revs with a limit while the oil is
 cold, range, fuel use, temperatures, the next turn with its lanes, the song with its cover, calls, tires and doors, the
-volume, and a welcome and goodbye light. Its switches and units (US by default) are under *Meridian* on the center screen.
+volume, and a welcome and goodbye light. Its switches and units (US by default) are under *Horizon* on the center screen.
 The map needs [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps), which the Store installs with Luma.
 
-**Before you drive with Meridian:** set *Fuel tank size* to your car's. Its red zone is fixed at 6,500 rpm. It has run in one
+**Before you drive with Horizon:** set *Fuel tank size* to your car's. Its red zone is fixed at 6,500 rpm. It has run in one
 car so far, an X5 xDrive40i, and inside Luma in none. Luma's own rules stand over it: moving without a current speed or
 engine speed, BMW's gauges come back.
 
-`npm run bench` drives Meridian on a computer with a pretend car and phone, at http://localhost:8078.
+`npm run bench` drives Horizon on a computer with a pretend car and phone, at http://localhost:8078.
+
+Horizon is based on [Meridian](https://github.com/Drake1804/meridian-cluster) by Drake1804 (GPL-3.0-or-later).
 
 ## What it shows
 
@@ -101,7 +103,7 @@ always does: Luma only reads it. The investigation and its limits are in [docs/B
 
 ## Driving modes
 
-Each mode chooses Luma, Meridian or BMW's cluster. By default ECO PRO shows BMW's cluster, COMFORT and ADAPTIVE show Meridian; SPORT,
+Each mode chooses Luma, Horizon or BMW's cluster. By default ECO PRO shows BMW's cluster, COMFORT and ADAPTIVE show Horizon; SPORT,
 SPORT INDIVIDUAL and SPORT+ show Luma. **BMW display now** on the centre screen restores BMW's cluster at once,
 until you resume or change mode.
 

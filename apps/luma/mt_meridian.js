@@ -1,5 +1,5 @@
 'use strict';
-/* mt_meridian.js - the Meridian design inside Luma.
+/* mt_meridian.js - the Horizon design inside Luma (in the code: meridian, what it was made from).
  *
  * Adapted for Luma on 2026-12-25 from main.js of Meridian 0.1.15, Copyright (C) 2026 Drake1804
  * (https://github.com/Drake1804/meridian-cluster), GNU General Public License, version 3 or any later version, without any
@@ -74,7 +74,7 @@ class MeridianCore {
         this.began = new Start({ log: o.log, app: BORN, unit: UNIT });
     }
     start() {
-        this.log.info('Meridian: reading the car and the phone');
+        this.log.info('Horizon: reading the car and the phone');
         this.o.guard('meridian signals', () => this.feed.start())();
         setImmediate(this.o.guard('meridian signals', () => {
             if (this.stopped) return;
@@ -137,7 +137,7 @@ class MeridianOut {
         feed.tick(); K.media.tick(); K.map.read(now); theme.ask(now, K.map.quiet(now), feed.came || theme.play !== null);
         const no = theme.quarantine ? 'the cluster renderer has paused it' : !theme.ready ? 'no cluster renderer' : theme.missing ? 'the cluster renderer is too old: update it in the Store' : theme.rival ? theme.rival + ' is on the cluster: stop it in its own app'
             : theme.rival === null && now - theme.readyAt < 1500 ? 'asking who else is on the cluster' : !this.allowed ? this.held || 'held back' : model.why(theme.shown && !theme.dark, theme.lit(now), theme.shown ? '' : theme.trouble);
-        if (no !== this.why) { this.why = no; this.log.info(no ? 'Meridian: hidden, ' + no : 'Meridian: shown'); }
+        if (no !== this.why) { this.why = no; this.log.info(no ? 'Horizon: hidden, ' + no : 'Horizon: shown'); }
         K.began.tick(now, feed.isOn(), no, theme.shown && theme.there > 0);
         this.draw(theme, no, now); this.shown = theme.shown;
     }

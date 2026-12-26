@@ -3,7 +3,7 @@
  * mt_modes.js - which display each driving mode gets. Pure, Node 8.
  *
  * Slots (mt_decode.driveMode): ecopro, comfort, sport, sportind, sportplus, adaptive. Each has a setting whose
- * value is 'mtrack' (Luma's own design), 'meridian' (the map design, mt_meridian.js) or 'factory' (BMW's own
+ * value is 'mtrack' (Luma's own design), 'meridian' (shown as Horizon: the map design, mt_meridian.js) or 'factory' (BMW's own
  * cluster). Defaults (app.json): Eco Pro BMW's, the way back at a button; Comfort and Adaptive Meridian, Sport, Sport Individual and Sport+ Luma. With no drive mode from the car, modeFallback.
  */
 
@@ -28,7 +28,7 @@ function themeFor(slot, get) {
 }
 
 /** What a display is called on the centre screen. */
-const THEME_LABEL = { mtrack: 'Luma', meridian: 'Meridian', factory: 'BMW cluster' };
+const THEME_LABEL = { mtrack: 'Luma', meridian: 'Horizon', factory: 'BMW cluster' };
 /** Does any driving mode (or the fixed display) use Meridian? */
 function usesMeridian(get) {
     if (get('followMode') === false) return themeFor(null, get).theme === 'meridian';

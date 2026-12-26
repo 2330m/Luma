@@ -2,13 +2,13 @@
 
 ## Luma 2.1.0 (2026-12-25)
 
-A second design in the same app: **Meridian 0.1.15** by Drake1804 (https://github.com/Drake1804/meridian-cluster).
+A second design in the same app: **Horizon**, based on **Meridian 0.1.15** by Drake1804 (https://github.com/Drake1804/meridian-cluster).
 
-- *Driving modes* offers Luma, Meridian or the BMW cluster for each mode. **New defaults: Meridian in COMFORT and ADAPTIVE**,
-  which had BMW's cluster. ECO PRO keeps it, as the way back at a button. A car with saved settings keeps them: choose Meridian there yourself.
-- A *Meridian* page on the center screen: its switches, its units, and what it gets from the car and the phone.
+- *Driving modes* offers Luma, Horizon or the BMW cluster for each mode. **New defaults: Horizon in COMFORT and ADAPTIVE**,
+  which had BMW's cluster. ECO PRO keeps it, as the way back at a button. A car with saved settings keeps them: choose Horizon there yourself.
+- A *Horizon* page on the center screen: its switches, its units, and what it gets from the car and the phone.
 - One supervisor for both designs: the off switch, the DISABLE file, BMW display now, and the limits for speed (1 s) and
-  engine speed (1.5 s) while moving. Meridian makes room for BMW's messages by itself; with that switched off, or *Check
+  engine speed (1.5 s) while moving. Horizon makes room for BMW's messages by itself; with that switched off, or *Check
   Control* set to any active message, BMW's cluster comes instead.
 - When the head unit holds the app up for a moment, the values waiting are read before they count as lost.
 - Needs cluster-render 0.10.0 and Maps on cluster 0.18.0.

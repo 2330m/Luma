@@ -25,7 +25,7 @@ const RAIL = { x: 16, y: 50, w: 244, h: 41, gap: 3 };
 const CX = 284, CR = 1584;
 const TABS = [
     ['home', 'Home'], ['preview', 'Theme preview'], ['look', 'Appearance'], ['rpm', 'RPM'], ['shift', 'Shift lights'],
-    ['bc', 'BC widgets'], ['modes', 'Driving modes'], ['meridian', 'Meridian'], ['diag', 'Diagnostics'], ['about', 'About'],
+    ['bc', 'BC widgets'], ['modes', 'Driving modes'], ['meridian', 'Horizon'], ['diag', 'Diagnostics'], ['about', 'About'],
 ];
 const LOOK_KEYS = ['palette', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'revFill', 'scaleLabels', 'modeTag', 'speed2', 'speedCal', 'strip', 'gearWindowX', 'carBadge', 'badgeWindowX', 'badgeWindowY', 'carHold', 'carSign', 'carLim', 'clock24', 'tankLitres'];
 const RPM_KEYS = ['engineProfile', 'rpmMax', 'redline', 'warnBand', 'coldEngine', 'coldLimit', 'coldWarmC'];
@@ -229,7 +229,7 @@ class Page {
         this.card(cv, CX, 52, 610, 222);
         this.title(cv, CX + 24, 82, 'Instrument cluster');
         const on = st && st.showing;
-        cv.text(on ? (st.design === 'meridian' ? 'Meridian is showing' : 'Luma is showing') : this.get('enabled') === false ? 'Luma is off' : 'BMW cluster', CX + 24, 130, 34, on ? '#ffffff' : COL.text, { font: 'bold', literal: true });
+        cv.text(on ? (st.design === 'meridian' ? 'Horizon is showing' : 'Luma is showing') : this.get('enabled') === false ? 'Luma is off' : 'BMW cluster', CX + 24, 130, 34, on ? '#ffffff' : COL.text, { font: 'bold', literal: true });
         cv.text(st ? st.reasonText : 'The engine did not start: see Diagnostics', CX + 24, 166, 17, on ? COL.green : COL.dim, { literal: true });
         // which layer and the service's own words, so a photo of this page says what to fix
         if (st && st.reasonDetail) cv.text(String(st.reasonDetail).slice(0, 72), CX + 24, 186, 13, COL.accentHi, { literal: true });
@@ -342,7 +342,7 @@ class Page {
     /** What Meridian says about itself: the design, the phone's map, the car's values, the song. */
     meridianCard(cv, x, y, w, h, st) {
         this.card(cv, x, y, w, h);
-        this.title(cv, x + 22, y + 30, 'Meridian now');
+        this.title(cv, x + 22, y + 30, 'Horizon now');
         ((st && st.meridian) || []).forEach((r, i) => {
             const yy = y + 62 + i * 30;
             cv.text(r[0], x + 22, yy, 15, COL.faint, { font: 'bold', literal: true });
@@ -350,12 +350,12 @@ class Page {
         });
     }
     meridianTab(cv, bottom, st) {
-        this.title(cv, CX, 74, 'Meridian: the map design');
+        this.title(cv, CX, 74, 'Horizon: the map design');
         this.rows(cv, MERIDIAN_KEYS, CX, 88, 620, 1, bottom);
         const x = CX + 640, w = CR - x;
         if (st && st.meridian) this.meridianCard(cv, x, 88, w, 248, st);
-        else cv.text('No driving mode uses Meridian now. Choose it under Driving modes.', x, 112, 16, COL.dim, { literal: true });
-        cv.text('Meridian by Drake1804 (GPL-3.0). Choose where it shows under Driving modes.', x, bottom - 14, 14, COL.faint, { literal: true });
+        else cv.text('No driving mode uses Horizon now. Choose it under Driving modes.', x, 112, 16, COL.dim, { literal: true });
+        cv.text('Based on Meridian by Drake1804 (GPL-3.0). Choose where it shows under Driving modes.', x, bottom - 14, 14, COL.faint, { literal: true });
     }
     diagTab(cv, bottom, st) {
         const eng = this.eng;
@@ -419,7 +419,7 @@ class Page {
             'missing speed or rpm, renderer errors, and whenever you choose the BMW display.',
             'Unofficial. Not made, approved or supported by BMW. Use at your own risk; set it up parked.',
             '',
-            'Meridian design: Copyright (C) 2026 Drake1804, GPL-3.0-or-later. Luma with it: GPL-3.0-or-later, no warranty.',
+            'Horizon is based on Meridian, Copyright (C) 2026 Drake1804, GPL-3.0-or-later. Luma with it: GPL-3.0-or-later, no warranty.',
             'Source: github.com/2330m/Luma \u00b7 Built on: MGU App Kit (MIT, cauliflowermossgrape/idrive7-apps) \u00b7 cluster-render client (MPL-2.0,',
             'robertnisipeanu/idrive-apps) \u00b7 Saira and Saira Semi Condensed typefaces (SIL OFL 1.1). Research credits: README.',
             'Remove: switch Luma off (BMW cluster at once), or remove the app in the MGU Store.',

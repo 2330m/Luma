@@ -1,7 +1,7 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with km/h and optional mph, tyre pressures, fuel and oil dials, shift lights and a BC panel paged with the BC button, per driving mode. With a second design, Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Based on M Track by markwwd.",
+  "description": "A digital cluster for iDrive 7 in the layout of BMW's M cluster: rev brackets, a large gear with km/h and optional mph, tyre pressures, fuel and oil dials, shift lights and a BC panel paged with the BC button, per driving mode. With a second design, Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Based on M Track by markwwd.",
   "version": "2.1.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
@@ -10,7 +10,7 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für iDrive 7 im Layout von BMWs M-Kombiinstrument: Drehzahlklammern, großer Gang mit km/h und optional mph, Reifendrücke, Tank- und Öltemperaturanzeige, Schaltblitze und ein BC-Feld, per BC-Taste blätterbar, je Fahrmodus. Mit einem zweiten Design, Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Basiert auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für iDrive 7 im Layout von BMWs M-Kombiinstrument: Drehzahlklammern, großer Gang mit km/h und optional mph, Reifendrücke, Tank- und Öltemperaturanzeige, Schaltblitze und ein BC-Feld, per BC-Taste blätterbar, je Fahrmodus. Mit einem zweiten Design, Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Basiert auf M Track von markwwd."
     }
   },
   "signals": {
@@ -70,45 +70,45 @@
       "_optional": "tyre pressures and temperatures in the left block (read every 10 s)"
     },
     "de.bmw.infrastructure.VehicleCondition": {
-      "_optional": "Meridian design: the car's state: the theme comes when somebody gets in, and stays until the driver has left",
+      "_optional": "Horizon design: the car's state: the theme comes when somebody gets in, and stays until the driver has left",
       "VehicleCondition": "s"
     },
     "de.bmw.body.DoorsWindowsRoofMirrors": {
-      "_optional": "Meridian design: a sign for an open door, tailgate or hood",
+      "_optional": "Horizon design: a sign for an open door, tailgate or hood",
       "CentralLockingSystemAndPanelStatus": "s"
     },
     "org.genivi.am.commandinterface.CommandControl": {
-      "_optional": "Meridian design: the volume, while somebody turns it",
+      "_optional": "Horizon design: the volume, while somebody turns it",
       "_instances": "*",
       "_broadcasts": [
         "volumeChanged"
       ]
     },
     "de.bmw.infotainment.resetlogic.ResetLogic": {
-      "_optional": "Meridian design: values are not shown; another theme found that this subscription keeps a black square away",
+      "_optional": "Horizon design: values are not shown; another theme found that this subscription keeps a black square away",
       "averageConsumption": "rs",
       "currentConsumption": "rs"
     },
     "de.bmw.infotainment.fasus.FASuS": {
-      "_optional": "Meridian design: cruise control: the set speed; the next speed limit",
+      "_optional": "Horizon design: cruise control: the set speed; the next speed limit",
       "displayDriverAssistenceSystemLongitudinalGuidance": "s",
       "statusNextSpeedLimitRecognition": "s"
     },
     "de.bmw.dass.TrafficSignRecognition": {
-      "_optional": "Meridian design: speed limit",
+      "_optional": "Horizon design: speed limit",
       "_instances": "*",
       "_broadcasts": [
         "TrafficSignRecognition"
       ]
     },
     "de.bmw.environmentalmodel.SignRecognitionFrontCamera": {
-      "_optional": "Meridian design: speed limit from the front camera",
+      "_optional": "Horizon design: speed limit from the front camera",
       "_broadcasts": [
         "TrafficSignRecognitionFrontCamera"
       ]
     },
     "de.bmw.infotainment.navigation.guiding.Guidance": {
-      "_optional": "Meridian design: turn card: whether a route runs, arrival time",
+      "_optional": "Horizon design: turn card: whether a route runs, arrival time",
       "_instances": "Main_Instance",
       "guidanceState": "rs",
       "guidingProvider": "rs",
@@ -117,43 +117,43 @@
       "finalDestinationInfo": "rs"
     },
     "de.bmw.infotainment.navigation.guiding.GuidanceEventList": {
-      "_optional": "Meridian design: turn card: the phone's next turn",
+      "_optional": "Horizon design: turn card: the phone's next turn",
       "_instances": "Main_Instance",
       "_methods": [
         "queryContent"
       ]
     },
     "de.bmw.infotainment.navigation.projectedmodeguiding.ProjectedModeGuiding": {
-      "_optional": "Meridian design: turn card: the phone's lanes",
+      "_optional": "Horizon design: turn card: the phone's lanes",
       "_instances": "Main_Instance",
       "currentLaneGuiding": "rs"
     },
     "de.bmw.infotainment.a4a.carplay.CarPlayManager": {
-      "_optional": "Meridian design: whether the phone is connected and guiding",
+      "_optional": "Horizon design: whether the phone is connected and guiding",
       "_instances": "CarPlayManagerInst1",
       "projectedGuidanceActive": "rs",
       "entryButtonSetup": "rs"
     },
     "de.bmw.infotainment.hmi.hmimediastate.HmiMediaState": {
-      "_optional": "Meridian design: song or station",
+      "_optional": "Horizon design: song or station",
       "_instances": "*",
       "mainMenuMetadata": "rs",
       "playerMetadata": "rs",
       "trackProgress": "rs"
     },
     "de.bmw.infotainment.entertainment.mediaplayer.MediaPlayer": {
-      "_optional": "Meridian design: the phone's song, its cover, playing or paused",
+      "_optional": "Horizon design: the phone's song, its cover, playing or paused",
       "_instances": "CarPlayMedia",
       "currentItemMetadata": "rs",
       "playerState": "rs",
       "currentItemTime": "rs"
     },
     "de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator": {
-      "_optional": "Meridian design: a call rings or runs",
+      "_optional": "Horizon design: a call rings or runs",
       "aggregatedCallState": "rs"
     },
     "de.bmw.infotainment.connectivity.telephony.VoiceCall": {
-      "_optional": "Meridian design: who calls",
+      "_optional": "Horizon design: who calls",
       "_instances": "*",
       "name": "rs",
       "number": "rs"
@@ -203,7 +203,7 @@
         ],
         [
           "meridian",
-          "Meridian (map)"
+          "Horizon (map)"
         ],
         [
           "factory",
@@ -223,7 +223,7 @@
         ],
         [
           "meridian",
-          "Meridian (map)"
+          "Horizon (map)"
         ],
         [
           "factory",
@@ -243,7 +243,7 @@
         ],
         [
           "meridian",
-          "Meridian (map)"
+          "Horizon (map)"
         ],
         [
           "factory",
@@ -263,7 +263,7 @@
         ],
         [
           "meridian",
-          "Meridian (map)"
+          "Horizon (map)"
         ],
         [
           "factory",
@@ -283,7 +283,7 @@
         ],
         [
           "meridian",
-          "Meridian (map)"
+          "Horizon (map)"
         ],
         [
           "factory",
@@ -303,7 +303,7 @@
         ],
         [
           "meridian",
-          "Meridian (map)"
+          "Horizon (map)"
         ],
         [
           "factory",
@@ -323,7 +323,7 @@
         ],
         [
           "meridian",
-          "Meridian (map)"
+          "Horizon (map)"
         ],
         [
           "factory",
@@ -343,7 +343,7 @@
         ],
         [
           "meridian",
-          "Meridian (map)"
+          "Horizon (map)"
         ],
         [
           "factory",
@@ -1135,7 +1135,7 @@
     },
     {
       "key": "merSpeedUnit",
-      "label": "Meridian: speed in",
+      "label": "Horizon: speed in",
       "type": "choice",
       "default": "us",
       "options": [
@@ -1151,7 +1151,7 @@
     },
     {
       "key": "merDistUnit",
-      "label": "Meridian: distance in",
+      "label": "Horizon: distance in",
       "type": "choice",
       "default": "us",
       "options": [
@@ -1167,7 +1167,7 @@
     },
     {
       "key": "merTempUnit",
-      "label": "Meridian: temperature in",
+      "label": "Horizon: temperature in",
       "type": "choice",
       "default": "us",
       "options": [
@@ -1183,7 +1183,7 @@
     },
     {
       "key": "merFuelUnit",
-      "label": "Meridian: fuel use in",
+      "label": "Horizon: fuel use in",
       "type": "choice",
       "default": "us",
       "options": [
@@ -1199,7 +1199,7 @@
     },
     {
       "key": "merSpeedKind",
-      "label": "Meridian: speed shown",
+      "label": "Horizon: speed shown",
       "type": "choice",
       "default": "bmw",
       "options": [
@@ -1215,25 +1215,25 @@
     },
     {
       "key": "merMap",
-      "label": "Meridian: phone map",
+      "label": "Horizon: phone map",
       "type": "bool",
       "default": true
     },
     {
       "key": "merTurns",
-      "label": "Meridian: turn card",
+      "label": "Horizon: turn card",
       "type": "bool",
       "default": true
     },
     {
       "key": "merCold",
-      "label": "Meridian: rev limit while the oil is cold",
+      "label": "Horizon: rev limit while the oil is cold",
       "type": "bool",
       "default": true
     },
     {
       "key": "merMessages",
-      "label": "Meridian: room for BMW's messages",
+      "label": "Horizon: room for BMW's messages",
       "type": "bool",
       "default": true
     },
