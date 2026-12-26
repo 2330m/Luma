@@ -27,4 +27,7 @@ function duration(min) {
     return h + ':' + (m < 10 ? '0' : '') + m;
 }
 
-module.exports = { DASH, speed, int, dec1, clock, duration };
+/** Miles per gallon from l/100 km. Just after a reset it can be absurd: then it stops at what there is room for. null: not known. */
+function mpg(l) { return num(l) && l > 0 ? Math.min(199.9, 235.214583 / l) : null; }
+
+module.exports = { mpg, DASH, speed, int, dec1, clock, duration };

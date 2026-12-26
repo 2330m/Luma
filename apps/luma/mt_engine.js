@@ -293,6 +293,8 @@ class Engine extends EventEmitter {
         if (this.stopped) return;
         if (key === 'glassCenter') this.glass.reset();      // the page chosen now, not the one the button went to before
         if (key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) this._meridian();
+        // Horizon's accent is in its layers and shaders: made again, at once
+        if (key === 'merAccent' && this.out && this.out.meridian) { this.out.stop(); this.out = null; }
         if (key === 'bcMode') this.peek.cancel();
         if (key === 'enabled' && this.get('enabled') !== false) { this.guard.reset(); }
         // the watchdog off: the fade already armed must not play out

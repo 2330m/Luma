@@ -20,7 +20,7 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 | Area | Emulator / tests | Needs the car |
 |---|---|---|
 | Package build (kit `build.py`, RHMI screens, manifest, signals) | built and parsed; flags match those other installed apps use | the Store's build on the head unit with its own oap-sdk; installation; the tile |
-| Node 8 compatibility | every app file compiled and the whole app run on Node 8.16.2; 119 automated tests on 8.16.2 and 22 | — |
+| Node 8 compatibility | every app file compiled and the whole app run on Node 8.16.2; 123 automated tests on 8.16.2 and 22 | — |
 | cluster-render messages (assets, fonts, effect and text layers, uniforms, values, links, animations) | exact message stream checked against the protocol, layer and asset limits, field ranges, refs and frames as the real service checks them, pixel memory (Ring 44 layers of 64, Glass Wing 47) | the real service accepting every message (0.9.0+) |
 | Shaders (GLSL ES 1.00) | compiled and drawn in WebGL 1; budgets inside the KOMBI marks (≤ 2 texture reads, ≤ 22 uniform vectors, small fixed loops, under 4,000 tokens) | the KOMBI's GPU compiling them, frame rate, no restarts (cluster-render's loss guard would quarantine) |
 | Text layers (distance-field fonts) | laid out as the service does, drawn in WebGL | the service's own SDF text shader on the KOMBI |

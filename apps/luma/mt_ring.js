@@ -13,7 +13,7 @@ const Fm = require('./mt_format');
 const R = require('./mt_ring_geom');
 const S = require('./mt_ring_sheets');
 const SH = require('./mt_ring_shaders');
-const St = require('./mt_ring_state');
+const Lk = require('./mt_ring_looks');
 
 const FACE = F.ring;
 const num = (v) => typeof v === 'number' && isFinite(v);
@@ -64,7 +64,7 @@ const TEXTS = [
     T('mph', 22, 318, 961, 'center', 90, 3, 3, 'ring'),
     T('gearP', 36, 408, 836, 'center', 40, 1, 0, 'ring'), T('gearR', 36, 408, 884, 'center', 40, 1, 0, 'ring'), T('gearN', 36, 408, 935, 'center', 40, 1, 0, 'ring'),
     T('badge', 17, 451, 960, 'center', 220, 18, 0.5, 'ring'),
-    T('lapStart', 18, 476, 960, 'center', 120, 8, 0, 'ring'), T('lap', 31, 505, 960, 'center', 230, 12, 1, 'ring'), T('lapReset', 17, 527, 960, 'center', 120, 8, 0, 'ring'),
+    T('lapStart', 18, 476, 960, 'center', 120, 10, 0, 'ring'), T('lap', 31, 505, 960, 'center', 230, 12, 1, 'ring'), T('lapReset', 17, 527, 960, 'center', 120, 10, 0, 'ring'),
     T('demo', 16, 350, 960, 'center', 120, 5, 4, 'ring'),
 ].concat(TRIP_TEXTS);
 
@@ -91,7 +91,7 @@ function gearText(t) {
 }
 
 /** Every setting build() reads: a view is made again only when one of them, or its other inputs, changed (mt_engine.js). */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24'];
+const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24'].concat(Lk.SETTINGS);
 
 function build(input) {
     const get = input.get, t = input.t, panel = input.panel, glow = input.glow, b = input.badge;
@@ -112,21 +112,19 @@ function build(input) {
         u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow),
         u_right: [r3(rightA), rightDx], u_trip: [r3(tripA), tripDx], u_map: [panel.map ? 1 : 0, r3(1 - panel.trip)], u_dx: [dx],
     };
-    const wing = (side, rect, a, c, sa, sc, red, fade, power) => ({ u_rect: [rect.x, rect.y, rect.w, rect.h], u_bright: [bright], u_side: [side],
-        u_fade: [r3(fade)], u_val: [a, c, sa, sc], u_red: [red], u_power: power });
-    const frac = (v, lo, hi) => (num(v) ? r3(clamp((v - lo) / (hi - lo), 0, 1)) : -1);
-    const tank = num(get('tankLitres')) && get('tankLitres') > 0 ? get('tankLitres') : 46;
-    const fuel = frac(t.fuelL, 0, tank);
-    const lowFuel = (num(t.rangeKm) && t.rangeKm < C.GAUGE.fuel.reserveKm) || (fuel >= 0 && fuel < C.GAUGE.fuel.low);
-    U.wingL = wing(-1, R.WING_L, frac(num(t.coolant) ? toF(t.coolant) : null, 100, 265), fuel, 0, lowFuel ? 1 : 0, 0.8, 1, [0, 0]);
-    U.wingR = wing(1, R.WING_R, frac(num(t.oil) ? toF(t.oil) : null, 100, 320), frac(t.soc, 0, 100), St.oilLevel(t.oil), 0,
-        r3((toF(C.GAUGE.oil.hot) - 100) / 220), rightA, num(t.evPower) ? [r3(clamp(t.evPower / 100, -1, 1)), 1] : [0, 0]);
+    const look = Lk.configOf(get);
+    const wing = (side, rect, ids, fade, power) => { const g = ids.map((id) => Lk.gauge(id, t, get)); return { u_rect: [rect.x, rect.y, rect.w, rect.h], u_bright: [bright], u_side: [side],
+        u_fade: [r3(fade)], u_val: [g[0].v, g[1].v, g[0].state, g[1].state], u_red: ids.map((id) => Lk.GAUGES[id].red), u_icon: S.iconY(side < 0 ? 'left' : 'right', ids[1]), u_power: power }; };
+    const hybrid = look.electric && (num(t.soc) || num(t.evRangeKm)), power = look.electric && num(t.evPower);
+    U.wingL = wing(-1, R.WING_L, look.gauges.slice(0, 2), 1, [0, 0]);
+    U.wingR = wing(1, R.WING_R, look.gauges.slice(2), rightA, power ? [r3(clamp(t.evPower / 100, -1, 1)), 1] : [0, 0]);
     const a = num(input.rpm) ? R.degOf(input.rpm) * Math.PI / 180 : null;
     U.ring = {
         u_rect: [R.RECT.x, R.RECT.y, R.RECT.w, R.RECT.h], u_bright: [bright], u_dx: [dx], u_gearWin: gearWin,
         u_needle: a === null ? [0, 0] : [Math.round(Math.sin(a) * 1e4) / 1e4, Math.round(-Math.cos(a) * 1e4) / 1e4],
         u_glow: [r3(glow.green), r3(glow.red), r3(Math.max(glow.halo, glow.haloGreen)), r3(glow.wedge)],
         u_halo: glow.haloGreen > 0 ? [0.133, 1, 0.4] : [1, 0.102, 0.102],
+        u_black: [look.dial === 'black' ? 1 : 0], u_metal: Lk.BEZELS[look.bezel], u_dark: Lk.NEEDLES[look.needle][0], u_body: Lk.NEEDLES[look.needle][1], u_light: Lk.NEEDLES[look.needle][2],
     };
     const spd = Fm.speed(num(t.speed) ? t.speed / KM : null, get('speedCal'));
     const list = cells(spd, 94, 286, 960, -2).slice(0, 3);
@@ -146,17 +144,19 @@ function build(input) {
     const DIM = '#5b6675', shade = (v, on) => (v === Fm.DASH || v === '--:--' || v === '-:--' ? DIM : on);
     const after = (name, text, gap) => TEXT[name].x + F.width(FACE, text, TEXT[name].cap, TEXT[name].spacing) + gap;
     const amb = num(t.outside) ? String(Math.round(toF(t.outside))) : Fm.DASH, clock = Fm.clock(t.clock, get('clock24') !== false);
-    put('ambient', amb, shade(amb, '#d9e2ec')); put('ambientUnit', '°F', '#9fb0c2');
-    put('clockLeft', clock, shade(clock, '#aeb8c4')); put('clock', clock, shade(clock, '#d9e2ec'));
+    put('ambient', look.outside ? amb : '', shade(amb, '#d9e2ec')); put('ambientUnit', look.outside ? '°F' : '', '#9fb0c2');
+    put('clockLeft', look.clock ? clock : '', shade(clock, '#aeb8c4')); put('clock', look.clock ? clock : '', shade(clock, '#d9e2ec'));
     // the electric range: only on a car that reports a battery
-    const hybrid = num(t.soc) || num(t.evRangeKm);
     const ev = num(t.evRangeKm) ? Math.round(t.evRangeKm / KM) + ' mi' : Fm.DASH;
     put('evLabel', hybrid ? 'ELECTRIC' : '', '#8b97a6'); put('evRange', hybrid ? ev : '', shade(ev, '#e8eef5'));
-    put('power', num(t.evPower) ? (t.evPower < -0.5 ? 'REGEN' : t.evPower > 0.5 ? 'POWER' : '') : '', '#8b97a6');
+    put('power', power ? (t.evPower < -0.5 ? 'REGEN' : t.evPower > 0.5 ? 'POWER' : '') : '', '#8b97a6');
     put('mph', 'MPH', '#d0dae5');
     ['P', 'R', 'N'].forEach((g) => put('gear' + g, g, t.stage === g ? '#ffffff' : '#3a424d'));
     put('badge', b.text, b.kind === 'crit' ? '#ffffff' : '#120b03');
-    put('lapStart', input.lapRunning ? '■ Stop' : '▲ Start', '#d6e0ea'); put('lap', input.lap, '#ffffff'); put('lapReset', '▼ Reset', '#c3cfdc');
+    // under the gear: the lap timer, this trip, or how far the fuel goes
+    const mpg = Fm.mpg(t.consumption) === null ? Fm.DASH : Fm.dec1(Fm.mpg(t.consumption)) + ' mpg', far = num(t.tripKm) ? Fm.dec1(t.tripKm / KM) + ' mi' : Fm.DASH, range = num(t.rangeKm) ? Fm.int(t.rangeKm / KM) + ' mi' : Fm.DASH;
+    const under = { lap: [input.lapRunning ? '■ Stop' : '▲ Start', input.lap, '▼ Reset'], trip: ['This trip', far, mpg], range: ['Fuel range', range, ''], none: ['', '', ''] }[look.well];
+    put('lapStart', under[0], '#d6e0ea'); put('lap', under[1], shade(under[1], '#ffffff')); put('lapReset', under[2], shade(under[2], '#c3cfdc'));
     put('demo', input.demo ? 'DEMO' : '', '#f58b1f');
     put('tiresTitle', 'TIRES', '#8b97a6'); put('tiresUnit', 'psi / °F', '#637080'); put('tripTitle', 'THIS TRIP', '#8b97a6');
     const tp = t.tyreP || {}, tt = t.tyreT || {}, tg = t.tyreTarget || {};
@@ -165,7 +165,7 @@ function build(input) {
         put('p' + k, v, num(tp[k]) && num(tg[k]) && tp[k] < tg[k] - 0.3 ? '#f59e0b' : shade(v, '#e8eef5'));
         put('t' + k, d, shade(d, '#7c8a9b'));
     });
-    const vals = { Mpg: [num(t.consumption) && t.consumption > 0 ? Fm.dec1(235.214583 / t.consumption) : Fm.DASH, 'mpg'], Dist: [num(t.tripKm) ? Fm.int(t.tripKm / KM) : Fm.DASH, 'mi'],
+    const vals = { Mpg: [Fm.dec1(Fm.mpg(t.consumption)), 'mpg'], Dist: [num(t.tripKm) ? Fm.int(t.tripKm / KM) : Fm.DASH, 'mi'],
         Avg: [num(t.avgSpeed) ? Fm.int(t.avgSpeed / KM) : Fm.DASH, 'mph'], Time: [Fm.duration(t.tripMin), 'h'] };
     STATS.forEach((c) => {
         const v = vals[c[0]], n = 's' + c[0];
@@ -182,4 +182,6 @@ module.exports = {
     shaders: () => ({ background: SH.background(), ring: SH.ring(), well: SH.well(), wing: SH.wing() }),
     sheetSize: (e) => (e.sheet === 'dial' ? R.SHEET : e.rect),
     art: { dial: S.dial, left: S.left, right: S.right },
+    /** The wings' scales depend on the chosen gauges. */
+    artKey: (get) => Lk.configOf(get).gauges.join(),
 };

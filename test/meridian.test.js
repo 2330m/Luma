@@ -114,4 +114,16 @@ module.exports = {
         r = await after(() => Promise.reject(new Error('no answer')), 1000, 1000); assert.ok(!r.fresh); assert.strictEqual(r.f.asked.busy, false);
         r = await after(() => Promise.resolve({}), 1000, 1000); r.f.tick(); r.kmh = r.f.speed(); assert.strictEqual(r.kmh, null, 'the car says it has none: gone at once');
     },
+    'choices: the accent, and what can be hidden; a temperature that is too high always shows'() {
+        const Mo = require(A + 'mer_model'), o = {}; app.settings.forEach((x) => { o[x.key] = x; });
+        assert.deepStrictEqual(o.merAccent.options.map((x) => x[0]), Object.keys(Mo.ACCENTS)); assert.deepStrictEqual(Mo.ACCENTS[o.merAccent.default], Mo.COLORS.COPPER);
+        const car = { limit: { value: 30, us: true }, liters: 30, rangeKm: 480, average: 8, cruise: null, oil: 95, water: 92, condition: 8, doors: [], stage: 'D', tires: null, wanted: null, mileage: 40000, outside: 7, next: null, goal: { s: null, m: null, at: 0 } };
+        const view = (over, c) => { const v = Object.assign({}, over), feed = { car: Object.assign({}, car, c), off: null, volume: { n: null, at: 0 }, trip: { km: 0, ms: 0 }, messages: { on: () => false }, cruiseIn: () => true, resting: () => false, standing: () => false, still: () => false, rpm: () => 2000, isOff: () => false, used: () => null };
+            const media = { song: { key: 'k', title: 'T', artist: 'A', radio: false }, count: 0, call: () => null, time: () => null, playing: () => true };
+            return new Mo.Model({ feed, media, set: reader((k) => v[k]), offset: () => 0, map: () => ({ showing: false, there: true }), nav: { phone: () => true, next: () => null } }).view(); };
+        const all = view(); ['limit', 'range', 'fuel', 'oil', 'water', 'mileage', 'outside', 'song'].forEach((k) => assert.ok(all[k], k));
+        const none = view({ merLimit: false, merRange: false, merUse: false, merTemps: false, merMileage: false, merOutside: false, merSong: false }); ['limit', 'range', 'fuel', 'oil', 'water', 'mileage', 'outside', 'song'].forEach((k) => assert.strictEqual(none[k], null, k));
+        const hot = view({ merTemps: false }, { oil: 131, water: 119 }); assert.strictEqual(hot.oil.color, 'amber'); assert.strictEqual(hot.water.color, 'red'); assert.strictEqual(view({}, { oil: 129 }).oil.color, ''); assert.strictEqual(view({}, { oil: 140 }).oil.color, 'red', 'the same limits as the other designs');
+        assert.ok(view({ merAccent: 'emerald' }).light[1] > 190 && all.light[0] > all.light[1]);
+    },
 };

@@ -181,7 +181,7 @@ test('engine: cold, and too many revs for it', async () => {
   await still({ oil: 20, water: 24, rpm: 4200 }); await reads({ 'dial.over': 1, oil: ['68°F', 'amber'], flake: null }); await still({ oil: 20, water: 24, rpm: 2400 }); await reads({ 'dial.over': 0, oil: ['68°F', 'ice'], flake: '<flake>' });
   await still({ oil: -12, water: -12 }); await reads({ 'dial.lim': 6, oil: ['10°F', 'ice'] }); await still({ oil: 81 }); await reads({ 'dial.lim': 13, flake: null, oil: ['178°F', 'ink'] }, 12000);
 });
-test('engine: hot, too hot', async () => { await still({ oil: 124, water: 113 }); await reads({ oil: ['255°F', 'amber'], water: ['235°F', 'amber'] }); await still({ oil: 133, water: 120 }); await reads({ oil: ['271°F', 'red'], water: ['248°F', 'red'] }); });
+test('engine: hot, too hot', async () => { await still({ oil: 131, water: 113 }); await reads({ oil: ['268°F', 'amber'], water: ['235°F', 'amber'] }); await still({ oil: 141, water: 120 }); await reads({ oil: ['286°F', 'red'], water: ['248°F', 'red'] }); });
 test('engine: standing still at a light, then off', async () => {
   await still({ kmh: 0, rpm: 0 }); await reads({ speed: '0', 'dial.live': 0.4, ready: 'READY', 'dial.rpm': 0 }); await still({ kmh: 0, rpm: 650 }); await reads({ 'dial.live': 1, ready: null });
   await still({ kmh: 0, rpm: 0, condition: 3 }); await reads(NOTHING); await stays('BMW’s own gauges', (s) => !s.theme, 1500); await still({ kmh: 0, rpm: 650, condition: 10 }); await reads({ theme: true, speed: '0', oil: '214°F' });

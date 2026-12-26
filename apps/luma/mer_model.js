@@ -1,6 +1,6 @@
 'use strict';
 /* From Meridian 0.1.15 by Drake1804 (https://github.com/Drake1804/meridian-cluster, commit 612cbd4). Changed for Luma on
- * 2026-12-25: the file name and its require() paths. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
+ * 2026-12-25: the file name and its require() paths; on 2026-12-26: ACCENTS, what the driver hides, and the oil's limits. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
 /* model.js - from what the car and the phone say to what the theme shows. Decisions only: nothing is drawn here.
  *
  *   model.why(on, lit, trouble)   '' while the theme may show, or the reason why BMW's own gauges are there. on: it is there now
@@ -14,8 +14,10 @@ const MILE = 1.609344;
 const UNITS = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel'];      // the settings, each 'us' or 'metric'
 const BLOCK = 500, FREE = 13;                                // the red part starts at block 13: 6,500
 const TANK = 83;                                             // liters in the X5 xDrive40i, unless the setting says another size. The car sends only how many are left
-const OIL = { min: -10, warm: 79, high: 122, max: 130, end: 138 }, WATER = { min: -10, warm: 72, high: 112, max: 118, end: 124 };
+const OIL = { min: -10, warm: 79, high: 130, max: 140, end: 148 }, WATER = { min: -10, warm: 72, high: 112, max: 118, end: 124 };
 const ICE = [143, 208, 255], SILVER = [212, 218, 226], COPPER = [214, 152, 106], AMBER = [255, 172, 38], RED = [255, 70, 56];
+/* what stands in the place of copper if the driver wants another color. None in red or amber: those say that something is wrong */
+const ACCENTS = { copper: COPPER, sapphire: [72, 146, 255], emerald: [58, 206, 142], violet: [164, 116, 255], ice: [88, 214, 238], silver: [206, 216, 230] };
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const k01 = (v) => clamp(v, 0, 1);
@@ -43,10 +45,10 @@ function heat(c, K) {
 }
 
 /* the light of the right panel */
-function light(oil, water) {
+function light(oil, water, accent) {
   if (oil === null && water === null) return SILVER;
-  const o = oil === null ? 80 : oil, w = water === null ? 80 : water, k = k01((o - 20) / 60), c = k < 0.6 ? blend(ICE, SILVER, k / 0.6) : blend(SILVER, COPPER, (k - 0.6) / 0.4);
-  return blend(blend(c, AMBER, Math.max((o - 118) / 5, (w - 109) / 4)), RED, Math.max((o - 127) / 4, (w - 115) / 4));
+  const o = oil === null ? 80 : oil, w = water === null ? 80 : water, k = k01((o - 20) / 60), c = k < 0.6 ? blend(ICE, SILVER, k / 0.6) : blend(SILVER, accent || COPPER, (k - 0.6) / 0.4);
+  return blend(blend(c, AMBER, Math.max((o - 126) / 5, (w - 109) / 4)), RED, Math.max((o - 137) / 4, (w - 115) / 4));
 }
 
 class Model {
@@ -57,6 +59,7 @@ class Model {
     this.low = null; this.told = {}; this.notice = { what: '', till: 0 }; this.offOf = null; this.sumAt = 0; this.sumKm = 0; this.warm = { from: null, tau: null, min: null, at: 0 };
   }
 
+  accent() { return ACCENTS[this.o.set('accent')] || COPPER; }
   /* the driver's unit for speed, distance, temp or fuel: true mph, miles, °F, mpg; false km/h, km, °C, l/100 km */
   us(what) { return this.o.set('unit_' + what) !== 'metric'; }
   metric() { return UNITS.every((k) => this.o.set(k) === 'metric'); }
@@ -115,31 +118,32 @@ class Model {
     const now = mono(), wall = Date.now(), F = this.o.feed, c = F.car, on = (k) => this.o.set(k) !== 'off', V = {};
     const us = V.us = { speed: this.us('speed'), distance: this.us('distance'), temp: this.us('temp'), fuel: this.us('fuel') };
     const deg = (t) => String(Math.round(us.temp ? t * 1.8 + 32 : t)), far = (km) => { const x = us.distance ? km / MILE : km; return x < 99.95 ? x.toFixed(1) : String(Math.round(x)); };
-    V.limit = c.limit ? { n: c.limit.value, us: c.limit.us } : null;
+    V.limit = c.limit && on('show_limit') ? { n: c.limit.value, us: c.limit.us } : null;
 
     // left panel
     const part = c.liters === null ? null : k01(c.liters / (Number(this.o.set('tank_l')) || TANK)), low = part !== null && part < 0.13;
-    V.range = c.rangeKm === null ? null : { num: String(Math.round(us.distance ? c.rangeKm / MILE : c.rangeKm)), fill: part, low };
-    V.fuel = c.average === null ? null : burn(c.average, us.fuel);
+    V.range = c.rangeKm === null || !on('show_range') ? null : { num: String(Math.round(us.distance ? c.rangeKm / MILE : c.rangeKm)), fill: part, low };
+    V.fuel = c.average === null || !on('show_use') ? null : burn(c.average, us.fuel);
     const setUs = F.cruiseIn(us.speed);
     V.cruise = c.cruise ? { num: String(Math.round(setUs === us.speed ? c.cruise.set : us.speed ? c.cruise.set / MILE : c.cruise.set * MILE)), on: c.cruise.on } : null;
 
     // right panel
     const oil = this.quiet('oil', c.oil, 2), water = this.quiet('water', c.water, 2);
     V.oil = oil === null ? null : Object.assign({ num: deg(oil) }, heat(oil, OIL)); V.water = water === null ? null : Object.assign({ num: deg(water) }, heat(water, WATER));
-    V.free = this.free(); V.light = light(oil, water);
+    if (!on('show_temps')) { if (V.oil && !/amber|red/.test(V.oil.color)) V.oil = null; if (V.water && !/amber|red/.test(V.water.color)) V.water = null; }      // hidden, but never when one is too high
+    V.free = this.free(); V.light = light(oil, water, this.accent());
     const rpm = F.rpm(), rest = F.resting(); V.off = rpm === null || rpm < 400; V.word = rest ? 'OFF' : V.off && rpm !== null && c.condition === 10 ? 'READY' : '';
 
     // how long the cold goes on, a tire that has lost air, something that stands open, the drive in three numbers
     const left = this.minutes(rest || V.free >= FREE ? null : now); V.minutes = V.off ? null : left;
     const tire = this.tire(now, rest), D = rest ? [] : c.doors, go = D.length > 0 && ((c.stage !== null && c.stage !== 'P') || !F.still());
     if (go) { const k = D.filter((d) => !this.told[d]); if (k.length) this.tell('door', now); D.forEach((d) => { this.told[d] = 1; }); } ['FL', 'FR', 'RL', 'RR', 'trunk', 'hood'].forEach((d) => { if (!go || D.indexOf(d) < 0) delete this.told[d]; });
-    V.sign = tire || D.length ? { tire, doors: D, go } : null; V.sum = this.sum(now, us, far);
+    V.sign = tire || D.length ? { tire, doors: D, go } : null; V.sum = this.sum(now, us, far); if (!on('show_sum')) V.sum = null;
 
     // foot line. Of the miles only full ones, as an odometer counts
-    V.mileage = c.mileage === null ? null : String(Math.floor(us.distance ? c.mileage / MILE : c.mileage)).replace(/\B(?=(\d{3})+$)/g, ',');
+    V.mileage = c.mileage === null || !on('show_mileage') ? null : String(Math.floor(us.distance ? c.mileage / MILE : c.mileage)).replace(/\B(?=(\d{3})+$)/g, ',');
     const out = this.quiet('out', c.outside, 1), t = this.clock(wall);
-    V.outside = out === null ? null : { num: deg(out), icy: out <= 3 }; V.time = t.time; V.date = t.date;
+    V.outside = out === null || !on('show_outside') ? null : { num: deg(out), icy: out <= 3 }; V.time = t.time; V.date = t.date;
     V.trip = [far(F.trip.km), String(Math.floor(F.trip.ms / 60000))];
     V.message = on('messages') && F.messages.on(since); V.stands = F.standing();
 
@@ -150,7 +154,7 @@ class Model {
 
     // song and call
     const M = this.o.media, song = M.song, call = M.call(), p = song ? M.time() : null;
-    V.song = song ? { key: song.key, title: song.title, artist: song.artist, radio: song.radio, playing: M.playing(), at: p ? p.at : 0, len: p ? p.len : 0 } : null;
+    V.song = song && on('show_song') ? { key: song.key, title: song.title, artist: song.artist, radio: song.radio, playing: M.playing(), at: p ? p.at : 0, len: p ? p.len : 0 } : null;
     if (this.count === null) this.count = M.count; else if (M.count !== this.count) { this.count = M.count; this.openTill = now + 6000; }
     V.call = call ? { title: call.name || 'Phone call', sub: call.state === 'ringing' ? 'Incoming call' : call.state === 'dialing' ? 'Calling' : call.state === 'held' ? 'On hold' : mmss(call.s), ring: call.state === 'ringing' } : null;
     const rings = !!(call && /ing$/.test(call.state)), N = this.notice;
@@ -212,4 +216,4 @@ class Model {
   }
 }
 
-module.exports = { Model, UNITS, heat, light, allowed, asBmw, burn, mmss, OIL, WATER, FREE, COLORS: { ICE, SILVER, COPPER, AMBER, RED } };
+module.exports = { Model, UNITS, heat, light, allowed, asBmw, burn, mmss, OIL, WATER, FREE, ACCENTS, COLORS: { ICE, SILVER, COPPER, AMBER, RED } };

@@ -8,6 +8,7 @@
 const C = require('./mt_config');
 const R = require('./mt_ring_geom');
 const Rg = require('./mt_ring');
+const Lk = require('./mt_ring_looks');
 const Sr = require('./mt_ring_sheets');
 const Gg = require('./mt_glass_geom');
 const Gl = require('./mt_glass');
@@ -71,10 +72,11 @@ function draw(cv, x0, y0, k, m) {
     };
     const gauge = (side, lo, v, state) => {
         const a = side < 0 ? lo : 360 - lo, dir = side < 0 ? 1 : -1;
+        if (v < -1.5) return;
         cv.polyline(arcPts(R.ARC.r, a, a + 21 * dir, R.CX), Math.max(2, 16 * k), '#1e252e');
         if (v > 0) cv.polyline(arcPts(R.ARC.r, a, a + 21 * v * dir, R.CX), Math.max(2, 14 * k), ['#dce7f2', '#f59e0b', '#ff2e2e'][state]);
     };
-    const L = U.wingL.u_val, Q = U.wingR.u_val;
+    const L = U.wingL.u_val, Q = U.wingR.u_val, look = Lk.configOf(m.get), metal = Lk.BEZELS[look.bezel], black = look.dial === 'black', ink = black ? '#f1f5fa' : '#171c24', tinted = (h) => hex([1, 3, 5].map((i, n) => Math.min(1, parseInt(h.substr(i, 2), 16) / 255 * metal[n])));
     house(-1); gauge(-1, 276, L[0], L[2]); gauge(-1, 243, L[1], L[3]);
     if (m.page === 'off') { house(1); gauge(1, 276, Q[0], Q[2]); gauge(1, 243, Q[1], Q[3]); }
     if (m.page === 'map') {
@@ -84,17 +86,17 @@ function draw(cv, x0, y0, k, m) {
     }
     // the ring
     const c = P(R.CX + dx, R.CY);
-    [[R.OUTER, '#7c858f'], [313, '#11151b'], [302, '#8b949e'], [294, '#06080b'], [290, '#eef3f8']].forEach((r) => cv.circle(c[0], c[1], r[0] * k, r[1]));
+    [[R.OUTER, tinted('#7c858f')], [313, '#11151b'], [302, tinted('#8b949e')], [294, '#06080b'], [290, black ? '#10151c' : '#eef3f8']].forEach((r) => cv.circle(c[0], c[1], r[0] * k, r[1]));
     cv.polyline(arcPts(243, R.WEDGE.from, R.WEDGE.to, R.CX + dx), 94 * k, '#d91212');
     cv.circle(c[0], c[1], 196 * k, '#020305');
     const ray = (deg, r0, r1, w, col) => { const a = R.polar(r0, deg), b = R.polar(r1, deg), p = P(a[0] + dx, a[1]), q = P(b[0] + dx, b[1]); cv.line(p[0], p[1], q[0], q[1], w, col); };
     for (let n = 0; n <= 8; n++) {
         const rpm = n * 1000, d = R.degOf(rpm), p = R.polar(232, d - (rpm === R.RED ? 6 : 0));
-        ray(d, 264, 288, Math.max(1, 5 * k), rpm >= R.RED ? '#6e0808' : '#181e26');
-        text(String(n), p[0] + dx, p[1] + 13, 40, rpm > R.RED ? '#ffffff' : '#171c24', 'center');
+        ray(d, 264, 288, Math.max(1, 5 * k), rpm >= R.RED ? '#6e0808' : ink);
+        text(String(n), p[0] + dx, p[1] + 13, 40, rpm > R.RED ? '#ffffff' : ink, 'center');
     }
     ray(R.degOf(R.CUT), 198, 288, Math.max(1, 4.5 * k), '#ffffff');
-    if (num(m.rpm)) ray(R.degOf(m.rpm), 188, 288, Math.max(2, 9 * k), '#1a78ff');
+    if (num(m.rpm)) ray(R.degOf(m.rpm), 188, 288, Math.max(2, 9 * k), hex(Lk.NEEDLES[look.needle][1]));
     const l0 = P(858 + dx, 334); cv.fillRect(l0[0], l0[1], 204 * k, 1, '#ffffffa0');
     const bd = U.well.u_badge;
     if (bd[3] > 0) { const a = P(960 + dx - bd[3], 431); cv.roundRect(a[0], a[1], bd[3] * 2 * k, 27 * k, 2, hex(bd)); }

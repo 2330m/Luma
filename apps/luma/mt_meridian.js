@@ -52,6 +52,16 @@ function reader(get) {
             case 'turns': return onOff(get('merTurns'));
             case 'cold': return onOff(get('merCold'));
             case 'messages': return onOff(get('merMessages'));
+            case 'accent': return get('merAccent') || 'copper';
+            case 'show_limit': return onOff(get('merLimit'));
+            case 'show_range': return onOff(get('merRange'));
+            case 'show_use': return onOff(get('merUse'));
+            case 'show_temps': return onOff(get('merTemps'));
+            case 'show_outside': return onOff(get('merOutside'));
+            case 'show_mileage': return onOff(get('merMileage'));
+            case 'show_song': return onOff(get('merSong'));
+            case 'show_sum': return onOff(get('merSum'));
+            case 'welcome': return onOff(get('merWelcome'));
             case 'tank_l': return get('tankLitres');
             case 'modes': return 'all';                      // Luma's Driving modes page decides
             default: return undefined;
@@ -131,7 +141,7 @@ class MeridianOut {
     start() {
         if (this.theme) return;
         if (!atlas) atlas = require('./kit/pack').open(path.join(__dirname, 'mer_art')).json('atlas.json');
-        this.theme = new Theme({ app: C.RENDERER.app, socket: this.o.socket || C.RENDERER.socket, atlas, log: this.log });
+        this.theme = new Theme({ app: C.RENDERER.app, socket: this.o.socket || C.RENDERER.socket, atlas, log: this.log, accent: this.core.model.accent() });
         this.core.out = this; this.core.media.again(); this.connectAt = mono(); this.theme.connect();
         this.timer = setInterval(this.o.guard('meridian tick', () => this.tick()), TICK);
     }
@@ -161,11 +171,11 @@ class MeridianOut {
     }
     /* the order of Meridian's own main.js: the goodbye comes with the button, the welcome when the doors are shut */
     draw(theme, no, now) {
-        const feed = this.core.feed, model = this.core.model;
-        if (feed.bye && feed.resting()) { feed.bye = false; if (!no && !feed.ajar() && !feed.messages.on()) theme.leave(now); }
+        const feed = this.core.feed, model = this.core.model, greet = this.core.set('welcome') !== 'off';
+        if (feed.bye && feed.resting()) { feed.bye = false; if (!no && greet && !feed.ajar() && !feed.messages.on()) theme.leave(now); }
         if (theme.leaving && !no && feed.isOff() && !feed.messages.on(theme.play.at)) { theme.tick(now); if (theme.leaving) return; } else if (theme.leaving) theme.stay();
         if (theme.shown && feed.fresh && feed.isOff() && (theme.cut || feed.ajar())) { theme.again(); feed.came = true; return; }
-        const first = !no && !theme.shown; theme.show(!no, feed.fresh && feed.standing() && !feed.ajar()); if (no) { if (theme.trouble) feed.fresh = false; return; }
+        const first = !no && !theme.shown; theme.show(!no, greet && feed.fresh && feed.standing() && !feed.ajar()); if (no) { if (theme.trouble) feed.fresh = false; return; }
         feed.came = false;
         theme.speed(model.speed());
         const r = model.revs(); if (first || r.rpm !== this.last.rpm || r.over !== this.last.over) this.revs();

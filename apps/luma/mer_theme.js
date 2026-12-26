@@ -1,6 +1,6 @@
 'use strict';
 /* From Meridian 0.1.15 by Drake1804 (https://github.com/Drake1804/meridian-cluster, commit 612cbd4). Changed for Luma on
- * 2026-12-25: the file name and its require() paths; on 2026-12-26: the veil is drawn only while the map's window is open under it. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
+ * 2026-12-25: the file name and its require() paths; on 2026-12-26: the veil is drawn only while the map's window is open under it, and the accent can be another color than copper. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
 /* theme.js - Meridian on the cluster: its layers, their places (pixels of the 1920 x 720 cluster) and how they change.
  *
  * The drawing service (cluster-render) keeps the layers and plays every movement by itself; this file only tells it what
@@ -81,7 +81,7 @@ class Theme {
     this.rival = null; this.askedAt = -1e9; this.readyAt = 0;   // rival: the name of another theme on the cluster, null until the service has said
     this.ready = false; this.quarantine = ''; this.missing = ''; this.live = false; this.hostWhy = ''; this.refused = 0; this.dark = false; this.panel = ''; this.panels = 0;
     this.litAt = null; this.trouble = '';                       // since when the cluster is lit, and what the service holds against an app after the cluster went dark
-    this.hosted = ''; this.openAt = -1e9; this.spot = MAP; this.mapper = { at: 0, there: true }; this.map = null; this.mapAt = -1e9; this.message = false; this.messageAt = 0; this.hole = false;
+    this.accent = this.o.accent ? of(this.o.accent) : C.copper; this.hosted = ''; this.openAt = -1e9; this.spot = MAP; this.mapper = { at: 0, there: true }; this.map = null; this.mapAt = -1e9; this.message = false; this.messageAt = 0; this.hole = false;
     this.last = { n: null, fast: false, three: false, over: false, rpm: 0, near: 0, fill: -1, dx: 0 }; this.V = null; this.e = new Fade(0); this.open = false; this.up = new Fade(0); this.loud = false; this.beat = false;
     this.play = null; this.warm = null; this.states = new Map(); this.there = 0; this.onAt = 0; this.left = false; this.gearAt = 0; this.kept = null; this.cut = false;      // cut: BMW has taken the screen back in the middle of the welcome. play: the light, { name: 'in' or 'out', at: when it began, 0 while it waits }
     const cr = this.cr = new ClusterRender(o.app, o.socket);
@@ -215,7 +215,7 @@ class Theme {
     this.backs = [0, 1].map(() => cr.asset({ target: 'panel', format: 'rgba8', w: behind.W, h: behind.H, sampling: 'bilinear' })); this.backs.forEach((ref) => cr.pixels(ref, null, Buffer.alloc(behind.W * behind.H * 4)));      // a layer waits until all its pictures are there
     this.back = { picture: null, made: null, on: false }; this.cover(null, false);
 
-    D('grow', [0]); D('live', [1]); D('over', [0]); D('rpm', [0]); D('lim', [13]); D('engine', of(COLORS.SILVER)); D('road', C.copper); D('pause', [0]); D('song', [-1]); D('near', [0]); D('mix', [0]); D('next', [0]);
+    D('grow', [0]); D('live', [1]); D('over', [0]); D('rpm', [0]); D('lim', [13]); D('engine', of(COLORS.SILVER)); D('road', this.accent); D('pause', [0]); D('song', [-1]); D('near', [0]); D('mix', [0]); D('next', [0]);
     const g = (n, after, o) => this.group(n, after, o);
     g('back', 0); g('veil', 1375, { rest: 1 }); g('glass', 0); g('main', 1500); g('sign', 1500); g('range', 1500); g('fuel', 1500); g('cruise', 1500); g('oil', 1500); g('water', 1500); g('outside', 1500); g('mileage', 1500); g('flake', 1500); g('ready', 1500);
     g('foot', 1500); g('card', 1500); g('trip', 1500); g('scene', 1500); g('quiet', 1500); g('hint', 1500); g('turn', 1800, { slide: -14 }); g('lanes', 1800, { slide: -12 }); g('note', 1500); g('notice', 1500, { slide: 24 }); g('sum', 0); g('light', 0);
@@ -232,13 +232,13 @@ class Theme {
       cover: E(G.quiet, S.COVER, [607, 168, 226, 226], { z: 5, cover: COVER.big, u: { u_rad: [10] }, links: { u_pause: 'pause' } }),
       phone: E(G.quiet, S.CALL, [634, 195, 172, 172], { z: 5, time: true, on: false, cell: 'phone84', u: { u_rad: [84], u_out: [84], u_ring: [0] } }),
       title: T(G.quiet, 't48', [873, 250, 460], C.ink, { z: 5 }), sub: T(G.quiet, 'a32', [873, 296, 460], C.dim, { z: 5 }),
-      bar: E(G.quiet, S.BAR, [873, 338, 440, 4], { z: 5, u: { u_t: [1, 1, 1, 0.2], u_f: C.copper.concat(1) }, links: { u_fill: 'song' } }),
+      bar: E(G.quiet, S.BAR, [873, 338, 440, 4], { z: 5, u: { u_t: [1, 1, 1, 0.2], u_f: this.accent.concat(1) }, links: { u_fill: 'song' } }),
       times: T(G.quiet, 'n25', [873, 378, 460], C.dim, { z: 5, max: 48 })
     };
     this.hint = T(G.hint, 'a27', [660, 520, 600], C.dim, { z: 5, align: 'center' });
 
     // switched off after a drive: the map or the music steps back, and three numbers stand in the middle
-    this.dusk = E(G.sum, S.DARK, MAP, { z: 4, u: { u_c: C.copper, u_col: [0, 1, 1, 0] } });
+    this.dusk = E(G.sum, S.DARK, MAP, { z: 4, u: { u_c: this.accent, u_col: [0, 1, 1, 0] } });
     this.sum = T(G.sum, 'n60', [460, SUM.y, 1000], C.ink, { z: 6, max: 128 });
 
     // the two panels
@@ -280,17 +280,17 @@ class Theme {
       cover: E(G.foot, S.COVER, [646, 650, 54, 54], { z: 14, cover: COVER.foot, u: { u_rad: [5] }, links: { u_pause: 'pause' } }),
       phone: E(G.foot, S.CALL, [640, 644, 66, 66], { z: 14, time: true, on: false, cell: 'phone25', u: { u_rad: [24.84], u_out: [27], u_ring: [0] } }),
       title: T(G.foot, 't29', [716, 673, 470], C.ink, { z: 14 }), sub: T(G.foot, 'a24', [716, 700, 470], C.dim, { z: 14 }),
-      bar: E(G.foot, S.BAR, [646, 709, 528, 3], { z: 14, u: { u_t: [1, 1, 1, 0.2], u_f: C.copper.concat(1) }, links: { u_fill: 'song' } })
+      bar: E(G.foot, S.BAR, [646, 709, 528, 3], { z: 14, u: { u_t: [1, 1, 1, 0.2], u_f: this.accent.concat(1) }, links: { u_fill: 'song' } })
     };
     // ... and the card it grows into. Each part lies where its small twin is and moves up from there ("to"), at its full size
     const part = (l, to, s) => { l.to = to; l.small = s; return l; }, k = { cover: 54 / 104, phone: 0.6455, title: 29 / 35, sub: 24 / 27 };
     this.card = {
-      glass: part(E(G.card, S.CARD, [595, 604, 632, 211], { z: 15, u: { u_c: C.copper, u_g: [45, 45, 484, 158], u_near: [-1] } }), [0, -95], null),
+      glass: part(E(G.card, S.CARD, [595, 604, 632, 211], { z: 15, u: { u_c: this.accent, u_g: [45, 45, 484, 158], u_near: [-1] } }), [0, -95], null),
       cover: part(E(G.foot, S.COVER, [646, 650, 104, 104], { z: 16, on: false, cover: COVER.card, px: 0, py: 0, sx: k.cover, sy: k.cover, u: { u_rad: [8] }, links: { u_pause: 'pause' } }), [58, -72], [k.cover, k.cover]),
       phone: part(E(G.foot, S.CALL, [612, 616, 122, 122], { z: 16, on: false, time: true, cell: 'phone38', sx: k.phone, sy: k.phone, u: { u_rad: [38.48], u_out: [52], u_ring: [0] } }), [83, -47], [k.phone, k.phone]),
       title: part(T(G.foot, 't35', [716, 673, 330], C.ink, { z: 16, on: false, px: 0, py: 49, sx: k.title, sy: k.title }), [114, -59], [k.title, k.title]),
       sub: part(T(G.foot, 'a27', [716, 700, 330], C.dim, { z: 16, on: false, px: 0, py: 34, sx: k.sub, sy: k.sub }), [114, -51], [k.sub, k.sub]),
-      bar: part(E(G.foot, S.BAR, [646, 709, 320, 3], { z: 16, on: false, px: 0, py: 0, sx: 1.65, sy: 1, u: { u_t: [1, 1, 1, 0.2], u_f: C.copper.concat(1) }, links: { u_fill: 'song' } }), [184, -37], [1.65, 1])
+      bar: part(E(G.foot, S.BAR, [646, 709, 320, 3], { z: 16, on: false, px: 0, py: 0, sx: 1.65, sy: 1, u: { u_t: [1, 1, 1, 0.2], u_f: this.accent.concat(1) }, links: { u_fill: 'song' } }), [184, -37], [1.65, 1])
     };
 
     // the next turn
@@ -304,7 +304,7 @@ class Theme {
     this.lanes = { glass: E(G.lanes, S.CARD, [1262, 200, 482, 158], { z: 10, u: { u_g: [LANES.x - 1262, 45, LANES.w, LANES.h], u_near: [-1] }, links: { u_c: 'engine' } }), ways: T(G.lanes, 'n33', [Math.round(LANES.x), LANES.y + 43, 380], C.ink, { z: 11, max: 192 }) };
 
     // the light of getting in and leaving, over everything. Nothing of it is drawn at any other time. While it is there the phone's map is asked to take less of the line
-    this.lamp = E(G.light, S.LIGHT, light.IN.box, { z: 20, others: 15, cell: 'word', u: { u_soft: A.cells.wordsoft, u_c: C.copper, u_line: [0, 0, 622, 0], u_beam: [0, 1, 5, 0], u_ray: [0, 0, 0, 0], u_glow: [1, 0, 0, 1] } });
+    this.lamp = E(G.light, S.LIGHT.split(S.COPPER).join('vec3(' + this.accent.map((v) => v.toFixed(4)).join(', ') + ')'), light.IN.box, { z: 20, others: 15, cell: 'word', u: { u_soft: A.cells.wordsoft, u_c: this.accent, u_line: [0, 0, 622, 0], u_beam: [0, 1, 5, 0], u_ray: [0, 0, 0, 0], u_glow: [1, 0, 0, 1] } });
 
     const play = (name) => (keys) => { const d = this.D[name]; d.anim = this.cr.animate(d.ref, { property: 'value', keys, interp: 'linear', anim: d.anim }); };
     this.glide = new Glide(play('rpm')); this.near = new Glide(play('near'), { digits: 3 });
@@ -354,7 +354,7 @@ class Theme {
   /* hands the light over, whole: from here on the cluster plays it by itself */
   shine(now, name, lead) {
     const M = name === 'in' ? light.IN : light.OUT, l = this.lamp, g = this.G.light; this.play = { name, at: now + lead, end: now + lead + M.ms };
-    this.place(l, M.box[0], M.box[1], M.box[2], M.box[3]); this.uniform(l, 'u_c', name === 'in' ? this.D.engine.b : C.copper);
+    this.place(l, M.box[0], M.box[1], M.box[2], M.box[3]); this.uniform(l, 'u_c', name === 'in' ? this.D.engine.b : this.accent);
     Object.keys(M.keys).forEach((n) => { l.moves[n] = this.cr.animate(l.ref, { property: 'uniform', name: n, keys: [[0].concat(M.keys[n][0].slice(1))].concat(M.keys[n].map((k) => [k[0] + lead].concat(k.slice(1)))), interp: 'linear', anim: l.moves[n] }); });
     g.fade.jump(1); g.goal = 1; g.vis = true; this.settle(g); g.layers.forEach((x) => this.see(x));
   }
@@ -418,7 +418,7 @@ class Theme {
       if (three !== L.three) { L.three = three; const s = three ? 106 / 130 : 1; this.move(this.number, 'scale', [[0, L.size || 1, L.size || 1, 1], [300, r4(s), r4(s), 1]]); L.size = r4(s); }
     }
     if (o.fast !== L.fast) {
-      L.fast = o.fast; this.tint(this.number, o.fast ? C.amber : C.ink); this.turn('road', o.fast ? C.alarm : C.copper, 300);
+      L.fast = o.fast; this.tint(this.number, o.fast ? C.amber : C.ink); this.turn('road', o.fast ? C.alarm : this.accent, 300);
       if (o.fast) [this.sign, this.limit].forEach((l) => this.move(l, 'scale', [[0, 1, 1, 1], [150, 1.12, 1.12, 1], [300, 1, 1, 1]]));
     }
   }
@@ -524,7 +524,7 @@ class Theme {
     const fill = loud ? V.volume / 100 || -1 : bar ? clamp(s.at / s.len, 0, 1) : -1, began = loud !== this.loud; this.loud = loud;
     if (fill < 0 !== this.last.fill < 0 || Math.abs(fill - this.last.fill) * 528 >= 0.4) { this.turn('song', [fill], fill < 0 || this.last.fill < 0 || !this.V ? 0 : began ? 220 : loud ? 120 : 0, !began); this.last.fill = fill; }
     this.turn('pause', [plays ? 0 : 1], this.V ? 150 : 0);
-    const ink = plays ? C.ink : C.soft, line = call ? C.green.concat(0.9) : [1, 1, 1, 0.2], copper = loud ? C.ink.concat(1) : C.copper.concat(plays ? 1 : 0.55);
+    const ink = plays ? C.ink : C.soft, line = call ? C.green.concat(0.9) : [1, 1, 1, 0.2], copper = loud ? C.ink.concat(1) : this.accent.concat(plays ? 1 : 0.55);
     // while somebody turns the volume, it stands where the artist does, and the line under the song is its level
     const level = (font, set) => L.icon('speaker' + font + (V.volume === 0 ? 0 : V.volume > 33 ? 2 : 1)) + L.put(set, V.volume);
     const lines = (w, a, b, room, ring, v) => {
@@ -640,7 +640,7 @@ class Theme {
     this.cr.pixels(this.art, null, out);
   }
   tile(name, n) {
-    const m = zlib.inflateRawSync(Buffer.from(this.o.atlas.tiles[name + n], 'base64')), px = Buffer.alloc(n * n * 4), a = [30, 38, 54], b = [14, 19, 30], c = COLORS.COPPER;
+    const m = zlib.inflateRawSync(Buffer.from(this.o.atlas.tiles[name + n], 'base64')), px = Buffer.alloc(n * n * 4), a = [30, 38, 54], b = [14, 19, 30], c = this.o.accent || COLORS.COPPER;
     for (let i = 0; i < n * n; i++) { const t = Math.floor(i / n) / n, k = m[i] / 255; for (let j = 0; j < 3; j++) px[i * 4 + j] = Math.round((a[j] + (b[j] - a[j]) * t) * (1 - k) + c[j] * k); px[i * 4 + 3] = 255; }
     return px;
   }

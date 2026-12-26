@@ -38,6 +38,7 @@ const CAR = {
 /** Where a gauge turns to a warning: engine oil in degC, fuel as a share of the tank or by the range left. */
 const GAUGE = {
     oil: { hot: 130, crit: 140 },
+    coolant: { hot: 112, crit: 118 },      // where Horizon's coolant scale turns amber and red
     fuel: { low: 0.15, reserveKm: 50 },
 };
 

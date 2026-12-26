@@ -35,6 +35,13 @@ One white 0 to 8 dial round a dark center, in mph, °F and psi, for a petrol plu
 | **Tires / This Trip** | **The phone's map (a stand-in here)** |
 | ![Trip](screenshots/08-ring-trip.png) | ![Map](screenshots/10-ring-map.png) |
 
+| **Black, with a red needle** | **Other gauges, gold bezel** |
+| ![Black](screenshots/17-ring-black.png) | ![Gauges](screenshots/18-ring-gauges.png) |
+
+**Yours to choose** (*Ring* on the center screen): what each of the four gauges shows (coolant, fuel, oil, battery, boost, nothing), what stands under
+the gear (lap timer, this trip, fuel range, nothing), the dial, the needle, the bezel, and whether the outside temperature, the clock and the
+electric range are there.
+
 Every emulator scenario is in [screenshots/REPORT.md](screenshots/REPORT.md).
 
 ## Glass Wing
@@ -49,7 +56,7 @@ Every emulator scenario is in [screenshots/REPORT.md](screenshots/REPORT.md).
 - **Colors:** sapphire and crimson, or each wing in emerald, violet, ice, amber or graphite. The red zone, the shift lights and warnings stay
   as they are. The driving mode badge and the colors from the album cover can be switched off.
 - **The center:** the phone's live map with the next turn and the arrival, or tires, trip or song. The BC button steps them. Without a
-  map it shows the tires. The song page takes its colors from the album cover; the wings keep their own blue and red.
+  map it shows the tires. The song page takes its colors from the album cover; the wings keep their own colors.
 
 | On the battery, in HYBRID | The shift light |
 |---|---|
@@ -67,7 +74,7 @@ Every emulator scenario is in [screenshots/REPORT.md](screenshots/REPORT.md).
 
 Horizon shows the phone's map, speed with the limit and the next one, cruise control, revs with a limit while the oil is
 cold, range, fuel use, temperatures, the next turn with its lanes, the song with its cover, calls, tires and doors, the
-volume, and a welcome and goodbye light. Its switches and units (US by default) are under *Horizon* on the center screen.
+volume, and a welcome and goodbye light. Its accent color, what it leaves out, and its units (US by default) are under *Horizon* on the center screen.
 The map needs [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps), which the Store installs with Luma.
 
 **Before you drive with Horizon:** set *Fuel tank size* to your car's. Its red zone is fixed at 6,500 rpm. It has run in one

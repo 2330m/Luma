@@ -6,6 +6,7 @@
 const R = require('./mt_ring_geom');
 const { Sheet } = require('./mt_raster');
 const { ring: FACE } = require('./mt_fonts');
+const L = require('./mt_ring_looks');
 
 /** Capital height of a font size in px (the design gives sizes). */
 const cap = (size) => size * FACE.capHeight / FACE.size;
@@ -47,39 +48,65 @@ function pen(s, x, y) {
     };
 }
 
-function left() {
-    const s = new Sheet(R.WING_L.w, R.WING_L.h, R.WING_L.x, R.WING_L.y), c = cap(21);
-    [['– 265 °F', 488, 136], ['– 210', 471, 190], ['– 160', 455, 245], ['– 100', 442, 316],
-        ['– 1/1', 444, 424], ['–', 462, 508], ['– 0', 498, 592]].forEach((l) => s.text(FACE, l[0], l[1], l[2], c));
-    let i = pen(s, 498, 257);                  // coolant: a thermometer in water
-    i.line([[16, 2], [16, 26]], 2.4);
-    [8, 15, 22].forEach((y) => i.line([[16, y], [23, y]], 2.4));
-    i.disc(16, 28, 4.4);
-    i.wave(2, 32, 30, 2.4); i.wave(2, 32, 37, 2.4);
-    i = pen(s, 494, 468);                      // fuel pump, its filler side
-    i.fill([[0, 12], [8, 7], [8, 17]]);
-    i.line([[13, 32], [13, 5], [31, 5], [31, 32]], 2.2);
-    i.fill([[16, 8], [28, 8], [28, 17], [16, 17]]);
-    i.line([[31, 12], [36, 12], [36, 26], [34.5, 28], [32, 28], [31, 26]], 2.2);
-    i.line([[10, 32], [34, 32]], 2.2);
+/** The icons, each from its own corner (x, y). */
+const ICON = {
+    coolant: (s, x, y) => {                    // a thermometer in water
+        const i = pen(s, x, y);
+        i.line([[16, 2], [16, 26]], 2.4);
+        [8, 15, 22].forEach((k) => i.line([[16, k], [23, k]], 2.4));
+        i.disc(16, 28, 4.4);
+        i.wave(2, 32, 30, 2.4); i.wave(2, 32, 37, 2.4);
+    },
+    fuel: (s, x, y) => {                       // a pump, its filler side
+        const i = pen(s, x, y);
+        i.fill([[0, 12], [8, 7], [8, 17]]);
+        i.line([[13, 32], [13, 5], [31, 5], [31, 32]], 2.2);
+        i.fill([[16, 8], [28, 8], [28, 17], [16, 17]]);
+        i.line([[31, 12], [36, 12], [36, 26], [34.5, 28], [32, 28], [31, 26]], 2.2);
+        i.line([[10, 32], [34, 32]], 2.2);
+    },
+    oil: (s, x, y) => {                        // a can with a thermometer
+        const i = pen(s, x, y);
+        i.line([[22, 2], [22, 20]], 2.2);
+        [7, 13].forEach((k) => i.line([[22, k], [27, k]], 2.2));
+        i.line([[4, 24], [10, 18], [18, 22], [38, 14], [42, 18], [30, 28], [8, 28], [4, 24]], 2.2);
+        i.wave(8, 44, 35, 2.2);
+    },
+    batt: (s, x, y) => {                       // the high-voltage battery: a cell with a bolt
+        const i = pen(s, x, y);
+        i.line([[2, 4], [32, 4], [32, 24], [2, 24], [2, 4]], 2.2);
+        i.line([[36, 10], [36, 18]], 3);
+        i.fill([[18.5, 7], [11, 15], [17, 15]]);
+        i.fill([[15.5, 21], [23, 13], [17, 13]]);
+    },
+    boost: (s, x, y) => { s.ring(x + 16, y + 18, 11, 2.4); s.disc(x + 16, y + 18, 4); pen(s, x, y).line([[16, 7], [35, 7]], 2.4); pen(s, x, y).line([[27, 18], [35, 18], [35, 7]], 2.4); },
+};
+/** How far each icon reaches: [width, height]. */
+const SIZE = { coolant: [32, 40], fuel: [37, 34], oil: [46, 38], batt: [38, 28], boost: [37, 31] };
+/** The design's own places, set by eye: [text, x, baseline] and the icon's corner. */
+const OWN = {
+    left: { coolant: { at: 0, t: [['– 265 °F', 488, 136], ['– 210', 471, 190], ['– 160', 455, 245], ['– 100', 442, 316]], i: [498, 257] }, fuel: { at: 1, t: [['– 1/1', 444, 424], ['–', 462, 508], ['– 0', 498, 592]], i: [494, 468] } },
+    right: { oil: { at: 0, t: [['320 °F –', 1432, 136], ['210 –', 1464, 218], ['100 –', 1478, 316]], i: [1372, 226] }, batt: { at: 1, t: [['100 –', 1476, 424], ['50 –', 1458, 508], ['0 % –', 1422, 592]], i: [1356, 474] } },
+};
+/** Where a mark at k (0..1) of an arc stands beside it: [x, baseline] on the left wing. */
+function mark(k, low) {
+    const a = low ? -R.ARC.hi + k * (R.ARC.hi - R.ARC.lo) : R.ARC.lo + k * (R.ARC.hi - R.ARC.lo), x = R.CX - R.ARC.r * Math.cos(a), y = R.CY - R.ARC.r * Math.sin(a);
+    return [x + 8, y + (k > 0.9 && !low ? 15 : k < 0.1 && low ? -7 : 9)];
+}
+/** Where the lower gauge's icon stands, from y to y. On the left the design's place is free only beside the fuel's bare middle mark. */
+const iconY = (name, id) => (name === 'left' && id !== 'fuel' ? [430, 472] : [(name === 'left' ? R.ICONS.L : R.ICONS.R)[1][1], (name === 'left' ? R.ICONS.L : R.ICONS.R)[1][3]]);
+function side(name, get) {
+    const right = name === 'right', w = right ? R.WING_R : R.WING_L, s = new Sheet(w.w, w.h, w.x, w.y), c = cap(21), all = L.configOf(get || (() => undefined)).gauges;
+    (right ? all.slice(2) : all.slice(0, 2)).forEach((id, n) => {
+        const own = OWN[name][id], g = L.GAUGES[id]; if (!g.icon) return;
+        const write = (l) => s.text(FACE, l[0], l[1], l[2], c, right ? { align: 'right' } : undefined);
+        if (own && own.at === n) { own.t.forEach(write); ICON[g.icon](s, own.i[0], own.i[1]); return; }
+        g.marks.forEach((m) => { const p = mark(m[0], n === 1); write([right ? (m[1] + ' –').trim() : ('– ' + m[1]).trim(), Math.round(right ? 2 * R.CX - p[0] : p[0]), Math.round(p[1])]); });
+        // the icon in the middle of its place, which the shader tints for a warning
+        const b = (right ? R.ICONS.R : R.ICONS.L)[n], y = n ? iconY(name, id) : [b[1], b[3]], z = SIZE[g.icon]; ICON[g.icon](s, Math.round((b[0] + b[2] - z[0]) / 2), Math.round((y[0] + y[1] - z[1]) / 2));
+    });
     return s;
 }
+const left = (get) => side('left', get), right = (get) => side('right', get);
 
-function right() {
-    const s = new Sheet(R.WING_R.w, R.WING_R.h, R.WING_R.x, R.WING_R.y), c = cap(21);
-    [['320 °F –', 1432, 136], ['210 –', 1464, 218], ['100 –', 1478, 316],
-        ['100 –', 1476, 424], ['50 –', 1458, 508], ['0 % –', 1422, 592]].forEach((l) => s.text(FACE, l[0], l[1], l[2], c, { align: 'right' }));
-    let i = pen(s, 1372, 226);                 // oil temperature: a can with a thermometer
-    i.line([[22, 2], [22, 20]], 2.2);
-    [7, 13].forEach((y) => i.line([[22, y], [27, y]], 2.2));
-    i.line([[4, 24], [10, 18], [18, 22], [38, 14], [42, 18], [30, 28], [8, 28], [4, 24]], 2.2);
-    i.wave(8, 44, 35, 2.2);
-    i = pen(s, 1356, 474);                     // the high-voltage battery: a cell with a bolt
-    i.line([[2, 4], [32, 4], [32, 24], [2, 24], [2, 4]], 2.2);
-    i.line([[36, 10], [36, 18]], 3);
-    i.fill([[18.5, 7], [11, 15], [17, 15]]);
-    i.fill([[15.5, 21], [23, 13], [17, 13]]);
-    return s;
-}
-
-module.exports = { dial, left, right, cap };
+module.exports = { iconY, dial, left, right, cap };

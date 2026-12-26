@@ -116,6 +116,11 @@ uniform vec4 u_gearWin;
 uniform vec2 u_needle;   // the needle's direction; 0 0: no rpm
 uniform vec4 u_glow;     // green, red, halo, wedge
 uniform vec3 u_halo;
+uniform float u_black;   // 1: the dial is black, its marks white
+uniform vec3 u_metal;    // the bezel's tint
+uniform vec3 u_dark;     // the needle: its dark side, body, light side
+uniform vec3 u_body;
+uniform vec3 u_light;
 uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
@@ -131,13 +136,13 @@ void main() {
     if (r > 289.0) {
         float to = 0.5 + (d.x + d.y) / 1304.0;
         float ti = dot(d / 596.0 + vec2(0.35, 0.40), vec2(0.7, 0.8)) / 1.13;
-        vec3 outer = ${grad([[0, '#c9d0d8'], [0.18, '#5d656f'], [0.38, '#b8c0c9'], [0.56, '#2e333a'], [0.76, '#8b949e'], [1, '#454c56']], 'to')};
+        vec3 outer = ${grad([[0, '#c9d0d8'], [0.18, '#5d656f'], [0.38, '#b8c0c9'], [0.56, '#2e333a'], [0.76, '#8b949e'], [1, '#454c56']], 'to')} * u_metal;
         // 8 notches, every 45 degrees: the distance to the nearer axis or diagonal
         vec2 a = abs(d);
         float n = min(min(a.x, a.y), abs(a.x - a.y) * 0.70711);
         outer = mix(outer, ${rgb('#1c2128')}, cov(n - 6.0));
         outer = mix(outer, vec3(1.0), 0.28 * cov(n - 0.75));
-        vec3 inner = ${grad([[0, '#30363e'], [0.3, '#a2abb5'], [0.52, '#1e2228'], [0.78, '#c4ccd6'], [1, '#323840']], 'ti')};
+        vec3 inner = ${grad([[0, '#30363e'], [0.3, '#a2abb5'], [0.52, '#1e2228'], [0.78, '#c4ccd6'], [1, '#323840']], 'ti')} * u_metal;
         col = mix(outer, ${rgb('#11151b')}, cov(r - 313.0));
         col = mix(col, inner, cov(r - 302.0));
         col = mix(col, ${rgb('#06080b')}, cov(r - 294.0));
@@ -145,6 +150,7 @@ void main() {
     if (r < 291.0) {
         float t = r / 290.0;
         vec3 dial = ${grad([[0.63, '#e3e9ef'], [0.72, '#f5f8fc'], [0.93, '#eef3f8'], [1, '#cfd6df']], 't')};
+        if (u_black > 0.5) dial = ${grad([[0.63, '#05070a'], [0.80, '#10151c'], [0.95, '#161c25'], [1, '#0a0d12']], 't')};
         if (u_glow.x > 0.0) dial = mix(dial, ${grad([[0.65, '#22ff66'], [0.82, '#22e85c'], [1, '#0ec245']], 't')}, u_glow.x * ${ramp([[0.65, 0.18], [0.82, 0.72], [1, 0.96]], 't')});
         if (u_glow.y > 0.0) dial = mix(dial, ${grad([[0.84, '#ff1a1a'], [1, '#d40000']], 't')}, u_glow.y * ${ramp([[0.65, 0.18], [0.84, 0.72], [1, 0.92]], 't')});
         // the red wedge: right of the line at 6,000 rpm and left of the one past 8,000
@@ -158,7 +164,8 @@ void main() {
         }
         float art = texture2D(u_sheet, (p - vec2(${f(R.SHEET.x)}, ${f(R.SHEET.y)})) / ${f(R.SHEET.w)}).r;
         float hot = step(-3.0, s1) * step(0.0, s2);
-        vec3 ink = r > 256.0 ? mix(${rgb('#181e26')}, ${rgb('#6e0808')}, hot) : mix(${rgb('#171c24')}, vec3(1.0), step(0.5, wedge));
+        vec3 pen = mix(${rgb('#181e26')}, ${rgb('#e8eef5')}, u_black);
+        vec3 ink = r > 256.0 ? mix(pen, ${rgb('#6e0808')}, hot) : mix(mix(${rgb('#171c24')}, ${rgb('#f1f5fa')}, u_black), vec3(1.0), step(0.5, wedge));
         dial = mix(dial, ink, art);
         dial = mix(dial, vec3(1.0), cov(abs(e3.x * d.y - e3.y * d.x) - 2.25) * step(0.0, dot(d, e3)));
         // the recessed well
@@ -175,10 +182,10 @@ void main() {
         float along = dot(d, u_needle), side = dot(d, vec2(-u_needle.y, u_needle.x));
         float half_ = along > 196.0 ? 7.0 * (292.0 - along) / 96.0 : 0.7 * (along - 186.0);
         float n = max(max((abs(side) - half_) * (along > 196.0 ? 1.0 : 0.82), along - 292.0), 186.0 - along);
-        acc = over(acc, ${rgb('#0066ff')}, 0.55 * exp(-max(n, 0.0) * max(n, 0.0) / 34.0));
+        acc = over(acc, u_body, 0.55 * exp(-max(n, 0.0) * max(n, 0.0) / 34.0));
         float x = side / 14.0 + 0.5;
-        acc = over(acc, ${grad([[0, '#0039b3'], [0.45, '#0066ff'], [0.72, '#76c4ff'], [1, '#0044cc']], 'x')}, cov(n));
-        acc = over(acc, ${rgb('#bfe3ff')}, 0.85 * cov(max(abs(side) - 0.9, abs(along - 239.0) - 47.0)) * cov(n));
+        acc = over(acc, x < 0.45 ? mix(u_dark, u_body, seg(0.0, 2.22222, x)) : x < 0.72 ? mix(u_body, u_light, seg(0.45, 3.7037, x)) : mix(u_light, mix(u_dark, u_body, 0.24), seg(0.72, 3.57143, x)), cov(n));
+        acc = over(acc, mix(u_light, vec3(1.0), 0.53), 0.85 * cov(max(abs(side) - 0.9, abs(along - 239.0) - 47.0)) * cov(n));
     }
     // never over BMW's gear letter
     vec2 q = p + vec2(u_dx, 0.0) - u_gearWin.xy;
@@ -224,8 +231,9 @@ function wing() {
     return HEAD + `
 uniform float u_side;
 uniform float u_fade;
-uniform vec4 u_val;      // the upper and lower arc's value (0..1, -1 none), and their state (0, 1 amber, 2 red)
-uniform float u_red;     // where the upper arc's red zone starts
+uniform vec4 u_val;      // the upper and lower arc's value (0..1, -1 none, -2 no arc), and their state (0, 1 amber, 2 red)
+uniform vec2 u_red;      // where the upper and the lower arc's red zone starts; over 1: none
+uniform vec2 u_icon;     // where the lower gauge's icon stands, from y to y
 uniform vec2 u_power;    // the hybrid's power: -1 (full regeneration) .. 1, and 1 when the car sends it
 uniform sampler2D u_sheet;
 float inBox(vec2 p, vec4 b) { return step(b.x, p.x) * step(p.x, b.z) * step(b.y, p.y) * step(p.y, b.w); }
@@ -239,10 +247,9 @@ void main() {
         float upper = step(0.0, d.y);
         // px along the arc from its low end
         float s = (atan(d.y, d.x) - mix(${f(-A.hi)}, ${f(A.lo)}, upper)) * ${f(A.r)};
-        float ends = cov(max(-s, s - ${f(A.len)}));
-        float v = mix(u_val.y, u_val.x, upper), state = mix(u_val.w, u_val.z, upper);
+        float v = mix(u_val.y, u_val.x, upper), ends = cov(max(-s, s - ${f(A.len)})) * step(-1.5, v), red = mix(u_red.y, u_red.x, upper), state = mix(u_val.w, u_val.z, upper);
         acc = over(acc, ${rgb('#1e252e')}, cov(abs(r - ${f(A.r)}) - 8.0) * ends);
-        acc = over(acc, ${rgb('#e61c1c')}, upper * cov(max(abs(r - ${f(A.r + 3.5)}) - 2.5, u_red * ${f(A.len)} - s)) * ends);
+        acc = over(acc, ${rgb('#e61c1c')}, cov(max(abs(r - ${f(A.r + 3.5)}) - 2.5, red * ${f(A.len)} - s)) * ends);
         float t = clamp(s / max(v * ${f(A.len)}, 1.0), 0.0, 1.0);
         vec3 fill = ${grad([[0, '#88a4bd'], [0.55, '#dce7f2'], [1, '#f2f7fc']], 't')};
         if (state > 1.5) fill = ${grad([[0, '#b91c1c'], [1, '#ff2e2e']], 't')};
@@ -254,7 +261,8 @@ void main() {
     if (art > 0.0) {
     vec3 ink = ${rgb('#aeb8c4')};
     if (inBox(p, ${pick(I.L[0], I.R[0])}) > 0.5) ink = tint(${rgb('#b8c3cf')}, u_val.z);
-    if (inBox(p, ${pick(I.L[1], I.R[1])}) > 0.5) ink = tint(${rgb('#b8c3cf')}, u_val.w);
+    vec4 low = ${pick(I.L[1], I.R[1])};
+    if (inBox(p, vec4(low.x, u_icon.x, low.z, u_icon.y)) > 0.5) ink = tint(${rgb('#b8c3cf')}, u_val.w);
     acc = over(acc, ink, art);
     }
     // power (right, white) and regeneration (left, green) about a centre mark

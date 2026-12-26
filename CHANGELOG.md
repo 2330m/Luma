@@ -1,5 +1,18 @@
 # Changelog
 
+## Luma 2.5.0 (2026-12-26)
+
+- **Ring: your gauges and colors.** Each of the four wing gauges can be coolant, fuel, oil, battery, boost or nothing. Under the gear: the lap
+  timer, this trip, the fuel range or nothing. A white or black dial; six needles; a silver, black, gold or blue bezel. The outside temperature, the
+  clock and the electric range can be left out.
+- **Horizon: your color and parts.** The accent in copper, sapphire, emerald, violet, ice or silver. The speed limit, song, range, fuel use,
+  temperatures, mileage, drive summary and the welcome light can each be left out. Hidden temperatures still come when one is too high.
+- **Center screen:** one page a design, with a live picture for the Ring and the Glass Wing; what they share is under *Display*.
+- **Fixed:** the Ring's coolant gauge had a red part but never warned: now amber from 112 °C (234 °F) and red from 118 °C (244 °F), as in Horizon. Horizon's oil
+  turned amber at 122 °C: now 130 and 140 °C (266 and 284 °F), as in the other designs. Fuel use just after a trip reset no longer shows
+  thousands of mpg on the Ring and the Glass Wing.
+- Not tested in a car.
+
 ## Luma 2.4.0 (2026-12-26)
 
 - **Glass Wing: your colors.** Each wing in sapphire, crimson, emerald, violet, ice, amber or graphite (*Glass Wing* on the center screen). The

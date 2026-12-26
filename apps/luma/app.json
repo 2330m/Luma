@@ -2,7 +2,7 @@
   "id": "luma",
   "title": "Luma",
   "description": "A digital cluster for BMW iDrive 7 with three designs, chosen per driving mode. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -394,6 +394,248 @@
     {
       "key": "ringGreen",
       "label": "Green shift glow",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "ringDial",
+      "label": "Ring: dial",
+      "type": "choice",
+      "default": "white",
+      "options": [
+        [
+          "white",
+          "White"
+        ],
+        [
+          "black",
+          "Black"
+        ]
+      ]
+    },
+    {
+      "key": "ringNeedle",
+      "label": "Ring: needle",
+      "type": "choice",
+      "default": "blue",
+      "options": [
+        [
+          "blue",
+          "Blue"
+        ],
+        [
+          "red",
+          "Red"
+        ],
+        [
+          "orange",
+          "Orange"
+        ],
+        [
+          "green",
+          "Green"
+        ],
+        [
+          "violet",
+          "Violet"
+        ],
+        [
+          "white",
+          "Silver"
+        ]
+      ]
+    },
+    {
+      "key": "ringBezel",
+      "label": "Ring: bezel",
+      "type": "choice",
+      "default": "silver",
+      "options": [
+        [
+          "silver",
+          "Silver"
+        ],
+        [
+          "black",
+          "Black"
+        ],
+        [
+          "gold",
+          "Gold"
+        ],
+        [
+          "blue",
+          "Blue"
+        ]
+      ]
+    },
+    {
+      "key": "ringLT",
+      "label": "Ring: left, upper gauge",
+      "type": "choice",
+      "default": "coolant",
+      "options": [
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "ringLB",
+      "label": "Ring: left, lower gauge",
+      "type": "choice",
+      "default": "fuel",
+      "options": [
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "ringRT",
+      "label": "Ring: right, upper gauge",
+      "type": "choice",
+      "default": "oil",
+      "options": [
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "ringRB",
+      "label": "Ring: right, lower gauge",
+      "type": "choice",
+      "default": "batt",
+      "options": [
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "batt",
+          "Battery charge"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "ringWell",
+      "label": "Ring: under the gear",
+      "type": "choice",
+      "default": "lap",
+      "options": [
+        [
+          "lap",
+          "Lap timer"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "range",
+          "Fuel range"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "ringOutside",
+      "label": "Ring: outside temperature",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "ringClock",
+      "label": "Ring: clock",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "ringElectric",
+      "label": "Ring: electric range and power",
       "type": "bool",
       "default": true
     },
@@ -975,7 +1217,7 @@
       "options": [
         [
           "bmw",
-          "As BMW shows it: a little above the true speed"
+          "As BMW shows it"
         ],
         [
           "true",
@@ -1004,6 +1246,92 @@
     {
       "key": "merMessages",
       "label": "Horizon: room for BMW's messages",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merAccent",
+      "label": "Horizon: accent color",
+      "type": "choice",
+      "default": "copper",
+      "options": [
+        [
+          "copper",
+          "Copper"
+        ],
+        [
+          "sapphire",
+          "Sapphire (blue)"
+        ],
+        [
+          "emerald",
+          "Emerald (green)"
+        ],
+        [
+          "violet",
+          "Violet"
+        ],
+        [
+          "ice",
+          "Ice (cyan)"
+        ],
+        [
+          "silver",
+          "Silver"
+        ]
+      ]
+    },
+    {
+      "key": "merLimit",
+      "label": "Horizon: speed limit",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merRange",
+      "label": "Horizon: fuel and range",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merUse",
+      "label": "Horizon: fuel use",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merTemps",
+      "label": "Horizon: oil and coolant",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merOutside",
+      "label": "Horizon: outside temperature",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merMileage",
+      "label": "Horizon: mileage",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merSong",
+      "label": "Horizon: song",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merSum",
+      "label": "Horizon: drive summary when parked",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merWelcome",
+      "label": "Horizon: welcome and goodbye light",
       "type": "bool",
       "default": true
     },

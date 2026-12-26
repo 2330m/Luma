@@ -282,8 +282,9 @@ const VEIL = make('veil', 'void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, u_a 
  * the cluster's own here. Both halves are the same picture, mirrored in the middle. It adds light to what is under it, and
  * lays black outside the two lines while they close. Most of its pixels are dark, and those are done after a few sums:
  * u_c = the color of the right half, u_soft = the word again, a quarter as large and blurred */
+const COPPER = 'vec3(0.8392, 0.5961, 0.4157)';
 const LIGHT = make('light', ART + SPAN + GRAIN + 'uniform vec4 u_line, u_beam, u_ray, u_glow, u_soft;\nuniform vec3 u_c;\n' +
-  'const vec3 COPPER = vec3(0.8392, 0.5961, 0.4157), HOT = vec3(1.0, 0.9529, 0.8941);\n' +
+  'const vec3 COPPER = ' + COPPER + ', HOT = vec3(1.0, 0.9529, 0.8941);\n' +
   'float cube(float e) { e = max(0.0, 1.0 - e); return e * e * e; }\n' +
   'float ray(float u) { return u < 0.0 ? 0.0 : u < 0.45 ? 1.0 - u * 1.1111 : max(0.0, (1.0 - u) * 0.90909); }\n' +
   'void main() {\n' +
@@ -321,4 +322,4 @@ const LIGHT = make('light', ART + SPAN + GRAIN + 'uniform vec4 u_line, u_beam, u
   '  }\n' +
   '  gl_FragColor = vec4(o, u_line.w * clamp(d + 1.5 - min(u_line.y, 1.0), 0.0, 1.0)) * u_a;\n}\n');
 
-module.exports = { PANEL, CARD, REVS, SCALE, HEAT, SIGN, CAR, DARK, PLATE, COVER, BAR, CALL, SHADE, BACKDROP, BACK, VEIL, LIGHT };
+module.exports = { PANEL, CARD, REVS, SCALE, HEAT, SIGN, CAR, DARK, PLATE, COVER, BAR, CALL, SHADE, BACKDROP, BACK, VEIL, LIGHT, COPPER };

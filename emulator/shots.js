@@ -31,7 +31,7 @@ const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault'
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'noSign', value: false },
     { action: 'map', value: false }, { action: 'hybrid', value: { soc: 72, range: 19, power: 0 } }, app({ do: 'stopDemo' }), app({ do: 'untest' }), app({ do: 'resume' }), app({ do: 'lapReset' }),
     set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), { action: 'boost', value: null }, { action: 'song', value: null },
-    set('glassCenter', 'map'), set('glassLT', 'fuel'), set('glassLB', 'boost'), set('glassRT', 'batt'), set('glassRB', 'epower'), set('glassSub', 'oil'), set('glassColorL', 'sapphire'), set('glassColorR', 'crimson'), set('glassCover', true), set('glassBadge', true),
+    set('glassCenter', 'map'), set('glassLT', 'fuel'), set('glassLB', 'boost'), set('glassRT', 'batt'), set('glassRB', 'epower'), set('glassSub', 'oil'), set('glassColorL', 'sapphire'), set('glassColorR', 'crimson'), set('ringDial', 'white'), set('ringNeedle', 'blue'), set('ringBezel', 'silver'), set('ringLT', 'coolant'), set('ringLB', 'fuel'), set('ringRT', 'oil'), set('ringRB', 'batt'), set('ringWell', 'lap'), set('merAccent', 'copper'), set('merMileage', true), set('glassCover', true), set('glassBadge', true),
     // through COMFORT (Horizon), so that the Ring starts closed; then SPORT+, which has the Ring
     { action: 'mode', value: 4 }, wait(1500), { action: 'mode', value: 2 }, { action: 'scenario', value: 'drive' }, { action: 'at', value: 20 }];
 
@@ -61,6 +61,8 @@ const SCENARIOS = [
     ['ring-map', ring(cruise, {}, [{ action: 'map', value: true }, wait(500), { action: 'bc' }, wait(2200)]), R('map'), '10-ring-map.png', 'BC button while a phone sends a map: the live map in its slot (a stand-in here)'],
     ['ring-map-gone', ring(cruise, {}, [{ action: 'map', value: true }, wait(500), { action: 'bc' }, wait(2200), { action: 'map', value: false }, wait(900)]), R('trip'), null, 'The phone\'s map ends while shown: back to Tires / This Trip'],
     ['ring-night', ring(cruise, {}, [{ action: 'night', value: true }, wait(900)]), R(), '11-ring-night.png', 'Night: dimmed to 55 %'],
+    ['ring-black', ring(cruise, { power: 30 }, [set('ringDial', 'black'), set('ringNeedle', 'red'), set('ringBezel', 'black'), set('ringWell', 'range'), wait(1500)]), R(), '17-ring-black.png', 'A black dial and bezel, a red needle, the fuel range under the gear'],
+    ['ring-gauges', ring(cruise, {}, [{ action: 'boost', value: 1.1 }, set('ringLT', 'boost'), set('ringLB', 'oil'), set('ringRT', 'fuel'), set('ringRB', 'coolant'), set('ringBezel', 'gold'), set('ringNeedle', 'green'), set('ringWell', 'trip'), wait(1500)]), R(), '18-ring-gauges.png', 'Other gauges on the wings, a gold bezel, a green needle, this trip under the gear'],
     ['ring-no-hybrid', ring(cruise, {}, [{ action: 'hybrid', value: null }, wait(1500)]), R(), null, 'A car that sends no battery values: an empty battery arc, no range'],
     ['glass-idle', glass({ oil: 98, coolant: 92 }), G('tpms'), '20-glass-idle.png', 'Glass Wing, stopped in D, no phone map: the tires in the center'],
     ['glass-map', glass(cruise, { power: 22 }, [{ action: 'boost', value: 0.42 }, { action: 'map', value: true }, wait(2500)]), G('map'), '21-glass-map.png', 'The phone\'s live map under the wings (a stand-in here)'],
@@ -80,6 +82,7 @@ const SCENARIOS = [
     ['glass-check-control', glass(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
     ['glass-to-ring', glass(cruise, {}, [{ action: 'mode', value: 2 }, wait(3000)]), R(), null, 'SPORT to SPORT+: the Glass Wing goes, the Ring comes'],
     ['horizon-sport', [{ action: 'at', value: null }, { action: 'mode', value: 1 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'SPORT (default): Horizon, here with no phone, so no map and no song (screenshots/horizon-states.png has them)'],
+    ['horizon-accent', [{ action: 'at', value: null }, COVERED(2), { action: 'mode', value: 1 }, set('merAccent', 'sapphire'), set('merMileage', false), wait(9000)], { showing: true, design: 'meridian' }, '12-horizon-sapphire.png', 'Horizon in sapphire, without the mileage'],
     ['horizon-comfort', [{ action: 'at', value: null }, { action: 'mode', value: 4 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'COMFORT (default): Horizon'],
     ['horizon-to-ring', [{ action: 'at', value: null }, { action: 'mode', value: 1 }, wait(4000), { action: 'mode', value: 2 }, wait(3000)], R(), null, 'SPORT to SPORT+: Horizon goes, the Ring comes'],
     ['ring-in-sport', [set('modeSport', 'mtrack'), { action: 'mode', value: 1 }, wait(3000)], R(), null, 'SPORT set to Ring under Driving modes'],

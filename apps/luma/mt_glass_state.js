@@ -88,7 +88,7 @@ function signalsOf(t, o) {
         fuelPct: num(t.fuelL) ? clamp(t.fuelL / tank * 100, 0, 100) : null, fuelRangeMi: num(t.rangeKm) ? t.rangeKm / KM : null,
         boostBar: num(t.boost) ? t.boost : null, battSocPct: num(t.soc) ? t.soc : null, evRangeMi: num(t.evRangeKm) ? t.evRangeKm / KM : null,
         ePowerPct: num(t.evPower) ? t.evPower : null, oilTempF: toF(t.oil), coolantTempF: toF(t.coolant), ambientF: toF(t.outside),
-        tripMpg: num(t.consumption) && t.consumption > 0 ? 235.214583 / t.consumption : null, tripMi: num(t.tripKm) ? t.tripKm / KM : null,
+        tripMpg: Fm.mpg(t.consumption), tripMi: num(t.tripKm) ? t.tripKm / KM : null,
         tripAvgMph: num(t.avgSpeed) ? t.avgSpeed / KM : null, tripTime: num(t.tripMin) ? Fm.duration(t.tripMin) + ' h' : null,
         tpms: P ? { fl: corner('FL'), fr: corner('FR'), rl: corner('RL'), rr: corner('RR') } : null,
         mode: t.modeName || null, media: o.media || null, turn: o.turn || null, mapActive: !!o.mapActive,

@@ -16,6 +16,8 @@ const F = require(A + 'mt_fonts');
 const G = require(A + 'mt_ring_geom');
 const St = require(A + 'mt_ring_state');
 const Ring = require(A + 'mt_ring');
+const Lk = require(A + 'mt_ring_looks');
+const Sh = require(A + 'mt_ring_sheets');
 const { ClusterOut } = require(A + 'mt_cluster');
 const { MapFeed } = require(A + 'mt_map');
 const { Engine } = require(A + 'mt_engine');
@@ -231,6 +233,37 @@ module.exports = {
         assert.deepStrictEqual(v.uniforms.wingL.u_val.slice(0, 2), [-1, -1]); assert.deepStrictEqual(v.uniforms.wingR.u_val.slice(0, 2), [-1, -1]);
         ['ambient', 'pFL', 'tRR', 'sMpg', 'sDist', 'sAvg'].forEach((k) => assert.ok(!/\d/.test(v.texts[k].text), k + ': ' + v.texts[k].text));
         Object.keys(v.uniforms).forEach((l) => Object.keys(v.uniforms[l]).forEach((u) => v.uniforms[l][u].forEach((x) => assert.ok(isFinite(x), l + '.' + u))));
+    },
+
+    /* ---------------- the driver's choices ---------------- */
+    'choices: the settings offer exactly what there is, and unset is the design itself'() {
+        const o = {}; app.settings.forEach((x) => { o[x.key] = x; }); const ids = (k) => o[k].options.map((x) => x[0]), d = get(Lk.SETTINGS.reduce((q, k) => { q[k] = o[k].default; return q; }, {}));
+        assert.deepStrictEqual(ids('ringDial'), Lk.DIALS); assert.deepStrictEqual(ids('ringNeedle'), Object.keys(Lk.NEEDLES)); assert.deepStrictEqual(ids('ringBezel'), Object.keys(Lk.BEZELS)); assert.deepStrictEqual(ids('ringWell'), Lk.WELLS);
+        Lk.KEYS.forEach((k) => assert.deepStrictEqual(ids(k), Object.keys(Lk.GAUGES)));
+        assert.deepStrictEqual(Lk.configOf(d), Lk.configOf(get())); assert.deepStrictEqual(Lk.configOf(get({ ringLT: 'x', ringDial: 7 })), Lk.configOf(get()));
+        assert.ok(Sh.left().data.equals(Sh.left(d).data) && Sh.right().data.equals(Sh.right(d).data));
+    },
+    'choices: any gauge in any place, with its own scale, warning and nothing made up'() {
+        const u = build({ boost: 0.9, oil: 141, coolant: 113 }, {}, { ringLT: 'boost', ringLB: 'oil', ringRT: 'none', ringRB: 'coolant' }).uniforms;
+        assert.deepStrictEqual(u.wingL.u_val, [0.5, 0.845, 0, 2]); assert.deepStrictEqual([u.wingR.u_val[0], u.wingR.u_val[3]], [-2, 1], 'no gauge, and hot coolant'); assert.ok(u.wingL.u_red[0] > 1 && u.wingL.u_red[1] < 1);
+        assert.deepStrictEqual(build({ coolant: null, oil: null, soc: null, fuelL: null, boost: null, rangeKm: null }, {}, { ringLT: 'boost' }).uniforms.wingL.u_val.slice(0, 2), [-1, -1]);
+        const state = (c) => build({ coolant: c }).uniforms.wingL.u_val[2]; assert.deepStrictEqual([111, 112, 117, 118].map(state), [0, 1, 1, 2], 'the coolant warns from the start of its red part');
+        // every scale is drawn inside its sheet, clear of the arc and of the slide-out map
+        Object.keys(Lk.GAUGES).forEach((id) => { const set = get({ ringLT: id, ringLB: id, ringRT: id, ringRB: id });
+            [['left', G.WING_L], ['right', G.WING_R]].forEach((w) => { const s = Sh[w[0]](set), r = w[1]; let n = 0;
+                for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) if (s.data[y * r.w + x] > 40) { n++; const X = r.x + x, d = Math.hypot(960 - X, 360 - r.y - y); assert.ok(d < G.ARC.r, id + ' on its arc at ' + X + ', ' + (r.y + y)); assert.ok(x > 0 && x < r.w - 1 && y > 0 && y < r.h - 1, id + ' cut at the edge'); }
+                if (w[0] === 'left' && id !== 'none' && id !== 'fuel') { const y = Sh.iconY('left', id); let gap = 0; for (let x = 0; x < r.w; x++) if (s.data[(y[1] + 1 - r.y) * r.w + x] > 40 && r.x + x > 520) gap++; assert.strictEqual(gap, 0, id + ': the icon ends inside its place'); }
+                assert.ok(id === 'none' ? n === 0 : n > 300, id + ' ' + n); }); });
+        assert.notStrictEqual(Ring.artKey(get({ ringLT: 'boost' })), Ring.artKey(get()));
+    },
+    'choices: under the gear, and what can be left out'() {
+        const t = (s, over) => { const x = build(over || {}, {}, s).texts; return [x.lapStart.text, x.lap.text, x.lapReset.text]; };
+        assert.deepStrictEqual(t({ ringWell: 'trip' }), ['This trip', '14.3 mi', '39.9 mpg']); assert.deepStrictEqual(t({ ringWell: 'range' }), ['Fuel range', '298 mi', '']); assert.deepStrictEqual(t({ ringWell: 'none' }), ['', '', '']); assert.strictEqual(t({})[1], '0:00:00.00');
+        assert.strictEqual(t({ ringWell: 'trip' }, { consumption: 0.01 })[2], '199.9 mpg', 'just after a reset'); assert.strictEqual(build({ consumption: 0.01 }, { panel: OPEN }).texts.sMpg.text, '199.9');
+        assert.ok(!/\d/.test(t({ ringWell: 'trip' }, { tripKm: null, consumption: null }).join('')));
+        const v = build({}, {}, { ringOutside: false, ringClock: false, ringElectric: false }); ['ambient', 'ambientUnit', 'clock', 'evLabel', 'evRange', 'power'].forEach((k) => assert.strictEqual(v.texts[k].text, '', k)); assert.deepStrictEqual(v.uniforms.wingR.u_power, [0, 0]);
+        assert.strictEqual(v.uniforms.wingR.u_val[1], 0.72, 'the battery\'s arc stays'); assert.strictEqual(build({ rpm: 0 }, {}, { ringElectric: false }).texts.badge.text, 'EV');
+        assert.deepStrictEqual(build({}, {}, { ringDial: 'black', ringNeedle: 'red', ringBezel: 'gold' }).uniforms.ring.u_black, [1]);
     },
 
     /* ---------------- the drawing ---------------- */

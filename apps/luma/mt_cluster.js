@@ -230,7 +230,7 @@ class ClusterOut extends EventEmitter {
         });
     }
 
-    /** Draws and sends the static art, once a connection (the Glass Wing's again when its cards change). get: the settings. */
+    /** Draws and sends the static art, once a connection, and again when the chosen gauges or cards change. get: the settings. */
     sheets(get) {
         const key = this.theme.artKey ? this.theme.artKey(get || (() => undefined)) : 'drawn';
         if (!this.cr) return;
