@@ -38,7 +38,7 @@
 | `mt_ring_state.js` | what the Ring decides: slide-out panel, glows and their flash limit, badge, lap timer |
 | `mt_ring_geom.js`, `mt_ring_shaders.js`, `mt_ring_sheets.js` | the Ring's measures, effect shaders and static art |
 | `mt_meridian.js`, `mer_*.js`, `mer_art/` | Horizon: Meridian's own code, its settings and supervisor side |
-| `mt_glass.js`, `mt_glass_state.js`, `mt_glass_geom.js`, `mt_glass_shaders.js`, `mt_glass_cover.js`, `mt_glass_art.js` | Glass Wing: its layers and art, what its cards and pages say, its measures and shaders, the colors of a cover, and the painted parts that never change (baked by `tools/bake_glass.js`: the car reads a picture instead of working out blurs). The song and the next turn come from Horizon's reader (`mt_meridian.js` `lend()`) |
+| `mt_glass.js`, `mt_glass_state.js`, `mt_glass_geom.js`, `mt_glass_shaders.js`, `mt_glass_cover.js`, `mt_glass_colors.js`, `mt_glass_art.js` | Glass Wing: its layers and art, what its cards and pages say, its measures and shaders, the colors of a cover and of the wings, and the painted parts that never change (baked by `tools/bake_glass.js`: the car reads a picture instead of working out blurs). The song and the next turn come from Horizon's reader (`mt_meridian.js` `lend()`) |
 | `mt_map.js` | whether the app Maps on cluster has a phone map (its local socket, read-only) |
 | `mt_smooth.js` | the needle's spring |
 | `mt_format.js` | how each readout is written (speed, clock, dashes) |

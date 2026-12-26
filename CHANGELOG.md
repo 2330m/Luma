@@ -1,5 +1,16 @@
 # Changelog
 
+## Luma 2.4.0 (2026-12-26)
+
+- **Glass Wing: your colors.** Each wing in sapphire, crimson, emerald, violet, ice, amber or graphite (*Glass Wing* on the center screen). The
+  center panel and plain values follow the left wing. The red zone, the shift lights and warnings keep their own colors in every one.
+- **Glass Wing: more choices.** A card can stay empty; the driving mode badge and the colors from the album cover can be switched off.
+- All of its settings are on one page, with a live picture in the chosen colors.
+- **Fixed:** the tires on a small card ran over its slanted edge on the right wing, and long song titles a little on both. Another center page chosen
+  in the settings had no effect once the BC button had been used. *Next page* and *Slide panel* on the center screen did nothing with the BC
+  button set to *peek* or *off*. *Play demo* on Home always played the Ring, also in a mode that has the Glass Wing.
+- Not tested in a car.
+
 ## Luma 2.3.0 (2026-12-26)
 
 - **Glass Wing**, a third design, chosen per driving mode: speed and gear on two smoked-glass wings, four cards of your choice, and the

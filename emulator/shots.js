@@ -31,7 +31,7 @@ const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault'
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'noSign', value: false },
     { action: 'map', value: false }, { action: 'hybrid', value: { soc: 72, range: 19, power: 0 } }, app({ do: 'stopDemo' }), app({ do: 'untest' }), app({ do: 'resume' }), app({ do: 'lapReset' }),
     set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), { action: 'boost', value: null }, { action: 'song', value: null },
-    set('glassCenter', 'map'), set('glassLT', 'fuel'), set('glassLB', 'boost'), set('glassRT', 'batt'), set('glassRB', 'epower'), set('glassSub', 'oil'),
+    set('glassCenter', 'map'), set('glassLT', 'fuel'), set('glassLB', 'boost'), set('glassRT', 'batt'), set('glassRB', 'epower'), set('glassSub', 'oil'), set('glassColorL', 'sapphire'), set('glassColorR', 'crimson'), set('glassCover', true), set('glassBadge', true),
     // through COMFORT (Horizon), so that the Ring starts closed; then SPORT+, which has the Ring
     { action: 'mode', value: 4 }, wait(1500), { action: 'mode', value: 2 }, { action: 'scenario', value: 'drive' }, { action: 'at', value: 20 }];
 
@@ -71,6 +71,10 @@ const SCENARIOS = [
     ['glass-cover', glass(cruise, {}, [{ action: 'bc' }, wait(1200), { action: 'bc' }, wait(800), COVERED(3), wait(3500)]), G('media'), '27-glass-cover.png', 'A song with its cover: the center takes the cover\'s colors, the wings keep their own'],
     ['glass-hybrid', [set('modeComfort', 'glass'), { action: 'mode', value: 17 }].concat(ring({ speed: 58 }, { soc: 64, range: 17, power: -38 }, [wait(1600)])), G('tpms'), '28-glass-hybrid.png', 'The car in HYBRID (it follows the setting of COMFORT): the badge says so; on the battery, regenerating'],
     ['glass-cards', glass(cruise, {}, [SONG, set('glassLT', 'tpms'), set('glassLB', 'media'), set('glassRT', 'oil'), set('glassRB', 'trip'), set('glassSub', 'coolant'), { action: 'tyreLow', value: true }, wait(11000)]), G('tpms'), '26-glass-cards.png', 'Other cards: tires (one low), song, oil, trip; coolant under the speed'],
+    ['glass-tires', glass(cruise, {}, [set('glassLT', 'tpms'), set('glassLB', 'tpms'), set('glassRT', 'tpms'), set('glassRB', 'tpms'), { action: 'tyreLow', value: true }, wait(11000)]), G('tpms'), '29-glass-tires.png', 'The tires on all four cards: the same grid on both wings'],
+    ['glass-colors', glass({ rpm: 6300, speed: 116, gear: 3 }, { power: 60 }, [{ action: 'boost', value: 1.1 }, set('glassColorL', 'emerald'), set('glassColorR', 'violet'), wait(1500)]), G('tpms'), '30-glass-emerald-violet.png', 'Wing colors: emerald and violet; the red zone of the revs stays red'],
+    ['glass-ice', glass(cruise, { power: 22 }, [{ action: 'boost', value: 0.42 }, { action: 'map', value: true }, set('glassColorL', 'ice'), set('glassColorR', 'graphite'), wait(2500)]), G('map'), '31-glass-ice-graphite.png', 'Wing colors: ice and graphite'],
+    ['glass-amber', glass(cruise, {}, [set('glassColorL', 'amber'), set('glassColorR', 'amber'), set('glassLB', 'none'), set('glassBadge', false), wait(1500)]), G('tpms'), '32-glass-amber.png', 'Both wings amber, one card left empty, no badge'],
     ['glass-map-gone', glass(cruise, {}, [{ action: 'map', value: true }, wait(2500), { action: 'map', value: false }, wait(900)]), G('tpms'), null, 'The phone\'s map ends: the tires'],
     ['glass-no-hybrid', glass(cruise, {}, [{ action: 'hybrid', value: null }, wait(1500)]), G('tpms'), null, 'A car that sends no battery values: dashes'],
     ['glass-check-control', glass(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],

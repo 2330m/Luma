@@ -15,6 +15,7 @@ const Gl = require(A + 'mt_glass');
 const S = require(A + 'mt_glass_state');
 const SH = require(A + 'mt_glass_shaders');
 const Cv = require(A + 'mt_glass_cover');
+const Co = require(A + 'mt_glass_colors');
 const { ClusterOut } = require(A + 'mt_cluster');
 const { Engine } = require(A + 'mt_engine');
 const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', 'luma', 'app.json'), 'utf8'));
@@ -25,9 +26,9 @@ const T0 = { speed: 109.4, stage: 'D', gear: 4, program: null, coolant: 92, oil:
     consumption: 6.88, avgSpeed: 66, tripKm: 59.9, tripMin: 54, tyreP: { FL: 2.5, FR: 1.9, RL: 2.6, RR: 2.6 }, tyreT: { FL: 20, FR: 20, RL: 19, RR: 19 }, tyreTarget: { FL: 2.5, FR: 2.5, RL: 2.6, RR: 2.6 } };
 const SONG = { title: 'Midnight Drive', artist: 'The Night Run', progress: 0.62 };
 const signals = (over, o) => S.signalsOf(Object.assign({}, T0, over), Object.assign({ rpm: 2100, tankLitres: 46 }, o));
-function build(over, o, cfg, page, glow) {
+function build(over, o, cfg, page, glow, get) {
     const s = signals(over, o), c = Object.assign({}, S.DEFAULT_CONFIG, cfg);
-    return Gl.build({ state: S.buildGlassState(c, s, page || 'tpms'), signals: s, glow: glow || DARK, demo: false, night: false, get: () => undefined });
+    return Gl.build({ state: S.buildGlassState(c, s, page || 'tpms'), signals: s, glow: glow || DARK, demo: false, night: false, get: get || (() => undefined) });
 }
 const card = (id, over, o) => S.buildSideCardData(id, signals(over, o));
 
@@ -99,7 +100,7 @@ module.exports = {
             assert.strictEqual(v.uniforms.mid.u_prog[0], -1); assert.strictEqual(v.uniforms.mid.u_art[0], 0);
             Object.keys(v.uniforms).forEach((l) => Object.keys(v.uniforms[l]).forEach((u) => v.uniforms[l][u].forEach((x) => assert.ok(typeof x === 'number' && isFinite(x), l + '.' + u))));
         });
-        S.SIDE_WIDGETS.filter((w) => w !== 'media' && w !== 'tpms').forEach((w) => assert.strictEqual(S.buildSideCardData(w, S.signalsOf({}, {})).value, '–', w));
+        S.SIDE_WIDGETS.filter((w) => w !== 'media' && w !== 'tpms' && w !== 'none').forEach((w) => assert.strictEqual(S.buildSideCardData(w, S.signalsOf({}, {})).value, '–', w));
     },
     'boost: 0.01 bar, 255 invalid'() {
         const b = (v) => D.boost({ displayBoostPressure: v });
@@ -169,6 +170,39 @@ module.exports = {
         SH.inset(G.TRAY, G.ROUND).forEach((p) => assert.ok(inside(p, G.TRAY)));
         G.CARDS.forEach((c) => { assert.ok(c.room > 150 && c.text + c.room < G.trayX(c.top + 66) - 14); assert.ok(c.text > G.outerX(c.top) + G.GLASS + 35); });
     },
+    'tires on a card: inside the glass in all four places, the same distance from both sides, and mirrored'() {
+        G.CARDS.forEach((c, i) => {
+            const L = Gl.tireBox(-1, i), Rt = Gl.tireBox(1, i), out = G.outerX(c.top + 80) + G.GLASS, in_ = G.trayX(c.top + 24) - 14;
+            assert.ok(L.x0 - out >= 8 && in_ - L.x1 >= 8, 'left ' + i + ': ' + [L.x0 - out, in_ - L.x1]); assert.ok(Rt.x0 - (G.W - in_) >= 8 && G.W - out - Rt.x1 >= 8, 'right ' + i);
+            assert.ok(Math.abs((L.x0 - out) - (in_ - L.x1)) <= 2); assert.ok(Math.abs(L.x0 + Rt.x1 - G.W) <= 2);
+        });
+    },
+    'colours: the settings offer each one; unset or unknown is the design\'s own, not one pixel changed'() {
+        const o = {}; app.settings.forEach((x) => { o[x.key] = x; });
+        ['glassColorL', 'glassColorR'].forEach((k) => assert.deepStrictEqual(o[k].options.map((x) => x[0]), Co.IDS));
+        const get = (v) => (k) => (v || {})[k], own = Gl.painted(get()), same = Gl.painted(get({ glassColorL: 'nope', glassColorR: 'crimson' }));
+        assert.ok(own.left.equals(same.left) && own.right.equals(same.right)); assert.strictEqual(Gl.paintKey(get()), 'sapphire,crimson');
+        const d = build({}, {}, {}, 'tpms').uniforms, e = build({}, {}, {}, 'tpms', DARK, get({ glassColorL: 'sapphire', glassColorR: 'crimson' })).uniforms; assert.deepStrictEqual(d, e);
+    },
+    'colours: a wing takes the new one, its light too; figures, the red zone and warnings stay'() {
+        const get = (v) => (k) => v[k], c = { glassColorL: 'emerald', glassColorR: 'violet' }, a = Gl.painted(get({})), b = Gl.painted(get(c));
+        const at = (p, r, x, y) => { const i = ((y - r.y) * r.w + x - r.x) * 4; return [p[i], p[i + 1], p[i + 2], p[i + 3]]; }, L = G.RECT_L, Rr = G.RECT_R;
+        const l = at(b.left, L, 340, 320), r = at(b.right, Rr, 1920 - 340, 320); assert.ok(l[1] > l[0] + 40 && l[1] > l[2] + 20, 'green: ' + l); assert.ok(r[2] > r[1] + 40 && r[2] > r[0], 'violet: ' + r);
+        const zone = [Math.round(1920 - G.outerX(120) - 24), 120]; assert.deepStrictEqual(at(b.right, Rr, zone[0], zone[1]), at(a.right, Rr, zone[0], zone[1])); assert.ok(at(b.right, Rr, zone[0], zone[1])[0] > 150);
+        for (let i = 3; i < a.left.length; i += 4) assert.strictEqual(a.left[i], b.left[i], 'as see-through as before');
+        const over = { oil: 131, tyreP: T0.tyreP }, u = build(over, {}, { leftTop: 'oil', leftBottom: 'coolant' }, 'tpms', DARK, get(c));
+        assert.deepStrictEqual(u.uniforms.wingL.u_c0.slice(0, 3), [1, 0.624, 0.039], 'amber oil is amber'); assert.ok(u.uniforms.wingL.u_c1[1] > u.uniforms.wingL.u_c1[2]); assert.ok(u.texts.subb0.color[0] > 0.9);
+        assert.deepStrictEqual(u.uniforms.wingR.u_halo, [-1, -1]); Co.IDS.forEach((id) => { const q = build({}, {}, {}, 'media', DARK, get({ glassColorL: id, glassColorR: id })).uniforms; Object.keys(q).forEach((n) => Object.keys(q[n]).forEach((k) => q[n][k].forEach((x) => assert.ok(isFinite(x), n + '.' + k)))); });
+        // a wing in red or amber: a plain value must not look like a warning
+        ['crimson', 'amber'].forEach((id) => { const w = build({}, {}, { leftTop: 'oil' }, 'tpms', DARK, get({ glassColorL: id })).uniforms.wingL.u_c0; assert.ok(Math.min(w[0], w[1], w[2]) > 0.8, id + ': ' + w); });
+    },
+    'choices: an empty card, no badge, no cover colours'() {
+        const get = (v) => (k) => v[k], u = build({}, {}, { leftBottom: 'none' }); ['c1b0', 'c1b1', 'c1r0'].forEach((k) => assert.strictEqual(u.texts[k].text, '')); assert.strictEqual(u.uniforms.wingL.u_c1[3], 0);
+        const n = build({ modeName: 'sport' }, {}, {}, 'tpms', DARK, get({ glassBadge: false })); assert.strictEqual(n.texts.modeb0.text, ''); assert.strictEqual(n.uniforms.wingR.u_badge[3], 0);
+        const image = { width: 2, height: 2, data: Buffer.alloc(16, 200) }, song = Object.assign({ cover: { id: 3, image, colors: { a: { h: 10, s: 1 }, b: { h: 60, s: 1 } } } }, SONG);
+        const on = build({}, { media: song }, {}, 'media'), off = build({}, { media: song }, {}, 'media', DARK, get({ glassCover: false })), none = build({}, { media: SONG }, {}, 'media');
+        assert.notDeepStrictEqual(on.uniforms.mid.u_ca, off.uniforms.mid.u_ca); assert.deepStrictEqual(off.uniforms.mid.u_ca, none.uniforms.mid.u_ca); assert.strictEqual(off.uniforms.mid.u_art[0], 1, 'the cover itself is still there');
+    },
     'cover: its strongest colour, and a second well apart; gray or none is the cluster\'s blue; the wings never change'() {
         const pic = (f) => { const d = Buffer.alloc(64 * 64 * 4); for (let i = 0; i < 4096; i++) { const c = f(i % 64, i >> 6); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } return { width: 64, height: 64, data: d }; };
         const c = Cv.colorsOf(pic((x) => (x < 44 ? [220, 40, 40] : [30, 90, 230]))); assert.ok(c.a.h < 15 || c.a.h > 345, String(c.a.h)); assert.ok(Math.abs(c.b.h - 220) < 15, String(c.b.h));
@@ -197,6 +231,7 @@ module.exports = {
         out.start(); const c = Client.last;
         assert.strictEqual(c.px, 2, 'the fonts'); out.sheets(get()); out.sheets(get()); assert.strictEqual(c.px, 2 + 3 + 2, 'both wings, an empty cover, both sheets');
         out.sheets(get({ glassLT: 'oil' })); assert.strictEqual(c.px, 9, 'only the sheets again');
+        out.sheets(get({ glassLT: 'oil', glassColorL: 'ice' })); assert.strictEqual(c.px, 11, 'another colour: both wings painted again, the cover and the sheets stay');
     },
     'engine: shows where it is chosen, the button steps its pages, the map goes with it, and Check Control takes it away'() {
         const v = {}, fns = []; app.settings.forEach((s) => { v[s.key] = s.default; }); v.modeSport = 'glass';
@@ -219,6 +254,10 @@ module.exports = {
         eng.map.playing = true; run(800, 1); assert.strictEqual(o.slot, G.MAP); assert.strictEqual(eng.status().glass.page, 'map');
         eng.simulateBc(); run(100, 1); assert.strictEqual(o.slot, null); assert.strictEqual(eng.status().glass.page, 'tpms');
         feed(IF + 'checkcontrol.CheckControlMaster', 'basicList', [{ ccId: 5, ccID: 5, id: 5 }]); run(100, 1); assert.strictEqual(o.shown, false); assert.strictEqual(eng.decision.reason, 'cc');
+        // back up: the page chosen in the settings counts at once, also after the button; the centre screen's button works with the BC button off
+        feed(IF + 'checkcontrol.CheckControlMaster', 'basicList', [{ ccId: 5, ccID: 5, id: 5, activeState: 'INAKTIV' }]); run(16000, 1); assert.strictEqual(o.shown, true);
+        eng.simulateBc(); v.glassCenter = 'media'; eng._setting('glassCenter'); run(100, 1); assert.strictEqual(eng.status().glass.page, 'media');
+        v.bcMode = 'off'; const was = eng.status().glass.page; eng.simulateBc(); run(100, 1); assert.strictEqual(eng.status().glass.page, was); assert.strictEqual(eng.nextPage(), ''); run(100, 1); assert.notStrictEqual(eng.status().glass.page, was); v.bcMode = 'mtrack';
         run(1500, 2); assert.strictEqual(eng.design, 'mtrack'); assert.ok(o.stopped);
         eng.map.stop();
     },

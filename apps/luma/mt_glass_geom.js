@@ -22,10 +22,12 @@ const DOTS = { y: 580, step: 21 };
 const MAP = { x: 618, y: 134, w: 684, h: 422, src: { x: 155, y: 0, w: 778, h: 480 } };
 /** A wing's layer, and its painted picture (mt_glass_art.js). */
 const RECT_L = { x: 96, y: 44, w: 692, h: 562 }, RECT_R = { x: W - 96 - 692, y: 44, w: 692, h: 562 };
-/** The two cards of a wing (left): top and bottom; `text`: where its words start, `room` for them, `song`: the same for a song. */
+/** The two cards of a wing (left): top and bottom; `text`: where its words start, `room` for them, `song`: the same for a song, `tires`: the middle of the tires' two columns. */
 const CARDS = [[356, 454], [464, 562]].map((c) => {
     const text = outerX(c[0] + 33) + GLASS + 86, room = trayX(c[0] + 66) - 14 - 18 - text;
-    return { top: c[0], bottom: c[1], text, room, song: text - 36, songRoom: room + 32 };
+    // tires: the middle of the glass, where both rows are inside its slanted sides
+    const tires = (outerX(c[0] + 80) + GLASS + trayX(c[0] + 24) - 14) / 2;
+    return { top: c[0], bottom: c[1], text, room, song: text - 36, songRoom: trayX(c[0] + 18) - 14 - 20 - (text - 36), tires };
 });
 /** The middle of the big figures: speed, and its mirror image, the gear. The driving mode's badge under the gear. */
 const LX = 519, RX = W - 519;

@@ -556,9 +556,11 @@ function drawCard(side, yT, yB, id) {
   const al = left ? 'left' : 'right';
   const tx = outerX(yT + 33) + GLASS + 86, room = xr(yT + 66) - 18 - tx;                                    // text column
   if (id === 'tpms') {
+    // the same on both wings: two columns of fixed places, in the middle of the card's glass (its narrowest part over both rows)
+    const from = outerX(yT + 80) + GLASS, to = trayX(yT + 24) - 14, mid = X((from + to) / 2), x0 = mid - 98;
     [['FL', sig.tpms.fl], ['FR', sig.tpms.fr], ['RL', sig.tpms.rl], ['RR', sig.tpms.rr]].forEach(([k, c], i) => {
-      const x0 = left ? tx - 36 + (i % 2) * 118 : W - (tx - 36) - 236 + (i % 2) * 118 + 6;
-      parts(ctx, [[k, 500, 16, G], [String(c.psi), 700, 23, T, 9], ['psi', 400, 17, G, 4]], x0, yT + (i < 2 ? 41 : 76), 'left');
+      const x = x0 + (i % 2) * 108, y = yT + (i < 2 ? 45 : 77);
+      parts(ctx, [[k, 500, 16, G]], x, y, 'left'); parts(ctx, [[String(c.psi), 700, 23, T]], x + 58, y, 'right'); parts(ctx, [['psi', 400, 17, G]], x + 62, y, 'left');
     });
     return;
   }

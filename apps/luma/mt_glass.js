@@ -16,6 +16,7 @@ const G = require('./mt_glass_geom');
 const SH = require('./mt_glass_shaders');
 const St = require('./mt_glass_state');
 const Cv = require('./mt_glass_cover');
+const Co = require('./mt_glass_colors');
 const png = require('./mer_png');
 const jpeg = require('./mer_jpeg');
 const { Sheet } = require('./mt_raster');
@@ -65,14 +66,16 @@ function art(side, get) {
     if (side > 0) G.ICONS.forEach((id, i) => s.picture(icons, i * G.ICON, G.ICON, G.ICON, r.x + STRIP + i * G.ICON, r.y + STRIP));
     (side < 0 ? [cfg.leftTop, cfg.leftBottom] : [cfg.rightTop, cfg.rightBottom]).forEach((id, i) => {
         const c = G.CARDS[i], at = G.ICONS.indexOf(id);
-        if (id === 'tpms') ['FL', 'FR', 'RL', 'RR'].forEach((k, n) => { const x = tyreX(side, i, n), y = c.top + (n < 2 ? 41 : 76); s.text(F.regular, k, x, y, cap('r', 16)); s.text(F.regular, 'psi', x + PSI_AT + PSI_W + 4, y, cap('r', 17)); });
+        if (id === 'tpms') ['FL', 'FR', 'RL', 'RR'].forEach((k, n) => { const x = tyreX(side, i, n), y = tyreY(c, n); s.text(F.regular, k, x, y, cap('r', 16)); s.text(F.regular, 'psi', x + PSI_AT + PSI_W + 4, y, cap('r', 17)); });
         else if (id !== 'media') s.text(F.regular, St.buildSideCardData(id, {}).label, X(c.text), c.top + 35, cap('r', 21), { align: side < 0 ? 'left' : 'right' });
         if (at >= 0) s.picture(icons, at * G.ICON, G.ICON, G.ICON, X(c.text - 19) - G.ICON / 2, c.top + 28 - G.ICON / 2);
     });
     return s;
 }
-const PSI_AT = width('r', 'FR', 16) + 9, PSI_W = width('b', '00', 23);
-const tyreX = (side, i, n) => (side < 0 ? G.CARDS[i].text - 36 : G.W - G.CARDS[i].text - 194) + (n % 2) * 118;
+const PSI_AT = width('r', 'FR', 16) + 9, PSI_W = width('b', '00', 23), PSI_STEP = 108, TIRE_W = PSI_AT + PSI_W + 4 + width('r', 'psi', 17);
+/** Where a tire's name starts: the same grid on both wings, in the middle of the card. */
+const tyreX = (side, i, n) => Math.round((side < 0 ? G.CARDS[i].tires : G.W - G.CARDS[i].tires) - (PSI_STEP + TIRE_W) / 2) + (n % 2) * PSI_STEP;
+const tyreY = (c, n) => c.top + (n < 2 ? 45 : 77);
 
 /** Glyph cells (dst in panel px, src in atlas uv) of a big figure centred on x. */
 function cells(str, px, baseline, x) {
@@ -87,7 +90,7 @@ function cells(str, px, baseline, x) {
     return out.slice(0, 3);
 }
 /** Every setting build() and the state read: see mt_engine.js. */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub'];
+const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub', 'glassColorL', 'glassColorR', 'glassCover', 'glassBadge'];
 const WHITE = '#ffffff', GRAY = '#c2cbd9', DIM = '#6f7d92', AMBER = '#ffa51e';
 const has = (s) => /\d/.test(s);
 /** A value's pieces: numbers bold, units after them, the dots between. px, unit: their sizes. */
@@ -109,6 +112,10 @@ function build(input) {
     const win = (r) => [r.x, r.y, r.w, r.h], r3 = (v) => Math.round(v * 1000) / 1000;
     const gw = C.CAR.gearWindow, gearWin = [num(get('gearWindowX')) && get('gearWindowX') > 0 ? get('gearWindowX') : gw.x, gw.y - 4, gw.w, gw.h + 4];
     const U = {}, X = {}, page = st.activeCenter, used = {};
+    // the wings' colours; `own`: a colour of the design (0..255), as a wing of the chosen colour has it (0..1)
+    const col = { left: Co.of(get, 'left'), right: Co.of(get, 'right') }, own = (c, side) => Co.swap(c, col[side]).map((v) => r3(clamp(v / 255, 0, 1)));
+    // blue says "nothing special" on a card: the left wing's colour takes its place, or white where that would look like a warning
+    const plain = (hex, to) => (hex === St.PLAIN || hex === St.PLAIN_TEXT ? to : hex);
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; });
     /**
      * One line of pieces [text, face, size, colour, gap before] from a pool's layers. Too wide for maxW: all of it shrinks, to minK of its
@@ -148,12 +155,15 @@ function build(input) {
     if (T2) pill[2] = route(T2.split(' · '), 22, 516, 330);
 
     U.bg = { u_rect: [0, 0, G.W, G.GROUND], u_bright: [bright], u_base: [black, black, r3(black * 1.15)], u_map: [page === 'map' ? 1 : 0],
-        u_gearWin: gearWin, u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
+        u_left: own([10, 38, 78], 'left'), u_right: own([84, 14, 24], 'right'), u_gearWin: gearWin, u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
     const tp = sig.tpms || {}, media = sig.media, song = media && media.title ? media : null;
-    const cover = song && song.cover ? song.cover : null, colors = cover ? cover.colors : Cv.PLAIN, tint = Cv.uniformsOf(colors);
+    const cover = song && song.cover ? song.cover : null, tone = col.left.id === 'sapphire' ? Cv.PLAIN : { a: col.left.tone, b: { h: (col.left.tone.h + 19) % 360, s: col.left.tone.s * 0.9 } };
+    const colors = cover && get('glassCover') !== false ? cover.colors : tone, tint = Cv.uniformsOf(colors);
     const wheels = [tp.fl, tp.fr, tp.rl, tp.rr];
     U.mid = { u_rect: win(G.MID_RECT), u_bright: [bright], u_page: [St.CENTER_WIDGETS.indexOf(page)], u_prog: [song && num(song.progress) ? r3(clamp(song.progress, 0, 1)) : -1],
-        u_pill: [960].concat(pill.slice(1), 0), u_warn: wheels.map((w) => (w && w.warn ? 1 : 0)), u_ca: tint.u_ca, u_cb: tint.u_cb, u_art: [cover ? 1 : 0] };
+        u_pill: [960].concat(pill.slice(1), 0), u_warn: wheels.map((w) => (w && w.warn ? 1 : 0)), u_ca: tint.u_ca, u_cb: tint.u_cb, u_art: [cover ? 1 : 0],
+        // a tire that is fine must not have the colour of one that is low
+        u_tire: vec(col.left.info), u_top: own([15, 40, 80], 'left'), u_low: own([7, 20, 46], 'left'), u_left: own([56, 138, 255], 'left'), u_right: own([240, 56, 76], 'right') };
     if (page === 'tpms') wheels.forEach((w, i) => {
         const c = w || {}, right = i % 2, x = 960 + (right ? 92 : -92), y = 344 + (i < 2 ? -52 : 66), al = right ? 'left' : 'right';
         line('mid', [[num(c.psi) ? String(Math.round(c.psi)) : St.DASH, 'b', 30, c.warn ? AMBER : num(c.psi) ? WHITE : DIM], ['psi', 'r', 21, '#aab4c4', 6]], x, y, al);
@@ -181,8 +191,9 @@ function build(input) {
         while (list.length < 3) list.push({ dst: [0, 0, 0, 0], src: [0, 0, 0, 0] });
         const flat = (k, p) => list.reduce((o, c) => o.concat(c[k].map((v) => Math.round(v * p) / p)), []);
         // a value the car does not send has no bar at all: an empty one would read as zero
-        const accent = (c) => vec(c.kind === 'media_compact' ? Cv.rgb(colors.a, 0.6) : c.accent).concat(c.idle || c.value === St.DASH ? 0 : KIND[c.kind] || 0);
-        return { u_rect: win(rect), u_bright: [bright], u_side: [side], u_halo: [-1, -1], u_val: [val], u_c0: accent(pair[0]), u_c1: accent(pair[1]),
+        const accent = (c) => vec(c.kind === 'media_compact' ? Cv.rgb(colors.a, 0.6) : plain(c.accent, col.left.info)).concat(c.idle || c.value === St.DASH ? 0 : KIND[c.kind] || 0);
+        const light = side < 0 ? [[64, 168, 255], [24, 126, 255], [14, 88, 232]] : [[255, 62, 56], [246, 24, 36], [196, 10, 28]], where = side < 0 ? 'left' : 'right';
+        return { u_rect: win(rect), u_bright: [bright], u_side: [side], u_halo: [-1, -1], u_near: own(light[0], where), u_body: own(light[1], where), u_end: own(light[2], where), u_val: [val], u_c0: accent(pair[0]), u_c1: accent(pair[1]),
             u_ratio: pair.map((c) => r3(c.kind === 'media_compact' ? c.progress : c.kind === 'bi_bar' ? 0.5 + c.ratio / 2 : c.ratio || 0)),
             u_dst: flat('dst', 100), u_src: flat('src', 1e5), u_aa: [r3(edge)], u_badge: [0, 0, 0, 0], u_back: [0, 0, 0, 0], u_icon: [-1, 0] };
     };
@@ -192,25 +203,27 @@ function build(input) {
     // green before the red zone; at the fuel cut red that stays, with a bright middle that beats (Glow's halo runs from 0.48 to 0.80)
     U.wingR.u_halo = glow.haloGreen > 0 ? [0.95, -1] : glow.halo > 0 ? [-1, r3(clamp((glow.halo - 0.48) / 0.32, 0, 1))] : [-1, -1];
     // the driving mode the car reports
-    const most = badge.icon ? 176 : 200, own = width('b', badge.label, 22), mk = Math.min(1, most / own), lead = badge.icon ? 30 : 0, ww = own * mk, left = G.BADGE.x - (ww + lead) / 2;
-    line('mode', [[badge.label, 'b', 22 * mk, badge.tone]], left + lead, G.BADGE.y + 22 * mk * 0.36, 'left');
-    U.wingR.u_badge = vec(badge.tone).concat(Math.round(Math.max(120, ww + lead + 40) / 2)); U.wingR.u_back = badge.back.slice(0, 3).map((v) => r3(v / 255)).concat(badge.back[3]);
-    U.wingR.u_icon = [badge.icon ? G.ICONS.indexOf(badge.icon) : -1, Math.round(left + 10 - G.ICON / 2)];
+    const most = badge.icon ? 176 : 200, full = width('b', badge.label, 22), mk = Math.min(1, most / full), lead = badge.icon ? 30 : 0, ww = full * mk, left = G.BADGE.x - (ww + lead) / 2;
+    if (get('glassBadge') !== false) {
+        line('mode', [[badge.label, 'b', 22 * mk, badge.tone]], left + lead, G.BADGE.y + 22 * mk * 0.36, 'left');
+        U.wingR.u_badge = vec(badge.tone).concat(Math.round(Math.max(120, ww + lead + 40) / 2)); U.wingR.u_back = badge.back.slice(0, 3).map((v) => r3(v / 255)).concat(badge.back[3]);
+        U.wingR.u_icon = [badge.icon ? G.ICONS.indexOf(badge.icon) : -1, Math.round(left + 10 - G.ICON / 2)];
+    }
     const rpm = num(sig.rpm) ? String(Math.round(sig.rpm / 10) * 10).replace(/(\d)(\d{3})$/, '$1,$2') : St.DASH;
     line('rpm', [[rpm + ' RPM', 'r', 24, '#c6c0c6']], G.RX, 260, 'center');
     if (st.subReadout) {
         const s = st.subReadout, v = s.value.split(' ');
-        line('sub', [[s.label, 'r', 24, '#b9c1ce'], [v[0], 'b', 32, has(v[0]) ? St.SEVERITY_COLOR[s.severity] : DIM, 9]].concat(v[1] ? [[v[1], 'r', 21, '#b9c1ce', 8]] : []), G.LX, 318, 'center');
+        line('sub', [[s.label, 'r', 24, '#b9c1ce'], [v[0], 'b', 32, has(v[0]) ? plain(St.SEVERITY_COLOR[s.severity], col.left.text) : DIM, 9]].concat(v[1] ? [[v[1], 'r', 21, '#b9c1ce', 8]] : []), G.LX, 318, 'center');
     }
     if (input.demo) line('demo', [['DEMO', 'b', 16, '#f58b1f']], 960, 116, 'center');
     st.sideCards.forEach((c, n) => {
         const side = n < 2 ? -1 : 1, k = G.CARDS[n % 2], al = side < 0 ? 'left' : 'right', pool = 'c' + n, x = side < 0 ? k.text : G.W - k.text;
-        if (c.kind === 'tpms_grid') c.corners.forEach((q, i) => line(pool, [[q.psi, 'b', 23, q.warn ? AMBER : has(q.psi) ? WHITE : DIM]], tyreX(side, n % 2, i) + PSI_AT, k.top + (i < 2 ? 41 : 76), 'left', PSI_W));
+        if (c.kind === 'tpms_grid') c.corners.forEach((q, i) => line(pool, [[q.psi, 'b', 23, q.warn ? AMBER : has(q.psi) ? WHITE : DIM]], tyreX(side, n % 2, i) + PSI_AT + PSI_W, tyreY(k, i), 'right', PSI_W));
         else if (c.kind === 'media_compact') {
             const at = side < 0 ? k.song : G.W - k.song;
             line(pool, [[c.title, 'b', 24, c.idle ? '#93a0b4' : WHITE]], at, k.top + 38, al, k.songRoom); if (c.artist) line(pool, [[c.artist, 'r', 18, GRAY]], at, k.top + 63, al, k.songRoom);
         } else if (c.kind === 'bi_bar') line(pool, pieces(c.value, 23, 18.5), x, k.top + 67, al, k.room);      // one size for every value: it must not grow and shrink as the number moves
-        else line(pool, pieces(c.value, 28, 23), x, k.top + 67, al, k.room);
+        else if (c.kind !== 'none') line(pool, pieces(c.value, 28, 23), x, k.top + 67, al, k.room);
     });
     return { uniforms: U, texts: X, bright, pictures: { cover: { key: cover ? cover.id : 0, make: () => (cover ? jpeg.scaleCrop(cover.image, G.COVER.size, G.COVER.size) : null) } } };
 }
@@ -220,9 +233,23 @@ module.exports = {
     get FACES() { return { b: F.bold, r: F.regular }; },
     shaders: () => ({ ground: SH.ground(), mid: SH.mid(), wing: SH.wing() }),
     sheetSize: (e) => e.rect,
-    /** The painted pictures that never change, once a connection. */
-    painted: () => ({ left: picture('left').data, right: picture('right').data }),
+    /** The painted pictures, in the chosen colours (another key: painted again). The revs' red zone stays red. */
+    painted: (get) => {
+        const out = {}, a6 = [G.outerX(G.scaleY(0.75)) + G.BAND[0], G.scaleY(0.75)];
+        ['left', 'right'].forEach((side) => {
+            const c = Co.of(get || (() => undefined), side), p = picture(side), R = side === 'left' ? G.RECT_L : G.RECT_R;
+            const red = side === 'left' ? null : (x, y) => {
+                const m = G.W - (R.x + x + 0.5), Y = R.y + y + 0.5, o = m - G.outerX(Y); if (o < G.BAND[0] - 1 || o > G.BAND[1] + 1 || Y > a6[1] + 60 || Y < G.S1 - 6) return 0;
+                return clamp(((m - a6[0]) * 0.643 - (Y - a6[1]) * 0.767 + 14) / 14, 0, 1);
+            };
+            out[side] = c.id === Co.NATIVE[side] ? p.data : Co.paint(p.data, p.width, p.height, c.id, red);
+        });
+        return out;
+    },
+    paintKey: (get) => Co.of(get, 'left').id + ',' + Co.of(get, 'right').id,
     art: { left: (get) => art(-1, get), right: (get) => art(1, get) },
+    /** For the tests: where a card's tires stand. */
+    tireBox: (side, i) => ({ x0: tyreX(side, i, 0), x1: tyreX(side, i, 1) + TIRE_W }),
     /** The art depends on the chosen cards: another key draws it again. */
     artKey: (get) => { const c = St.configOf(get); return [c.leftTop, c.leftBottom, c.rightTop, c.rightBottom].join(); },
 };

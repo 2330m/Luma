@@ -45,7 +45,9 @@ Every emulator scenario is in [screenshots/REPORT.md](screenshots/REPORT.md).
   (HYBRID, ELECTRIC, SPORT, ...; a dash when it reports none). The bent scales outside run to 180 mph and 8,000 rpm. The right wing
   glows green from 5,600 to 5,999 rpm and red at the 6,500 cut, its bright middle pulsing twice a second at most.
 - **Four cards** of your choice: fuel, boost, battery, electric power (in %: the car sends no kW), oil, coolant, trip, outside
-  temperature, tires, song.
+  temperature, tires, song, or nothing.
+- **Colors:** sapphire and crimson, or each wing in emerald, violet, ice, amber or graphite. The red zone, the shift lights and warnings stay
+  as they are. The driving mode badge and the colors from the album cover can be switched off.
 - **The center:** the phone's live map with the next turn and the arrival, or tires, trip or song. The BC button steps them. Without a
   map it shows the tires. The song page takes its colors from the album cover; the wings keep their own blue and red.
 
@@ -54,6 +56,8 @@ Every emulator scenario is in [screenshots/REPORT.md](screenshots/REPORT.md).
 | ![Hybrid](screenshots/28-glass-hybrid.png) | ![Green](screenshots/22-glass-shift-green.png) |
 | **The song, with its cover's colors** | **Trip** |
 | ![Song](screenshots/27-glass-cover.png) | ![Trip](screenshots/24-glass-trip.png) |
+| **Emerald and violet** | **Ice and graphite** |
+| ![Emerald and violet](screenshots/30-glass-emerald-violet.png) | ![Ice and graphite](screenshots/31-glass-ice-graphite.png) |
 
 ## Horizon
 

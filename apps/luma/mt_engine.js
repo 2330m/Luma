@@ -291,6 +291,7 @@ class Engine extends EventEmitter {
 
     _setting(key) {
         if (this.stopped) return;
+        if (key === 'glassCenter') this.glass.reset();      // the page chosen now, not the one the button went to before
         if (key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) this._meridian();
         if (key === 'bcMode') this.peek.cancel();
         if (key === 'enabled' && this.get('enabled') !== false) { this.guard.reset(); }
@@ -520,6 +521,13 @@ class Engine extends EventEmitter {
         return '';
     }
     simulateBc() { this._bcClick(); this._tick(); }
+    /** The centre screen's own button for the next page (Glass Wing) or the slide panel (Ring): it works whatever the BC button is set to. */
+    nextPage() {
+        if (!this.decision.show || this.design === 'meridian') return 'Show the Ring or the Glass Wing first (its driving mode, or Play demo)';
+        if (this.design === 'glass') this.glass.press(this._mapPlaying()); else this.ring.panel.press(this._mapPlaying());
+        this._tick();
+        return '';
+    }
     /**
      * Parked check of the watchdog on this car: stops re-arming for 4 s. A KOMBI that plays renderer animations
      * fades the gear, speed and blades out about half a second later and the panels within about 3.5 s, and shows

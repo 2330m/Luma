@@ -12,6 +12,7 @@ const Sr = require('./mt_ring_sheets');
 const Gg = require('./mt_glass_geom');
 const Gl = require('./mt_glass');
 const Gs = require('./mt_glass_state');
+const Co = require('./mt_glass_colors');
 
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
 const hex = (c) => '#' + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
@@ -25,17 +26,17 @@ function drawGlass(cv, x0, y0, k, m) {
     cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
     cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#020408');
     const song = m.page === 'media', ca = U.mid.u_ca, shade = (f) => hex(ca.slice(0, 3).map((v) => v * ca[3] * f));
-    poly(Gg.TRAY.map((p) => P(p[0], p[1])), song ? shade(0.3) : '#0b1e3e');
+    poly(Gg.TRAY.map((p) => P(p[0], p[1])), song ? shade(0.3) : hex(U.mid.u_top.map((v, i) => (v + U.mid.u_low[i]) / 2)));
     if (m.page === 'map') text('Live phone map', 960, 350, 26, '#7dd3fc', 'center');
-    if (m.page === 'tpms') { const a = P(906, 226); cv.roundRect(a[0], a[1], 108 * k, 236 * k, 38 * k, '#1a4486'); }
+    if (m.page === 'tpms') { const a = P(906, 226); cv.roundRect(a[0], a[1], 108 * k, 236 * k, 38 * k, hex(U.mid.u_top.map((v) => v * 1.7))); }
     if (song) { const a = P(Gg.COVER.x, Gg.COVER.y); cv.roundRect(a[0], a[1], Gg.COVER.size * k, Gg.COVER.size * k, 20 * k, hex(ca)); }
     [[-1, U.wingL, ['#0a3a86', '#0a2350', '#0d2f6e', '#2f8cff'], 180, 6], [1, U.wingR, ['#7c1024', '#3a0a16', '#560c1c', '#ff3148'], 8, 8]].forEach((w) => {
-        const side = w[0], u = w[1], q = w[2], X = (x) => (side < 0 ? x : Gg.W - x), at = (o, y) => P(X(O(y) + o), y), mid = (Gg.BAND[0] + Gg.BAND[1]) / 2, thick = (Gg.BAND[1] - Gg.BAND[0]) * 0.8 * k;
+        const side = w[0], u = w[1], chosen = Co.of(m.get, side < 0 ? 'left' : 'right'), q = w[2].map((h) => hex(Co.swap([1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255), chosen))), X = (x) => (side < 0 ? x : Gg.W - x), at = (o, y) => P(X(O(y) + o), y), mid = (Gg.BAND[0] + Gg.BAND[1]) / 2, thick = (Gg.BAND[1] - Gg.BAND[0]) * 0.8 * k;
         cv.polyline([P(X(720), Gg.TOP), at(0, Gg.TOP), at(0, Gg.BEND), at(0, Gg.BOT), P(X(728), Gg.BOT)], Math.max(1.5, 5 * k), q[3]);
         cv.polyline([at(mid, Gg.S1), at(mid, Gg.BEND), at(mid, Gg.S0)], thick, q[2]);
         if (side > 0) cv.polyline([at(mid, Gg.S1), at(mid, Gg.scaleY(0.75))], thick, '#b01820');
         const v = u.u_val[0], y = Gg.scaleY(v);
-        if (v >= 0) { cv.polyline(y < Gg.BEND ? [at(mid, Gg.S0), at(mid, Gg.BEND), at(mid, y)] : [at(mid, Gg.S0), at(mid, y)], thick, side < 0 ? '#1c7cff' : '#f0202c'); const a = at(Gg.BAND[0] - 3, y), b = at(Gg.BAND[1] + 1, y); cv.line(a[0], a[1], b[0], b[1], Math.max(1.5, 5 * k), '#ffffff'); }
+        if (v >= 0) { cv.polyline(y < Gg.BEND ? [at(mid, Gg.S0), at(mid, Gg.BEND), at(mid, y)] : [at(mid, Gg.S0), at(mid, y)], thick, hex(u.u_body)); const a = at(Gg.BAND[0] - 3, y), b = at(Gg.BAND[1] + 1, y); cv.line(a[0], a[1], b[0], b[1], Math.max(1.5, 5 * k), '#ffffff'); }
         for (let i = 0; i <= w[4]; i++) { const t = Gg.scaleY(i / w[4]); text(String(w[3] * i / w[4]), X(O(t) - 30), t + 9, 27, '#b4bac4', side < 0 ? 'right' : 'left'); }
         poly([[O(104) + Gg.GLASS + 14, 104], [600, 104], [762, 306], [736, 346], [O(346) + Gg.GLASS, 346], [O(Gg.BEND) + Gg.GLASS, Gg.BEND]].map((p) => P(X(p[0]), p[1])), q[0]);
         Gg.CARDS.forEach((c, i) => {
@@ -48,7 +49,7 @@ function drawGlass(cv, x0, y0, k, m) {
             bar(0, 1, '#ffffff30'); if (hi - lo > 0.004) bar(lo, hi, hex(e));
         });
     });
-    const b = U.wingR.u_badge, bp = P(Gg.BADGE.x - b[3], Gg.BADGE.y - Gg.BADGE.h / 2); cv.roundRect(bp[0], bp[1], b[3] * 2 * k, Gg.BADGE.h * k, Gg.BADGE.h * k / 2, '#141a26');
+    const b = U.wingR.u_badge; if (b[3] > 0) { const bp = P(Gg.BADGE.x - b[3], Gg.BADGE.y - Gg.BADGE.h / 2); cv.roundRect(bp[0], bp[1], b[3] * 2 * k, Gg.BADGE.h * k, Gg.BADGE.h * k / 2, '#141a26'); }
     const t = m.t || {};
     text(num(t.speed) ? String(Math.round(t.speed / 1.609344)) : '–', Gg.LX, 228, 98, '#ffffff', 'center'); text('MPH', Gg.LX, 260, 24, '#b9c1ce', 'center'); text(m.gear, Gg.RX, 228, 98, '#ffffff', 'center');
     Gl.TEXTS.forEach((s) => { const x = st.texts[s.name]; if (x && x.text) { const f = Gl.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });

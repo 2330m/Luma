@@ -47,6 +47,8 @@ uniform vec4 u_gearWin;
 uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
 uniform float u_map;     // 1: the phone's map shows through the center panel
+uniform vec3 u_left;     // each wing's glow on the ground
+uniform vec3 u_right;
 float win(vec2 p, vec4 r, float f) {
     if (r.z <= 0.0) return 1.0;
     vec2 q = max(r.xy - p, p - r.xy - r.zw);
@@ -58,7 +60,8 @@ void main() {
     if (p.y < 616.0) {
         col = ${rgb('#010206')};
         float r = length(vec2(420.0 - 960.0 + abs(p.x - 960.0), p.y - 320.0)) / 560.0;
-        vec4 hue = p.x < 960.0 ? mix(vec4(0.0392, 0.1490, 0.3059, 0.55), vec4(0.0196, 0.0706, 0.1569, 0.32), clamp(r / 0.55, 0.0, 1.0)) : mix(vec4(0.3294, 0.0549, 0.0941, 0.55), vec4(0.1490, 0.0235, 0.0471, 0.34), clamp(r / 0.55, 0.0, 1.0));
+        float far = clamp(r / 0.55, 0.0, 1.0);
+        vec4 hue = vec4((p.x < 960.0 ? u_left : u_right) * (1.0 - 0.52 * far), 0.55 - 0.22 * far);
         col = mix(col, hue.rgb, hue.a * clamp((1.0 - r) / 0.45, 0.0, 1.0) * cov(p.y - 615.0));
     }
     col = max(col, u_base);
@@ -80,6 +83,11 @@ uniform vec4 u_warn;     // a low tire: front left, front right, rear left, rear
 uniform vec4 u_ca;       // media: the cover's colour (as at half lightness), and how much darker it is as a large area
 uniform vec4 u_cb;       // and a second one
 uniform float u_art;     // 1: there is a cover
+uniform vec3 u_top;      // the panel's ground, top and bottom, in the left wing's colour; and the rim's two ends
+uniform vec3 u_low;
+uniform vec3 u_tire;
+uniform vec3 u_left;
+uniform vec3 u_right;
 uniform sampler2D u_cover;
 float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, vec2(0.0))) + min(max(a.x, a.y), 0.0) - r; }
 // the colour lighter than half: l from 0.5 to 1
@@ -118,23 +126,23 @@ void main() {
                 acc = over(acc, pic, cov(k));
             }
             acc = over(acc, lift(u_ca.rgb, 0.74), 0.85 * cov(abs(k) - 1.0));
-        } else if (u_page > 0.5) acc = vec4(mix(${rgb('#0f2850')}, ${rgb('#07142e')}, clamp((p.y - 134.0) / 422.0, 0.0, 1.0)), 1.0);
+        } else if (u_page > 0.5) acc = vec4(mix(u_top, u_low, clamp((p.y - 134.0) / 422.0, 0.0, 1.0)), 1.0);
         if (u_page > 0.5 && u_page < 1.5) {                          // the car from above
             float body = box(c, vec2(54.0, 118.0), 38.0);
-            acc = over(acc, mix(${rgb8([34, 96, 190])}, ${rgb8([16, 52, 116])}, clamp(c.y / 236.0 + 0.5, 0.0, 1.0)), 0.52 * cov(body));
+            acc = over(acc, u_top * (2.4 - 0.95 * clamp(c.y / 236.0 + 0.5, 0.0, 1.0)), 0.52 * cov(body));
             acc = over(acc, ${rgb8([160, 182, 214])}, 0.75 * cov(abs(body) - 1.1));
             float glass = min(box(c + vec2(0.0, 44.0), vec2(38.0, 20.0), 11.0), box(c - vec2(0.0, 49.0), vec2(36.0, 17.0), 10.0));
             acc = over(acc, ${rgb8([160, 182, 214])}, 0.45 * cov(abs(glass) - 1.1));
             vec2 w = vec2(abs(c.x) - 55.0, c.y < 0.0 ? c.y + 54.0 : c.y - 62.0);
             float low = c.y < 0.0 ? (c.x < 0.0 ? u_warn.x : u_warn.y) : (c.x < 0.0 ? u_warn.z : u_warn.w), tyre = box(w, vec2(7.0, 20.0), 4.0);
-            vec3 hue = mix(${rgb('#2f8cff')}, ${rgb('#ff9f0a')}, low);
+            vec3 hue = mix(u_tire, ${rgb('#ff9f0a')}, low);
             acc = over(acc, hue, max(cov(tyre), 0.42 * (1.0 - smoothstep(0.0, 12.0, tyre))));
         }
-        if (song < 0.5) { vec2 h = vec2(c.x, (p.y - 134.0) / 0.24); acc = over(acc, ${rgb8([92, 164, 255])}, 0.42 * clamp(1.0 - length(h) / 270.0, 0.0, 1.0)); }
+        if (song < 0.5) { vec2 h = vec2(c.x, (p.y - 134.0) / 0.24); acc = over(acc, mix(u_left, vec3(1.0), 0.16), 0.42 * clamp(1.0 - length(h) / 270.0, 0.0, 1.0)); }
         if (u_pill.y + u_pill.z > 0.0) {
             float t = u_pill.y > 0.0 ? box(p - vec2(960.0, 184.0), vec2(u_pill.y, 24.0), 11.0) : 1e3, b = u_pill.z > 0.0 ? box(p - vec2(960.0, 508.0), vec2(u_pill.z, 24.0), 11.0) : 1e3, k = min(t, b);
             acc = over(acc, vec3(0.0), 0.45 * (1.0 - smoothstep(-6.0, 14.0, k)));
-            acc = over(acc, ${rgb8([10, 34, 82])}, 0.95 * cov(k)); acc = over(acc, ${rgb8([76, 146, 250])}, 0.55 * cov(abs(k) - 0.8));
+            acc = over(acc, u_top, 0.95 * cov(k)); acc = over(acc, u_left, 0.62 * cov(abs(k) - 0.8));
         }
         if (song > 0.5 && u_prog >= 0.0) {                           // how far the song is
             float x = p.x - 800.0, b = box(p - vec2(960.0, 499.0), vec2(160.0, 3.0), 3.0), e = 320.0 * u_prog;
@@ -146,11 +154,12 @@ void main() {
     }
     // the rim, blue to red, or the cover's own; and a flare on its top edge
     float t = clamp((p.x - 618.0) / 684.0, 0.0, 1.0);
-    vec4 rim = t < 0.5 ? mix(${'vec4(0.2196, 0.5412, 1.0, 0.95)'}, vec4(0.3451, 0.4941, 0.8392, 0.80), t * 2.0) : t < 0.8 ? mix(vec4(0.3451, 0.4941, 0.8392, 0.80), vec4(0.5882, 0.3294, 0.6275, 0.80), (t - 0.5) / 0.3) : mix(vec4(0.5882, 0.3294, 0.6275, 0.80), vec4(0.9412, 0.2196, 0.2980, 0.95), (t - 0.8) * 5.0);
+    float blend = t < 0.5 ? 0.34 * t : t < 0.8 ? 0.17 + 1.23 * (t - 0.5) : 0.54 + 2.3 * (t - 0.8);
+    vec4 rim = vec4(mix(u_left, u_right, blend), 0.95 - 0.15 * min(t, 1.0 - t) * 2.0);
     if (song > 0.5) rim = vec4(t < 0.6 ? mix(lift(u_ca.rgb, 0.60), u_ca.rgb * 0.96, t / 0.6) : mix(u_ca.rgb * 0.96, lift(u_cb.rgb, 0.58), (t - 0.6) / 0.4), 0.92);
     acc = over(acc, rim.rgb, rim.a * cov(abs(d) - 1.2));
     float x = clamp(1.0 - abs(c.x) / 130.0, 0.0, 1.0), y = abs(p.y - 134.0);
-    acc = over(acc, mix(${rgb('#7db8ff')}, lift(u_ca.rgb, 0.65), song), 0.30 * x * exp(-y * y / 70.0));
+    acc = over(acc, mix(mix(u_left, vec3(1.0), 0.35), lift(u_ca.rgb, 0.65), song), 0.30 * x * exp(-y * y / 70.0));
     acc = over(acc, vec3(1.0), x * cov(y - 1.5));
     ${OUT}
 }
@@ -173,7 +182,7 @@ function wing() {
         float two = step(1.5, ${u}.a) * step(${u}.a, 2.5), yv = mix(${f(y0)}, ${f(y1)}, ${v}), yf = mix(${f(y0)}, ${f((y0 + y1) / 2)}, two), g = o - ${f(G.GLASS + 20)};
         if (${u}.a > 0.5 && ${u}.a < 2.5 && g > -14.0 && g < 40.0) {
             float slab = max(max(-g, g - 15.0) * cs, max(${f(y1)} - p.y, p.y - ${f(y0)}));
-            acc = over(acc, mix(${rgb8([96, 156, 246])}, ${rgb8([255, 120, 138])}, R), 0.25 * cov(slab));
+            acc = over(acc, mix(u_near, vec3(1.0), 0.22), 0.25 * cov(slab));
             float lit = max(max(-g, g - 15.0) * cs, max(min(yv, yf) - p.y, p.y - max(yv, yf)));
             float on = step(1.0, abs(yf - yv));
             acc = over(acc, ${u}.rgb, on * max(0.34 * (1.0 - smoothstep(0.0, 11.0, lit)), cov(lit)));
@@ -198,6 +207,9 @@ function wing() {
     return HEAD + `
 uniform float u_side;    // -1 left, 1 right
 uniform vec2 u_halo;     // right: the green shift light, and the red one's bright middle; -1 none
+uniform vec3 u_near;     // the wing's light: at the pointer, under it, at the scale's end
+uniform vec3 u_body;
+uniform vec3 u_end;
 uniform float u_val;     // the scale's value, 0..1; -1 none
 uniform vec4 u_c0;       // the cards' accents, and what their bars are: 0 none, 1 a level, 2 from the middle, 3 a song
 uniform vec4 u_c1;
@@ -220,15 +232,17 @@ void main() {
     float up = step(p.y, ${f(G.BEND)}), cs = mix(${f(lean(slope[1]))}, ${f(lean(slope[0]))}, up);
     float o = m.x - ${f(G.outerX(G.BEND))} - (p.y - ${f(G.BEND)}) * mix(${f(slope[1])}, ${f(slope[0])}, up);
     if (o < 100.0) {
-        vec3 hue = mix(${rgb8([64, 168, 255])}, ${rgb8([255, 62, 56])}, R);
+        // over 6,000 the light is red, whatever colour the wing has
+        float zone = R * step(0.0, dot(m - ${v2([a6, y6])}, vec2(0.643, -0.767)));
+        vec3 hue = mix(u_near, ${rgb8([255, 62, 56])}, zone);
         float in_ = cov(max(${f(G.BAND[0])} - o, o - ${f(G.BAND[1])}) * cs) * cov(max(${f(G.S1 - 5)} - p.y, p.y - ${f(G.S0 + 3)}));
         float yv = mix(${f(G.S0)}, ${f(G.S1)}, u_val), y = p.y - yv, on = step(0.0, u_val);
         if (in_ > 0.0 && on > 0.5) {
             float t = y / (${f(G.S0 + 4)} - yv);
-            vec4 near = vec4(hue, 1.0), far = mix(vec4(0.0549, 0.3451, 0.9098, 0.80), vec4(0.7686, 0.0392, 0.1098, 0.82), R), mid_ = mix(vec4(0.0941, 0.4941, 1.0, 0.92), vec4(0.9647, 0.0941, 0.1412, 0.92), R);
+            vec4 near = vec4(hue, 1.0), far = vec4(mix(u_end, vec3(0.7686, 0.0392, 0.1098), zone), 0.81), mid_ = vec4(mix(u_body, vec3(0.9647, 0.0941, 0.1412), zone), 0.92);
             vec4 l = t < 0.22 ? mix(near, mid_, clamp(t / 0.22, 0.0, 1.0)) : mix(mid_, far, clamp((t - 0.22) / 0.78, 0.0, 1.0));
             acc = over(acc, l.rgb, l.a * in_ * cov(-y) * step(0.002, u_val));
-            acc = over(acc, mix(${rgb8([88, 166, 255])}, ${rgb8([255, 74, 66])}, R), 0.62 * in_ * (y < 0.0 ? clamp(1.0 + y / 44.0, 0.0, 1.0) : clamp(1.0 - y / 22.0, 0.0, 1.0)));
+            acc = over(acc, hue, 0.62 * in_ * (y < 0.0 ? clamp(1.0 + y / 44.0, 0.0, 1.0) : clamp(1.0 - y / 22.0, 0.0, 1.0)));
         }
         // the ticks and the 6,500 mark over the light, and 6,000 where the red begins
         acc = over(acc, ${rgb('#f2f7ff')}, texture2D(u_sheet, v_uv).r * step(82.0, p.y));
@@ -239,7 +253,7 @@ void main() {
         }
         if (on > 0.5) {
             float end = max(max(${f(G.BAND[0] - 3)} - o, o - ${f(G.BAND[1] + 1)}), 0.0);
-            acc = over(acc, mix(${rgb('#5fb0ff')}, ${rgb('#ff4a42')}, R), 0.62 * exp(-(y * y + end * end) / 150.0));
+            acc = over(acc, hue, 0.62 * exp(-(y * y + end * end) / 150.0));
             acc = over(acc, vec3(1.0), cov(end - 0.5) * cov(abs(y) - 2.75));
         }
     }

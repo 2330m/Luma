@@ -16,7 +16,7 @@ const C = require('./mt_config');
 const Fm = require('./mt_format');
 
 const CENTER_WIDGETS = ['map', 'tpms', 'trip', 'media'];
-const SIDE_WIDGETS = ['fuel', 'boost', 'batt', 'epower', 'oil', 'coolant', 'trip', 'ambient', 'tpms', 'media'];
+const SIDE_WIDGETS = ['fuel', 'boost', 'batt', 'epower', 'oil', 'coolant', 'trip', 'ambient', 'tpms', 'media', 'none'];
 const SUB_READOUTS = ['oil', 'coolant', 'none'];
 const DEFAULT_CONFIG = Object.freeze({ center: 'map', leftTop: 'fuel', leftBottom: 'boost', rightTop: 'batt', rightBottom: 'epower', subReadout: 'oil' });
 const THRESHOLDS = Object.freeze({ OIL_WARN_F: C.GAUGE.oil.hot * 9 / 5 + 32, OIL_CRIT_F: C.GAUGE.oil.crit * 9 / 5 + 32, MAX_SPEED_MPH: 180, MAX_RPM: 8000, BOOST_MAX_BAR: 1.8 });
@@ -134,6 +134,7 @@ function buildSideCardData(id, s) {
             return { kind: 'media_compact', label: '', accent: BLUE, idle, title: idle ? 'No media' : truncateText(m.title, 40), artist: idle ? '' : truncateText(m.artist, 48),
                 progress: !idle && num(m.progress) ? clamp(m.progress, 0, 1) : 0 };
         }
+        case 'none': return { kind: 'none', label: '', value: '', accent: BLUE };
         default: return { kind: 'text', label: '', value: DASH, accent: '#64748b' };
     }
 }
@@ -173,5 +174,5 @@ class Pages {
     }
 }
 
-module.exports = { CENTER_WIDGETS, SIDE_WIDGETS, SUB_READOUTS, DEFAULT_CONFIG, THRESHOLDS, SEVERITY_COLOR, MAP_SETTLE_MS, DASH,
+module.exports = { PLAIN: BLUE, PLAIN_TEXT: SEVERITY_COLOR.normal, CENTER_WIDGETS, SIDE_WIDGETS, SUB_READOUTS, DEFAULT_CONFIG, THRESHOLDS, SEVERITY_COLOR, MAP_SETTLE_MS, DASH,
     resolveConfig, configOf, resolveOilSeverity, resolveBadge, MODES, STILL, formatGear, truncateText, turnText, resolveCenterSlot, signalsOf, buildSideCardData, buildGlassState, Pages };

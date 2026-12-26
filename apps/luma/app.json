@@ -2,7 +2,7 @@
   "id": "luma",
   "title": "Luma",
   "description": "A digital cluster for BMW iDrive 7 with three designs, chosen per driving mode. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -636,6 +636,10 @@
         [
           "media",
           "Song"
+        ],
+        [
+          "none",
+          "Nothing"
         ]
       ]
     },
@@ -684,6 +688,10 @@
         [
           "media",
           "Song"
+        ],
+        [
+          "none",
+          "Nothing"
         ]
       ]
     },
@@ -732,6 +740,10 @@
         [
           "media",
           "Song"
+        ],
+        [
+          "none",
+          "Nothing"
         ]
       ]
     },
@@ -780,6 +792,10 @@
         [
           "media",
           "Song"
+        ],
+        [
+          "none",
+          "Nothing"
         ]
       ]
     },
@@ -802,6 +818,90 @@
           "Nothing"
         ]
       ]
+    },
+    {
+      "key": "glassColorL",
+      "label": "Glass Wing: left wing color",
+      "type": "choice",
+      "default": "sapphire",
+      "options": [
+        [
+          "sapphire",
+          "Sapphire (blue)"
+        ],
+        [
+          "crimson",
+          "Crimson (red)"
+        ],
+        [
+          "emerald",
+          "Emerald (green)"
+        ],
+        [
+          "violet",
+          "Violet"
+        ],
+        [
+          "ice",
+          "Ice (cyan)"
+        ],
+        [
+          "amber",
+          "Amber"
+        ],
+        [
+          "graphite",
+          "Graphite (silver)"
+        ]
+      ]
+    },
+    {
+      "key": "glassColorR",
+      "label": "Glass Wing: right wing color",
+      "type": "choice",
+      "default": "crimson",
+      "options": [
+        [
+          "sapphire",
+          "Sapphire (blue)"
+        ],
+        [
+          "crimson",
+          "Crimson (red)"
+        ],
+        [
+          "emerald",
+          "Emerald (green)"
+        ],
+        [
+          "violet",
+          "Violet"
+        ],
+        [
+          "ice",
+          "Ice (cyan)"
+        ],
+        [
+          "amber",
+          "Amber"
+        ],
+        [
+          "graphite",
+          "Graphite (silver)"
+        ]
+      ]
+    },
+    {
+      "key": "glassCover",
+      "label": "Glass Wing: colors from the album cover",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "glassBadge",
+      "label": "Glass Wing: driving mode badge",
+      "type": "bool",
+      "default": true
     },
     {
       "key": "merSpeedUnit",

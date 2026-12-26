@@ -81,7 +81,7 @@ class ClusterOut extends EventEmitter {
         this.test = false;
         this.aliveAnim = 0;
         this.connectAt = 0;
-        this.paintedOnce = false; this.pictureKeys = {};      // the pictures this connection has
+        this.paintKey = null; this.pictureKeys = {};      // the pictures this connection has
         this.sheetKey = '';      // the art this connection's sheets hold (a new one's are empty)
         this.textAnims = {};
         this.textArmAt = 0;
@@ -233,13 +233,15 @@ class ClusterOut extends EventEmitter {
     /** Draws and sends the static art, once a connection (the Glass Wing's again when its cards change). get: the settings. */
     sheets(get) {
         const key = this.theme.artKey ? this.theme.artKey(get || (() => undefined)) : 'drawn';
-        if (!this.cr || this.sheetKey === key) return;
-        if (this.theme.PICTURES && !this.paintedOnce) {
-            const P = this.theme.PICTURES, done = this.theme.painted();
+        if (!this.cr) return;
+        const paint = this.theme.PICTURES ? this.theme.paintKey(get || (() => undefined)) : null;
+        if (paint !== null && this.paintKey !== paint) {
+            const P = this.theme.PICTURES, done = this.theme.painted(get);
             // a layer waits until all its pictures are there: one that comes later starts black
-            Object.keys(P).forEach((k) => this.cr.pixels(this.refs['picture:' + k], null, done[k] || Buffer.alloc(P[k].w * P[k].h * 4)));
-            this.paintedOnce = true;
+            Object.keys(P).forEach((k) => { if (done[k] || this.paintKey === null) this.cr.pixels(this.refs['picture:' + k], null, done[k] || Buffer.alloc(P[k].w * P[k].h * 4)); });
+            this.paintKey = paint;
         }
+        if (this.sheetKey === key) return;
         Object.keys(this.theme.art).forEach((k) => this.cr.pixels(this.refs['sheet:' + k], null, this.theme.art[k](get).data));
         this.sheetKey = key;     // only once sent: a draw that throws is tried again next time
     }
@@ -266,7 +268,7 @@ class ClusterOut extends EventEmitter {
         // a picture that came with the view (the song's cover); 0: none, the one there is not drawn
         Object.keys(view.pictures || {}).forEach((k) => {
             const p = view.pictures[k];
-            if (!this.paintedOnce || !p.key || this.pictureKeys[k] === p.key) return;
+            if (this.paintKey === null || !p.key || this.pictureKeys[k] === p.key) return;
             this.pictureKeys[k] = p.key;
             this.cr.pixels(this.refs['picture:' + k], null, p.make()); n++;
         });

@@ -28,7 +28,7 @@ const TABS = [
     ['diag', 'Diagnostics'], ['about', 'About'],
 ];
 const RING_KEYS = ['ringGreen', 'bcMode', 'bcPeekSec', 'tankLitres', 'speedCal', 'clock24', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold'];
-const GLASS_KEYS = ['glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub'];
+const GLASS_KEYS = ['glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub', 'glassColorL', 'glassColorR', 'glassCover', 'glassBadge'];
 const MODE_KEYS = ['followMode', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback', 'fixedTheme'];
 const MERIDIAN_KEYS = ['merMap', 'merTurns', 'merMessages', 'merCold', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit', 'tankLitres'];
 const SAFETY_KEYS = ['enabled', 'autoStart', 'ccGuard', 'speedTimeout', 'watchdog', 'preload'];
@@ -137,13 +137,14 @@ class Page {
     }
 
     /** One setting (h px tall): its label, and a toggle (bool) or its value with a chevron (opens the picker). */
-    row(cv, x, y, w, key, h) {
+    row(cv, x, y, w, key, h, strip) {
         const it = this.item(key);
         if (!it) return;
         h = h || 48;
         const base = y + Math.round(h / 2) + 6;
         cv.roundRect(x, y, w, h, 10, '#ffffff06');
-        cv.text(it.label, x + 18, base, 17, COL.text, { literal: true });
+        const label = strip && it.label.indexOf(strip) === 0 ? it.label.charAt(strip.length).toUpperCase() + it.label.slice(strip.length + 1) : it.label;
+        cv.text(label, x + 18, base, 17, COL.text, { literal: true });
         if (it.type === 'bool') {
             const on = this.get(key) === true;
             const sx = x + w - 70, sy = y + Math.round((h - 24) / 2);
@@ -158,13 +159,13 @@ class Page {
         }
     }
     /** Settings in columns; the rows close up (to 36 px) where the screen has no room below the page. */
-    rows(cv, keys, x, y, colW, cols, bottom) {
+    rows(cv, keys, x, y, colW, cols, bottom, strip) {
         const per = Math.ceil(keys.length / cols);
         const pitch = Math.max(40, Math.min(52, Math.floor((bottom - y + 4) / per))), h = pitch - 4;
         keys.forEach((k, i) => {
             const c = Math.floor(i / per), r = i % per;
             const yy = y + r * pitch;
-            if (yy + h <= bottom) this.row(cv, x + c * (colW + 16), yy, colW, k, h);
+            if (yy + h <= bottom) this.row(cv, x + c * (colW + 16), yy, colW, k, h, strip);
         });
     }
 
@@ -242,8 +243,8 @@ class Page {
         if (st && st.restore) this.button(cv, CX + 208, by, 196, bh, 'Resume Luma', () => eng.resume(), 'resume', 'primary');
         else this.button(cv, CX + 208, by, 196, bh, 'BMW display now', () => eng && eng.restore(), 'restore', '');
         if (st && st.demo) this.button(cv, CX + 416, by, 194, bh, 'Stop demo', () => eng.stopDemo('stopped'), 'demo', 'warn');
-        else this.button(cv, CX + 416, by, 194, bh, 'Play demo', () => { const r = eng && eng.startDemo(); if (r) this.flash(r); }, 'demo', '');
-        cv.text(st && !st.parked ? 'The demo and the test pattern play only while parked' : 'Demo: about a minute of simulated driving in the Ring, marked DEMO', CX, by + 82, 15, COL.faint, { literal: true });
+        else this.button(cv, CX + 416, by, 194, bh, 'Play demo', () => { const r = eng && eng.startDemo(st && st.theme); if (r) this.flash(r); }, 'demo', '');
+        cv.text(st && !st.parked ? 'The demo and the test pattern play only while parked' : 'Demo: about a minute of simulated driving in the ' + (st && st.theme === 'glass' ? 'Glass Wing' : 'Ring') + ', marked DEMO', CX, by + 82, 15, COL.faint, { literal: true });
         // live preview
         const k = 0.34, px = CR - 1920 * k, py = 66;
         const mer = !!(st && st.design === 'meridian' && st.meridian);
@@ -262,7 +263,7 @@ class Page {
         else this.button(cv, CX, by, 190, bh, 'Play demo', () => { const r = eng && eng.startDemo(); if (r) this.flash(r); }, 'pdemo', 'primary');
         if (st && st.test) this.button(cv, CX + 202, by, 210, bh, 'Test pattern off', () => eng.testPattern(false), 'ptest', 'warn');
         else this.button(cv, CX + 202, by, 210, bh, 'Test pattern', () => { const r = eng && eng.testPattern(true); if (r) this.flash(r); }, 'ptest', '');
-        this.button(cv, CX + 424, by, 180, bh, 'Slide panel', () => eng && eng.simulateBc(), 'pbc', '');
+        this.button(cv, CX + 424, by, 180, bh, 'Slide panel', () => { const r = eng && eng.nextPage(); if (r) this.flash(r); }, 'pbc', '');
         if (eng) {
             const on = st && st.ring && st.ring.lapRunning;
             this.button(cv, CX + 616, by, 180, bh, on ? 'Lap stop' : 'Lap start', () => eng.lapToggle(), 'plap', on ? 'warn' : '');
@@ -282,16 +283,16 @@ class Page {
     }
     glassTab(cv, bottom, st) {
         const eng = this.eng;
-        this.title(cv, CX, 74, 'Glass Wing: what it shows');
-        this.rows(cv, GLASS_KEYS, CX, 88, 560, 1, bottom - 70);
-        const x = CX + 590, k = (CR - x) / 1920;
+        this.title(cv, CX, 74, 'Glass Wing: what it shows, and its colors');
+        this.rows(cv, GLASS_KEYS, CX, 88, 372, 2, bottom - 70, 'Glass Wing: ');
+        const x = CX + 790, k = (CR - x) / 1920;
         if (eng) Pv.draw(cv, x, 88, k, eng.previewModel(true));
         const by = 88 + 720 * k + 22;
         if (st && st.demo) this.button(cv, x, by, 170, 46, 'Stop demo', () => eng.stopDemo('stopped'), 'gdemo', 'warn');
         else this.button(cv, x, by, 170, 46, 'Play demo', () => { const r = eng && eng.startDemo('glass'); if (r) this.flash(r); }, 'gdemo', 'primary');
-        if (st && st.design === 'glass') this.button(cv, x + 182, by, 170, 46, 'Next page', () => eng.simulateBc(), 'gpage', '');
+        if (st && st.design === 'glass') this.button(cv, x + 182, by, 170, 46, 'Next page', () => { const r = eng.nextPage(); if (r) this.flash(r); }, 'gpage', '');
         cv.text('The BC button steps the center: the phone\'s map if there is one, tires, trip, song.', CX, bottom - 40, 15, COL.dim, { literal: true });
-        cv.text('Brightness, night, clock, fuel tank and the green shift glow are under Ring: they are for both.', CX, bottom - 14, 14, COL.faint, { literal: true });
+        cv.text('Brightness, night, fuel tank, speed calibration and the green shift glow are under Ring: they are for both.', CX, bottom - 14, 14, COL.faint, { literal: true });
     }
     modesTab(cv, bottom, st) {
         this.title(cv, CX, 74, 'Driving modes');
