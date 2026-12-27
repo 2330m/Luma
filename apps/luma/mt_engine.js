@@ -46,7 +46,9 @@ const { MapFeed } = require('./mt_map');
 
 /** The designs with pages in the center: their theme, their map's place (e: the engine), the setting with the page they open on. */
 const PAGED = { glass: { theme: Glass, map: () => GlassGeom.MAP, first: 'glassCenter' }, apex: { theme: Apex, map: () => ApexGeom.MAP, first: 'apexCenter' },
-    vista: { theme: Vista, map: (e) => VistaGeom.mapSlot(e.get('vistaMap'), e.wide), first: 'vistaCenter' } };
+    vista: { theme: Vista, map: (e) => VistaGeom.mapSlot(e.get('vistaMap'), e.wide, e.get('vistaSharp') === true), first: 'vistaCenter' } };
+/** Horizon's accents, for its miniature. */
+const ACCENT = { copper: '#e0a478', sapphire: '#5c9dff', emerald: '#4fdca0', violet: '#b48cff', ice: '#6fe3f5', silver: '#cfd8e6' };
 const num = (v) => typeof v === 'number' && isFinite(v);
 const T = C.TIMING;
 
@@ -318,7 +320,7 @@ class Engine extends EventEmitter {
 
     _bcClick() {
         const mode = this.get('bcMode') || 'mtrack', now = this.now();
-        this.lastBc = now;
+        this.lastBc = this.busyAt = now;
         // the panel belongs to the Ring: with Horizon or BMW's cluster up, the button is only BMW's
         if (mode === 'mtrack' && this.design === 'mtrack' && this.decision.show) { this.log.info('BC button: Ring panel ' + this.ring.panel.press(this._mapPlaying())); return; }
         if (mode === 'mtrack' && PAGED[this.design] && this.decision.show) { this.log.info('BC button: ' + M.THEME_LABEL[this.design] + ' page ' + this._press()); return; }
@@ -335,6 +337,7 @@ class Engine extends EventEmitter {
 
     _setting(key) {
         if (this.stopped) return;
+        this.busyAt = this.now();
         if (key === '_electric') return;                    // its own note, not a choice
         if (key === 'apexCenter') this.apex.reset();
         if (key === 'vistaCenter') this.vista.reset();
@@ -465,7 +468,7 @@ class Engine extends EventEmitter {
             this.out.setPreload(this.get('preload') !== false);
             if (this.out.hostMap) {
                 // asked for only while the theme shows; with the car's display back, the map is on its own place again
-                this.out.hostMap(!d.show ? null : PAGED[this.design] ? (this[this.design].wantsMap(this._first(this.design), this._mapPlaying()) ? PAGED[this.design].map(this) : null)
+                this.out.hostMap(!d.show ? null : PAGED[this.design] ? (this._mapPlaying() ? PAGED[this.design].map(this) : null)
                     : this.ring.panel.wantsMap(this._mapPlaying()) ? Geom.MAP : null);
             }
             const willShow = d.show || d.reason === 'hold';
@@ -490,7 +493,7 @@ class Engine extends EventEmitter {
      * first change to one of them is as quick as every later one.
      */
     _prepare(now) {
-        if (this.ready || now - this.started < T.prepareMs || now - (this.stepAt || 0) < T.prepareStepMs) return;
+        if (this.ready || now - this.started < T.prepareMs || now - (this.stepAt || 0) < T.prepareStepMs || now - (this.busyAt || -1e12) < T.prepareMs) return;      // not while somebody is trying things out
         const sp = this.tele.get('speed'); if (!num(sp) || sp > T.parkedKmh || this.demo) return;
         if (!this.steps) {
             const gets = { apex: this.apexGet, vista: this.vistaGet };
@@ -686,6 +689,7 @@ class Engine extends EventEmitter {
             if (this.design !== 'apex') { this.apex.shown = this._first('apex'); if (this.apex.shown === 'map') this.apex.shown = t.tyreP ? 'tpms' : 'speed'; this._apexRows(); }
             return { apex: true, view: this._apexView(t, t.rpm, false, now), rows: this.apexGet.rows, page: this.apex.shown, rpm: t.rpm, get: this.get };
         }
+        if (design === 'meridian') return { horizon: true, t, page: '', map: !!(this.out && this.out.theme && this.out.theme.live), accent: ACCENT[this.get('merAccent')] || ACCENT.copper, get: this.get };
         if (design === 'vista') {
             if (this.design !== 'vista') this.vista.shown = GlassState.resolveCenterSlot(this._first('vista'), { mapActive: false, tpms: !!t.tyreP });
             return { vista: true, view: this._vistaView(t, t.rpm, false, now), page: this.vista.shown, t, rpm: t.rpm, get: this.vistaGet };

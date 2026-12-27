@@ -58,11 +58,10 @@ void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec3 col = vec3(0.0);
     if (p.y < 616.0) {
-        col = ${rgb('#010206')};
-        float r = length(vec2(420.0 - 960.0 + abs(p.x - 960.0), p.y - 320.0)) / 560.0;
+                float r = length(vec2(420.0 - 960.0 + abs(p.x - 960.0), p.y - 320.0)) / 560.0;
         float far = clamp(r / 0.55, 0.0, 1.0);
         vec4 hue = vec4((p.x < 960.0 ? u_left : u_right) * (1.0 - 0.52 * far), 0.55 - 0.22 * far);
-        col = mix(col, hue.rgb, hue.a * clamp((1.0 - r) / 0.45, 0.0, 1.0) * cov(p.y - 615.0));
+        col = mix(col, hue.rgb, 0.55 * hue.a * clamp((1.0 - r) / 0.45, 0.0, 1.0) * cov(p.y - 615.0));
     }
     col = max(col, u_base);
     float a = p.x > 1200.0 ? win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) : 1.0;

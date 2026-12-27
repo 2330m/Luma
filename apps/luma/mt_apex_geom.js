@@ -6,7 +6,7 @@
 const W = 1920, SAFE = 615, GROUND = 668;
 /** The tachometer: its upper edge climbs to 2,880 rpm, then runs flat; the band hangs BAR px under it. */
 const TACH = { x0: 210, x1: 1520, top: 132, rise: 198, flat: 0.36, pow: 1.85, bar: 54, max: 8000, red: 6000, cut: 6500 };
-const TACH_RECT = { x: 190, y: 76, w: 1350, h: 320 };
+const TACH_RECT = { x: 190, y: 76, w: 1352, h: 320 };
 function tachPoint(t) {
     const f = Math.max(0, Math.min(1, t)), u = Math.max(0, 1 - f / TACH.flat);
     return [TACH.x0 + f * (TACH.x1 - TACH.x0), TACH.top + TACH.rise * Math.pow(u, TACH.pow)];

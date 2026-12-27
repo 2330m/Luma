@@ -31,7 +31,9 @@ const width = (k, s, px, sp) => F.width(face(k), s, cap(k, px), sp || 0);
 const OK = '#f4f7fb', WHITE = '#ffffff', GRAY = St.GRAY, LABEL = '#9fb0c5', SOFT = '#b4c1d2', DASH = Gs.DASH;
 
 const EFFECTS = [
-    { name: 'bg', shader: 'ground', rect: { x: 0, y: 0, w: G.W, h: G.GROUND }, z: 0, pictures: { u_dusk: 'dusk' } },
+    { name: 'bg', shader: 'ground', rect: { x: 0, y: 0, w: G.W, h: G.GROUND }, z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } },
+    // on the map's page the middle is the phone's alone: three strips in the ground's place, so that nothing is drawn over the map itself
+    { name: 'edgeL', shader: 'ground', rect: G.EDGES[0], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } }, { name: 'edgeR', shader: 'ground', rect: G.EDGES[1], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } }, { name: 'edgeF', shader: 'ground', rect: G.EDGES[2], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } },
     { name: 'mid', shader: 'mid', rect: G.MID_RECT, z: 5, pictures: { u_cover: 'cover', u_car: 'car' } },
     { name: 'left', shader: 'wing', rect: G.RECT_L, z: 8, sheet: 'left' },
     { name: 'right', shader: 'wing', rect: G.RECT_R, z: 8, sheet: 'right' },
@@ -40,7 +42,7 @@ const EFFECTS = [
     { name: 'top', shader: 'top', rect: G.TOP_RECT, z: 10 },
     { name: 'pills', shader: 'pills', rect: G.PILL_RECT, z: 10, sheet: 'icons', pictures: { u_thumb: 'thumb' } },
 ];
-const PICTURES = { dusk: { w: G.DUSK.w, h: G.DUSK.h }, car: { w: G.CAR.w, h: G.CAR.h }, cover: { w: G.COVER.px, h: G.COVER.px }, thumb: { w: G.PILL.thumb, h: G.PILL.thumb } };
+const PICTURES = { dusk: { w: G.DUSK.w, h: G.DUSK.h }, sky: { w: G.SKY.w, h: G.SKY.h }, car: { w: G.CAR.w, h: G.CAR.h }, cover: { w: G.COVER.px, h: G.COVER.px }, thumb: { w: G.PILL.thumb, h: G.PILL.thumb } };
 
 /** Text layers: each is written from its left end and gets its place and size with its string. */
 const TEXTS = [], TEXT = {}, POOL = { b: [], r: [] };
@@ -104,7 +106,23 @@ function signSheet() { const s = sheet(G.SIGN_RECT), x = G.SIGN.x + G.SIGN.w / 2
 function iconSheet() { const s = new Sheet(G.ICONS.w, G.ICONS.h, 0, 0); bolt(s, 8, 3, 1.2); pump(s, 36, 3.5, 1.2); return s; }
 
 /* ---------------- the pictures ---------------- */
-let duskPic = null, carPic = null;
+let duskPic = null, skyPic = null, carPic = null;
+/** Both sides go to black (BMW's signs stand there), and so does the foot: how much of a picture is left at (x, y), panel px. */
+const footOf = (y) => { const t = clamp((y - 490) / 122, 0, 1); return 1 - t * t * (3 - 2 * t); };
+const sideOf = (x) => { const s = Math.min(x, 1920 - x) / 640; return 1 - clamp(s < 0.45 ? 0.97 - 0.75 * s : (1 - s) * 1.15, 0, 1); };
+/** The plain night sky with a breath of light in the middle: painted once, so that the cluster only reads it. */
+function sky() {
+    if (skyPic) return skyPic;
+    const W = G.SKY.w, H = G.SKY.h, d = Buffer.alloc(W * H * 4), S = []; for (let x = 0; x < W; x++) S.push(sideOf(x * 4 + 2));
+    for (let y = 0, p = 0; y < H; y++) {
+        const py = y * 4 + 2, f = footOf(py) * 255, gy = (py - 330) / 300;
+        for (let x = 0; x < W; x++, p += 4) {
+            const gx = (x * 4 + 2 - 960) / 760, t = Math.max(0, 1 - Math.sqrt(gx * gx + gy * gy)), g = t * (0.30 + 0.25 * t), k = f * S[x], grain = 0.5 + ((x * 7 + y * 13) % 5 - 2) / 5;
+            d[p] = (0.02 + 0.149 * g) * k + grain; d[p + 1] = (0.032 + 0.176 * g) * k + grain; d[p + 2] = (0.06 + 0.254 * g) * k + grain; d[p + 3] = 255;
+        }
+    }
+    return (skyPic = d);
+}
 /** Hills at dusk under a few stars: painted once, at half size. */
 function dusk() {
     if (duskPic) return duskPic;
@@ -112,17 +130,17 @@ function dusk() {
     const hill = (y, a, b, q) => { const o = []; for (let i = 0; i < W; i++) { const x = i * 2 + 1; o.push((y - a * Math.sin(x / b + q) - a * 0.45 * Math.sin(x / (b * 0.37) + q * 2) - 3 * Math.sin(x / 29 + q)) / 2); } return o; };
     const hills = [[hill(400, 26, 190, 1), vec('#343a55')], [hill(446, 22, 150, 3.2), vec('#232a3e')], [hill(505, 18, 230, 0.4), vec('#141a28')]], sun = vec('#e9a67d');
     // each column's hills by their tops: over the first one there is only sky
-    const top = hills.map((h) => Float64Array.from(h[0])), tone = hills.map((h) => h[1].map((c) => c * 255)), S = sun.map((c) => c * 255), A = top[0], B = top[1], D = top[2];
+    const top = hills.map((h) => Float64Array.from(h[0])), tone = hills.map((h) => h[1].map((c) => c * 255)), S = sun.map((c) => c * 255), A = top[0], B = top[1], D = top[2], side = new Float64Array(W); for (let x = 0; x < W; x++) side[x] = sideOf(x * 2 + 1);
     for (let y = 0, p = 0; y < H; y++) {
         const v = (y + 0.5) / H; let i = 1; while (i < stops.length - 1 && v > stops[i][0]) i++;
         const t = clamp((v - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]), 0, 1), sky = [0, 1, 2].map((c) => (stops[i - 1][1][c] + (stops[i][1][c] - stops[i - 1][1][c]) * t) * 255), r0 = sky[0], g0 = sky[1], b0 = sky[2];
-        const gy = (y * 2 + 1 - 400) / 150, g2 = gy * gy, reach = g2 < 1 ? 410 * Math.sqrt(1 - g2) : 0;      // how far the sun's light goes in this row
+        const foot = footOf(y * 2 + 1), gy = (y * 2 + 1 - 400) / 150, g2 = gy * gy, reach = g2 < 1 ? 410 * Math.sqrt(1 - g2) : 0;      // how far the sun's light goes in this row
         for (let x = 0; x < W; x++, p += 4) {
             let r = r0, g = g0, b = b0; const dx = x + 0.5 - 480;
             if (dx < reach && dx > -reach) { const n = 1 - Math.sqrt(dx * dx / 168100 + g2), k = n * (0.22 + 0.28 * n); r += (S[0] - r) * k; g += (S[1] - g) * k; b += (S[2] - b) * k; }
             const at = y + 1;
             if (at > A[x] || at > B[x] || at > D[x]) for (let h = 0; h < 3; h++) { const a = at - top[h][x]; if (a > 0) { const c = tone[h], k = a > 1 ? 1 : a; r += (c[0] - r) * k; g += (c[1] - g) * k; b += (c[2] - b) * k; } }
-            const grain = ((x * 7 + y * 13) % 5 - 2) / 5 + 0.5;               // evens out the steps of a dark gradient
+            const grain = ((x * 7 + y * 13) % 5 - 2) / 5 + 0.5, k = foot * side[x]; r *= k; g *= k; b *= k;               // evens out the steps of a dark gradient
             d[p] = r + grain; d[p + 1] = g + grain; d[p + 2] = b + grain; d[p + 3] = 255;
         }
     }
@@ -135,14 +153,14 @@ function dusk() {
 const car = () => carPic || (carPic = png.decode(Buffer.from(require('./mt_vista_art').car, 'base64')).data);
 
 /** Every setting build() reads: see mt_engine.js. */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaMap', 'vistaTurn', 'vistaInset', 'vistaColor', 'vistaSport', 'vistaLimit', 'vistaCover', '_petrol'];
+const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaMap', 'vistaTurn', 'vistaInset', 'vistaColor', 'vistaSport', 'vistaLimit', 'vistaCover', 'vistaSharp', '_petrol'];
 const numeric = (s) => /^[-+–\d.,:%°\sFmipsgG]+$/.test(s);
 
 function build(input) {
     const get = input.get, s = input.signals, page = input.page, cfg = input.cfg || St.configOf(get), shown = St.shownOf(cfg, s, page), tone = St.toneOf(cfg, s.slot), sport = tone === St.SPORT;
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) *
         (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
-    const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 4, 0, 24) / 255;
+    const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255;
     const U = {}, X = {}, used = { b: 0, r: 0 }, B1 = [bright];
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; });
     /** Writes str on a layer. Wider than room: smaller, to 0.85 (or `least`) of its size; words are then cut with an ellipsis, a number never is. Returns its width. */
@@ -167,9 +185,9 @@ function build(input) {
     const dim = (t, c) => (t === DASH ? GRAY : c);
 
     /* the ground: the map's window, or what a page has behind it */
-    const gw = C.CAR.gearWindow, win = (r) => [r.x, r.y, r.w, r.h], slot = G.mapSlot(cfg.fit, input.full), song = s.media && s.media.title ? s.media : null, cover = song && song.cover ? song.cover : null;
+    const win = (r) => [r.x, r.y, r.w, r.h], slot = G.mapSlot(cfg.fit, input.full), song = s.media && s.media.title ? s.media : null, cover = song && song.cover ? song.cover : null;
     const tint = page === 'media' && cover && cfg.cover ? Cv.uniformsOf(cover.colors) : null;
-    U.bg = { u_bright: B1, u_base: [black, black, r3(black * 1.15)], u_gearWin: [num(get('gearWindowX')) && get('gearWindowX') > 0 ? get('gearWindowX') : gw.x, gw.y - 4, gw.w, gw.h + 4],
+    U.bg = { u_bright: B1, u_base: [black, black, r3(black * 1.15)], u_gearWin: C.stripWindow(get),
         u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow),
         u_scene: [page === 'map' ? 0 : page === 'clean' || page === 'trip' ? 1 : tint ? 3 : 2, page === 'trip' ? 0.42 : 0], u_map: win(slot), u_edge: [cfg.fit === 'fit' ? 1 : cfg.fit === 'inside' ? 2 : 0],
         u_ca: tint ? tint.u_ca : [0, 0, 0, 0], u_cb: tint ? tint.u_cb : [0, 0, 0, 0] };
@@ -187,8 +205,10 @@ function build(input) {
     U.left = { u_bright: B1, u_edge: vec(tone.edge), u_light: vec(tone.light), u_line: [G.WING.line, 80, 456, 0], u_bars: range ? (cfg.petrol ? [part(s.fuelPct), -1, 1, 1] : [part(s.battSocPct), part(s.fuelPct), 0, 1]) : [-1, -1, 0, 0],
         u_ink0: vec(range ? (cfg.petrol ? fuel : '#86bfe8') : LABEL), u_ink1: vec(range ? fuel : LABEL), u_fuel: vec(low ? St.AMBER : '#f3cdb0'), u_split: [G.BAR.x[1] - 10] };
     const far = (v) => Ax.show(v, '');
+    // an empty battery has no electric range to send: then its charge alone, not a dash before it
+    const bare = !num(s.evRangeMi) && num(s.battSocPct), ev = bare ? [Math.round(s.battSocPct) + '%', ''] : [far(s.evRangeMi), ' mi' + pct(s.battSocPct)];
     if (range && cfg.petrol) pair([far(s.fuelRangeMi), 29, dim(far(s.fuelRangeMi), WHITE)], [' mi' + pct(s.fuelPct), 23, fuel], 110, 538, 'left');
-    else if (range) { pair([far(s.evRangeMi), 29, dim(far(s.evRangeMi), WHITE)], [' mi' + pct(s.battSocPct), 23, '#86bfe8'], 110, 538, 'left'); pair([far(s.fuelRangeMi), 29, dim(far(s.fuelRangeMi), WHITE)], [' mi', 23, fuel], 316, 538, 'left'); }
+    else if (range) { pair([ev[0], 29, dim(ev[0], WHITE)], [ev[1], 23, '#86bfe8'], 110, 538, 'left'); pair([far(s.fuelRangeMi), 29, dim(far(s.fuelRangeMi), WHITE)], [' mi', 23, fuel], 316, 538, 'left'); }
     const time = St.drive(s.tripMin), mi = St.miles(s.tripMi), mpg = Ax.show(s.tripMpg, '', 1), W = St.wheels(s), psi = W.map((w) => Ax.show(w && w.psi, '')), lv = W.map(Ax.tireLevel);
     const lvTone = (l, c) => (l === 2 ? St.RED : l === 1 ? St.AMBER : c);
     if (shown.left === 'trip') [[mi, ' mi'], time, [mpg, ' mpg']].forEach((c, i) => pair([c[0], 28, dim(c[0], OK)], [c[1], 20, LABEL], cells.trip[i], 554, 'left'));
@@ -238,7 +258,9 @@ function build(input) {
         const V = up ? G.COVER.high : G.COVER.low, x = V.x + V.size + 38, w = G.COVER.right - x, y = V.y + V.size / 2, on = num(song.pos) && num(song.len) && song.len > 0;
         const at = on ? clamp(song.pos / song.len, 0, 1) : num(song.progress) ? clamp(song.progress, 0, 1) : null;
         m.u_song[0] = at === null ? -1 : Math.round(at * w * 2) / 2 / w;
-        say('b', song.title, x, y - 34, 'left', up ? 46 : 54, WHITE, w, 0.66); if (song.artist) say('r', song.artist, x, y + 12, 'left', 31, '#c0cad8', w, 0.75);
+        // too long: first without its guests, then smaller, then cut
+        const px = up ? 46 : 54, lone = song.title.replace(/\s*[([](feat|ft|with)\b.*$/i, ''), title = lone && width('b', song.title, px) * 0.8 > w ? lone : song.title;
+        say('b', title, x, y - 34, 'left', up ? 46 : 54, WHITE, w, 0.66); if (song.artist) say('r', song.artist, x, y + 12, 'left', 31, '#c0cad8', w, 0.75);
         if (on) { say('r', St.mmss(song.pos), x, y + 94, 'left', 23, SOFT); say('r', '-' + St.mmss(Math.max(0, song.len - Math.floor(song.pos))), x + w, y + 94, 'right', 23, SOFT); }
     }
     if (page === 'tpms') {
@@ -266,14 +288,17 @@ function build(input) {
         const right = P.right - cfg.inset;
         if (cfg.pill === 'mode') { const w = Math.round(width('b', badge.label, 22) + 44); pills.u_right = [right - w, w, 2]; pills.u_tone = vec(badge.tone).concat(1); say('b', badge.label, right - w + 22, 575, 'left', 22, badge.tone); }
         else {
-            const c = cfg.petrol ? fuel : '#86bfe8', a = far(cfg.petrol ? s.fuelRangeMi : s.evRangeMi) + ' mi', b = pct(cfg.petrol ? s.fuelPct : s.battSocPct), at = s.turn && s.turn.at ? ' · ' + s.turn.at : '', wa = width('b', a, 24), wb = b ? width('r', b, 24) : 0, wc = at ? width('r', at, 23) : 0, w = Math.round(wa + wb + wc + 74), x = right - w + 52;
+            const c = cfg.petrol ? fuel : '#86bfe8', a = !cfg.petrol && bare ? ev[0] : far(cfg.petrol ? s.fuelRangeMi : s.evRangeMi) + ' mi', b = !cfg.petrol && bare ? '' : pct(cfg.petrol ? s.fuelPct : s.battSocPct), at = s.turn && s.turn.at ? ' · ' + s.turn.at : '', wa = width('b', a, 24), wb = b ? width('r', b, 24) : 0, wc = at ? width('r', at, 23) : 0, w = Math.round(wa + wb + wc + 74), x = right - w + 52;
             pills.u_right = [right - w, w, cfg.petrol ? 1 : 0]; pills.u_tone = vec(c).concat(0);
             say('b', a, x, 575, 'left', 24, WHITE); if (b) say('r', b, x + wa, 575, 'left', 24, c); if (at) say('r', at, x + wa + wb, 575, 'left', 23, '#e6ebf2');
         }
     }
     if (input.demo) put('demo', 'DEMO', 1106, 46, 'center', 16, '#f58b1f');
-    const big = page === 'media' && cover, small = pills.u_left[1] > 0 && cover, crop = (n) => () => jpeg.scaleCrop(cover.image, n, n);
-    return { uniforms: U, texts: X, bright, pictures: { cover: { key: big ? cover.id : 0, make: crop(G.COVER.px) }, thumb: { key: small ? cover.id : 0, make: crop(P.thumb) } } };
+    // what has nothing to draw on this page is taken off, not drawn empty
+    const strips = page === 'map' && cfg.fit !== 'inside', hide = strips ? ['bg'] : ['edgeL', 'edgeR', 'edgeF']; U.edgeL = U.edgeR = U.edgeF = U.bg; if (!m.u_page[0]) hide.push('mid'); if (!L) hide.push('sign'); if (!pills.u_left[1] && !pills.u_right[1]) hide.push('pills');
+    // both pictures come with a new song, not with the page that shows them
+    const crop = (n) => () => jpeg.scaleCrop(cover.image, n, n);
+    return { uniforms: U, texts: X, bright, hide, pictures: { cover: { key: cover ? cover.id : 0, make: crop(G.COVER.px) }, thumb: { key: cover ? cover.id : 0, make: crop(P.thumb) } } };
 }
 
 /** What the sheets depend on. The right wing's row can be another one than the chosen one (mt_vista_state.shownOf): the engine's reader says which. */
@@ -283,7 +308,7 @@ module.exports = {
     get FACES() { return { b: F.ring, r: F.regular }; },
     shaders: () => ({ ground: SH.ground(), wing: SH.wing(), arc: SH.arc(), sign: SH.sign(), top: SH.top(), mid: SH.mid(), pills: SH.pills() }),
     sheetSize: (e) => (e.sheet === 'icons' ? G.ICONS : e.rect),
-    painted: () => ({ dusk: dusk(), car: car() }), paintSteps: () => [dusk, car], paintKey: () => 'once',
+    painted: () => ({ dusk: dusk(), sky: sky(), car: car() }), paintSteps: () => [dusk, sky, car], paintKey: () => 'once',
     art: { left: (get) => leftSheet(St.configOf(get)), right: (get) => rightSheet(rightOf(get)), arc: (get) => arcSheet(St.configOf(get).petrol), sign: signSheet, icons: iconSheet },
     artKey: (get) => { const c = St.configOf(get); return [c.left, rightOf(get), c.petrol].join(); },
     artKeys: { left: (get) => { const c = St.configOf(get); return c.left + c.petrol; }, right: rightOf, arc: (get) => String(St.configOf(get).petrol), sign: () => 'once', icons: () => 'once' },

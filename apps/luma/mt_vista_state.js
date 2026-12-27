@@ -5,8 +5,8 @@
  *
  *   configOf(get)              the driver's choices, each one checked
  *   signalsOf(t, extra)        Apex's signals, and what only Vista shows: the drive's minutes, the speed limit
- *   shownOf(cfg, s, page)      { left, right }: what the wings show now. A value that is too high (or a flat tire) that nothing else on the cluster
- *                              shows takes its place back
+ *   shownOf(cfg, s, page)      { left, right }: what the wings show now. Only oil or coolant that is too hot and that nothing else on the
+ *                              cluster shows changes the driver's choice; a tire does not (BMW warns of it, and it can stay low for days)
  */
 const Gs = require('./mt_glass_state');
 const Ax = require('./mt_apex_state');
@@ -35,9 +35,9 @@ function signalsOf(t, o) { const W = t.tyreTarget; return Object.assign(Ax.signa
 
 const wheels = (s) => (s.tpms ? [s.tpms.fl, s.tpms.fr, s.tpms.rl, s.tpms.rr] : [null, null, null, null]);
 const worst = (s) => Math.max.apply(null, wheels(s).map((w) => (w ? w.level : 0)));
-function shownOf(cfg, s, page) {
-    const hot = Ax.oilLevel(s.oilTempF), water = Ax.waterLevel(s.coolantTempF), flat = worst(s) === 2 && page !== 'tpms' && cfg.left !== 'tires';
-    const temps = cfg.right !== 'temps' && (water > 0 || (hot > 0 && cfg.right !== 'boost') || flat);
+function shownOf(cfg, s) {
+    const hot = Ax.oilLevel(s.oilTempF), water = Ax.waterLevel(s.coolantTempF);
+    const temps = cfg.right !== 'temps' && (water > 0 || (hot > 0 && cfg.right !== 'boost'));
     return { left: cfg.left, right: temps ? 'temps' : cfg.right };
 }
 

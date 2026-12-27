@@ -170,7 +170,7 @@ module.exports = {
         assert.ok(G.RECT_L.y + G.RECT_L.h <= G.SAFE && G.MID_RECT.y + G.MID_RECT.h <= G.SAFE);
         // the painted right wing leaves AUTO H and the (P) alone
         const px = Gl.painted().right, R = G.RECT_R; [H, P].forEach((w) => { for (let y = w.y; y < w.y + w.h; y++) for (let x = w.x; x < Math.min(w.x + w.w, R.x + R.w); x++) assert.ok(px[((y - R.y) * R.w + x - R.x) * 4 + 3] < 26, 'over BMW\'s sign at ' + x + ', ' + y); });
-        assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [C.CAR.gearWindow.x, 656, C.CAR.gearWindow.w, 64]);
+        assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 648, 270, 72]);
         const s = G.MAP.src; assert.ok(Math.abs(s.w / s.h - G.MAP.w / G.MAP.h) < 0.01); assert.ok(s.x >= 0 && s.x + s.w <= 1088 && s.h <= 480);
     },
     'center: its corners moved in stay inside it, and the cards keep clear of it and of the frame'() {
@@ -260,7 +260,7 @@ module.exports = {
         assert.strictEqual(eng.design, 'glass'); assert.strictEqual(o.o.theme.id, 'glass'); assert.strictEqual(o.shown, true); assert.strictEqual(o.view.texts.c1b0.text, '6.1');
         assert.strictEqual(eng.status().glass.page, 'trip', 'no tires, no map');
         eng.map.playing = true; run(800, 1); assert.strictEqual(o.slot, G.MAP); assert.strictEqual(eng.status().glass.page, 'map');
-        eng.simulateBc(); run(100, 1); assert.strictEqual(o.slot, null); assert.strictEqual(eng.status().glass.page, 'tpms');
+        eng.simulateBc(); run(100, 1); assert.strictEqual(o.slot, G.MAP, 'covered, but still there'); assert.strictEqual(o.view.uniforms.bg.u_map[0], 0); assert.strictEqual(eng.status().glass.page, 'tpms');
         feed(IF + 'checkcontrol.CheckControlMaster', 'basicList', [{ ccId: 5, ccID: 5, id: 5 }]); run(100, 1); assert.strictEqual(o.shown, false); assert.strictEqual(eng.decision.reason, 'cc');
         // back up: the page chosen in the settings counts at once, also after the button; the centre screen's button works with the BC button off
         feed(IF + 'checkcontrol.CheckControlMaster', 'basicList', [{ ccId: 5, ccID: 5, id: 5, activeState: 'INAKTIV' }]); run(16000, 1); assert.strictEqual(o.shown, true);

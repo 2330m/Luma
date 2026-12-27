@@ -15,7 +15,7 @@ const BAR = { y: 556, h: 11, x: [80, 286], w: 170, parts: 4, wide: 376, widePart
  * k: 0..1 along it. Points stand square to it: off px over its middle line.
  */
 const ARC = { x0: 1424, x1: 1848, zero: 1594, y: 462, bow: 120, half: 9, max: 7000, red: 6000, warm: 5000, cut: 6500 };
-const ARC_RECT = { x: 1406, y: 384, w: 462, h: 104 };
+const ARC_RECT = { x: 1406, y: 384, w: 464, h: 104 };
 const arcZero = (petrol) => (petrol ? 0 : (ARC.zero - ARC.x0) / (ARC.x1 - ARC.x0));
 const arcSlope = (k) => -ARC.bow * (1 - 2 * k) / (ARC.x1 - ARC.x0);
 function arcPoint(k, off) { const m = arcSlope(k), l = Math.hypot(1, m), o = off || 0; return [ARC.x0 + (ARC.x1 - ARC.x0) * k + o * m / l, ARC.y - ARC.bow * k * (1 - k) - o / l]; }
@@ -29,12 +29,14 @@ const HEAD = { gear: 1424, mode: 1580, line: 1594, rpm: 1782, unit: 1846, y: 364
 const DOTS = { x: 896, y: 40, step: 32, n: 5 }, TURN = { x: 681, y: 70, w: 558, h: 110, r: 16, lane: 35, lanes: 4 }, TOP_RECT = { x: 676, y: 26, w: 568, h: 160 };
 /** The center's own drawing. low: with the next turn over it; high: without one it moves up and grows. */
 const MID_RECT = { x: 556, y: 58, w: 808, h: 478 };
-const COVER = { low: { x: 572, y: 204, size: 310 }, high: { x: 572, y: 98, size: 390 }, px: 390, right: 1348 };
+const COVER = { low: { x: 572, y: 204, size: 310 }, high: { x: 572, y: 98, size: 390 }, px: 300, right: 1348 };
 /** The car's picture is as large as it gets (k 1.22); its middle is 2 px under the car's own. */
 const CAR = { low: { y: 360, k: 1 }, high: { y: 300, k: 1.22 }, w: 205, h: 410, dx: 84, dy: 166 };
 const TRIP = { low: 0, high: -52, line: 416 };
+/** The ground's strips on the map's page: left, right, foot. */
+const EDGES = [{ x: 0, y: 0, w: 400, h: GROUND }, { x: 1520, y: 0, w: 400, h: GROUND }, { x: 400, y: 488, w: 1120, h: GROUND - 488 }];
 /** The dusk is painted once at half size and drawn twice as large. */
-const DUSK = { w: 960, h: 308 };
+const DUSK = { w: 960, h: 308 }, SKY = { w: 480, h: 154 };
 /** The pills' icons: a small sheet of cells. */
 const ICONS = { w: 64, h: 32, cell: 32 };
 /** The pills at the foot: the song's from the left, the range's to the right. */
@@ -48,8 +50,11 @@ const MAPS = {
     fill: { small: { x: 0, y: 0, w: 1920, h: 615, src: { x: 0, y: 66, w: 1088, h: 348 } } },
     inside: { small: { x: 552, y: 92, w: 816, h: 360 }, full: { x: 552, y: 108, w: 816, h: 328 } },
 };
-Object.keys(MAPS).forEach((k) => Object.keys(MAPS[k]).forEach((s) => { const m = MAPS[k][s]; m.whole = !m.src; m.src = m.src || { x: 0, y: 0, w: 1088, h: 480 }; m.id = k + ' ' + s; if (m.whole) m.layout = 'luma/wide'; }));
-const mapSlot = (fit, full) => { const m = MAPS[fit] || MAPS.fit; return (full && m.full) || m.small; };
+Object.keys(MAPS).forEach((k) => Object.keys(MAPS[k]).forEach((s) => { const m = MAPS[k][s]; m.whole = !m.src; m.src = m.src || { x: 0, y: 0, w: 1088, h: 480 }; m.id = k + ' ' + s; }));
+/** The same places, with the phone asked for the large picture (the setting Sharper phone map). It is more work for phone, head unit and cluster: not by itself. */
+const SHARP = {};
+Object.keys(MAPS).forEach((k) => { SHARP[k] = {}; Object.keys(MAPS[k]).forEach((s) => { const m = MAPS[k][s]; SHARP[k][s] = m.whole ? Object.assign({}, m, { id: m.id + ' sharp', layout: 'luma/wide' }) : m; }); });
+const mapSlot = (fit, full, sharp) => { const m = (sharp ? SHARP : MAPS)[fit] || (sharp ? SHARP : MAPS).fit; return (sharp && full && m.full) || m.small; };
 
 module.exports = { W, SAFE, GROUND, WING, RECT_L, RECT_R, wingX, BAR, ARC, ARC_RECT, arcZero, arcSlope, arcPoint, arcAngle, arcRev, SPEED, SIGN, SIGN_RECT, HEAD, DOTS, TURN, TOP_RECT, MID_RECT, COVER, CAR, DUSK, ICONS, TRIP,
-    PILL, PILL_RECT, MAPS, mapSlot };
+    PILL, PILL_RECT, MAPS, SHARP, SKY, EDGES, mapSlot };

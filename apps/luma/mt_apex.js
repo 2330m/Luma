@@ -87,7 +87,7 @@ function build(input) {
     const get = input.get, s = input.signals, page = input.page, rows = input.rows, col = St.colorOf(get);
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) *
         (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
-    const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 4, 0, 24) / 255;
+    const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255;
     const U = {}, X = {}, used = { b: 0, r: 0, row: 0 };
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; });
     /** Writes str on a layer. Wider than room: smaller, to 0.8 of its size; words are then cut with an ellipsis, a number never is. Returns its width. */
@@ -107,8 +107,8 @@ function build(input) {
     const dim = (t, c) => (t === St.show(null) ? St.GRAY : c);
 
     /* the ground */
-    const gw = C.CAR.gearWindow, win = (r) => [r.x, r.y, r.w, r.h];
-    U.bg = { u_bright: [bright], u_base: [black, black, r3(black * 1.15)], u_map: [page === 'map' ? 1 : 0], u_gearWin: [num(get('gearWindowX')) && get('gearWindowX') > 0 ? get('gearWindowX') : gw.x, gw.y - 4, gw.w, gw.h + 4],
+    const win = (r) => [r.x, r.y, r.w, r.h];
+    U.bg = { u_bright: [bright], u_base: [black, black, r3(black * 1.15)], u_map: [page === 'map' ? 1 : 0], u_gearWin: C.stripWindow(get),
         u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
 
     /* the revs */

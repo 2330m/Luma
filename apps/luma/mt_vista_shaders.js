@@ -29,36 +29,36 @@ uniform vec4 u_map;      // the map's place
 uniform float u_edge;    // its edges: 0 straight, 1 both sides melt into the sky, 2 a small round window
 uniform vec4 u_ca;       // the cover's colours
 uniform vec4 u_cb;
-uniform sampler2D u_dusk;
+uniform sampler2D u_dusk;   // painted, their sides and foot already dark
+uniform sampler2D u_sky;
 float win(vec2 p, vec4 r, float f) {
     if (r.z <= 0.0) return 1.0;
     vec2 q = max(r.xy - p, p - r.xy - r.zw);
     return smoothstep(-f, 0.0, max(q.x, q.y));
 }
-float light(vec2 p, vec2 c) { float t = max(1.0 - length((p - c) / vec2(430.0, 330.0)), 0.0); return t * (0.15 + 0.40 * t); }
+float light(vec2 p, vec2 c) { float t = max(1.0 - length((p - c) * vec2(0.0023256, 0.0030303)), 0.0); return t * (0.15 + 0.40 * t); }
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
-    vec4 acc = vec4(0.0, 0.0, 0.0, 1.0);
-    float v = p.y / ${f(G.SAFE)};
-    if (v < 1.0) {
-        vec3 sky = mix(mix(${rgb('#0c1320')}, ${rgb('#151d2c')}, min(v / 0.6, 1.0)), ${rgb('#070b12')}, max(v - 0.6, 0.0) / 0.4);
-        if (u_scene.x < 0.5) {
+    vec3 col = vec3(0.0);
+    float a = 1.0;
+    if (p.y < ${f(G.SAFE)}) {
+        vec2 t = vec2(v_uv.x, p.y * ${f(1 / G.SAFE)});
+        if (u_scene.x < 0.5) {                          // the phone's map: only its edges and the foot are ours
+            float foot = smoothstep(490.0, 612.0, p.y);
             vec2 h = u_map.zw * 0.5, q = abs(p - u_map.xy - h) - h;
-            if (u_edge > 1.5) {
-                float d = box(p - u_map.xy - h, h, 18.0);
-                acc = over(vec4(sky * (1.0 - cov(d)), 1.0 - cov(d)), vec3(1.0), 0.20 * cov(abs(d + 0.8) - 0.8));
-            } else { float a = u_edge > 0.5 ? clamp(1.0 + q.x / 90.0, 0.0, 1.0) : 0.0; acc = vec4(${rgb('#0a101a')} * a, a); }
-        } else if (u_scene.x < 1.5) acc.rgb = mix(texture2D(u_dusk, vec2(v_uv.x, v)).rgb, ${rgb('#070b13')}, u_scene.y);
-        else if (u_scene.x < 2.5) { float t = max(1.0 - length((p - vec2(960.0, 330.0)) / vec2(760.0, 300.0)), 0.0); acc.rgb = mix(sky, ${rgb('#333d58')}, t * (0.52 + 0.08 * t)); }
-        else acc.rgb = mix(mix(sky, u_ca.rgb * u_ca.a, light(p, vec2(800.0, 330.0))), u_cb.rgb * u_cb.a, light(p, vec2(1150.0, 300.0)));
-        float side = min(p.x, 1920.0 - p.x) / 640.0;
-        acc = over(acc, ${rgb('#060a12')}, side < 0.45 ? 0.92 - 0.711 * side : max(1.0 - side, 0.0) * 1.0909);
-        acc = over(acc, vec3(0.0), smoothstep(490.0, 615.0, p.y));
-        acc.rgb += (fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * acc.a;
+            if (u_edge > 1.5) { float d = box(p - u_map.xy - h, h, 18.0), rim = 0.20 * cov(abs(d + 0.8) - 0.8); a = max(1.0 - cov(d), rim); col = vec3(rim); }
+            else if (u_edge > 0.5) a = clamp(1.0 + q.x / 90.0, 0.0, 1.0);
+            else a = clamp(0.92 - min(p.x, 1920.0 - p.x) / 420.0, 0.0, 1.0);
+            a = max(a, foot);
+        } else if (u_scene.x < 1.5) col = texture2D(u_dusk, t).rgb * (1.0 - u_scene.y);
+        else {
+            col = texture2D(u_sky, t).rgb;
+            if (u_scene.x > 2.5) col = mix(mix(col, u_ca.rgb * u_ca.a, light(p, vec2(800.0, 330.0))), u_cb.rgb * u_cb.a, light(p, vec2(1150.0, 300.0))) * (1.0 - smoothstep(490.0, 612.0, p.y));
+        }
     }
-    vec3 col = max(acc.rgb / max(acc.a, 0.001), u_base);
-    float a = p.x > 1200.0 ? win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) : 1.0;
-    gl_FragColor = vec4(col * u_bright, acc.a * a * u_alive);
+    col = max(col, u_base);
+    if (p.x > 1180.0 && (p.y < 280.0 || p.y > 640.0)) a *= win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0);
+    gl_FragColor = vec4(col * u_bright, a * u_alive);
 }
 `;
 }
@@ -97,8 +97,10 @@ void main() {
     }
     float on = x < 0.3 ? x * 0.533 : x < 0.75 ? 0.16 + (x - 0.3) * 0.978 : min(0.60 + (x - 0.75) * 1.6, 1.0);
     vec3 rim = mix(u_edge, u_light, clamp((x - 0.75) * 4.0, 0.0, 1.0));
-    acc = over(acc, rim, on * 0.24 * exp(-d * d / 42.0) * (1.0 - smoothstep(9.0, 16.0, abs(d))));
-    acc = over(acc, rim, on * cov(abs(d) - 1.4));
+    if (abs(d) < 16.0) {
+        acc = over(acc, rim, on * 0.24 * exp(-d * d / 42.0) * (1.0 - smoothstep(9.0, 16.0, abs(d))));
+        acc = over(acc, rim, on * cov(abs(d) - 1.4));
+    }
     acc = over(acc, vec3(1.0), 0.11 * cov(abs(p.y - u_line.x) - 0.8) * step(u_line.y, p.x) * step(p.x, u_line.z));
     acc = over(acc, vec3(1.0), 0.33 * u_line.w * cov(max(abs(p.x - ${f(G.HEAD.line)}) - 0.8, abs(p.y - 351.0) - 25.0)));
     if (u_bars.w > 0.5 && abs(p.y - ${f(B.y + B.h / 2)}) < 14.0) {

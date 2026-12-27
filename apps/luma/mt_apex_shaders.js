@@ -38,7 +38,7 @@ float win(vec2 p, vec4 r, float f) {
 }
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
-    vec3 col = ${rgb('#12151c')} * clamp(1.0 - (length(p - vec2(960.0, 260.0)) - 120.0) / 960.0, 0.0, 1.0) * cov(p.y - 615.0);
+    vec3 col = ${rgb('#07090d')} * clamp(1.0 - (length(p - vec2(960.0, 260.0)) - 120.0) / 700.0, 0.0, 1.0) * cov(p.y - 615.0);
     col = max(col, u_base);
     float a = p.x > 1200.0 ? win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) : 1.0;
     if (u_map > 0.5) a *= 1.0 - cov(box(p - ${at(G.MID)}, ${f(G.MID.r)}));

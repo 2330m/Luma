@@ -63,7 +63,7 @@ const TIMING = {
     heldBackoffMs: 10000,    // BMW took the panel: ask again after this
     watchdogArmMs: 150, watchdogHoldMs: 450, watchdogFadeMs: 40,
     textArmMs: 1000, textHoldMs: 2500,   // text layers (their u_color) fade too, re-armed less often
-    prepareMs: 8000, prepareStepMs: 500, prepareMostMs: 250,     // the other designs' still art, drawn ahead while the car stands
+    prepareMs: 8000, prepareStepMs: 500, prepareMostMs: 150,     // the other designs' still art, drawn ahead while the car stands
     killPollMs: 1000,
     errorWindowMs: 10000, errorLimit: 5, errorHoldMs: 2000,
     bcPressMaxMs: 1200,      // a longer press is BMW's trip reset: not a BC click
@@ -82,4 +82,13 @@ const RENDERER = {
     app: 'luma',
 };
 
-module.exports = { PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };
+/**
+ * What Glass Wing, Apex and Vista leave open at the bottom: BMW's gear letter and, left of it, the driving mode in up to two lines ("COMFORT /
+ * BATTERY C."). Its upper line begins at y 657 (530e photo, December 2026), above the strip itself.
+ */
+function stripWindow(get) {
+    const x = get('gearWindowX'), g = CAR.gearWindow, at = typeof x === 'number' && isFinite(x) && x > 0 ? x : g.x;
+    return [at - 190, 648, 190 + g.w, 72];
+}
+
+module.exports = { stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };

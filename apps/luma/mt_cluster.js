@@ -102,6 +102,7 @@ class ClusterOut extends EventEmitter {
         this.sheetKey = '';      // the art this connection's sheets hold (a new one's are empty)
         this.textAnims = {};
         this.textArmAt = 0;
+        this.hidden = [];        // layers with nothing to draw in this view: they cost nothing then
         this.lastView = null;    // the view last sent
         this.hosted = null;      // the map slot asked for
         this.mapLive = false;    // cluster-render draws the map there now
@@ -289,6 +290,7 @@ class ClusterOut extends EventEmitter {
                 n++;
             });
         });
+        const hide = (view.hide || []).join(); if (hide !== this.hidden.toString()) { this.hidden = view.hide || []; this._visibility(); n++; }
         // a picture that came with the view (the song's cover); 0: none, the one there is not drawn
         Object.keys(view.pictures || {}).forEach((k) => {
             const p = view.pictures[k];
@@ -339,7 +341,7 @@ class ClusterOut extends EventEmitter {
         this.theme.EFFECTS.concat(this.theme.TEXTS).forEach((l) => {
             const ref = this.refs[l.name];
             if (!ref) return;
-            const vis = this.shown && !this.test;
+            const vis = this.shown && !this.test && this.hidden.indexOf(l.name) < 0;
             const key = 'vis:' + l.name;
             if (this.sent[key] === vis) return;
             this.sent[key] = vis;

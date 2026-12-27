@@ -35,7 +35,7 @@ const sides = (r) => {
   const behind = r[1] ? 0 : 36, hang = Math.max(0, Math.round(112 * kx * kx * kx) - r[1]), h = t + hang;
   return [[[r[0], r[1], w, r[3]], [1, 0, 0, 0]], [[r[0] + r[2] - w, r[1], w, r[3]], [-1, 0, 1, 0]], [[r[0], r[1] + r[3] - b, r[2], b], [0, -1, 1, 0]], [[r[0], r[1], r[2], h], [0, h / t, behind / t, (behind + hang) / t]]];
 };
-const GEAR = { x: 1190, y: 660, w: 260, h: 60 };             // BMW's gear and drive mode: never covered
+const GEAR = { x: 1190, y: 648, w: 260, h: 72 };             // Luma: from 648, the mode's upper line begins over the strip. BMW's gear and drive mode: never covered
 const MESSAGE = { x: 640, y: 606, w: 540, h: 114 };          // where BMW puts its messages
 const TURN = { x: 1365 + (90 - 404) * LEAN, y: 90, w: 366, h: 150 };       // the card continues the line of the right panel
 const TX = (dx) => Math.round(TURN.x + dx);

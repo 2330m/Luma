@@ -98,7 +98,7 @@ function build(input) {
     const get = input.get, t = input.t, panel = input.panel, glow = input.glow, b = input.badge;
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) *
         (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
-    const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 4, 0, 24) / 255;
+    const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255;
     const s = panel.slide, dx = Math.round(R.SLIDE * s), rightA = Math.max(0, 1 - 1.6 * s), rightDx = Math.round(60 * s);
     const tripA = s * s * panel.trip, tripDx = Math.round(-28 * (1 - s));
     const win = (r) => [r.x, r.y, r.w, r.h];

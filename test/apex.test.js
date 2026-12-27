@@ -114,7 +114,7 @@ module.exports = {
         const H = C.CAR.holdWindow, P = C.CAR.parkWindow, hood = (x) => { const h = C.CAR.hood; for (let i = 1; i < h.length; i++) if (x <= h[i][0]) return h[i - 1][1] + (h[i][1] - h[i - 1][1]) * (x - h[i - 1][0]) / (h[i][0] - h[i - 1][0]); return 0; };
         assert.ok(G.BOX.x + G.BOX.w < H.x && G.ROWS.x1 < P.x); assert.ok(G.BOX.y > hood(G.BOX.x + G.BOX.w), 'the rpm box under the dash\'s edge'); assert.ok(G.LEDS.y - G.LEDS.r > hood(G.LEDS.x + 10 * G.LEDS.step));
         [H, P].forEach((w) => Ap.EFFECTS.slice(1).forEach((e) => { const r = e.rect; assert.ok(r.x + r.w <= w.x || r.y + r.h <= w.y || r.x >= w.x + w.w || r.y >= w.y + w.h, e.name + ' over BMW\'s sign'); }));
-        const s = G.MAP.src; assert.ok(Math.abs(s.w / s.h - G.MAP.w / G.MAP.h) < 0.01 && s.x + s.w <= 1088 && s.h <= 480); assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [C.CAR.gearWindow.x, 656, C.CAR.gearWindow.w, 64]);
+        const s = G.MAP.src; assert.ok(Math.abs(s.w / s.h - G.MAP.w / G.MAP.h) < 0.01 && s.x + s.w <= 1088 && s.h <= 480); assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 648, 270, 72]);
     },
     'speed page: the average use takes the speed\'s old place, the gear stays in its corner; the gear page has it once'() {
         const a = build({}, {}, 'speed').texts, b = build({}, {}, 'map').texts, c = build({}, {}, 'gear').texts;
@@ -164,7 +164,7 @@ module.exports = {
         eng.map.playing = true; assert.deepStrictEqual([press(), press(), press()], ['speed', 'tpms', 'power']); assert.deepStrictEqual(o.rows, S.DEFAULT_ROWS);
         const one = o.view; run(100, 1); assert.notStrictEqual(o.view, one); assert.notStrictEqual(o.view.uniforms.mid.u_flow[3], one.uniforms.mid.u_flow[3], 'the dashes move'); assert.strictEqual(o.view.texts, one.texts, 'and nothing else is made again');
         assert.deepStrictEqual([press(), press()], ['media', 'media'], 'the song stays until the map is there'); assert.strictEqual(o.slot, G.MAP); run(800, 1); assert.strictEqual(page(), 'map'); assert.strictEqual(o.view.uniforms.bg.u_map[0], 1);
-        assert.strictEqual(press(), 'gear'); assert.strictEqual(o.slot, null);
+        assert.strictEqual(press(), 'gear'); assert.strictEqual(o.slot, G.MAP, 'covered, but still there: coming back takes no time'); assert.strictEqual(o.view.uniforms.bg.u_map[0], 0);
         // the page chosen in the settings counts at once; the centre screen's button works with the BC button off
         v.apexCenter = 'media'; eng._setting('apexCenter'); run(100, 1); assert.strictEqual(page(), 'media'); v.bcMode = 'off'; press(); assert.strictEqual(page(), 'media'); assert.strictEqual(eng.nextPage(), ''); run(800, 1); assert.strictEqual(page(), 'map');
         eng.nextPage(); eng.nextPage(); eng.nextPage(); eng.nextPage(); eng.nextPage(); assert.strictEqual(page(), 'media'); eng.nextPage(); run(100, 1); eng.nextPage(); run(100, 1); assert.strictEqual(page(), 'gear', 'pressed twice: past the map that was not there yet');

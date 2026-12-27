@@ -41,6 +41,12 @@ module.exports = {
         assert.deepStrictEqual([M.themeFor('sport', (k) => (k === 'modeSport' ? 'vista' : undefined)).theme, M.THEME_LABEL.vista], ['vista', 'Vista']);
         M.SLOTS.forEach((m) => assert.notStrictEqual(M.DEFAULT[m], 'vista', 'no driving mode has it unasked'));
     },
+    'an empty battery: its charge alone, no dash for a range that is none; a page without a shape of its own takes that layer off'() {
+        const w = words(build({ evRangeKm: null, soc: 10 })); assert.ok(w.indexOf('10%') >= 0 && w.indexOf('–') < 0, w.join('|'));
+        assert.deepStrictEqual(S.CENTERS.map((p) => build({}, { media: SONG }, p).hide.join()), ['bg,mid,sign'].concat(['sign', 'sign', 'sign', 'mid,sign,pills'].map((x) => 'edgeL,edgeR,edgeF,' + x)));
+        assert.ok(build({}, {}, 'map', { vistaMap: 'inside' }).hide.indexOf('bg') < 0);
+        assert.ok(words(build({}, { media: Object.assign({}, SONG, { title: 'Paper Lanterns (feat. Somebody Else)' }) }, 'media')).indexOf('Paper Lanterns') >= 0);
+    },
     'the values as the design writes them'() {
         const w = words(build({}, { media: SONG, limit: { value: 65, us: true } }, 'tpms'));
         ['68', '65', '5', 'HYBRID', '1,400', 'RPM', '62%', '19', ' mi (72%)', '312', '212', '198', 'OK', '36', '38', 'Paper Lanterns', ' — Mira Holt', '19 mi'].forEach((x) => assert.ok(w.indexOf(x) >= 0, x + ' in ' + w.join('|')));
@@ -66,8 +72,8 @@ module.exports = {
     },
     'warnings: what no wing shows comes back: hot oil, hot coolant, a flat tire; only the low tire has a color'() {
         const right = (over, set, page) => S.shownOf(S.configOf((k) => (set || {})[k]), signals(over), page || 'media').right, trip = { vistaRight: 'trip' }, flat = { tyreP: { FL: 2.5, FR: 1.9, RL: 2.62, RR: 2.62 } };
-        assert.deepStrictEqual([right({}, trip), right({ oil: 129 }, trip), right({ oil: 130 }, trip), right({ coolant: 112 }, trip), right(flat, trip)], ['trip', 'trip', 'temps', 'temps', 'temps']);
-        assert.deepStrictEqual([right({ oil: 141 }, { vistaRight: 'boost' }), right({ coolant: 119 }, { vistaRight: 'boost' }), right(flat, trip, 'tpms'), right(flat, { vistaRight: 'trip', vistaLeft: 'tires' })], ['boost', 'temps', 'trip', 'trip'], 'shown already');
+        assert.deepStrictEqual([right({}, trip), right({ oil: 129 }, trip), right({ oil: 130 }, trip), right({ coolant: 112 }, trip), right(flat, trip)], ['trip', 'trip', 'temps', 'temps', 'trip'], 'a low tire does not undo the driver\'s choice');
+        assert.deepStrictEqual([right({ oil: 141 }, { vistaRight: 'boost' }), right({ coolant: 119 }, { vistaRight: 'boost' })], ['boost', 'temps'], 'shown already');
         assert.deepStrictEqual(build(flat).uniforms.mid.u_warn, [0, 2, 0, 0]); assert.ok(words(build(flat)).indexOf('LOW') >= 0 && words(build(flat)).indexOf('Front right · low') >= 0); assert.deepStrictEqual(build({ tyreP: { FL: 2.15, FR: 2.5, RL: 2.62, RR: 2.62 } }).uniforms.mid.u_warn, [1, 0, 0, 0]);
     },
     'the speed limit: a sign only for one that is known; over it by more than 5 mph the speed is amber'() {
@@ -113,17 +119,17 @@ module.exports = {
     },
     'layout: clear of AUTO H, the (P), the gear letter and BMW\'s bottom row; nothing under 615 but the ground'() {
         const H = C.CAR.holdWindow, W = C.CAR.parkWindow;
-        [H, W].forEach((w) => Vi.EFFECTS.slice(1).forEach((e) => { const r = e.rect; assert.ok(r.x + r.w <= w.x || r.y + r.h <= w.y || r.x >= w.x + w.w || r.y >= w.y + w.h, e.name + ' over BMW\'s sign'); }));
-        Vi.EFFECTS.slice(1).forEach((e) => assert.ok(e.rect.y + e.rect.h <= G.SAFE, e.name)); assert.ok(G.HEAD.y - 60 > W.y + W.h, 'gear and revs under the (P)'); assert.ok(G.TURN.x > 600 && G.TURN.x + G.TURN.w < 1300 && G.DOTS.y - 8 > 5, 'under the dash\'s edge');
-        assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [C.CAR.gearWindow.x, 656, C.CAR.gearWindow.w, 64]);
+        [H, W].forEach((w) => Vi.EFFECTS.filter((e) => e.shader !== 'ground').forEach((e) => { const r = e.rect; assert.ok(r.x + r.w <= w.x || r.y + r.h <= w.y || r.x >= w.x + w.w || r.y >= w.y + w.h, e.name + ' over BMW\'s sign'); }));
+        Vi.EFFECTS.filter((e) => e.shader !== 'ground').forEach((e) => assert.ok(e.rect.y + e.rect.h <= G.SAFE, e.name)); assert.ok(G.HEAD.y - 60 > W.y + W.h, 'gear and revs under the (P)'); assert.ok(G.TURN.x > 600 && G.TURN.x + G.TURN.w < 1300 && G.DOTS.y - 8 > 5, 'under the dash\'s edge');
+        assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 648, 270, 72]);
     },
     'the phone\'s map: in every place it keeps its shape and stays on the panel; the large picture has places of its own'() {
         Object.keys(G.MAPS).forEach((k) => Object.keys(G.MAPS[k]).forEach((s) => {
             const m = G.MAPS[k][s], full = s === 'full', w = full ? 1632 : m.src.w, h = full ? 656 : m.src.h;
             assert.ok(near(m.w / m.h, w / h, 0.02), m.id + ' ' + m.w / m.h + ' ' + w / h); assert.ok(m.x >= 0 && m.y >= 0 && m.x + m.w <= 1920 && m.y + m.h <= G.SAFE && m.src.x + m.src.w <= 1088 && m.src.y + m.src.h <= 480, m.id);
         }));
-        assert.strictEqual(G.mapSlot('fit', true), G.MAPS.fit.full); assert.strictEqual(G.mapSlot('fill', true), G.MAPS.fill.small); assert.strictEqual(G.mapSlot('nope', false), G.MAPS.fit.small);
-        const layouts = JSON.parse(fs.readFileSync(path.join(__dirname, A, 'cluster-map-layouts.json'), 'utf8')).layouts.map((l) => 'luma/' + l.name); assert.ok(layouts.indexOf(G.MAPS.fit.small.layout) >= 0); assert.strictEqual(G.MAPS.fill.small.layout, undefined);
+        assert.strictEqual(G.mapSlot('fit', true), G.MAPS.fit.small, 'the phone is asked for its usual picture'); assert.strictEqual(G.mapSlot('fit', true, true), G.SHARP.fit.full); assert.strictEqual(G.mapSlot('fit', false, true), G.SHARP.fit.small); assert.strictEqual(G.mapSlot('fill', true), G.MAPS.fill.small); assert.strictEqual(G.mapSlot('nope', false), G.MAPS.fit.small);
+        const layouts = JSON.parse(fs.readFileSync(path.join(__dirname, A, 'cluster-map-layouts.json'), 'utf8')).layouts.map((l) => 'luma/' + l.name); assert.ok(layouts.indexOf(G.SHARP.fit.small.layout) >= 0); assert.strictEqual(G.SHARP.fill.small.layout, undefined); assert.strictEqual(G.MAPS.fit.small.layout, undefined);
         assert.deepStrictEqual(build({}, {}, 'map', { vistaMap: 'inside' }).uniforms.bg.u_map, [552, 92, 816, 360]); assert.deepStrictEqual(['fit', 'fill', 'inside'].map((f) => build({}, {}, 'map', { vistaMap: f }).uniforms.bg.u_edge[0]), [1, 0, 2]);
     },
     'colors: blue in a sporty mode unless that is off; warnings and the red zone stay; the cover\'s light only behind the song'() {
@@ -132,14 +138,14 @@ module.exports = {
         Object.keys(S.COLORS).forEach((c) => assert.deepStrictEqual(build({}, { rpm: 6200 }, 'tpms', { vistaColor: c }).uniforms.arc.u_tip, [1, 0.353, 0.314]));
         const cover = { id: 3, image: { width: 2, height: 2, data: Buffer.alloc(16, 200) }, colors: { a: { h: 10, s: 1 }, b: { h: 60, s: 1 } } }, media = Object.assign({ cover }, SONG), on = build({}, { media }, 'media'), off = build({}, { media }, 'media', { vistaCover: false }), other = build({}, { media });
         assert.deepStrictEqual([on, off, other].map((v) => v.uniforms.bg.u_scene[0]), [3, 2, 2]); ['left', 'right', 'arc', 'pills'].forEach((l) => assert.deepStrictEqual(on.uniforms[l].u_edge, off.uniforms[l].u_edge));
-        assert.deepStrictEqual([on.pictures.cover.key, on.pictures.thumb.key, other.pictures.cover.key, other.pictures.thumb.key], [3, 0, 0, 3], 'only the picture that shows is sent'); assert.strictEqual(on.pictures.cover.make().length, G.COVER.px * G.COVER.px * 4); assert.strictEqual(other.pictures.thumb.make().length, 42 * 42 * 4);
+        assert.deepStrictEqual([on.pictures.cover.key, on.pictures.thumb.key, other.pictures.cover.key, other.pictures.thumb.key], [3, 3, 3, 3], 'both come with the song: the page then has them at once'); assert.strictEqual(on.pictures.cover.make().length, G.COVER.px * G.COVER.px * 4); assert.strictEqual(other.pictures.thumb.make().length, 42 * 42 * 4);
     },
     'sheets: another row draws only its own wing; the map moves without a new connection; it fits the renderer\'s memory'() {
         class Client extends EventEmitter { constructor() { super(); this.n = 0; this.px = 0; this.hosts = []; this.hostLayers = this.hostLayout = true; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'link', 'set', 'setText', 'textStyle', 'connect', 'close'].forEach((k) => { this[k] = () => {}; }); Client.last = this; } pixels() { this.px++; } host(t, o) { this.hosts.push(o); } unhost() { this.hosts.push(null); } }
         const out = new ClusterOut({ log: quiet, now: () => 0, Client, theme: Vi }), get = (o) => (k) => (o || {})[k]; out.start(); const c = Client.last;
-        const n0 = c.px; out.sheets(get()); out.sheets(get()); assert.strictEqual(c.px - n0, 4 + 5, 'four pictures, five sheets'); out.sheets(get({ vistaLeft: 'trip' })); assert.strictEqual(c.px - n0, 10); out.sheets(get({ vistaLeft: 'trip', vistaRight: 'boost' })); assert.strictEqual(c.px - n0, 11); out.sheets(get({ _petrol: true, vistaLeft: 'trip', vistaRight: 'boost' })); assert.strictEqual(c.px - n0, 13, 'the arch, and the left wing');
-        out.hostMap(G.MAPS.fit.small); out.hostMap(G.MAPS.fit.small); out.mapLive = true; out.hostMap(G.MAPS.fit.full); assert.strictEqual(out.mapLive, true, 'it goes on being drawn'); out.hostMap(G.MAPS.fill.small); out.hostMap(null); assert.strictEqual(out.mapLive, false);
-        assert.deepStrictEqual(c.hosts.map((h) => h && [h.x, h.layout, h.src_w]), [[263, 'luma/wide', undefined], [195, 'luma/wide', undefined], [0, undefined, 1088], null]);
+        const n0 = c.px; out.sheets(get()); out.sheets(get()); assert.strictEqual(c.px - n0, 5 + 5, 'five pictures, five sheets'); out.sheets(get({ vistaLeft: 'trip' })); assert.strictEqual(c.px - n0, 11); out.sheets(get({ vistaLeft: 'trip', vistaRight: 'boost' })); assert.strictEqual(c.px - n0, 12); out.sheets(get({ _petrol: true, vistaLeft: 'trip', vistaRight: 'boost' })); assert.strictEqual(c.px - n0, 14, 'the arch, and the left wing');
+        out.hostMap(G.MAPS.fit.small); out.hostMap(G.MAPS.fit.small); out.mapLive = true; out.hostMap(G.SHARP.fit.full); assert.strictEqual(out.mapLive, true, 'it goes on being drawn'); out.hostMap(G.MAPS.fill.small); out.hostMap(null); assert.strictEqual(out.mapLive, false);
+        assert.deepStrictEqual(c.hosts.map((h) => h && [h.x, h.layout, h.src_w]), [[263, undefined, undefined], [195, 'luma/wide', undefined], [0, undefined, 1088], null]);
         const px = Object.keys(Vi.PICTURES).reduce((a, k) => a + Vi.PICTURES[k].w * Vi.PICTURES[k].h * 4, 0) + Vi.EFFECTS.filter((e) => e.sheet).reduce((a, e) => a + Vi.sheetSize(e).w * Vi.sheetSize(e).h, 0) + Object.keys(Vi.FACES).reduce((a, k) => a + Vi.FACES[k].w * Vi.FACES[k].h, 0); assert.ok(px * 2 < 13 * 1048576, String(px));
         const pics = Vi.painted(); assert.strictEqual(pics.dusk.length, G.DUSK.w * G.DUSK.h * 4); assert.strictEqual(pics.car.length, G.CAR.w * G.CAR.h * 4);
     },

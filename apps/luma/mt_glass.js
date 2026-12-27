@@ -112,9 +112,9 @@ function build(input) {
     const get = input.get, st = input.state, sig = input.signals, glow = input.glow;
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) *
         (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
-    const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 4, 0, 24) / 255;
+    const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255;
     const win = (r) => [r.x, r.y, r.w, r.h], r3 = (v) => Math.round(v * 1000) / 1000;
-    const gw = C.CAR.gearWindow, gearWin = [num(get('gearWindowX')) && get('gearWindowX') > 0 ? get('gearWindowX') : gw.x, gw.y - 4, gw.w, gw.h + 4];
+    const gearWin = C.stripWindow(get);
     const U = {}, X = {}, page = st.activeCenter, used = {};
     // the wings' colours; `own`: a colour of the design (0..255), as a wing of the chosen colour has it (0..1)
     const col = { left: Co.of(get, 'left'), right: Co.of(get, 'right') }, own = (c, side) => Co.swap(c, col[side]).map((v) => r3(clamp(v / 255, 0, 1)));

@@ -22,7 +22,7 @@ const SUB_READOUTS = ['oil', 'coolant', 'none'];
 const DEFAULT_CONFIG = Object.freeze({ center: 'map', leftTop: 'fuel', leftBottom: 'boost', rightTop: 'batt', rightBottom: 'epower', subReadout: 'oil' });
 const THRESHOLDS = Object.freeze({ OIL_WARN_F: C.GAUGE.oil.hot * 9 / 5 + 32, OIL_CRIT_F: C.GAUGE.oil.crit * 9 / 5 + 32, COOLANT_WARN_F: C.GAUGE.coolant.hot * 9 / 5 + 32, COOLANT_CRIT_F: C.GAUGE.coolant.crit * 9 / 5 + 32, MAX_SPEED_MPH: 180, MAX_RPM: 8000 });
 const MAP_WAIT_MS = 2000;
-const MAP_SETTLE_MS = 400;     // the map's producer needs a moment to draw a newly hosted map
+const MAP_SETTLE_MS = 700;     // the map's producer needs a moment to draw a newly hosted map
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -185,12 +185,13 @@ class Pages {
         return this.want;
     }
     wanted(first) { return this.want || first; }
-    /** Whether cluster-render should be asked to draw the map in the center now. */
     wantsMap(first, playing) { return this.wanted(first) === 'map' && !!playing; }
     /** The page now. The map counts once it is really drawn (live) and has had a moment. */
     update(now, first, playing, live, hasTires) {
-        if (this.wantsMap(first, playing) && live) { if (this.liveAt === null || now < this.liveAt) this.liveAt = now; } else this.liveAt = null;
-        const map = this.liveAt !== null && now - this.liveAt >= MAP_SETTLE_MS;
+        // the map is drawn under the center the whole time (mt_engine.js), on the other pages covered: so its page is there at once, and never a hole
+        // with BMW's gauges in it
+        if (playing && live) { if (this.liveAt === null || now < this.liveAt) this.liveAt = now; } else this.liveAt = null;
+        const map = this.wantsMap(first, playing) && this.liveAt !== null && now - this.liveAt >= MAP_SETTLE_MS;
         // the button asked for the map: the page before stays until it is really there, a moment at most
         if (this.stay && this.stay.at === null) this.stay.at = now;
         if (this.stay && (map || !this.wantsMap(first, playing) || now - this.stay.at > MAP_WAIT_MS || now < this.stay.at)) this.stay = null;

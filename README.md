@@ -7,7 +7,7 @@ An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
-> **Not tested in a car yet.** Everything here was drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
+> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.8.1 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
 ## Five designs
 
@@ -128,7 +128,7 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 
 Horizon shows the phone's map, speed with the limit and the next one, cruise control, revs with a limit while the oil is
 cold, range, fuel use, temperatures, the next turn with its lanes, the song with its cover, calls, tires and doors, the
-volume, and a welcome and goodbye light. Its accent color, what it leaves out, and its units (US by default) are under *Horizon* on the center screen.
+volume, and a welcome and goodbye light. Its accent color, what it leaves out, are under *Horizon* on the center screen, its units (US by default) under *Display*.
 The map needs [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps), which the Store installs with Luma.
 
 **Before you drive with Horizon:** set *Fuel tank size* to your car's. Its red zone is fixed at 6,000 rpm. It has run in one

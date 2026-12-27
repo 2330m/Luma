@@ -32,7 +32,7 @@ const SHEET = { x: CX - 290, y: CY - 290, w: 580, h: 580 };
 /** The wings' arcs: radius, the angles above and below the horizontal (radians), their length in px. */
 const RADS = Math.PI / 180;
 const ARC = { r: 528, lo: 6 * RADS, hi: 27 * RADS, len: 21 * RADS * 528 };
-const WING_L = { x: 420, y: 95, w: 180, h: 520 }, WING_R = { x: 1320, y: 95, w: 330, h: 520 };
+const WING_L = { x: 420, y: 95, w: 180, h: 520 }, WING_R = { x: 1320, y: 95, w: 332, h: 520 };
 /** The icons' boxes (x0, y0, x1, y1), upper and lower arc: the shader tints them for a warning. */
 const ICONS = { L: [[493, 253, 535, 301], [488, 466, 534, 506]], R: [[1366, 222, 1420, 266], [1350, 468, 1398, 506]] };
 /** The hybrid's power bar and the electric range over it, right of the battery arc. */

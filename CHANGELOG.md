@@ -1,5 +1,23 @@
 # Changelog
 
+## Luma 2.8.1 (2026-12-26)
+
+- **Fixed after the first photos from a car** (2.7.0 and 2.8.0 in a 530e, parked):
+  - **Opening the Glass Wing's or Vista's page stopped Luma, and with one of them chosen for a driving mode the center screen stayed empty after the next start** until the
+    app was removed and installed again. The small picture there asked the car's canvas for something it does not have. The picture is drawn another way, and a fault on
+    the center screen can no longer take a design off the cluster or leave the page empty.
+  - Apex's numerals and lines stood slanted, so did the ones on Vista's arch, and the Ring's right wing was blurred: art whose width is no multiple of four arrives shifted on this cluster.
+  - BMW's driving mode at the bottom ("COMFORT / BATTERY C.") was cut in the Glass Wing, Apex and Horizon.
+  - **Deeper black:** the grounds of the Ring, Glass Wing, Apex and Vista are black instead of dark gray, and *Black level* is 0 (set once, also where 4 was saved).
+  - **Vista's right wing** went back to temperatures and tires whenever a tire was under 30 psi, whatever you had chosen. Only oil or coolant that is too hot does that now.
+  - An empty battery shows its charge alone, no dash for the range that the car then does not send.
+- **Vista is quicker, and BMW's cluster no longer flashes up:** the phone's map stays there behind the other pages (also in the Glass Wing and Apex) and is there at once
+  when you come back. It asked the phone for a larger picture each time: now only with *Sharper phone map* on. On the map's page nothing is drawn over the map any more except its
+  edges, the painted sky is read instead of worked out, and a song's cover is sent with the song, not when its page opens.
+- **Center screen:** all five designs have the same page: settings in two columns, a live picture and buttons in the same places. Horizon has a picture too; its
+  units are under *Display*.
+- 2.8.1 has not been in a car yet.
+
 ## Luma 2.8.0 (2026-12-26)
 
 - **Vista**, a fifth design, chosen per driving mode: the phone's map, the song, the tires, this trip or a quiet view of the dusk over the whole width, with
@@ -11,7 +29,7 @@
 - **Quicker to another design:** what the other designs of your driving modes need is drawn ahead while the car stands, and is kept. The first change to the
   Glass Wing or the Ring no longer waits for it, nor does coming back.
 - **Fixed:** a petrol car's Ring had an empty battery gauge.
-- Not tested in a car.
+- Seen parked in a 530e.
 
 ## Luma 2.7.0 (2026-12-26)
 

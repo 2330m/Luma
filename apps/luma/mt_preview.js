@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_preview.js - a live miniature of the Ring, the Glass Wing, Apex or Vista for the centre screen, drawn with the MGU App Kit's 2D canvas (the centre
+ * mt_preview.js - a live miniature of each design for the centre screen, drawn with the MGU App Kit's 2D canvas (the centre
  * screen cannot run the cluster's shaders): the same geometry (mt_ring_geom.js) and texts, flat colours, no glows. Node 8.
  *
  *   draw(cv, x, y, scale, m)   m: engine.previewModel() ({ view, t, rpm, page, get })
@@ -23,14 +23,19 @@ const Vs = require('./mt_vista');
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
 const hex = (c) => '#' + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
 const num = (v) => typeof v === 'number' && isFinite(v);
+/**
+ * A filled convex shape. The car's canvas (kit/record.js) draws four corners at a time; only the kit's software one has convex(), so that is never
+ * used here: a call the car does not know once took Luma off the cluster.
+ */
+function shape(cv, p, col) { for (let i = 1; i + 1 < p.length; i += 2) cv.quad([p[0], p[i], p[i + 1], p[Math.min(i + 2, p.length - 1)]], col); }
 
 /** The Glass Wing: the wings and the center as flat shapes, the scales, the cards, every text. */
 function drawGlass(cv, x0, y0, k, m) {
     const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, st = m.view, O = Gg.outerX;
     const text = (s, x, y, size, col, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(7, size * k), col, { align, font: 'bold', literal: true }); };
-    const poly = (pts, col) => cv.convex(pts, col), cfg = Gs.configOf(m.get), ids = [cfg.leftTop, cfg.leftBottom, cfg.rightTop, cfg.rightBottom];
+    const poly = (pts, col) => shape(cv, pts, col), cfg = Gs.configOf(m.get), ids = [cfg.leftTop, cfg.leftBottom, cfg.rightTop, cfg.rightBottom];
     cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
-    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#020408');
+    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#000000');
     const song = m.page === 'media', ca = U.mid.u_ca, shade = (f) => hex(ca.slice(0, 3).map((v) => v * ca[3] * f));
     poly(Gg.TRAY.map((p) => P(p[0], p[1])), song ? shade(0.3) : hex(U.mid.u_top.map((v, i) => (v + U.mid.u_low[i]) / 2)));
     if (m.page === 'map') text('Live phone map', 960, 350, 26, '#7dd3fc', 'center');
@@ -67,7 +72,7 @@ function drawApex(cv, x0, y0, k, m) {
     const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
     const rect = (x, y, w, h, r, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, c); };
     cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
-    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#05070a');
+    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#000000');
     const band = (a, b, c) => { const o = [], n = Math.max(2, Math.ceil((b - a) * 40)); for (let i = 0; i <= n; i++) { const q = Ag.tachNormal(a + (b - a) * i / n); o.push(P((q.x + q.ex) / 2, (q.y + q.ey) / 2)); } cv.polyline(o, Math.max(2, 50 * k), c); };
     band(0, 0.75, '#161a22'); band(0.75, 1, '#3a0b11');
     const v = num(m.rpm) ? Math.max(0, Math.min(1, m.rpm / T.max)) : -1;
@@ -95,11 +100,11 @@ function drawVista(cv, x0, y0, k, m) {
     const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
     const rect = (x, y, w, h, r, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, c); };
     cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
-    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#05070a');
-    const sky = page === 'clean' || page === 'trip' ? [[0, '#0d1526'], [0.45, '#2c3250'], [0.8, page === 'clean' ? '#8a6a62' : '#3d3a48'], [1, '#1a2030']] : [[0, '#0c1320'], [0.6, '#1b2437'], [1, '#070b12']];
-    cv.gradientRect(x0, y0 + 2, C.PANEL.w * k, 470 * k, sky); cv.gradientRect(x0, y0 + 470 * k, C.PANEL.w * k, 145 * k, [[0, page === 'clean' ? '#141a28' : '#0a0f18'], [1, '#05070a']]);
+    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#000000');
+    const sky = page === 'clean' || page === 'trip' ? [[0, '#0d1526'], [0.45, '#2c3250'], [0.8, page === 'clean' ? '#8a6a62' : '#3d3a48'], [1, '#1a2030']] : [[0, '#04070c'], [0.6, '#10172a'], [1, '#010204']];
+    cv.gradientRect(x0, y0 + 2, C.PANEL.w * k, 470 * k, sky); cv.gradientRect(x0, y0 + 470 * k, C.PANEL.w * k, 145 * k, [[0, page === 'clean' ? '#141a28' : '#05080d'], [1, '#000000']]);
     const tone = U.left.u_light, soft = hex(tone.map((v) => v * 0.65)), row = m.get.right;
-    [(x) => x, (x) => Vg.W - x].forEach((X) => { const q = [[4, W.top], [540, W.top], [555, 402], [492, 582], [474, W.bot], [4, W.bot]].map((p) => P(X(p[0]), p[1])); cv.convex(q, '#1a212c'); cv.polyline(q, Math.max(1, 3 * k), soft); });
+    [(x) => x, (x) => Vg.W - x].forEach((X) => { const q = [[4, W.top], [540, W.top], [555, 402], [492, 582], [474, W.bot], [4, W.bot]].map((p) => P(X(p[0]), p[1])); shape(cv, q, '#141a24'); cv.polyline(q, Math.max(1, 3 * k), soft); });
     // the left wing
     text('MPH', 272, 459, 27, '#8b96a6', 'center');
     if (U.sign.u_kind[0] > 0) rect(Vg.SIGN.x, Vg.SIGN.y, Vg.SIGN.w, Vg.SIGN.h, 9, '#e6e9f0');
@@ -126,14 +131,39 @@ function drawVista(cv, x0, y0, k, m) {
     Vs.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Vs.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 
+/** Horizon: its two panels with their values, the foot line, and where the phone's map is. Its own code draws it on the cluster; this is a likeness. */
+function drawHorizon(cv, x0, y0, k, m) {
+    const P = (x, y) => [x0 + x * k, y0 + y * k], t = m.t, us = (key) => m.get(key) !== 'metric', tone = m.accent, KM = 1.609344, DASH = '-';
+    const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
+    const bar = (x, y, w, c) => { const p = P(x, y); cv.fillRect(p[0], p[1], Math.max(1, w * k), Math.max(1, 3 * k), c); };
+    cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
+    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#000000');
+    cv.gradientRect(x0 + 144 * k, y0 + 2, 1632 * k, 640 * k, [[0, '#101722'], [0.7, '#0c121b'], [1, '#000000']]);
+    text(m.map ? 'Live phone map' : 'Phone map or song', 960, 300, 30, '#7dd3fc', 'center');
+    [(x) => x, (x) => 1920 - x].forEach((X) => { shape(cv, [[40, 405], [548, 405], [470, 622], [40, 622]].map((q) => P(X(q[0]), q[1])), '#0a0e16'); const a = P(X(548), 405), b = P(X(470), 622); cv.line(a[0], a[1], b[0], b[1], Math.max(1.5, 11 * k), tone); });
+    const far = (km) => (num(km) ? String(Math.round(us('merDistUnit') ? km / KM : km)) : DASH), D = us('merDistUnit') ? ' mi' : ' km', deg = (c) => (num(c) ? Math.round(us('merTempUnit') ? c * 1.8 + 32 : c) + (us('merTempUnit') ? ' °F' : ' °C') : DASH), on = (key) => m.get(key) !== false;
+    text(num(t.speed) ? String(Math.round(us('merSpeedUnit') ? t.speed / KM : t.speed)) : DASH, 330, 522, 122, '#ffffff', 'right'); text(us('merSpeedUnit') ? 'mph' : 'km/h', 347, 522, 28, '#94a3b8', 'left');
+    if (on('merRange')) { text(far(t.rangeKm) + D, 112, 590, 32, '#ffffff', 'left'); bar(112, 604, 166, '#8a93a2'); }
+    if (on('merUse')) { const f = t.consumption; text(num(f) && f > 0 ? (us('merFuelUnit') ? (235.215 / f).toFixed(1) + ' mpg' : f.toFixed(1) + ' l') : DASH, 294, 590, 32, '#ffffff', 'left'); bar(294, 604, 154, '#59616e'); }
+    for (let i = 1; i <= 7; i++) text(String(i), 1461 + (i - 1) * 57, 442, 26, i > 5 ? '#d9695f' : '#9aa3b1', 'center');
+    for (let i = 0; i < 14; i++) { const p = P(1412 + i * 29, 458), v = num(t.rpm) ? t.rpm / 500 : 0; cv.fillRect(p[0], p[1], Math.max(1, 25 * k), 54 * k, i >= 12 ? '#c8281e' : i < v ? '#d7dbe2' : '#222832'); }
+    if (on('merTemps')) { text(deg(t.oil), 1540, 590, 32, '#ffffff', 'left'); text(deg(t.coolant), 1722, 590, 32, '#ffffff', 'left'); text('OIL', 1484, 590, 20, '#94a3b8', 'left'); text('H2O', 1670, 590, 20, '#94a3b8', 'left'); }
+    if (on('merOutside')) { text(deg(t.outside), 112, 692, 32, '#ffffff', 'left'); bar(112, 706, 166, '#59616e'); }
+    const el = on('merElectric') && (num(t.soc) || num(t.evRangeKm));
+    if (el) text(far(t.evRangeKm) + D + (num(t.soc) ? '  ' + Math.round(t.soc) + ' %' : ''), 294, 692, 32, '#ffffff', 'left'); else if (on('merMileage')) text(far(t.odoKm) + D, 294, 692, 32, '#ffffff', 'left');
+    if (el || on('merMileage')) bar(294, 706, 226, '#59616e');
+    if (t.clock) { text((m.get('clock24') === false ? t.clock.h % 12 || 12 : t.clock.h) + ':' + (t.clock.m < 10 ? '0' : '') + t.clock.m, 1662, 692, 32, '#ffffff', 'left'); bar(1662, 706, 166, '#59616e'); }
+}
+
 /** The Ring. */
 function draw(cv, x0, y0, k, m) {
     if (m.glass) { drawGlass(cv, x0, y0, k, m); return; }
+    if (m.horizon) { drawHorizon(cv, x0, y0, k, m); return; }
     if (m.vista) { drawVista(cv, x0, y0, k, m); return; }
     if (m.apex) { drawApex(cv, x0, y0, k, m); return; }
     const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;
     cv.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 14, '#0a0b0e');
-    cv.roundRect(x0, y0, W * k, H * k, 10, '#05070a');
+    cv.roundRect(x0, y0, W * k, H * k, 10, '#000000');
     const U = m.view.uniforms, dx = U.ring.u_dx[0];
     const arcPts = (r, a, b, cx) => { const o = [], n = Math.max(2, Math.ceil(Math.abs(b - a) / 4)); for (let i = 0; i <= n; i++) { const q = R.polar(r, a + (b - a) * i / n); o.push(P(q[0] - R.CX + cx, q[1])); } return o; };
     const text = (s, x, y, size, col, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(8, size * k), col, { align, font: 'bold', literal: true }); };
