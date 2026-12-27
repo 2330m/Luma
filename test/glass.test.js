@@ -41,7 +41,7 @@ module.exports = {
         const ids = (k) => o[k].options.map((x) => x[0]);
         assert.deepStrictEqual(ids('glassCenter'), S.CENTER_WIDGETS); assert.deepStrictEqual(ids('glassSub'), S.SUB_READOUTS);
         ['glassLT', 'glassLB', 'glassRT', 'glassRB'].forEach((k) => assert.deepStrictEqual(ids(k), S.SIDE_WIDGETS));
-        assert.deepStrictEqual(S.configOf((k) => o[k].default), Object.assign({}, S.DEFAULT_CONFIG));
+        assert.deepStrictEqual(S.configOf((k) => o[k] && o[k].default), Object.assign({}, S.DEFAULT_CONFIG));
     },
     'oil: amber from 266 degF, red from 284 degF, on the card and under the speed'() {
         const sev = (c) => S.resolveOilSeverity(c * 9 / 5 + 32);

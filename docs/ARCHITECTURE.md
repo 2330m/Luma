@@ -40,6 +40,8 @@
 | `mt_meridian.js`, `mer_*.js`, `mer_art/` | Horizon: Meridian's own code, its settings and supervisor side |
 | `mt_glass.js`, `mt_glass_state.js`, `mt_glass_geom.js`, `mt_glass_shaders.js`, `mt_glass_cover.js`, `mt_glass_colors.js`, `mt_glass_art.js` | Glass Wing: its layers and art, what its cards and pages say, its measures and shaders, the colors of a cover and of the wings, and the painted parts that never change (baked by `tools/bake_glass.js`: the car reads a picture instead of working out blurs). The song and the next turn come from Horizon's reader (`mt_meridian.js` `lend()`) |
 | `mt_apex.js`, `mt_apex_state.js`, `mt_apex_geom.js`, `mt_apex_shaders.js` | Apex: its layers and sheets, what its rows and pages say, its measures and shaders. It borrows the Glass Wing's signals, pages (`Pages`), badge and cover colors |
+| `mt_vista.js`, `mt_vista_state.js`, `mt_vista_geom.js`, `mt_vista_shaders.js`, `mt_vista_art.js` | Vista: its layers, sheets and the painted dusk; its choices, pages and warnings; its measures and the map's places; its shaders; the car from above (baked by `tools/bake_vista.js` from `tools/vista/car.svg`). It borrows Apex's signals and the Glass Wing's pages, badge and cover colors |
+| `mt_power.js` | plug-in hybrid or petrol: the choice, and which gauge takes an electric one's place |
 | `mt_map.js` | whether the app Maps on cluster has a phone map (its local socket, read-only) |
 | `mt_smooth.js` | the needle's spring |
 | `mt_format.js` | how each readout is written (speed, clock, dashes) |
@@ -69,8 +71,21 @@ ones, and 47 text layers. Of its sheets only the rows' labels change with the se
 The power flow's moving dashes are one uniform (`Engine._flow`): the rest of the view is not made again. The acceleration (`mt_signals.LATER`) is
 subscribed only once a row shows it, because the car sends it many times a second.
 
+**Vista** has 56 layers: a ground (the sky, the painted dusk, the cover's light, the map's window), the center, two wings (one shader, the right one folded
+onto the left), the arch, the speed limit's sign, the next turn with the pager, the pills, and 48 text layers. It asks for the phone's map in the size
+`luma/wide` (Horizon's), so it uses the newer client; `MeridianCore.lend().wide` says when the large picture is there, and the map moves to the place made
+for it. The right wing can show another row than the chosen one (a warning), so its view is made before its sheet is drawn.
+
+**Hybrid or petrol:** a design asks its settings reader for `_petrol` (`Engine.petrol()`), and the engine leaves the electric values out of a petrol car's
+snapshot. `_electric` is the app's own note that the car has sent an electric value; like `_merCruise` it has no row.
+
+**Ready ahead:** while the car stands, `Engine._prepare` draws what the other designs of the driving modes need (fonts, pictures, sheets), one step twice a
+second. Sheets are kept for the next connection (`mt_cluster.js`, `drawn`). A head unit that takes over 250 ms for a step does no more of them.
+
 Only one design is connected at a time: when a driving mode asks for the other, the first one's connection closes (its layers go
-at once) and the other's opens. Horizon's layers and shaders are Meridian's own (`mer_theme.js`, `mer_shaders.js`).
+at once) and the other's opens. Horizon's layers and shaders are Meridian's own (`mer_theme.js`, `mer_shaders.js`). It
+uses all 64 layers a client may have, so a hybrid's range and charge are written on the mileage's layer; the bolt and the percent sign its lettering
+lacked are drawn into `mer_art/atlas.json` by `tools/bake_horizon_battery.py`.
 
 ## Safety flow
 

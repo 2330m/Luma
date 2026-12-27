@@ -8,6 +8,7 @@
  *   GAUGES[id]         { icon, red: where its red part starts (0..1, 2: none), marks: [[place 0..1, text], ...] }
  */
 const C = require('./mt_config');
+const { swap } = require('./mt_power');
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -51,8 +52,9 @@ const KEYS = ['ringLT', 'ringLB', 'ringRT', 'ringRB'];
 function configOf(get) {
     const pick = (list, k, d) => (list.indexOf(get(k)) >= 0 ? get(k) : d);
     const dial = pick(DIALS, 'ringDial', 'white'), needle = pick(Object.keys(NEEDLES), 'ringNeedle', 'blue');
-    return { dial, needle, bezel: pick(Object.keys(BEZELS), 'ringBezel', 'silver'), gauges: KEYS.map((k, i) => pick(Object.keys(GAUGES), k, HOME[i])), well: pick(WELLS, 'ringWell', 'lap'),
-        outside: get('ringOutside') !== false, clock: get('ringClock') !== false, electric: get('ringElectric') !== false };
+    const own = KEYS.map((k, i) => pick(Object.keys(GAUGES), k, HOME[i])), petrol = get('_petrol') === true;
+    return { dial, needle, bezel: pick(Object.keys(BEZELS), 'ringBezel', 'silver'), gauges: petrol ? swap(own, ['batt'], ['boost', 'oil', 'coolant', 'fuel']) : own, well: pick(WELLS, 'ringWell', 'lap'),
+        outside: get('ringOutside') !== false, clock: get('ringClock') !== false, electric: get('ringElectric') !== false && !petrol };
 }
 const SETTINGS = ['ringDial', 'ringNeedle', 'ringBezel'].concat(KEYS, ['ringWell', 'ringOutside', 'ringClock', 'ringElectric']);
 

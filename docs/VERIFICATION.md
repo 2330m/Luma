@@ -60,6 +60,10 @@ You need cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer. Photograph t
    **Apex** (choose it for a mode): the rpm box clear of AUTO H and whole under the dash's edge, the eleven lights whole, the lowest row and the
    letters P R N D M above BMW's bottom row, the odometer against BMW's. *Sport rows*: does G-Force show a number? On a short drive in an
    empty place, with a passenger: braking moves the dot down, a right turn moves it right. If a right turn moves it left, *G dot, swap left and right*.
+   **Vista** (choose it for a mode): the right wing's gear and revs clear of the (P), the wings and pills above BMW's bottom row, no line where the
+   picture ends. With a map from the phone, photograph all three of *Vista: phone map*: are the phone's own direction cards clear of the wings and
+   the pills? If not, *Small* or *Pills moved inward*. With Apple Maps: the next turn over the song page, and none over the map.
+   **Hybrid or petrol** on Automatic: *Display* must say *now: plug-in hybrid* a few seconds after the start in a 530e.
 9. **Warnings.** In every design: open a door (BMW's warning must show), unbuckle the belt (the telltale must show).
 10. **Ways back.** ECO PRO, *BMW display now*, *Luma OFF*: BMW's cluster each time.
 11. **Watchdog test** (Ring, Diagnostics): a fade and return after 4 s means this KOMBI would also fade out a hung app.

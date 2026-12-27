@@ -238,9 +238,9 @@ module.exports = {
     shaders: () => ({ ground: SH.ground(), mid: SH.mid(), wing: SH.wing() }),
     sheetSize: (e) => e.rect,
     /** The painted pictures, in the chosen colours (another key: painted again). The revs' red zone stays red. */
-    painted: (get) => {
+    painted: (get, only) => {
         const out = {}, a6 = [G.outerX(G.scaleY(0.75)) + G.BAND[0], G.scaleY(0.75)];
-        ['left', 'right'].forEach((side) => {
+        (only ? [only] : ['left', 'right']).forEach((side) => {
             const c = Co.of(get || (() => undefined), side);
             if (kept[side] && kept[side].id === c.id) { out[side] = kept[side].data; return; }
             const p = picture(side), R = side === 'left' ? G.RECT_L : G.RECT_R;
@@ -253,6 +253,8 @@ module.exports = {
         });
         return out;
     },
+    /** The same in steps, for a quiet moment ahead (mt_cluster.js prepare). */
+    paintSteps: (get) => ['left', 'right'].map((side) => () => module.exports.painted(get, side)),
     paintKey: (get) => Co.of(get, 'left').id + ',' + Co.of(get, 'right').id,
     art: { left: (get) => art(-1, get), right: (get) => art(1, get) },
     /** For the tests: where a card's tires stand. */

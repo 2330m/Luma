@@ -14,6 +14,7 @@
  */
 const C = require('./mt_config');
 const Fm = require('./mt_format');
+const { swap } = require('./mt_power');
 
 const CENTER_WIDGETS = ['map', 'tpms', 'trip', 'media'];
 const SIDE_WIDGETS = ['fuel', 'boost', 'batt', 'epower', 'oil', 'coolant', 'trip', 'ambient', 'tpms', 'media', 'none'];
@@ -41,8 +42,12 @@ function resolveConfig(raw) {
         subReadout: pick(SUB_READOUTS, r.subReadout, D.subReadout),
     };
 }
+const CARDS = ['leftTop', 'leftBottom', 'rightTop', 'rightBottom'];
+/** The driver's cards; in a petrol car the electric ones give their places to others. */
 function configOf(get) {
-    return resolveConfig({ center: get('glassCenter'), leftTop: get('glassLT'), leftBottom: get('glassLB'), rightTop: get('glassRT'), rightBottom: get('glassRB'), subReadout: get('glassSub') });
+    const c = resolveConfig({ center: get('glassCenter'), leftTop: get('glassLT'), leftBottom: get('glassLB'), rightTop: get('glassRT'), rightBottom: get('glassRB'), subReadout: get('glassSub') });
+    if (get('_petrol') === true) swap(CARDS.map((k) => c[k]), ['batt', 'epower'], ['trip', 'coolant', 'ambient', 'oil', 'boost', 'fuel', 'tpms'], [c.subReadout]).forEach((id, i) => { c[CARDS[i]] = id; });
+    return c;
 }
 
 const severity = (f, hot, crit) => (!num(f) ? 'none' : f >= crit ? 'critical' : f >= hot ? 'warning' : 'normal');

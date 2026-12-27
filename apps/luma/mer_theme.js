@@ -264,7 +264,7 @@ class Theme {
 
     // foot line: outside, mileage, time. Their icons and lines are lettering, as in the left panel: one layer for each of them
     this.outside = T(G.outside, 'n33', [108, F - UP, 190], C.ink, { z: 14, max: 16 });
-    this.mileage = T(G.mileage, 'n33', [292, F - UP, 300], C.ink, { z: 14, max: 12 });
+    this.mileage = T(G.mileage, 'n33', [292, F - UP, 300], C.ink, { z: 14, max: 16 });
     this.date = T(G.main, 't22', [1662, F - 34, 200], C.dim, { z: 14, max: 16 }); this.time = T(G.main, 'n33', [1661, F, 170], C.ink, { z: 14, max: 8 });
     // no map: what the trip computer counts
     this.trip = T(G.trip, 'n33', [648, F, 360], C.ink, { z: 14, max: 64 });
@@ -473,7 +473,10 @@ class Theme {
     // foot line
     if (V.outside) { const icy = V.outside.icy; this.write(this.outside, L.icon(icy ? 'ruleice' : 'ruleout') + L.icon(icy ? 'icy' : 'outside') + L.put('n33', V.outside.num) + u('temp', 'n33', '°F', '°C')); this.tint(this.outside, icy ? C.ice : C.ink); }
     this.fade(G.outside, V.outside ? 1 : 0, 500);
-    if (V.mileage) this.write(this.mileage, L.icon(V.mileage.length > 6 ? 'rule258' : 'rule226') + L.icon('road') + L.put('n33', V.mileage) + u('distance', 'n33', 'mi', 'km')); this.fade(G.mileage, V.mileage ? 1 : 0, 500);
+    if (V.mileage) this.write(this.mileage, L.icon(V.mileage.length > 6 ? 'rule258' : 'rule226') + L.icon('road') + L.put('n33', V.mileage) + u('distance', 'n33', 'mi', 'km'));
+    // Luma: a plug-in hybrid's electric range and battery, on the mileage's layer
+    if (V.electric) this.write(this.mileage, L.icon('rule226') + L.icon('bolt') + L.put('n33', V.electric.num) + u('distance', 'n33', 'mi', 'km') + (V.electric.pct ? L.skip(12) + L.put('n33', V.electric.pct) + L.unit('n33', '%') : ''));
+    this.fade(G.mileage, V.mileage || V.electric ? 1 : 0, 500);
     this.write(this.date, L.put('t22', V.date)); this.write(this.time, L.icon('rule166') + L.put('n33', V.time));
     if (V.message !== this.message) { this.message = V.message; this.messageAt = now; if (!V.message) { this.cr.cutout('panel', null, 1); this.hole = false; } }
     if (V.message && !this.hole && now - this.messageAt > 280) { this.hole = true; this.cr.cutout('panel', MESSAGE, 1); }

@@ -30,7 +30,8 @@ const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault'
     { action: 'lose', value: 'speed', on: false }, { action: 'lose', value: 'rpm', on: false }, { action: 'lose', value: 'mode', on: false }, { action: 'lose', value: 'kombi', on: false },
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'noSign', value: false },
     { action: 'map', value: false }, { action: 'hybrid', value: { soc: 72, range: 19, power: 0 } }, app({ do: 'stopDemo' }), app({ do: 'untest' }), app({ do: 'resume' }), app({ do: 'lapReset' }),
-    set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), { action: 'boost', value: null }, { action: 'song', value: null }, { action: 'g', value: null }, app({ do: 'turn', value: null }),
+    set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), { action: 'boost', value: null }, { action: 'song', value: null }, { action: 'g', value: null }, app({ do: 'turn', value: null }), app({ do: 'limit', value: null }), set('powertrain', 'auto'),
+    set('vistaCenter', 'map'), set('vistaLeft', 'range'), set('vistaRight', 'temps'), set('vistaPill', 'range'), set('vistaColor', 'bronze'), set('vistaMap', 'fit'), set('vistaTurn', 'pages'), set('vistaInset', 0), set('vistaSport', true), set('vistaLimit', true), set('vistaCover', true),
     set('apexCenter', 'map'), set('apexColor', 'amber'), set('apexSport', false), set('apexMode', true)].concat(['oil', 'batt', 'evrange', 'epower', 'trip', 'odo', 'tires'].map((v, i) => set('apexR' + (i + 1), v)), [
     set('glassCenter', 'map'), set('glassLT', 'fuel'), set('glassLB', 'boost'), set('glassRT', 'batt'), set('glassRB', 'epower'), set('glassSub', 'oil'), set('glassColorL', 'sapphire'), set('glassColorR', 'crimson'), set('ringDial', 'white'), set('ringNeedle', 'blue'), set('ringBezel', 'silver'), set('ringLT', 'coolant'), set('ringLB', 'fuel'), set('ringRT', 'oil'), set('ringRB', 'batt'), set('ringWell', 'lap'), set('merAccent', 'copper'), set('merMileage', true), set('glassCover', true), set('glassBadge', true),
     // through COMFORT (Horizon), so that the Ring starts closed; then SPORT+, which has the Ring
@@ -46,6 +47,10 @@ const G = (page) => ({ showing: true, design: 'glass', page });
 /** Apex, chosen for SPORT. */
 const apex = (car, hv, more) => [set('modeSport', 'apex'), { action: 'mode', value: 1 }].concat(ring(car, hv, [wait(1600)].concat(more || [])));
 const A = (page) => ({ showing: true, design: 'apex', page });
+/** Vista, chosen for COMFORT (its own color) or SPORT (blue). */
+const vista = (car, hv, more, sport) => [set(sport ? 'modeSport' : 'modeComfort', 'vista'), { action: 'mode', value: sport ? 1 : 17 }].concat(ring(car, hv, [app({ do: 'limit', value: { value: 65, us: true } }), wait(2600)].concat(more || [])));
+const V = (page) => ({ showing: true, design: 'vista', page });
+const LANES = app({ do: 'turn', value: { icon: 'turnR', dist: '400 ft', road: 'Harbor Ave', left: '12 min · 8.2 mi', at: '2:52', lanes: [{ way: 'straight', on: false }, { way: 'straight', on: false }, { way: 'turnR', on: true }] } });
 const TURN = app({ do: 'turn', value: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave', left: '14 min · 6.2 mi', at: '11:16' } });
 const SONG = { action: 'song', value: { title: 'Midnight Drive', artist: 'The Night Run' } };
 /** The same with its cover: one of bench/covers. */
@@ -104,6 +109,24 @@ const SCENARIOS = [
     ['apex-night', apex(cruise, {}, [{ action: 'night', value: true }, wait(900)]), A('tpms'), null, 'Night: dimmed'],
     ['apex-check-control', apex(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
     ['apex-to-ring', apex(cruise, {}, [{ action: 'mode', value: 2 }, wait(3000)]), R(), null, 'SPORT to SPORT+: Apex goes, the Ring comes'],
+    ['vista-map', vista({ rpm: 1400, speed: 68, gear: 5 }, { power: 62 }, [{ action: 'map', value: true }, COVERED(3), wait(4500)]), V('map'), '50-vista-map.png', 'Vista: the phone\'s live map (a stand-in here) between the wings, electric power and revs on one arch'],
+    ['vista-song', vista(cruise, { power: -30 }, [set('vistaCenter', 'media'), COVERED(3), wait(4500)]), V('media'), '51-vista-song.png', 'The song, in its cover\'s light; braking puts power back'],
+    ['vista-turn', vista(cruise, { power: 20 }, [set('vistaCenter', 'media'), set('vistaColor', 'emerald'), COVERED(2), LANES, wait(4500)]), V('media'), '52-vista-turn.png', 'The next turn with its lanes over the song (Apple Maps; on the map page the phone draws its own), emerald'],
+    ['vista-tires', vista(cruise, { power: 62 }, [set('vistaCenter', 'tpms'), { action: 'tyreLow', value: true }, wait(11500)]), V('tpms'), '53-vista-tires.png', 'Tires, with one low'],
+    ['vista-trip', vista({ rpm: 6300, speed: 88, gear: 3, oil: 118 }, { power: 100 }, [set('vistaCenter', 'trip'), set('vistaRight', 'boost'), { action: 'boost', value: 1.2 }, wait(1500)], true), V('trip'), '54-vista-trip-sport.png', 'This trip over the dusk; blue in SPORT, 6,300 rpm'],
+    ['vista-clean', vista({ speed: 34, gear: 3 }, { power: 38 }, [set('vistaCenter', 'clean'), set('vistaLeft', 'tires'), set('vistaRight', 'trip'), set('vistaColor', 'violet'), wait(1500)]), V('clean'), '55-vista-clean.png', 'The clean view, violet'],
+    ['vista-petrol', vista({ rpm: 3200, speed: 72, gear: 6, fuelL: 6, range: 66 }, {}, [set('powertrain', 'petrol'), set('vistaCenter', 'tpms'), COVERED(3), wait(4500)]), V('tpms'), '56-vista-petrol.png', 'The petrol variant: the revs have the whole arch, one wide fuel bar (low here)'],
+    ['vista-fill', vista(cruise, { power: 10 }, [set('vistaMap', 'fill'), set('vistaColor', 'ice'), set('vistaPill', 'mode'), { action: 'map', value: true }, wait(2500)]), V('map'), '57-vista-map-full.png', 'The map over the full width, ice, the driving mode in the pill'],
+    ['vista-inside', vista(cruise, { power: 10 }, [set('vistaMap', 'inside'), set('vistaTurn', 'always'), set('vistaInset', 40), LANES, { action: 'map', value: true }, wait(2500)]), V('map'), '58-vista-map-small.png', 'The small map between the wings, with the next turn over it'],
+    ['vista-hidden-oil', vista({ rpm: 3200, speed: 100, gear: 5, oil: 134 }, {}, [set('vistaRight', 'trip'), wait(1500)]), V('tpms'), null, 'Hot oil that no wing shows: the temperatures come back'],
+    ['vista-no-values', vista(cruise, {}, [{ action: 'hybrid', value: null }, { action: 'tyres', value: null }, wait(1500)]), V('tpms'), null, 'A hybrid whose battery values stop: dashes, not another layout'],
+    ['vista-pages', vista(cruise, {}, [{ action: 'bc' }, wait(500), { action: 'bc' }, wait(500), { action: 'bc' }, wait(1200)]), V('media'), null, 'BC button, three quick presses from the tires: trip, clean, song'],
+    ['vista-night', vista(cruise, {}, [{ action: 'night', value: true }, wait(900)]), V('tpms'), null, 'Night: dimmed'],
+    ['vista-check-control', vista(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
+    ['horizon-hybrid', [{ action: 'at', value: null }, set('powertrain', 'hybrid'), { action: 'mode', value: 4 }, wait(9000)], { showing: true, design: 'meridian' }, '63-horizon-hybrid.png', 'Horizon for a plug-in hybrid: battery and electric range where the mileage was'],
+    ['petrol-ring', ring(cruise, {}, [set('powertrain', 'petrol'), wait(1200)]), R(), '60-petrol-ring.png', 'The Ring for a petrol car: boost instead of the battery, no electric range'],
+    ['petrol-glass', glass(cruise, {}, [set('powertrain', 'petrol'), wait(1200)]), G('tpms'), '61-petrol-glass.png', 'The Glass Wing for a petrol car: trip and coolant instead of the battery and E-Power'],
+    ['petrol-apex', apex(cruise, {}, [set('powertrain', 'petrol'), wait(1200)]), A('tpms'), '62-petrol-apex.png', 'Apex for a petrol car: average use, outside and the next turn instead of the electric rows'],
     ['horizon-sport', [{ action: 'at', value: null }, { action: 'mode', value: 1 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'SPORT (default): Horizon, here with no phone, so no map and no song (screenshots/horizon-states.png has them)'],
     ['horizon-accent', [{ action: 'at', value: null }, COVERED(2), { action: 'mode', value: 1 }, set('merAccent', 'sapphire'), set('merMileage', false), wait(9000)], { showing: true, design: 'meridian' }, '12-horizon-sapphire.png', 'Horizon in sapphire, without the mileage'],
     ['horizon-comfort', [{ action: 'at', value: null }, { action: 'mode', value: 4 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'COMFORT (default): Horizon'],
@@ -160,7 +183,7 @@ async function main() {
         const app = await page.evaluate(() => window.__emu.app);
         const scene = await page.evaluate(() => window.__emu.scene && window.__emu.scene.panel);
         const exp = sc[2];
-        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'glass' ? app.glass : app.design === 'apex' ? app.apex : app.ring).page === exp.page);
+        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'glass' ? app.glass : app.design === 'vista' ? app.vista : app.design === 'apex' ? app.apex : app.ring).page === exp.page);
         if (!ok) fails.push(sc[0] + ': expected ' + JSON.stringify(exp) + ', app says ' + JSON.stringify(app && { showing: app.showing, reason: app.reason, text: app.text, design: app.design, ring: app.ring, glass: app.glass, apex: app.apex, renderer: app.renderer }));
         if (sc[3]) await page.screenshot({ path: path.join(OUT, sc[3]) });
         report.push({ name: sc[0], ok, file: sc[3], note: sc[4], app: app ? app.text : '-', reason: app ? app.reason : '-', panel: scene ? scene.state : '-' });

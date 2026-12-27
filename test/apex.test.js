@@ -34,7 +34,7 @@ module.exports = {
         const o = settings(), ids = (k) => o[k].options.map((x) => x[0]);
         assert.deepStrictEqual(ids('apexCenter'), S.CENTERS); assert.deepStrictEqual(ids('apexColor'), Object.keys(S.COLORS));
         S.ROW_KEYS.forEach((k, i) => { assert.deepStrictEqual(ids(k), S.ROW_IDS); assert.strictEqual(o[k].default, S.DEFAULT_ROWS[i]); });
-        assert.deepStrictEqual(S.rowsOf((k) => o[k].default), S.DEFAULT_ROWS); assert.deepStrictEqual(S.rowsOf(() => 'constructor'), S.DEFAULT_ROWS); assert.strictEqual(S.colorOf(() => 'toString'), S.COLORS.amber);
+        assert.deepStrictEqual(S.rowsOf((k) => o[k] && o[k].default), S.DEFAULT_ROWS); assert.deepStrictEqual(S.rowsOf(() => 'constructor'), S.DEFAULT_ROWS); assert.strictEqual(S.colorOf(() => 'toString'), S.COLORS.amber);
         assert.strictEqual(o.apexSport.default, false, 'the Sport rows never come unasked');
         assert.deepStrictEqual([M.themeFor('sport', (k) => (k === 'modeSport' ? 'apex' : undefined)).theme, M.THEME_LABEL.apex], ['apex', 'Apex']);
     },
@@ -156,12 +156,12 @@ module.exports = {
             if (g) { feed(IF + 'vehicle.CDS2', 'statusLateralAccelerationMassCenter', { lateralAccelerationCentreOfGravity: 34500 + i % 3 }); feed(IF + 'vehicle.CDS2', 'statusLongitudinalAccelerationMassCenter', { longitudinalAccelerationCentreOfGravity: 32500 }); }
             feed(IF + 'vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: 6000 }); feed(IF + 'vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 8000 }); feed(IF + 'drivingexcitement.FES', 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: mode }); eng._tick(); } };
         run(1500, 1); const o = outs[outs.length - 1], page = () => eng.status().apex.page;
-        assert.deepStrictEqual([eng.design, o.o.theme.id, o.shown, page(), o.view.texts.speed.text], ['apex', 'apex', true, 'gear', '58']); assert.deepStrictEqual(o.rows, S.DEFAULT_ROWS);
+        assert.deepStrictEqual([eng.design, o.o.theme.id, o.shown, page(), o.view.texts.speed.text], ['apex', 'apex', true, 'gear', '58']); assert.deepStrictEqual(o.rows, ['oil', 'mpg', 'outside', 'turn', 'trip', 'odo', 'tires'], 'nothing electric heard: the petrol rows');
         // no hybrid, no phone map: neither page comes; then both
         const press = () => { eng.simulateBc(); run(100, 1); return page(); };
         assert.deepStrictEqual([press(), press(), press(), press()], ['speed', 'tpms', 'media', 'gear']);
         feed(IF + 'drivingexcitement.Efficiencytainment2', 'statusPowerRelativHybrid', { list: [{ displayActualValuePowerRelativeDrivingElectric: 30, displayActualValuePowerRelativeRecuperation: 0 }] });
-        eng.map.playing = true; assert.deepStrictEqual([press(), press(), press()], ['speed', 'tpms', 'power']);
+        eng.map.playing = true; assert.deepStrictEqual([press(), press(), press()], ['speed', 'tpms', 'power']); assert.deepStrictEqual(o.rows, S.DEFAULT_ROWS);
         const one = o.view; run(100, 1); assert.notStrictEqual(o.view, one); assert.notStrictEqual(o.view.uniforms.mid.u_flow[3], one.uniforms.mid.u_flow[3], 'the dashes move'); assert.strictEqual(o.view.texts, one.texts, 'and nothing else is made again');
         assert.deepStrictEqual([press(), press()], ['media', 'media'], 'the song stays until the map is there'); assert.strictEqual(o.slot, G.MAP); run(800, 1); assert.strictEqual(page(), 'map'); assert.strictEqual(o.view.uniforms.bg.u_map[0], 1);
         assert.strictEqual(press(), 'gear'); assert.strictEqual(o.slot, null);

@@ -5,7 +5,7 @@
  * under 100 ms. Node 8, no dependencies.
  *
  *   const s = new Sheet(w, h, ox, oy);    a sheet covering panel px (ox, oy) .. (ox + w, oy + h)
- *   s.text(face, str, x, baseline, capPx, { align, spacing })     panel coordinates
+ *   s.text(face, str, x, baseline, capPx, { align, spacing, angle })     panel coordinates; angle: turned about (x, baseline), radians
  *   s.line(x0, y0, x1, y1, width), s.disc(cx, cy, r), s.ring(cx, cy, r, width), s.poly(points, width)
  *   s.data                                 Buffer of w * h coverage bytes (0..255)
  */
@@ -91,17 +91,22 @@ class Sheet {
         let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
         const px = face.pixels(), AW = face.w, AH = face.h, top = baseline - face.ascent * k;
         const aa = 0.5 / (face.sdf * 2 * k) * 1.6;     // about one screen pixel of edge, in field units
-        const cs = F.codes(str);
+        const cs = F.codes(str), turn = opts.angle || 0, cos = Math.cos(turn), sin = Math.sin(turn);
         for (let n = 0; n < cs.length; n++) {
             const g = face.glyphs[cs[n]] || face.glyphs[32];
             if (!g) continue;
             const gx = g[0], gy = g[1], gw = g[2], gh = g[3];
             if (gw && gh) {
                 const dx0 = pen + g[4] * k, dy0 = top + g[5] * k, dw = gw * k, dh = gh * k;
-                const b = this._box(dx0, dy0, dx0 + dw, dy0 + dh);
+                // turned: the box round the four turned corners
+                const xs = turn ? [0, dw, 0, dw].map((a, i) => x + (dx0 + a - x) * cos - (dy0 + (i > 1 ? dh : 0) - baseline) * sin) : [dx0, dx0 + dw];
+                const ys = turn ? [0, dw, 0, dw].map((a, i) => baseline + (dx0 + a - x) * sin + (dy0 + (i > 1 ? dh : 0) - baseline) * cos) : [dy0, dy0 + dh];
+                const b = this._box(Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys));
                 for (let y = b[1]; y <= b[3]; y++) for (let xx = b[0]; xx <= b[2]; xx++) {
                     // the pixel's centre in atlas px, sampled bilinear
-                    const ux = gx + ((xx + 0.5 + this.ox) - dx0) / k - 0.5, uy = gy + ((y + 0.5 + this.oy) - dy0) / k - 0.5;
+                    let sx = xx + 0.5 + this.ox, sy = y + 0.5 + this.oy;
+                    if (turn) { const ex = sx - x, ey = sy - baseline; sx = x + ex * cos + ey * sin; sy = baseline - ex * sin + ey * cos; }
+                    const ux = gx + (sx - dx0) / k - 0.5, uy = gy + (sy - dy0) / k - 0.5;
                     if (ux < gx - 0.5 || uy < gy - 0.5 || ux > gx + gw - 0.5 || uy > gy + gh - 0.5) continue;
                     const ix = Math.max(0, Math.min(AW - 2, Math.floor(ux))), iy = Math.max(0, Math.min(AH - 2, Math.floor(uy)));
                     const fx = clamp01(ux - ix), fy = clamp01(uy - iy), i0 = iy * AW + ix;

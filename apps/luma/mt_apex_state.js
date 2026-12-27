@@ -10,6 +10,7 @@
  */
 const C = require('./mt_config');
 const Gs = require('./mt_glass_state');
+const { swap } = require('./mt_power');
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const KM = 1.609344, PSI = 14.5038, DASH = Gs.DASH;
@@ -31,7 +32,8 @@ const LABEL = { oil: 'OIL TEMP', batt: 'BATTERY', evrange: 'ELECTRIC RANGE', epo
 
 function sportRows(had) { return SPORT_ROWS.map((l) => l.filter((id, i) => i === l.length - 1 || !NEEDS[id] || NEEDS[id].every((k) => had[k]))[0]); }
 function rowsOf(get) {
-    return ROW_KEYS.map((k, i) => (ROW_IDS.indexOf(get(k)) >= 0 ? get(k) : DEFAULT_ROWS[i]));
+    const own = ROW_KEYS.map((k, i) => (ROW_IDS.indexOf(get(k)) >= 0 ? get(k) : DEFAULT_ROWS[i]));
+    return get('_petrol') === true ? swap(own, ['batt', 'evrange', 'epower'], ['mpg', 'outside', 'turn', 'coolant', 'boost', 'oil', 'trip', 'tires', 'odo']) : own;
 }
 
 function signalsOf(t, o) {

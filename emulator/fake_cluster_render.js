@@ -324,6 +324,7 @@ class FakeClusterRender extends EventEmitter {
                 break;
             case 'host':
                 if (m.into !== 'panel' || m.target !== 'map') return this._send(c, { ev: 'error', op: 'host', reason: 'emulator: only map into panel', target: m.target, into: m.into });
+                if (m.src_w === undefined) Object.assign(m, { src_x: 0, src_y: 0, src_w: 1088, src_h: 480 });      // no part named: all of it
                 if (!(m.x >= 0 && m.y >= 0 && m.w >= 64 && m.h >= 32 && m.x + m.w <= 1920 && m.y + m.h <= 720) || !(m.src_x >= 0 && m.src_y >= 0 && m.src_x + m.src_w <= 1088 && m.src_y + m.src_h <= 480)) {
                     c.host = null;
                     return this._send(c, { ev: 'error', op: 'host', reason: 'x, y, w, h must lie inside the target', target: m.target, into: m.into });

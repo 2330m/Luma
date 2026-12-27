@@ -48,14 +48,20 @@ function create(path, log) {
             if (avail[iface] !== false && !lost[k] && k in last) h[f](last[k]);
         }));
     }
+    /** What Horizon's reader would hand to the other designs, with the emulator's turn and limit in it. */
+    function lend(e) {
+        if (e.lentBefore) return;
+        e.lentBefore = e._lent;
+        e._lent = (now) => { const l = e.lentBefore(now); return e.fakeTurn || e.fakeLimit ? Object.assign({ media: null }, l, e.fakeTurn ? { turn: e.fakeTurn } : {}, e.fakeLimit ? { limit: e.fakeLimit } : {}) : l; };
+    }
     function ui(u) {
         const e = attached && attached.engine, s = attached && attached.settings;
         if (!e) return;
         const act = {
             demo: () => e.startDemo(u.value), stopDemo: () => e.stopDemo('stopped'), restore: () => e.restore(), resume: () => e.resume(),
             test: () => e.testPattern(true), untest: () => e.testPattern(false), bc: () => e.simulateBc(), watchdog: () => e.watchdogTest(),
-            // a turn of the phone's route: { icon, dist, road, left, at }, null for none
-            turn: () => { if (!e.lentBefore) { e.lentBefore = e._lent; e._lent = (now) => { const l = e.lentBefore(now); return e.fakeTurn ? Object.assign({ media: null }, l, { turn: e.fakeTurn }) : l; }; } e.fakeTurn = u.value; },
+            // a turn of the phone's route: { icon, dist, road, left, at, lanes }, null for none; the speed limit: { value, us }
+            turn: () => { lend(e); e.fakeTurn = u.value; }, limit: () => { lend(e); e.fakeLimit = u.value; },
             sportRows: () => { const r = e.sportRows(); r.forEach((id, i) => s.set('apexR' + (i + 1), id)); },
             lap: () => e.lapToggle(), lapReset: () => e.lapReset(),
             set: () => s && s.set(u.key, u.value), tab: () => attached.page && attached.page.goTab && attached.page.goTab(u.value),
@@ -87,7 +93,7 @@ function create(path, log) {
         if (!e) return;
         const st = e.status();
         send({ status: { reason: st.reason, text: st.reasonText, showing: st.showing, mode: st.mode, theme: st.theme, demo: st.demo, test: st.test,
-            parked: st.parked, bc: st.bc, design: st.design, ring: st.ring, glass: st.glass, apex: st.apex, renderer: st.renderer && { link: st.renderer.link, target: st.renderer.target, errors: st.renderer.errors, layerError: st.renderer.layerError },
+            parked: st.parked, bc: st.bc, design: st.design, ring: st.ring, glass: st.glass, apex: st.apex, vista: st.vista, petrol: st.petrol, renderer: st.renderer && { link: st.renderer.link, target: st.renderer.target, errors: st.renderer.errors, layerError: st.renderer.layerError },
             msgRate: st.msgRate, errors: st.errors, killed: st.killed } });
     };
     return {

@@ -1,5 +1,18 @@
 # Changelog
 
+## Luma 2.8.0 (2026-12-26)
+
+- **Vista**, a fifth design, chosen per driving mode: the phone's map, the song, the tires, this trip or a quiet view of the dusk over the whole width, with
+  the speed on one wing of dark glass and, on the other, one arch for electric power and revs. You choose the center, what stands on both wings, the pill on the
+  right, six colors, how the phone's map fills the view, where the next turn may stand, and more. No driving mode has it by default.
+- **Plug-in hybrid or petrol, for every design:** *Hybrid or petrol* on each design's page and under *Display*. *Automatic* finds out from the car. In a petrol
+  car the electric gauges, cards and rows give their places to others; your own choices stay saved. Horizon had nothing electric at all: in a hybrid it now
+  shows the battery's charge and the electric range where the mileage was (*Battery instead of mileage* switches that off).
+- **Quicker to another design:** what the other designs of your driving modes need is drawn ahead while the car stands, and is kept. The first change to the
+  Glass Wing or the Ring no longer waits for it, nor does coming back.
+- **Fixed:** a petrol car's Ring had an empty battery gauge.
+- Not tested in a car.
+
 ## Luma 2.7.0 (2026-12-26)
 
 - **Changing the driving mode is quicker:** from one design to another BMW's cluster used to show for well over a second. Now it is about half a second (to Horizon a second or two). The

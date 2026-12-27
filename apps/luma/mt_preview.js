@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_preview.js - a live miniature of the Ring, the Glass Wing or Apex for the centre screen, drawn with the MGU App Kit's 2D canvas (the centre
+ * mt_preview.js - a live miniature of the Ring, the Glass Wing, Apex or Vista for the centre screen, drawn with the MGU App Kit's 2D canvas (the centre
  * screen cannot run the cluster's shaders): the same geometry (mt_ring_geom.js) and texts, flat colours, no glows. Node 8.
  *
  *   draw(cv, x, y, scale, m)   m: engine.previewModel() ({ view, t, rpm, page, get })
@@ -17,6 +17,8 @@ const Co = require('./mt_glass_colors');
 const Ag = require('./mt_apex_geom');
 const Ap = require('./mt_apex');
 const As = require('./mt_apex_state');
+const Vg = require('./mt_vista_geom');
+const Vs = require('./mt_vista');
 
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
 const hex = (c) => '#' + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
@@ -87,9 +89,47 @@ function drawApex(cv, x0, y0, k, m) {
     Ap.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Ap.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 
+/** Vista: the sky or the page behind, both wings, the arch, the bars, the pills, every text. */
+function drawVista(cv, x0, y0, k, m) {
+    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, W = Vg.WING, page = m.page, petrol = U.arc.u_zero[0] < 0.01, z = U.arc.u_zero[0];
+    const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
+    const rect = (x, y, w, h, r, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, c); };
+    cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
+    cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#05070a');
+    const sky = page === 'clean' || page === 'trip' ? [[0, '#0d1526'], [0.45, '#2c3250'], [0.8, page === 'clean' ? '#8a6a62' : '#3d3a48'], [1, '#1a2030']] : [[0, '#0c1320'], [0.6, '#1b2437'], [1, '#070b12']];
+    cv.gradientRect(x0, y0 + 2, C.PANEL.w * k, 470 * k, sky); cv.gradientRect(x0, y0 + 470 * k, C.PANEL.w * k, 145 * k, [[0, page === 'clean' ? '#141a28' : '#0a0f18'], [1, '#05070a']]);
+    const tone = U.left.u_light, soft = hex(tone.map((v) => v * 0.65)), row = m.get.right;
+    [(x) => x, (x) => Vg.W - x].forEach((X) => { const q = [[4, W.top], [540, W.top], [555, 402], [492, 582], [474, W.bot], [4, W.bot]].map((p) => P(X(p[0]), p[1])); cv.convex(q, '#1a212c'); cv.polyline(q, Math.max(1, 3 * k), soft); });
+    // the left wing
+    text('MPH', 272, 459, 27, '#8b96a6', 'center');
+    if (U.sign.u_kind[0] > 0) rect(Vg.SIGN.x, Vg.SIGN.y, Vg.SIGN.w, Vg.SIGN.h, 9, '#e6e9f0');
+    const bars = U.left.u_bars; if (bars[3]) (bars[2] ? [[Vg.BAR.x[0], Vg.BAR.wide, bars[0], U.left.u_ink0]] : [[Vg.BAR.x[0], Vg.BAR.w, bars[0], U.left.u_ink0], [Vg.BAR.x[1], Vg.BAR.w, bars[1], U.left.u_ink1]]).forEach((b) => { rect(b[0], Vg.BAR.y, b[1], Vg.BAR.h, 5, '#3a414d'); if (b[2] > 0) rect(b[0], Vg.BAR.y, b[1] * b[2], Vg.BAR.h, 5, hex(b[3])); });
+    // the arch
+    const arch = (a, b, c, w) => { const o = [], n = Math.max(2, Math.ceil((b - a) * 24)); for (let i = 0; i <= n; i++) { const q = Vg.arcPoint(a + (b - a) * i / n); o.push(P(q[0], q[1])); } cv.polyline(o, Math.max(2, (w || 18) * k), c); }, red = Vg.arcRev(6000, petrol), warm = Vg.arcRev(5000, petrol);
+    arch(0, red, '#4c5664'); arch(red, 1, '#7a2329');
+    if (U.arc.u_ev[1] > U.arc.u_ev[0]) arch(U.arc.u_ev[0], U.arc.u_ev[1], U.arc.u_ev[2] > 0 ? '#7dd3fc' : '#5eead4');
+    if (U.arc.u_rev[1] > 0) { const v = U.arc.u_rev[0]; [[z, warm, hex(U.arc.u_r1)], [warm, red, '#f59e0b'], [red, 1, '#ef4444']].forEach((s) => { if (v > s[0]) arch(s[0], Math.min(v, s[1]), s[2]); }); const a = Vg.arcPoint(v, 14), b = Vg.arcPoint(v, -14), p = P(a[0], a[1]), q = P(b[0], b[1]); cv.line(p[0], p[1], q[0], q[1], Math.max(1.5, 4 * k), '#ffffff'); }
+    for (let i = 0; i <= 7; i++) { const q = Vg.arcPoint(Vg.arcRev(i * 1000, petrol), 21); text(String(i), q[0], q[1], 17, i > 5 ? '#e2766f' : '#a3aebc', 'center'); }
+    // what stands in the sheets
+    const say = (l) => l.forEach((w) => text(w[0], w[1], w[2], w[3] || 16, '#9fb0c5', w[4] || 'left'));
+    if (m.get('vistaLeft') === 'trip') say([['TRIP', 80, 517], ['TIME', 216, 517], ['AVG', 340, 517]]); if (m.get('vistaLeft') === 'tires') say([['FL', 80, 517], ['FR', 182, 517], ['RL', 284, 517], ['RR', 386, 517]]);
+    if (row === 'temps') say([['OIL', 1482, 525, 21], ['COOL', 1690, 525, 21], ['TIRES', 1482, 573, 21], ['psi', 1798, 573, 21]]); if (row === 'trip') say([['TRIP', 1466, 521], ['TIME', 1606, 521], ['AVG', 1848, 521, 16, 'right']]); if (row === 'boost') say([['BOOST', 1466, 521], ['OIL', 1616, 521], ['OUTSIDE', 1848, 521, 16, 'right']]);
+    // the center
+    for (let i = 0; i < Vg.DOTS.n; i++) { const c = P(Vg.DOTS.x + i * Vg.DOTS.step, Vg.DOTS.y); cv.circle(c[0], c[1], Math.max(1.5, 7 * k), i === U.top.u_dot[0] ? '#ffffff' : '#4b5361'); }
+    if (U.top.u_turn[0]) rect(Vg.TURN.x, Vg.TURN.y, Vg.TURN.w, Vg.TURN.h, Vg.TURN.r, '#2b3340');
+    if (page === 'map') text('Live phone map', 960, 300, 30, '#7dd3fc', 'center');
+    const up = U.mid.u_page[1];
+    if (U.mid.u_page[0] === 1) { const V = up ? Vg.COVER.high : Vg.COVER.low, x = V.x + V.size + 38, w = Vg.COVER.right - x, y = V.y + V.size / 2 + 52; rect(V.x, V.y, V.size, V.size, 20, hex(U.mid.u_accent.map((v) => v * 0.6))); if (U.mid.u_song[0] >= 0) { rect(x, y, w, 8, 4, '#3a3f49'); rect(x, y, w * U.mid.u_song[0], 8, 4, hex(U.mid.u_accent)); } }
+    if (U.mid.u_page[0] === 2) { const K = up ? Vg.CAR.high : Vg.CAR.low, c = K.k; rect(960 - 64 * c, K.y - 160 * c, 128 * c, 322 * c, 44 * c, '#4a5462'); rect(960 - 44 * c, K.y - 58 * c, 88 * c, 160 * c, 20 * c, '#0a1018'); [[-87, -118], [70, -118], [-87, 62], [70, 62]].forEach((w, i) => rect(960 + w[0] * c, K.y + w[1] * c, 17 * c, 60 * c, 6 * c, ['#8b98aa', '#fbb024', '#ff5a50', '#5d6878'][U.mid.u_warn[i]])); }
+    const L = U.pills.u_left, R = U.pills.u_right; if (L[1]) { rect(L[0], Vg.PILL.y, L[1], Vg.PILL.h, 15, '#29313d'); rect(L[0] + 10, Vg.PILL.y + 10, 42, 42, 7, hex(U.pills.u_accent.map((v) => v * 0.6))); if (U.pills.u_song[0] >= 0) { rect(L[2], 578, U.pills.u_song[1], 3, 1, '#58606d'); rect(L[2], 577, U.pills.u_song[1] * U.pills.u_song[0], 5, 2, hex(U.pills.u_accent)); } }
+    if (R[1]) rect(R[0], Vg.PILL.y, R[1], Vg.PILL.h, 15, '#29313d');
+    Vs.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Vs.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
+}
+
 /** The Ring. */
 function draw(cv, x0, y0, k, m) {
     if (m.glass) { drawGlass(cv, x0, y0, k, m); return; }
+    if (m.vista) { drawVista(cv, x0, y0, k, m); return; }
     if (m.apex) { drawApex(cv, x0, y0, k, m); return; }
     const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;
     cv.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 14, '#0a0b0e');

@@ -1,8 +1,8 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for BMW iDrive 7 with four designs, chosen per driving mode. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.7.0",
+  "description": "A digital cluster for BMW iDrive 7 with five designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "version": "2.8.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -10,7 +10,7 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit drei Designs, je Fahrmodus wählbar. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Glass Wing: Tempo und Gang auf zwei Glasflügeln mit vier wählbaren Karten, dazwischen Karte, Reifen, Fahrt oder Musik. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit fünf Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Glass Wing: Tempo und Gang auf zwei Glasflügeln mit vier wählbaren Karten, dazwischen Karte, Reifen, Fahrt oder Musik. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
     }
   },
   "signals": {
@@ -223,6 +223,10 @@
           "Apex"
         ],
         [
+          "vista",
+          "Vista"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -249,6 +253,10 @@
         [
           "apex",
           "Apex"
+        ],
+        [
+          "vista",
+          "Vista"
         ],
         [
           "meridian",
@@ -279,6 +287,10 @@
           "Apex"
         ],
         [
+          "vista",
+          "Vista"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -305,6 +317,10 @@
         [
           "apex",
           "Apex"
+        ],
+        [
+          "vista",
+          "Vista"
         ],
         [
           "meridian",
@@ -335,6 +351,10 @@
           "Apex"
         ],
         [
+          "vista",
+          "Vista"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -361,6 +381,10 @@
         [
           "apex",
           "Apex"
+        ],
+        [
+          "vista",
+          "Vista"
         ],
         [
           "meridian",
@@ -391,6 +415,10 @@
           "Apex"
         ],
         [
+          "vista",
+          "Vista"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -417,6 +445,10 @@
         [
           "apex",
           "Apex"
+        ],
+        [
+          "vista",
+          "Vista"
         ],
         [
           "meridian",
@@ -794,6 +826,26 @@
       "default": true
     },
     {
+      "key": "powertrain",
+      "label": "Hybrid or petrol",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Automatic (from the car)"
+        ],
+        [
+          "hybrid",
+          "Plug-in hybrid"
+        ],
+        [
+          "petrol",
+          "Petrol"
+        ]
+      ]
+    },
+    {
       "key": "tankLitres",
       "label": "Fuel tank size",
       "type": "number",
@@ -819,7 +871,7 @@
       "options": [
         [
           "mtrack",
-          "Ring panel, Glass Wing and Apex pages"
+          "Ring panel, pages of the others"
         ],
         [
           "peek",
@@ -1823,6 +1875,198 @@
       "default": true
     },
     {
+      "key": "vistaCenter",
+      "label": "Vista: center",
+      "type": "choice",
+      "default": "map",
+      "options": [
+        [
+          "map",
+          "Phone map (tires without one)"
+        ],
+        [
+          "media",
+          "Song"
+        ],
+        [
+          "tpms",
+          "Tires"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "clean",
+          "Clean view"
+        ]
+      ]
+    },
+    {
+      "key": "vistaLeft",
+      "label": "Vista: left wing",
+      "type": "choice",
+      "default": "range",
+      "options": [
+        [
+          "range",
+          "Range and charge"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "tires",
+          "Tires"
+        ]
+      ]
+    },
+    {
+      "key": "vistaRight",
+      "label": "Vista: right wing",
+      "type": "choice",
+      "default": "temps",
+      "options": [
+        [
+          "temps",
+          "Temperatures and tires"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "boost",
+          "Boost, oil, outside"
+        ]
+      ]
+    },
+    {
+      "key": "vistaPill",
+      "label": "Vista: right pill",
+      "type": "choice",
+      "default": "range",
+      "options": [
+        [
+          "range",
+          "Range and arrival"
+        ],
+        [
+          "mode",
+          "Driving mode"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "vistaColor",
+      "label": "Vista: color",
+      "type": "choice",
+      "default": "bronze",
+      "options": [
+        [
+          "bronze",
+          "Bronze"
+        ],
+        [
+          "sapphire",
+          "Sapphire (blue)"
+        ],
+        [
+          "emerald",
+          "Emerald (green)"
+        ],
+        [
+          "violet",
+          "Violet"
+        ],
+        [
+          "ice",
+          "Ice (cyan)"
+        ],
+        [
+          "silver",
+          "Silver"
+        ]
+      ]
+    },
+    {
+      "key": "vistaMap",
+      "label": "Vista: phone map",
+      "type": "choice",
+      "default": "fit",
+      "options": [
+        [
+          "fit",
+          "Whole picture"
+        ],
+        [
+          "fill",
+          "Full width (top and bottom cut)"
+        ],
+        [
+          "inside",
+          "Small, between the wings"
+        ]
+      ]
+    },
+    {
+      "key": "vistaTurn",
+      "label": "Vista: next turn",
+      "type": "choice",
+      "default": "pages",
+      "options": [
+        [
+          "pages",
+          "On every page but the map"
+        ],
+        [
+          "always",
+          "Over the map too"
+        ],
+        [
+          "off",
+          "Never"
+        ]
+      ]
+    },
+    {
+      "key": "vistaInset",
+      "label": "Vista: pills moved inward",
+      "type": "number",
+      "default": 0,
+      "steps": [
+        0,
+        10,
+        20,
+        30,
+        40
+      ],
+      "unit": "px"
+    },
+    {
+      "key": "vistaSport",
+      "label": "Vista: blue in Sport modes",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "vistaLimit",
+      "label": "Vista: speed limit",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "vistaCover",
+      "label": "Vista: song page in the cover's colors",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "merAccent",
       "label": "Horizon: accent color",
       "type": "choice",
@@ -1887,6 +2131,12 @@
     {
       "key": "merMileage",
       "label": "Horizon: mileage",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "merElectric",
+      "label": "Horizon: battery instead of mileage (hybrid)",
       "type": "bool",
       "default": true
     },

@@ -1,8 +1,8 @@
 'use strict';
 /**
- * mt_cluster.js - the Ring, Glass Wing and Apex designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
+ * mt_cluster.js - the Ring, Glass Wing, Apex and Vista designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
  *
- *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default), mt_glass.js or mt_apex.js
+ *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default), mt_glass.js, mt_apex.js or mt_vista.js
  *   out.start()                 connect; assets, fonts and every layer are made hidden at once (the client
  *                               sends them when the socket opens, text once the service says it takes text)
  *   out.apply(view)             send what changed since the last view (uniforms, strings, colours, places)
@@ -12,7 +12,7 @@
  *   out.sheets(get)             draw the static art, once a connection
  *   out.watchdog(on)            re-arm the fade the KOMBI plays if the app stops (no effect if it plays none)
  *   out.testPattern(on)         the calibration pattern alone
- *   out.hostMap(slot)           the live phone map drawn under the theme in slot { x, y, w, h, src } (null: not);
+ *   out.hostMap(slot)           the live phone map drawn under the theme in slot { x, y, w, h, src or whole, layout } (null: not);
  *                               out.mapLive says when cluster-render does
  *   out.stop()                  close: the service drops every layer and asset at once
  *   out.state()                 { link, target, holder, quarantine, layerError, errors, features, budget, layers }
@@ -26,12 +26,14 @@ const SH = require('./mt_ring_shaders');
 const Ring = require('./mt_ring');
 
 /**
- * What is drawn comes from a theme, mt_ring.js, mt_glass.js or mt_apex.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
+ * What is drawn comes from a theme, mt_ring.js, mt_glass.js, mt_apex.js or mt_vista.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
  * effect's R8 sheet, and `art` (sheet name -> a function drawing it). The Glass Wing also has PICTURES (RGBA, `painted()` once a
  * connection, others with a view) and text layers that get their place and size with their string.
  */
 let ClusterRender = null;
 try { ClusterRender = require('./cluster_render_client').ClusterRender; } catch (e) { /* tested without it */ }
+/** A design that asks for the phone's map in the large size (theme.wide) needs the newer client, the one Horizon has. */
+const wideClient = () => { try { return require('./mer_client').ClusterRender; } catch (e) { return ClusterRender; } };
 
 const EPS = 1e-4;
 const sameNums = (a, b) => {
@@ -50,14 +52,28 @@ const ARRAY_TYPE = { u_dst: 'vec4', u_src: 'vec4', u_lines: 'vec4' };
 /** The background's windows onto BMW's drawing: the test pattern outlines them where they are. */
 const WINDOWS = ['u_gearWin', 'u_holdWin', 'u_parkWin'];
 
+/** The still art as last drawn, one of each sheet of each design: coming back to a design draws nothing again. Never written to after. */
+const drawn = {};
+function sheetData(theme, name, key, get) {
+    const id = (theme.id || 'ring') + ' ' + name;
+    if (!drawn[id] || drawn[id].key !== key) drawn[id] = { key, data: theme.art[name](get).data };
+    return drawn[id].data;
+}
+/** What a design needs before its first picture, in steps that can wait for a quiet moment: fonts, pictures, sheets. */
+function prepare(theme, get) {
+    const steps = Object.keys(theme.FACES).map((k) => () => theme.FACES[k].pixels()), own = theme.artKeys || {};
+    return steps.concat(theme.paintSteps ? theme.paintSteps(get) : [],
+        Object.keys(theme.art).map((k) => () => sheetData(theme, k, own[k] ? own[k](get) : theme.artKey ? theme.artKey(get) : 'drawn', get)));
+}
+
 class ClusterOut extends EventEmitter {
     constructor(o) {
         super();
         this.log = o.log;
         this.now = o.now || Date.now;
         this.socket = o.socket || C.RENDERER.socket;
-        this.Client = o.Client || ClusterRender;
         this.theme = o.theme || Ring;
+        this.Client = o.Client || (this.theme.wide ? wideClient() : ClusterRender);
         this.minor = minorOf(this.theme);
         this.cr = null;
         this.reset();
@@ -248,7 +264,7 @@ class ClusterOut extends EventEmitter {
         Object.keys(this.theme.art).forEach((k) => {
             const now = own[k] ? own[k](get || (() => undefined)) : key;
             if (this.sheetKeys[k] === now) return;
-            this.cr.pixels(this.refs['sheet:' + k], null, this.theme.art[k](get).data);
+            this.cr.pixels(this.refs['sheet:' + k], null, sheetData(this.theme, k, now, get));
             this.sheetKeys[k] = now;
         });
         this.sheetKey = key;     // only once sent: a draw that throws is tried again next time
@@ -393,16 +409,18 @@ class ClusterOut extends EventEmitter {
 
     /**
      * The live phone map (cluster-render's target `map`, drawn by the app Maps on cluster) under this theme's layers in
-     * slot, the part slot.src of it; null: back on its own place. A service that cannot (before 0.9) is never asked.
+     * slot, the part slot.src of it (slot.whole: all of it, however large it is; slot.layout: the size the phone is asked for,
+     * cluster-map-layouts.json); null: back on its own place. Another slot: the map moves there. A service that cannot (before 0.9) is never asked.
      */
     hostMap(slot) {
         if (!this.cr || !this.cr.hostLayers || typeof this.cr.host !== 'function' || (slot && this.hostRefused)) return;
-        if (!!slot === !!this.hosted) return;
+        if ((slot || null) === this.hosted) return;
+        // from one place to another it goes on being drawn: only a map that comes or goes is waited for
+        if (!slot || !this.hosted) this.mapLive = false;
         this.hosted = slot || null;
-        this.mapLive = false;
         if (slot) {
-            this.cr.host(C.PANEL.target, { target: 'map', x: slot.x, y: slot.y, w: slot.w, h: slot.h,
-                src_x: slot.src.x, src_y: slot.src.y, src_w: slot.src.w, src_h: slot.src.h });
+            this.cr.host(C.PANEL.target, Object.assign({ target: 'map', x: slot.x, y: slot.y, w: slot.w, h: slot.h }, slot.layout && this.cr.hostLayout ? { layout: slot.layout } : {},
+                slot.whole ? {} : { src_x: slot.src.x, src_y: slot.src.y, src_w: slot.src.w, src_h: slot.src.h }));
         } else this.cr.unhost('map');
     }
 
@@ -455,4 +473,4 @@ class ClusterOut extends EventEmitter {
     }
 }
 
-module.exports = { ClusterOut };
+module.exports = { ClusterOut, prepare };

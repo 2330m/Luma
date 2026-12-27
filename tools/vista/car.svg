@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-84 -166 168 336" width="205" height="410">
+<!-- The Vista design's car from above: an invented saloon, no real one. Its tires are the shader's (mt_vista_shaders.js). -->
+<defs><linearGradient id="pt" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#7a8594"/><stop offset=".48" stop-color="#4a5462"/><stop offset="1" stop-color="#262d38"/></linearGradient></defs>
+<path d="M-64-50l-17 6q-3 8 0 12l17-3M64-50l17 6q3 8 0 12l-17-3" fill="url(#pt)" stroke="#e8f0fa" stroke-opacity=".5" stroke-width="1.400"/>
+<path d="M-44-156C-28-165 28-165 44-156 57-147 63-124 64-92L65-30 63 60 64 108C63 136 58 153 46 159 28 166-28 166-46 159-58 153-63 136-64 108L-63 60-65-30-64-92C-63-124-57-147-44-156Z" fill="url(#pt)" stroke="#e8f0fa" stroke-opacity=".75" stroke-width="1.800"/>
+<path d="M-50-150C-57-120-58-60-57 0V80C-58 120-55 146-48 156" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3"/>
+<path d="M50-150C57-120 58-60 57 0V80C58 120 55 146 48 156" fill="none" stroke="#000" stroke-opacity=".3" stroke-width="3"/>
+<path d="M-49-52C-28-66 28-66 49-52L41-18C20-25-20-25-41-18ZM-41 74C-20 80 20 80 41 74L47 108C20 117-20 117-47 108Z" fill="#0a1018" stroke="#e8f0fa" stroke-opacity=".3" stroke-width="1.200"/>
+<path d="M-55-40L-47-12V68L-54 96ZM55-40L47-12V68L54 96Z" fill="#0a1018"/>
+<path d="M-55 22h8M55 22h-8" stroke="url(#pt)" stroke-width="5"/>
+<rect x="-31" y="-10" width="62" height="40" rx="7" fill="#0a1018" opacity=".75"/>
+<path d="M-36-72C-40-104-36-130-28-155M36-72C40-104 36-130 28-155M-44 118C-20 125 20 125 44 118" fill="none" stroke="#000" stroke-opacity=".32" stroke-width="1.800"/>
+<path d="M-53-146q8-9 21-12M53-146q-8-9-21-12" stroke="#f2f8ff" stroke-width="5" stroke-linecap="round" fill="none"/>
+<path d="M-55 146q6 10 22 12M55 146q-6 10-22 12" stroke="#e0483f" stroke-width="5" stroke-linecap="round" fill="none"/>
+</svg>

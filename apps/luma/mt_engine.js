@@ -28,6 +28,10 @@ const GlassState = require('./mt_glass_state');
 const Apex = require('./mt_apex');
 const ApexGeom = require('./mt_apex_geom');
 const ApexState = require('./mt_apex_state');
+const Vista = require('./mt_vista');
+const VistaGeom = require('./mt_vista_geom');
+const VistaState = require('./mt_vista_state');
+const Power = require('./mt_power');
 const Gd = require('./mt_guard');
 const { BcButton, Peek } = require('./mt_bc');
 const { Telemetry } = require('./mt_telemetry');
@@ -35,13 +39,14 @@ const { Spring } = require('./mt_smooth');
 const { DriveSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
 const { Signals } = Sg;
-const { ClusterOut } = require('./mt_cluster');
-const { MeridianCore, MeridianOut } = require('./mt_meridian');
+const { ClusterOut, prepare } = require('./mt_cluster');
+const { MeridianCore, MeridianOut, lettering } = require('./mt_meridian');
 const { RingState, Slide, badge: ringBadge } = require('./mt_ring_state');
 const { MapFeed } = require('./mt_map');
 
-/** The designs with pages in the center: their theme, their map slot, the setting with the page they open on. */
-const PAGED = { glass: { theme: Glass, map: GlassGeom.MAP, first: 'glassCenter' }, apex: { theme: Apex, map: ApexGeom.MAP, first: 'apexCenter' } };
+/** The designs with pages in the center: their theme, their map's place (e: the engine), the setting with the page they open on. */
+const PAGED = { glass: { theme: Glass, map: () => GlassGeom.MAP, first: 'glassCenter' }, apex: { theme: Apex, map: () => ApexGeom.MAP, first: 'apexCenter' },
+    vista: { theme: Vista, map: (e) => VistaGeom.mapSlot(e.get('vistaMap'), e.wide), first: 'vistaCenter' } };
 const num = (v) => typeof v === 'number' && isFinite(v);
 const T = C.TIMING;
 
@@ -55,10 +60,10 @@ class Engine extends EventEmitter {
         this.source = o.signals;
         this.OutClass = o.Out || ClusterOut;
         this.MeridianClass = o.MeridianOut || MeridianOut;
-        this.design = 'mtrack';    // which design this.out draws: 'mtrack' (Ring) | 'glass' (Glass Wing) | 'apex' (Apex) | 'meridian' (Horizon)
+        this.design = 'mtrack';    // which design this.out draws: 'mtrack' (Ring) | 'glass' (Glass Wing) | 'apex' (Apex) | 'vista' (Vista) | 'meridian' (Horizon)
         this.mer = null;           // Meridian's reader of the car and the phone, once a mode uses that design
         this.socketPath = o.socket || null;
-        this.get = (k) => this.settings.get(k);
+        this.get = (k) => (k === '_petrol' ? this.petrol() : this.settings.get(k));
         this.tele = new Telemetry(this.now);
         this.bc = new BcButton();
         this.peek = new Peek();
@@ -74,6 +79,10 @@ class Engine extends EventEmitter {
         this.apex = new GlassState.Pages(ApexState.CENTERS, 'speed');   // and Apex's
         this.apexGet = (k) => this.get(k);     // the settings as Apex has them: with the rows it shows now
         this.apexGet.rows = ApexState.DEFAULT_ROWS;
+        this.vista = new GlassState.Pages(VistaState.CENTERS, 'trip');
+        this.vistaGet = (k) => this.get(k);    // the settings as Vista has them: with the row its right wing shows now
+        this.vistaGet.right = 'temps';
+        this.wide = false;                     // the phone's map comes in its large size (Vista)
         this.map = new MapFeed({ log: this.log, path: o.mapSocket });
         this.out = null;
         this.sig = null;
@@ -125,10 +134,11 @@ class Engine extends EventEmitter {
 
     /** Meridian's side of the car and the phone: started once, when a driving mode first asks for that design. */
     _meridian() {
-        // the Glass Wing and Apex read the song and the next turn from it too
-        if (this.mer || !this.source || !M.uses(this.get, ['meridian', 'glass', 'apex'])) return;
+        // the Glass Wing, Apex and Vista read the song and the next turn from it too
+        if (this.mer || !this.source || !M.uses(this.get, ['meridian', 'glass', 'apex', 'vista'])) return;
         this.mer = new MeridianCore({ log: this.log, settings: this.settings, signals: this.source, guard: this.guard.guard,
-            clock: () => this.tele.get('clock') });
+            clock: () => this.tele.get('clock'), mapLive: () => this.design === 'vista' && !!(this.out && this.out.mapLive),
+            electric: () => (this.petrol() ? null : { soc: this.tele.get('soc'), rangeKm: this.tele.get('evRangeKm') }) });
         this.mer.start();
     }
 
@@ -220,7 +230,7 @@ class Engine extends EventEmitter {
             case 'highVoltageStorageInfoToExternal': this.socEnergy = D.hvEnergy(v); this._soc(); break;
             case 'statusChargeOfBatteryHybrid': this.socCharge = D.hvCharge(v); this._soc(); break;
             case 'displayRangeElectricVehicle': this.evRaw = D.evRange(v); this._evRange(); break;
-            case 'statusPowerRelativHybrid': t.set('evPower', D.evPower(v)); break;
+            case 'statusPowerRelativHybrid': { const p = D.evPower(v); t.set('evPower', p); this._electric(p); break; }
             case 'ExteriorTemperature': t.set('outside', D.ambient(v)); break;
             case 'statusBordcomputerAverage': { const x = D.bcAverage(v); t.set('consumption', x.consumption); t.set('avgSpeed', x.avgSpeed); const mi = D.showsMiles(v); if (mi !== null) { this.miles = mi; this._evRange(); } break; }
             case 'statusBordcomputerTravelData': { const x = D.bcTravel(v); t.set('tripKm', x.tripKm); t.set('tripMin', x.tripMin); break; }
@@ -280,10 +290,23 @@ class Engine extends EventEmitter {
         void polled;
     }
 
-    _soc() { const s = num(this.socEnergy) ? this.socEnergy : this.socCharge; this.tele.set('soc', num(s) ? s : null); }
+    _soc() { const s = num(this.socEnergy) ? this.socEnergy : this.socCharge; this.tele.set('soc', num(s) ? s : null); this._electric(s); }
+    /**
+     * A car with an electric motor to speak of: it has sent a charge, an electric range or electric power that is not zero (a petrol
+     * car may send a plain zero). Once seen it is remembered, so that such a car never starts as a petrol one.
+     */
+    _electric(v) {
+        if (this.electric || !num(v) || v === 0) return;
+        this.electric = true;
+        if (this.settings.set && this.settings.get('_electric') !== true) this.settings.set('_electric', true);
+        this.log.info('the car has an electric motor');
+    }
+    /** The petrol variant of every design: chosen, or on Automatic for a car that has sent no electric value yet. */
+    petrol() { return Power.petrol(this.settings.get('powertrain'), this.electric || this.settings.get('_electric') === true); }
     /** The electric range comes in the unit the car displays: no value until the car has said which. */
     _evRange() {
         if (this.evRaw === undefined) return;
+        this._electric(this.evRaw);
         this.tele.set('evRangeKm', num(this.evRaw) && typeof this.miles === 'boolean' ? this.evRaw * (this.miles ? 1.609344 : 1) : null);
     }
 
@@ -305,14 +328,19 @@ class Engine extends EventEmitter {
         }
     }
 
-    /** The next page of a design that has them. A car that is no hybrid has no power flow. */
-    _press() { return this[this.design].press(this._mapPlaying(), this.tele.validAt('evPower') === null && this.tele.validAt('soc') === null ? 'power' : null); }
+    /** The next page of a design that has them. A petrol car has no power flow. */
+    _press() { return this[this.design].press(this._mapPlaying(), this.petrol() ? 'power' : null); }
+    /** The page a design opens on. */
+    _first(design) { const p = this.get(PAGED[design].first) || 'map'; return p === 'power' && this.petrol() ? 'gear' : p; }
 
     _setting(key) {
         if (this.stopped) return;
+        if (key === '_electric') return;                    // its own note, not a choice
         if (key === 'apexCenter') this.apex.reset();
+        if (key === 'vistaCenter') this.vista.reset();
+        if (key === 'powertrain' && this.apex.want === 'power') this.apex.reset();
         if (key === 'glassCenter') this.glass.reset();      // the page chosen now, not the one the button went to before
-        if (key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) this._meridian();
+        if (key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) { this._meridian(); this.ready = false; this.steps = null; }
         // Horizon's accent is in its layers and shaders: made again, at once
         if (key === 'merAccent' && this.out && this.out.meridian) { this.out.stop(); this.out = null; }
         if (key === 'bcMode') this.peek.cancel();
@@ -352,7 +380,7 @@ class Engine extends EventEmitter {
             if (this.out) { this.out.stop(); this.out = null; }
             this.sup.swap(now);
             this.ring.panel = new Slide();     // the Ring always starts closed
-            this.glass.reset(); this.apex.reset();      // and the others on their chosen page
+            this.glass.reset(); this.apex.reset(); this.vista.reset();      // and the others on their chosen page
             this.log.info('design: ' + M.THEME_LABEL[design]);
         }
         const mer = this.design === 'meridian';
@@ -431,16 +459,18 @@ class Engine extends EventEmitter {
         if (this.out && this.out.meridian) this.out.setShown(d.show, d.show ? '' : Gd.REASONS[d.reason] || d.reason);
         else if (this.out) {
             if (this.design === 'apex') this._apexRows();
-            this.out.sheets(this.design === 'apex' ? this.apexGet : this.get);
+            // Vista's right wing may change its row with this very view: its words are drawn first
+            const early = this.design === 'vista' ? this._view(now, dt) : null;
+            this.out.sheets(this.design === 'apex' ? this.apexGet : this.design === 'vista' ? this.vistaGet : this.get);
             this.out.setPreload(this.get('preload') !== false);
             if (this.out.hostMap) {
                 // asked for only while the theme shows; with the car's display back, the map is on its own place again
-                this.out.hostMap(!d.show ? null : PAGED[this.design] ? (this[this.design].wantsMap(this.get(PAGED[this.design].first) || 'map', this._mapPlaying()) ? PAGED[this.design].map : null)
+                this.out.hostMap(!d.show ? null : PAGED[this.design] ? (this[this.design].wantsMap(this._first(this.design), this._mapPlaying()) ? PAGED[this.design].map(this) : null)
                     : this.ring.panel.wantsMap(this._mapPlaying()) ? Geom.MAP : null);
             }
             const willShow = d.show || d.reason === 'hold';
             if (willShow || this.ticks % 8 === 0) {
-                const view = this._view(now, dt);
+                const view = early || this._view(now, dt);
                 this._count(this.out.apply(view), now);
             }
             // the test pattern follows the same decision as the theme: every release reason takes it away too
@@ -451,7 +481,29 @@ class Engine extends EventEmitter {
             const paused = this.wdPauseUntil && now < this.wdPauseUntil && this.wdPauseUntil - now <= 4000;
             if (d.show && !paused && this.get('watchdog') !== false && now - this.lastArm >= T.watchdogArmMs) { this.out.watchdog(true); this.lastArm = now; this._count(1, now); }
         }
+        this._prepare(now);
         this._status(now, s);
+    }
+
+    /**
+     * While the car stands, one step at a time: what the other designs of the driving modes need before their first picture. So the
+     * first change to one of them is as quick as every later one.
+     */
+    _prepare(now) {
+        if (this.ready || now - this.started < T.prepareMs || now - (this.stepAt || 0) < T.prepareStepMs) return;
+        const sp = this.tele.get('speed'); if (!num(sp) || sp > T.parkedKmh || this.demo) return;
+        if (!this.steps) {
+            const gets = { apex: this.apexGet, vista: this.vistaGet };
+            this.steps = this.design !== 'meridian' && M.uses(this.get, ['meridian']) ? [lettering] : [];
+            [['mtrack', Ring], ['glass', Glass], ['apex', Apex], ['vista', Vista]].forEach((d) => { if (d[0] !== this.design && M.uses(this.get, [d[0]])) this.steps = this.steps.concat(prepare(d[1], gets[d[0]] || this.get)); });
+        }
+        this.stepAt = now;
+        const next = this.steps.shift(), from = Date.now();
+        if (next && this.out && this.out.watchdog && this.decision.show && !this.test && !(this.wdPauseUntil && now < this.wdPauseUntil) && this.get('watchdog') !== false) { this.out.watchdog(true); this.lastArm = now; }      // the fade starts from here, not in the middle of the step
+        // ahead of time nothing may go wrong: what fails here is tried again, and reported, when the design is asked for
+        let ok = true; if (next) try { next(); } catch (e) { ok = false; this.log.warn('not made ready ahead: ' + e.message); }
+        // a head unit that is slow at it: rather a slower first change than a needle that stops
+        if (!next || !ok || Date.now() - from > T.prepareMostMs) { this.ready = true; this.steps = null; }
     }
 
     /** The car's values now; the clock run on from when the cluster last sent it. */
@@ -471,27 +523,35 @@ class Engine extends EventEmitter {
     }
 
     _view(now, dt) {
-        const t = this.demo ? this._demoSnap(now) : this._snap(now);
+        const t = this._plain(this.demo ? this._demoSnap(now) : this._snap(now)), petrol = this.petrol();
         const rpm = num(t.rpm) ? this.spring.step(t.rpm, dt) : null;
         const dn = this.get('nightDim') || 'auto';
         const night = dn === 'on' || (dn === 'auto' && t.dayNight === 'night');
         const live = !!(this.out && this.out.mapLive), glow = this.ring.glow.update(rpm, now, this.get('ringGreen') !== false);
         if (this.design === 'glass') {
-            this.glass.update(now, this.get('glassCenter') || 'map', this._mapPlaying(), live, !!t.tyreP);
+            this.glass.update(now, this._first('glass'), this._mapPlaying(), live, !!t.tyreP);
             const lent = this._lent(now), m = lent && lent.media;
-            return this._same([t, rpm, night, glow, this.glass.shown, !!this.demo, lent && lent.turn, m && [m.title, m.artist, Math.round(m.progress * 640), m.cover && m.cover.id], Glass.SETTINGS.map(this.get)],
+            return this._same([petrol, t, rpm, night, glow, this.glass.shown, !!this.demo, lent && lent.turn, m && [m.title, m.artist, Math.round(m.progress * 640), m.cover && m.cover.id], Glass.SETTINGS.map(this.get)],
                 () => this._glassView(t, rpm, night, glow, now));
         }
         if (this.design === 'apex') {
-            this.apex.update(now, this.get('apexCenter') || 'map', this._mapPlaying(), live, !!t.tyreP);
+            this.apex.update(now, this._first('apex'), this._mapPlaying(), live, !!t.tyreP);
             const lent = this._lent(now), m = lent && lent.media;
             // what Apex draws from the revs moves in steps of 10 rpm: less is under half a pixel
-            const view = this._same([Object.assign({}, t, { rpm: 0 }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.apex.shown, this.apexGet.rows, !!this.demo, lent && lent.turn, m && [m.title, m.artist, Math.round(m.progress * 420), m.cover && m.cover.id], Apex.SETTINGS.map(this.get)],
+            const view = this._same([petrol, Object.assign({}, t, { rpm: 0 }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.apex.shown, this.apexGet.rows, !!this.demo, lent && lent.turn, m && [m.title, m.artist, Math.round(m.progress * 420), m.cover && m.cover.id], Apex.SETTINGS.map(this.get)],
                 () => this._apexView(t, rpm, night, now));
             return view.flowing ? this._flow(view, now) : view;
         }
+        if (this.design === 'vista') {
+            this.vista.update(now, this._first('vista'), this._mapPlaying(), live, !!t.tyreP);
+            const lent = this._lent(now), m = lent && lent.media;
+            if (live) this.wide = !!(lent && lent.wide);       // while it is away its size stays what it was
+            // the song's place in steps of about a pixel, its times in seconds; the clock, which it does not show, makes no new view
+            return this._same([Object.assign({}, t, { rpm: 0, clock: null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.vista.shown, this.wide, !!this.demo, lent && [lent.turn, lent.limit], m && [m.title, m.artist, Math.round(m.progress * 700), Math.floor(m.pos), m.len, m.cover && m.cover.id], Vista.SETTINGS.map(this.get)],
+                () => this._vistaView(t, rpm, night, now));
+        }
         const panel = this.ring.panel.update(now, this._mapPlaying(), live);
-        return this._same([t, rpm, night, panel, glow, this.ring.lap.text(now), this.ring.lap.running, !!this.demo, Ring.SETTINGS.map(this.get)],
+        return this._same([petrol, t, rpm, night, panel, glow, this.ring.lap.text(now), this.ring.lap.running, !!this.demo, Ring.SETTINGS.map(this.get)],
             () => this._ringView(now, t, rpm, night, panel, glow));
     }
 
@@ -502,10 +562,13 @@ class Engine extends EventEmitter {
         return this.lastBuilt.view;
     }
 
+    /** A petrol car's values: nothing electric, whatever the car or the demo sends. */
+    _plain(t) { if (this.petrol()) Power.VALUES.forEach((k) => { t[k] = null; }); return t; }
+
     /** The Sport layout for this car: a value it has never sent gives its row to another. */
     sportRows() {
         const had = {};
-        Object.keys(ApexState.NEEDS).forEach((id) => ApexState.NEEDS[id].forEach((k) => { had[k] = this.tele.validAt(k) !== null; }));
+        Object.keys(ApexState.NEEDS).forEach((id) => ApexState.NEEDS[id].forEach((k) => { had[k] = this.tele.validAt(k) !== null && !(Power.VALUES.indexOf(k) >= 0 && this.petrol()); }));
         if (this.sig) this.sig.want('g');
         return ApexState.sportRows(had);
     }
@@ -530,12 +593,19 @@ class Engine extends EventEmitter {
 
     /** The song and the next turn, from Horizon's reader. */
     _lent(now) {
-        return this.demo ? { media: { title: 'Demo song', artist: 'Demo artist', progress: 0.4 }, turn: null } : this.mer && this.mer.lend && PAGED[this.design] ? this.mer.lend(now) : null;
+        return this.demo ? { media: { title: 'Demo song', artist: 'Demo artist', progress: 0.4, pos: 84, len: 210 }, turn: null, limit: null } : this.mer && this.mer.lend && PAGED[this.design] ? this.mer.lend(now) : null;
     }
     _glassView(t, rpm, night, glow, now) {
         const lent = this._lent(now);
         const signals = GlassState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, mapActive: this.glass.shown === 'map' });
         return Glass.build({ state: GlassState.buildGlassState(GlassState.configOf(this.get), signals, this.glass.shown), signals, glow, demo: !!this.demo, night, get: this.get });
+    }
+
+    _vistaView(t, rpm, night, now) {
+        const lent = this._lent(now), cfg = VistaState.configOf(this.get), page = this.vista.shown;
+        const signals = VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: page === 'map' });
+        this.vistaGet.right = VistaState.shownOf(cfg, signals, page).right;
+        return Vista.build({ signals, page, cfg, full: this.wide, demo: !!this.demo, night, get: this.get });
     }
 
     _ringView(now, t, rpm, night, panel, glow) {
@@ -550,7 +620,7 @@ class Engine extends EventEmitter {
     }
 
     /* ---------------- demo, restore, test ---------------- */
-    /** design: which one plays it, 'mtrack' (the Ring, the default), 'glass' or 'apex'. */
+    /** design: which one plays it, 'mtrack' (the Ring, the default), 'glass', 'apex' or 'vista'. */
     startDemo(design) {
         if (!this._parked()) return 'The demo plays only while the car is parked';
         if (this.out) this.out.setShown(false);
@@ -584,9 +654,9 @@ class Engine extends EventEmitter {
         return '';
     }
     simulateBc() { this._bcClick(); this._tick(); }
-    /** The centre screen's own button for the next page (Glass Wing, Apex) or the slide panel (Ring): it works whatever the BC button is set to. */
+    /** The centre screen's own button for the next page (Glass Wing, Apex, Vista) or the slide panel (Ring): it works whatever the BC button is set to. */
     nextPage() {
-        if (!this.decision.show || this.design === 'meridian') return 'Show the Ring, the Glass Wing or Apex first (its driving mode, or Play demo)';
+        if (!this.decision.show || this.design === 'meridian') return 'Show the Ring, the Glass Wing, Apex or Vista first (its driving mode, or Play demo)';
         if (PAGED[this.design]) this._press(); else this.ring.panel.press(this._mapPlaying());
         this._tick();
         return '';
@@ -599,26 +669,30 @@ class Engine extends EventEmitter {
      */
     watchdogTest() {
         if (!this._parked()) return 'The watchdog test runs only while the car is parked';
-        if (!this.decision.show) return 'Show the Ring, the Glass Wing or Apex first (its driving mode, or Play demo)';
-        if (this.design === 'meridian') return 'The watchdog belongs to the Ring, the Glass Wing and Apex: pick a mode that shows one';
+        if (!this.decision.show) return 'Show the Ring, the Glass Wing, Apex or Vista first (its driving mode, or Play demo)';
+        if (this.design === 'meridian') return 'The watchdog belongs to the Ring, the Glass Wing, Apex and Vista: pick a mode that shows one';
         if (this.get('watchdog') === false) return 'Turn the renderer watchdog on first';
         this.wdPauseUntil = this.now() + 4000;
         this.log.info('watchdog test: re-arming paused for 4 s');
         return 'Watch the cluster: a fade means this KOMBI plays the watchdog';
     }
 
-    /** What the centre screen's live preview draws (design: 'glass', 'apex', else the Ring): the view the cluster gets, built on demand. */
+    /** What the centre screen's live preview draws (design: 'glass', 'apex', 'vista', else the Ring): the view the cluster gets, built on demand. */
     previewModel(design) {
-        const now = this.now(), t = this.demo ? this._demoSnap(now) : this._snap(now);
+        const now = this.now(), t = this._plain(this.demo ? this._demoSnap(now) : this._snap(now));
         // the panel as the cluster has it, and no glows: the preview's own look must not advance their state
         if (design === 'apex') {
             if (this.sig) this.sig.want('g');      // the page with the Sport rows button: by the time it is pressed the car has said whether it sends G
-            if (this.design !== 'apex') { this.apex.shown = this.get('apexCenter') || 'map'; if (this.apex.shown === 'map') this.apex.shown = t.tyreP ? 'tpms' : 'speed'; this._apexRows(); }
+            if (this.design !== 'apex') { this.apex.shown = this._first('apex'); if (this.apex.shown === 'map') this.apex.shown = t.tyreP ? 'tpms' : 'speed'; this._apexRows(); }
             return { apex: true, view: this._apexView(t, t.rpm, false, now), rows: this.apexGet.rows, page: this.apex.shown, rpm: t.rpm, get: this.get };
+        }
+        if (design === 'vista') {
+            if (this.design !== 'vista') this.vista.shown = GlassState.resolveCenterSlot(this._first('vista'), { mapActive: false, tpms: !!t.tyreP });
+            return { vista: true, view: this._vistaView(t, t.rpm, false, now), page: this.vista.shown, t, rpm: t.rpm, get: this.vistaGet };
         }
         if (design === 'glass') {
             // not on the cluster now: the page it would open with
-            if (this.design !== 'glass') this.glass.shown = GlassState.resolveCenterSlot(this.get('glassCenter') || 'map', { mapActive: false, tpms: !!t.tyreP });
+            if (this.design !== 'glass') this.glass.shown = GlassState.resolveCenterSlot(this._first('glass'), { mapActive: false, tpms: !!t.tyreP });
             const view = this._glassView(t, t.rpm, false, { green: 0, red: 0, halo: 0, haloGreen: 0, wedge: 0 }, now);
             return { glass: true, view, t, gear: GlassState.formatGear(t), rpm: t.rpm, page: this.glass.shown, get: this.get };
         }
@@ -643,7 +717,7 @@ class Engine extends EventEmitter {
             renderer: o, signals: sigs,
             // fresh as each is meant to be: speed and rpm by their guard timeouts, the tyres by their 10 s reads
             telemetry: this.tele.table({ speed: 1000, rpm: 1500, tyreP: 2.5 * T.tyrePollMs, tyreT: 2.5 * T.tyrePollMs, tyreTarget: 2.5 * T.tyrePollMs }),
-            glass: { page: this.glass.shown }, apex: { page: this.apex.shown, rows: this.apexGet.rows },
+            glass: { page: this.glass.shown }, apex: { page: this.apex.shown, rows: this.apexGet.rows }, vista: { page: this.vista.shown, wide: this.wide }, petrol: this.petrol(),
             ring: { page: this.ring.panel.shown, map: this.map.playing, mapLive: !!(this.out && this.out.mapLive), lapRunning: this.ring.lap.running },
             bc: { mode: this.get('bcMode'), clicks: this.bc.clicks, source: this.bc.lastSource,
                 available: this.bc.available(), lastAt: this.lastBc || null, peekLeft: this.peek.left(now) },

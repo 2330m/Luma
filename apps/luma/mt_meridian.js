@@ -17,7 +17,7 @@ const C = require('./mt_config');
 const nav = require('./mer_nav');
 const { Feed } = require('./mer_feed');
 const { Media } = require('./mer_media');
-const { PhoneMap } = require('./mer_phonemap');
+const { PhoneMap, FULL } = require('./mer_phonemap');
 const { Model } = require('./mer_model');
 const { Start } = require('./mer_start');
 const { Theme } = require('./mer_theme');
@@ -59,6 +59,7 @@ function reader(get) {
             case 'show_temps': return onOff(get('merTemps'));
             case 'show_outside': return onOff(get('merOutside'));
             case 'show_mileage': return onOff(get('merMileage'));
+            case 'show_electric': return onOff(get('merElectric'));
             case 'show_song': return onOff(get('merSong'));
             case 'show_sum': return onOff(get('merSum'));
             case 'welcome': return onOff(get('merWelcome'));
@@ -70,7 +71,8 @@ function reader(get) {
 }
 
 class MeridianCore {
-    /* o: { log, settings, signals, guard(name, fn), clock(): the cluster's time as the engine keeps it } */
+    /* o: { log, settings, signals, guard(name, fn), clock(): the cluster's time as the engine keeps it, mapLive(): another design has the phone's map up,
+     *      electric(): { soc, rangeKm } of a plug-in hybrid, null for a petrol car } */
     constructor(o) {
         this.o = o; this.log = o.log; this.out = null; this.phone = null; this.turns = null; this.lent = false; this.lentAt = 0; this.stopped = false; this.offset = null;
         const set = this.set = reader((k) => o.settings.get(k));
@@ -79,8 +81,8 @@ class MeridianCore {
         this.feed = new Feed({ signals: o.signals, log: o.log, cruise, metric: () => this.model.metric(),
             onSpeed: draw('speed', (t) => { if (t.shown) t.speed(this.model.speed()); }), onRpm: draw('revs', (t) => { if (t.shown) this.out.revs(); }) });
         this.media = new Media({ signals: o.signals, log: o.log, dir: COVERS, onCover: draw('cover', (t, picture, song) => t.cover(picture, song.radio)) });
-        this.map = new PhoneMap({ log: o.log, live: () => !!(this.out && this.out.theme && this.out.theme.live), drawn: () => (this.out && this.out.theme ? this.out.theme.mapper : { at: 0, there: true }) });
-        this.model = new Model({ feed: this.feed, media: this.media, set, offset: () => { const n = offsetOf(o.clock()); if (n !== null) this.offset = n; return this.offset; }, map: () => this.map.now(),
+        this.map = new PhoneMap({ log: o.log, live: () => (this.out && this.out.theme ? !!this.out.theme.live : !!(o.mapLive && o.mapLive())), drawn: () => (this.out && this.out.theme ? this.out.theme.mapper : { at: 0, there: true }) });
+        this.model = new Model({ feed: this.feed, media: this.media, set, offset: () => { const n = offsetOf(o.clock()); if (n !== null) this.offset = n; return this.offset; }, map: () => this.map.now(), electric: () => (o.electric ? o.electric() : null),
             nav: { phone: () => this.phone, next: () => (this.turns ? this.turns.view('route').show : null) } });
         this.began = new Start({ log: o.log, app: BORN, unit: UNIT });
     }
@@ -101,20 +103,22 @@ class MeridianCore {
         this.stopped = true;
         [this.feed, this.media, this.turns].forEach((x) => { try { if (x && x.stop) x.stop(); } catch (e) { /* ending anyway */ } });
     }
-    /* For the Glass Wing and the Apex designs, which show the song and the next turn too: called while it is up. -> { media, turn }, each
-     * null when there is none. The song keeps its place between two reports; the turn is written as Horizon writes it */
+    /* For the Glass Wing, Apex and Vista, which show the song and the next turn too: called while it is up. -> { media, turn }, each
+     * null when there is none. The song keeps its place between two reports; the turn is written as Horizon writes it.
+     * limit: the speed limit { value, us }; wide: the phone's map is there in its large size */
     lend(now) {
         this.lent = true;
         if (now - this.lentAt >= TICK || now < this.lentAt) {
-            this.lentAt = now; this.feed.tick(); this.media.tick();
+            this.lentAt = now; this.feed.tick(); this.media.tick(); if (this.o.mapLive && this.o.mapLive()) this.map.read(mono());
             const song = this.media.song, p = song ? this.media.time() : null, M = this.model, us = M.us('distance');
             const far = (km) => { const x = us ? km / 1.609344 : km; return x < 99.95 ? x.toFixed(1) : String(Math.round(x)); };
             const next = this.turns && this.set('turns') !== 'off' ? M.next(this.turns.view('route').show, mono(), Date.now(), far) : null;
             // the cover, with its two colours; id: another number for another picture
             const picture = song ? this.media.shownCover || null : null;
             if (picture !== this.picture) { this.picture = picture; this.cover = picture ? { id: this.covers = (this.covers || 0) + 1, image: picture, colors: glassCover.colorsOf(picture) } : null; }
-            this.loan = { media: song ? { title: song.title, artist: song.artist, progress: p && p.len > 0 ? p.at / p.len : null, cover: this.cover || null } : null,
-                turn: next ? { icon: next.icon, dist: next.dist === null || next.dist === undefined || next.dist === '' ? '' : (next.dist + ' ' + (next.unit || '')).trim(), road: next.road || '', at: next.at || '', left: next.left || '' } : null };
+            this.loan = { media: song ? { title: song.title, artist: song.artist, progress: p && p.len > 0 ? p.at / p.len : null, pos: p && p.len > 0 ? p.at : null, len: p && p.len > 0 ? p.len : null, cover: this.cover || null } : null,
+                turn: next ? { icon: next.icon, dist: next.dist === null || next.dist === undefined || next.dist === '' ? '' : (next.dist + ' ' + (next.unit || '')).trim(), road: next.road || '', at: next.at || '', left: next.left || '', lanes: next.lanes ? next.lanes.map((l) => ({ way: l.take || l.ways[0] || 'straight', on: !!l.take })) : null } : null,
+                limit: this.feed.car.limit ? { value: this.feed.car.limit.value, us: !!this.feed.car.limit.us } : null, wide: this.map.now().size === FULL };
         }
         return this.loan;
     }
@@ -133,6 +137,7 @@ class MeridianCore {
 }
 
 let atlas = null;
+const lettering = () => atlas || (atlas = require('./kit/pack').open(path.join(__dirname, 'mer_art')).json('atlas.json'));
 class MeridianOut {
     constructor(o) {
         this.o = o; this.log = o.log; this.core = o.core; this.meridian = true; this.theme = null; this.timer = null;
@@ -140,8 +145,7 @@ class MeridianOut {
     }
     start() {
         if (this.theme) return;
-        if (!atlas) atlas = require('./kit/pack').open(path.join(__dirname, 'mer_art')).json('atlas.json');
-        this.theme = new Theme({ app: C.RENDERER.app, socket: this.o.socket || C.RENDERER.socket, atlas, log: this.log, accent: this.core.model.accent() });
+        this.theme = new Theme({ app: C.RENDERER.app, socket: this.o.socket || C.RENDERER.socket, atlas: lettering(), log: this.log, accent: this.core.model.accent() });
         this.core.out = this; this.core.media.again(); this.connectAt = mono(); this.theme.connect();
         this.timer = setInterval(this.o.guard('meridian tick', () => this.tick()), TICK);
     }
@@ -194,4 +198,4 @@ class MeridianOut {
     sheets() {} setPreload() {} apply() { return 0; } watchdog() {} testPattern() {}
 }
 
-module.exports = { MeridianCore, MeridianOut, offsetOf, reader };
+module.exports = { MeridianCore, MeridianOut, offsetOf, reader, lettering };

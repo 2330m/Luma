@@ -142,6 +142,8 @@ class Model {
 
     // foot line. Of the miles only full ones, as an odometer counts
     V.mileage = c.mileage === null || !on('show_mileage') ? null : String(Math.floor(us.distance ? c.mileage / MILE : c.mileage)).replace(/\B(?=(\d{3})+$)/g, ',');
+    // Luma: a plug-in hybrid's battery and electric range stand where the mileage would
+    const e = on('show_electric') && this.o.electric ? this.o.electric() : null; V.electric = e && (e.soc !== null || e.rangeKm !== null) ? { pct: e.soc === null ? '' : String(Math.round(e.soc)), num: e.rangeKm === null ? '-' : String(Math.round(us.distance ? e.rangeKm / MILE : e.rangeKm)) } : null; if (V.electric) V.mileage = null;
     const out = this.quiet('out', c.outside, 1), t = this.clock(wall);
     V.outside = out === null || !on('show_outside') ? null : { num: deg(out), icy: out <= 3 }; V.time = t.time; V.date = t.date;
     V.trip = [far(F.trip.km), String(Math.floor(F.trip.ms / 60000))];
