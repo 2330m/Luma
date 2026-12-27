@@ -134,7 +134,7 @@ module.exports = {
         const turn = { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave', left: '14 min · 6.2 mi', at: '11:16' };
         const v = build({}, { turn, mapActive: true }, {}, 'map');
         assert.deepStrictEqual(['midb0', 'midr0', 'midb1', 'midr1'].map((k) => v.texts[k].text), ['0.4 mi', '· Right on Harbor Ave', '14 min', '· 6.2 mi · 11:16']); assert.ok(v.uniforms.mid.u_pill[1] > 100 && v.uniforms.mid.u_pill[2] > 100); assert.strictEqual(v.uniforms.bg.u_map[0], 1);
-        const w = build({}, { turn }, {}, 'trip'); assert.ok(!Object.keys(w.texts).some((k) => /Harbor/.test(w.texts[k].text))); assert.deepStrictEqual(w.uniforms.mid.u_pill, [960, 0, 0, 0]); assert.strictEqual(w.uniforms.bg.u_map[0], 0);
+        const w = build({}, { turn }, {}, 'trip'); assert.ok(!Object.keys(w.texts).some((k) => /Harbor/.test(w.texts[k].text))); assert.deepStrictEqual(w.uniforms.mid.u_pill, [960, 0, 0, 0]); assert.strictEqual(w.uniforms.bg.u_map[0], -1);
     },
     'names: long ones cut, accents kept, letters the face lacks never break the text'() {
         assert.strictEqual(S.truncateText('abcdefghij', 5), 'abcd…'); assert.strictEqual(S.truncateText(null), '');
@@ -260,7 +260,7 @@ module.exports = {
         assert.strictEqual(eng.design, 'glass'); assert.strictEqual(o.o.theme.id, 'glass'); assert.strictEqual(o.shown, true); assert.strictEqual(o.view.texts.c1b0.text, '6.1');
         assert.strictEqual(eng.status().glass.page, 'trip', 'no tires, no map');
         eng.map.playing = true; run(800, 1); assert.strictEqual(o.slot, G.MAP); assert.strictEqual(eng.status().glass.page, 'map');
-        eng.simulateBc(); run(100, 1); assert.strictEqual(o.slot, G.MAP, 'covered, but still there'); assert.strictEqual(o.view.uniforms.bg.u_map[0], 0); assert.strictEqual(eng.status().glass.page, 'tpms');
+        eng.simulateBc(); run(100, 1); assert.strictEqual(o.slot, G.MAP, 'covered, but still there'); assert.strictEqual(o.view.uniforms.bg.u_map[0], -1); assert.strictEqual(eng.status().glass.page, 'tpms');
         feed(IF + 'checkcontrol.CheckControlMaster', 'basicList', [{ ccId: 5, ccID: 5, id: 5 }]); run(100, 1); assert.strictEqual(o.shown, false); assert.strictEqual(eng.decision.reason, 'cc');
         // back up: the page chosen in the settings counts at once, also after the button; the centre screen's button works with the BC button off
         feed(IF + 'checkcontrol.CheckControlMaster', 'basicList', [{ ccId: 5, ccID: 5, id: 5, activeState: 'INAKTIV' }]); run(16000, 1); assert.strictEqual(o.shown, true);

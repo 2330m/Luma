@@ -65,6 +65,15 @@ function prepare(theme, get) {
     return steps.concat(theme.paintSteps ? theme.paintSteps(get) : [],
         Object.keys(theme.art).map((k) => () => sheetData(theme, k, own[k] ? own[k](get) : theme.artKey ? theme.artKey(get) : 'drawn', get)));
 }
+/** What a design's pictures take in the service's memory, once. */
+function bytesOf(t) {
+    let n = 0;
+    t.EFFECTS.forEach((e) => { if (e.sheet) { const s = t.sheetSize(e); n += s.w * s.h; } });
+    Object.keys(t.PICTURES || {}).forEach((k) => { n += t.PICTURES[k].w * t.PICTURES[k].h * 4; });
+    Object.keys(t.FACES).forEach((k) => { n += t.FACES[k].w * t.FACES[k].h; });
+    return n;
+}
+
 
 class ClusterOut extends EventEmitter {
     constructor(o) {
@@ -102,6 +111,7 @@ class ClusterOut extends EventEmitter {
         this.sheetKey = '';      // the art this connection's sheets hold (a new one's are empty)
         this.textAnims = {};
         this.textArmAt = 0;
+        this.retired = false;
         this.hidden = [];        // layers with nothing to draw in this view: they cost nothing then
         this.lastView = null;    // the view last sent
         this.hosted = null;      // the map slot asked for
@@ -189,6 +199,23 @@ class ClusterOut extends EventEmitter {
         this.emit('change');
     }
 
+    /**
+     * Another design takes over: this one stands still and keeps only what is to be seen, if the service has room for both
+     * (96 layers, 32 assets, 16 MiB of pixels, which count twice; docs/RESEARCH.md). false: no room, or nothing shows.
+     */
+    retire(next) {
+        const t = this.theme, seen = (l) => this.hidden.indexOf(l.name) < 0;
+        if (!this.cr || !this.shown || this.link !== 'ready' || this.target !== 'shown' || t.EFFECTS.length === 0) return false;
+        const full = t.TEXTS.filter((l) => seen(l) && this.sent[l.name] && this.sent[l.name].text), effects = t.EFFECTS.filter(seen);
+        // too many layers: the last ones named, rows and labels, go first
+        const room = 95 - effects.length - next.TEXTS.length - next.EFFECTS.length;
+        if (room < Math.min(full.length, 8) || (bytesOf(t) + bytesOf(next)) * 2 > 15.8 * 1048576) return false;
+        full.length = Math.min(full.length, room);
+        this.retired = true;
+        t.TEXTS.concat(t.EFFECTS).forEach((l) => { if (full.indexOf(l) < 0 && effects.indexOf(l) < 0 && this.refs[l.name]) { this.cr.drop(this.refs[l.name]); delete this.refs[l.name]; delete this.textAnims[l.name]; if (this.sent[l.name]) this.sent[l.name].text = ''; } });
+        return true;
+    }
+
     /** The first effect layer in error, or a refusal: the guard's layerError (cleared when the layer recovers). */
     _layerError() {
         const k = Object.keys(this.effectErrors);
@@ -273,7 +300,10 @@ class ClusterOut extends EventEmitter {
 
     /** Sends what changed in view (mt_ring.build(); never changed after it is handed over). Returns the number of messages sent. */
     apply(view) {
-        if (!this.cr || view === this.lastView) return 0;      // the engine hands out the same view while nothing changes
+        if (!this.cr || this.retired || view === this.lastView) return 0;
+        // the renderer has not taken what was sent before: this picture waits, and the next one that goes is the newest, not the oldest
+        if (this.shown && this.cr.sock && this.cr.sock.bufferSize > 32768) return 0;
+        if (!this.cr) return 0;      // the engine hands out the same view while nothing changes
         this.lastView = view;
         let n = 0;
         const U = view.uniforms;

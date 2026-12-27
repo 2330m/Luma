@@ -13,7 +13,7 @@ const Ax = require('./mt_apex_state');
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const CENTERS = ['map', 'media', 'tpms', 'trip', 'clean'];
-const LEFTS = ['range', 'trip', 'tires'], RIGHTS = ['temps', 'trip', 'boost'], PILLS = ['range', 'mode', 'none'], FITS = ['fit', 'fill', 'inside'], BANNERS = ['pages', 'always', 'off'], INSETS = [0, 10, 20, 30, 40];
+const LEFTS = ['range', 'trip', 'tires'], RIGHTS = ['temps', 'trip', 'boost'], PILLS = ['range', 'mode', 'none'], FITS = ['native', 'fit', 'fill', 'inside'], BANNERS = ['pages', 'always', 'off'], INSETS = [0, 10, 20, 30, 40];
 const COLORS = {
     bronze: { label: 'Bronze', edge: '#dfb898', light: '#f3d3ba' }, sapphire: { label: 'Sapphire', edge: '#5c9dff', light: '#a9ccff' }, emerald: { label: 'Emerald', edge: '#4fdca0', light: '#b4f5d6' },
     violet: { label: 'Violet', edge: '#b48cff', light: '#dccbff' }, ice: { label: 'Ice', edge: '#6fe3f5', light: '#c4f6fd' }, silver: { label: 'Silver', edge: '#cfd8e6', light: '#ffffff' },

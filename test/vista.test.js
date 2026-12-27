@@ -43,7 +43,7 @@ module.exports = {
     },
     'an empty battery: its charge alone, no dash for a range that is none; a page without a shape of its own takes that layer off'() {
         const w = words(build({ evRangeKm: null, soc: 10 })); assert.ok(w.indexOf('10%') >= 0 && w.indexOf('–') < 0, w.join('|'));
-        assert.deepStrictEqual(S.CENTERS.map((p) => build({}, { media: SONG }, p).hide.join()), ['bg,mid,sign'].concat(['sign', 'sign', 'sign', 'mid,sign,pills'].map((x) => 'edgeL,edgeR,edgeF,' + x)));
+        assert.deepStrictEqual(S.CENTERS.map((p) => build({}, { media: SONG }, p).hide.join()), ['bg,mid,sign'].concat(['sign', 'sign', 'sign', 'mid,sign,pills'].map((x) => 'edgeL,edgeR,edgeF,edgeT,' + x)));
         assert.ok(build({}, {}, 'map', { vistaMap: 'inside' }).hide.indexOf('bg') < 0);
         assert.ok(words(build({}, { media: Object.assign({}, SONG, { title: 'Paper Lanterns (feat. Somebody Else)' }) }, 'media')).indexOf('Paper Lanterns') >= 0);
     },
@@ -122,15 +122,17 @@ module.exports = {
         [H, W].forEach((w) => Vi.EFFECTS.filter((e) => e.shader !== 'ground').forEach((e) => { const r = e.rect; assert.ok(r.x + r.w <= w.x || r.y + r.h <= w.y || r.x >= w.x + w.w || r.y >= w.y + w.h, e.name + ' over BMW\'s sign'); }));
         Vi.EFFECTS.filter((e) => e.shader !== 'ground').forEach((e) => assert.ok(e.rect.y + e.rect.h <= G.SAFE, e.name)); assert.ok(G.HEAD.y - 60 > W.y + W.h, 'gear and revs under the (P)'); assert.ok(G.TURN.x > 600 && G.TURN.x + G.TURN.w < 1300 && G.DOTS.y - 8 > 5, 'under the dash\'s edge');
         assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 648, 270, 72]);
+        // Horizon leaves both of BMW's signs open as well, wherever the car has them
+        const back = require(path.join(__dirname, A, 'mer_shaders')).BACK; [H, W].forEach((w) => assert.ok(back.fs ? back.fs.indexOf(w.x.toFixed(1)) > 0 : String(back).indexOf(w.x.toFixed(1)) > 0, 'Horizon, ' + w.x));
     },
     'the phone\'s map: in every place it keeps its shape and stays on the panel; the large picture has places of its own'() {
         Object.keys(G.MAPS).forEach((k) => Object.keys(G.MAPS[k]).forEach((s) => {
             const m = G.MAPS[k][s], full = s === 'full', w = full ? 1632 : m.src.w, h = full ? 656 : m.src.h;
-            assert.ok(near(m.w / m.h, w / h, 0.02), m.id + ' ' + m.w / m.h + ' ' + w / h); assert.ok(m.x >= 0 && m.y >= 0 && m.x + m.w <= 1920 && m.y + m.h <= G.SAFE && m.src.x + m.src.w <= 1088 && m.src.y + m.src.h <= 480, m.id);
+            assert.ok(near(m.w / m.h, w / h, 0.02), m.id + ' ' + m.w / m.h + ' ' + w / h); assert.ok(m.x >= 0 && m.y >= 0 && m.x + m.w <= 1920 && m.y + m.h <= G.SAFE && m.src.x + m.src.w <= 1088 && m.src.y + m.src.h <= 480, m.id); assert.ok(m.x + m.w <= C.CAR.holdWindow.x, m.id + ': a map under BMW\'s signs would cover them');
         }));
-        assert.strictEqual(G.mapSlot('fit', true), G.MAPS.fit.small, 'the phone is asked for its usual picture'); assert.strictEqual(G.mapSlot('fit', true, true), G.SHARP.fit.full); assert.strictEqual(G.mapSlot('fit', false, true), G.SHARP.fit.small); assert.strictEqual(G.mapSlot('fill', true), G.MAPS.fill.small); assert.strictEqual(G.mapSlot('nope', false), G.MAPS.fit.small);
+        assert.strictEqual(G.mapSlot('fit', true), G.MAPS.fit.small, 'the phone is asked for its usual picture'); assert.strictEqual(G.mapSlot('fit', true, true), G.SHARP.fit.full); assert.strictEqual(G.mapSlot('fit', false, true), G.SHARP.fit.small); assert.strictEqual(G.mapSlot('fill', true), G.MAPS.fill.small); assert.strictEqual(G.mapSlot('nope', false), G.MAPS.native.small);
         const layouts = JSON.parse(fs.readFileSync(path.join(__dirname, A, 'cluster-map-layouts.json'), 'utf8')).layouts.map((l) => 'luma/' + l.name); assert.ok(layouts.indexOf(G.SHARP.fit.small.layout) >= 0); assert.strictEqual(G.SHARP.fill.small.layout, undefined); assert.strictEqual(G.MAPS.fit.small.layout, undefined);
-        assert.deepStrictEqual(build({}, {}, 'map', { vistaMap: 'inside' }).uniforms.bg.u_map, [552, 92, 816, 360]); assert.deepStrictEqual(['fit', 'fill', 'inside'].map((f) => build({}, {}, 'map', { vistaMap: f }).uniforms.bg.u_edge[0]), [1, 0, 2]);
+        assert.deepStrictEqual(build({}, {}, 'map', { vistaMap: 'inside' }).uniforms.bg.u_map, [552, 92, 816, 360]); assert.deepStrictEqual(S.FITS.map((f) => build({}, {}, 'map', { vistaMap: f }).uniforms.bg.u_edge[0]), [3, 1, 0, 2]); assert.deepStrictEqual([G.MAPS.native.small.w, G.MAPS.native.small.h], [1088, 480], 'not stretched');
     },
     'colors: blue in a sporty mode unless that is off; warnings and the red zone stay; the cover\'s light only behind the song'() {
         const edge = (over, set) => build(over, {}, 'tpms', set).uniforms.left.u_edge.join(), sport = { mode: 'sport', modeName: 'sport' };
@@ -145,7 +147,7 @@ module.exports = {
         const out = new ClusterOut({ log: quiet, now: () => 0, Client, theme: Vi }), get = (o) => (k) => (o || {})[k]; out.start(); const c = Client.last;
         const n0 = c.px; out.sheets(get()); out.sheets(get()); assert.strictEqual(c.px - n0, 5 + 5, 'five pictures, five sheets'); out.sheets(get({ vistaLeft: 'trip' })); assert.strictEqual(c.px - n0, 11); out.sheets(get({ vistaLeft: 'trip', vistaRight: 'boost' })); assert.strictEqual(c.px - n0, 12); out.sheets(get({ _petrol: true, vistaLeft: 'trip', vistaRight: 'boost' })); assert.strictEqual(c.px - n0, 14, 'the arch, and the left wing');
         out.hostMap(G.MAPS.fit.small); out.hostMap(G.MAPS.fit.small); out.mapLive = true; out.hostMap(G.SHARP.fit.full); assert.strictEqual(out.mapLive, true, 'it goes on being drawn'); out.hostMap(G.MAPS.fill.small); out.hostMap(null); assert.strictEqual(out.mapLive, false);
-        assert.deepStrictEqual(c.hosts.map((h) => h && [h.x, h.layout, h.src_w]), [[263, undefined, undefined], [195, 'luma/wide', undefined], [0, undefined, 1088], null]);
+        assert.deepStrictEqual(c.hosts.map((h) => h && [h.x, h.layout, h.src_w]), [[263, undefined, undefined], [195, 'luma/wide', undefined], [160, undefined, 1088], null]);
         const px = Object.keys(Vi.PICTURES).reduce((a, k) => a + Vi.PICTURES[k].w * Vi.PICTURES[k].h * 4, 0) + Vi.EFFECTS.filter((e) => e.sheet).reduce((a, e) => a + Vi.sheetSize(e).w * Vi.sheetSize(e).h, 0) + Object.keys(Vi.FACES).reduce((a, k) => a + Vi.FACES[k].w * Vi.FACES[k].h, 0); assert.ok(px * 2 < 13 * 1048576, String(px));
         const pics = Vi.painted(); assert.strictEqual(pics.dusk.length, G.DUSK.w * G.DUSK.h * 4); assert.strictEqual(pics.car.length, G.CAR.w * G.CAR.h * 4);
     },
@@ -174,7 +176,7 @@ module.exports = {
         const eff = (d, r) => feed(IF + 'drivingexcitement.Efficiencytainment2', 'statusPowerRelativHybrid', { list: [{ displayActualValuePowerRelativeDrivingElectric: d, displayActualValuePowerRelativeRecuperation: r }] });
         eff(0, 0); run(100); assert.strictEqual(eng.petrol(), true, 'a plain zero proves nothing'); eff(30, 0); run(100); assert.deepStrictEqual([eng.petrol(), v._electric, o.petrol, o.view.texts.power.text], [false, true, false, '30%']);
         v.powertrain = 'petrol'; run(100); assert.strictEqual(o.view.texts.power.text, ''); assert.strictEqual(o.view.uniforms.arc.u_zero[0], 0); v.powertrain = 'auto';
-        eng.map.playing = true; assert.deepStrictEqual([press(), press(), press()], ['trip', 'clean', 'clean'], 'the map is on its way'); run(800); assert.strictEqual(page(), 'map'); assert.strictEqual(o.slot, G.MAPS.fit.small); assert.strictEqual(o.view.uniforms.bg.u_scene[0], 0);
+        eng.map.playing = true; assert.deepStrictEqual([press(), press(), press()], ['trip', 'clean', 'clean'], 'the map is on its way'); run(800); assert.strictEqual(page(), 'map'); assert.strictEqual(o.slot, G.MAPS.native.small); assert.strictEqual(o.view.uniforms.bg.u_scene[0], 0);
         v.vistaMap = 'fill'; run(100); assert.strictEqual(o.slot, G.MAPS.fill.small); assert.strictEqual(page(), 'map');
         v.vistaRight = 'trip'; run(100); assert.strictEqual(o.right, 'trip'); feed(IF + 'vehicle.CDS', 'statusEngineTemperature', { temperatureEngineDrive: 140, temperatureEngineOilDrive: 183 }); run(100); assert.strictEqual(o.right, 'temps', 'its words are drawn with the very view that needs them');
         // the clock, which it does not show, makes no new view; one rpm more neither

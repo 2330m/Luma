@@ -15,6 +15,7 @@ class Telemetry {
     constructor(now) {
         this.now = now || Date.now;
         this.v = Object.create(null);
+        this.last = Object.create(null);    // the last valid value itself
         this.at = Object.create(null);      // ms of the last valid value
         this.seen = Object.create(null);    // ms of the last message at all (valid or not)
         this.count = Object.create(null);
@@ -25,7 +26,7 @@ class Telemetry {
         this.seen[key] = t;
         this.count[key] = (this.count[key] || 0) + 1;
         if (value === null || value === undefined || (typeof value === 'number' && !isFinite(value))) { this.v[key] = null; return; }
-        this.v[key] = value;
+        this.v[key] = this.last[key] = value;
         this.at[key] = t;
     }
     get(key) { return this.v[key]; }

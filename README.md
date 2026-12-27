@@ -7,7 +7,7 @@ An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
-> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.8.1 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
+> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.8.2 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
 ## Five designs
 
@@ -101,7 +101,7 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 
 - **The center** has five pages, stepped by the BC button: the phone's live map, the song with a large cover, the tires, this trip, and a quiet view with
   nothing but the dusk. The map is only on its own page; every other page has the whole view.
-- **The phone's map** can show whole (the default), over the full width (top and bottom cut) or small between the wings. It is whatever map the phone
+- **The phone's map** shows at the phone's own size, not stretched and so at its sharpest (the default), or larger, over the full width (top and bottom cut) or small between the wings. It is whatever map the phone
   sends: Waze, Apple Maps or Google Maps. Where the phone can draw it larger, Vista takes the larger picture.
 - **The next turn** with its lanes stands over the other pages when the phone tells the car (Apple Maps does, Waze over CarPlay does not: it
   shows its turns in its own map). It can also stand over the map, or never.

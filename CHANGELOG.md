@@ -1,5 +1,22 @@
 # Changelog
 
+## Luma 2.8.2 (2026-12-26)
+
+- **The two dark boxes at the upper right** (the room for BMW's AUTO H and PARK) are gone in every design: the ground round them is pure black.
+- **Vista's map, sharper and lighter:** by default it is now drawn at the phone's own size, pixel for pixel, and melts into black round it. The larger ones are still there
+  under *Vista: phone map*.
+- **BMW's signs:** *Full width* laid the phone's map over AUTO H and PARK: it ends before them now. Horizon covered both signs: it leaves them open, like the other designs.
+  The Ring now leaves BMW's driving mode at the bottom whole too, while it stands in the middle.
+- **Faster, all designs:** the backgrounds take less work to draw, and a standing cluster sends about 40 % fewer messages.
+- **The needle keeps up when you accelerate:** it now moves with the engine instead of trailing behind it (about 40 % less delay), and never passes what the car sent.
+  If the cluster falls behind, old pictures are skipped, so a delay cannot build up.
+- **Fewer handovers to BMW's cluster:** one bad speed or rpm value, or an rpm of 0 that is not repeated while driving on electricity, no longer takes Luma away; after a real gap it is back in
+  0.4 s instead of 1 s. From one design to another the old one stays until the new one is there (not to or from Horizon, nor between Glass Wing and Vista: the
+  cluster has no room for both). Warnings and Check Control messages still bring BMW's cluster at once, and a speed signal that stops does after 1 s.
+- **No flash of BMW's own cluster** when the head unit is busy for a moment: the safety fade waits 0.9 s instead of 0.45 s. It still works if Luma hangs, and speed is still taken away
+  when the car stops sending it.
+- Not in a car yet.
+
 ## Luma 2.8.1 (2026-12-26)
 
 - **Fixed after the first photos from a car** (2.7.0 and 2.8.0 in a 530e, parked):

@@ -48,7 +48,8 @@ You need cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer. Photograph t
 2. **Signals.** Diagnostics → Signals: speed, rpm, oil, coolant, mode, stage `P` present. Note what is `missing`.
 3. **Test pattern.** *Ring preview → Test pattern*. BMW's gear letter must sit in the red box at the bottom right; if not, set
    *Ring → BMW gear letter position*. Check the top corners against the amber hood line.
-4. **Ring (SPORT+).** Gear letter whole, no black box round it, with the ring centered and slid aside; AUTO H and the (P) whole.
+4. **Changing designs (another drive mode while driving):** the old design stays until the new one is there (BMW's cluster for a moment only to or from
+   Horizon, and between Glass Wing and Vista). **Ring (SPORT+).** Gear letter whole, no black box round it, with the ring centered and slid aside; AUTO H and the (P) whole.
 5. **In D on the battery** (engine off, foot on the brake): **EV** must show. If BMW's cluster comes back instead, the car sends an
    invalid rpm with the engine off: photograph Diagnostics. Luma treats an invalid rpm as a lost signal.
 6. **Battery %, electric range, power, tires:** compare with BMW's own displays. Dashes: the car does not send that signal.

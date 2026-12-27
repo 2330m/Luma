@@ -32,8 +32,8 @@ const OK = '#f4f7fb', WHITE = '#ffffff', GRAY = St.GRAY, LABEL = '#9fb0c5', SOFT
 
 const EFFECTS = [
     { name: 'bg', shader: 'ground', rect: { x: 0, y: 0, w: G.W, h: G.GROUND }, z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } },
-    // on the map's page the middle is the phone's alone: three strips in the ground's place, so that nothing is drawn over the map itself
-    { name: 'edgeL', shader: 'ground', rect: G.EDGES[0], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } }, { name: 'edgeR', shader: 'ground', rect: G.EDGES[1], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } }, { name: 'edgeF', shader: 'ground', rect: G.EDGES[2], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } },
+    // on the map's page the middle is the phone's alone: strips in the ground's place, so that nothing is drawn over the map itself
+    { name: 'edgeL', shader: 'ground', rect: G.EDGES[0], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } }, { name: 'edgeR', shader: 'ground', rect: G.EDGES[1], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } }, { name: 'edgeF', shader: 'ground', rect: G.EDGES[2], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } }, { name: 'edgeT', shader: 'ground', rect: G.EDGES[3], z: 0, pictures: { u_dusk: 'dusk', u_sky: 'sky' } },
     { name: 'mid', shader: 'mid', rect: G.MID_RECT, z: 5, pictures: { u_cover: 'cover', u_car: 'car' } },
     { name: 'left', shader: 'wing', rect: G.RECT_L, z: 8, sheet: 'left' },
     { name: 'right', shader: 'wing', rect: G.RECT_R, z: 8, sheet: 'right' },
@@ -109,7 +109,7 @@ function iconSheet() { const s = new Sheet(G.ICONS.w, G.ICONS.h, 0, 0); bolt(s, 
 let duskPic = null, skyPic = null, carPic = null;
 /** Both sides go to black (BMW's signs stand there), and so does the foot: how much of a picture is left at (x, y), panel px. */
 const footOf = (y) => { const t = clamp((y - 490) / 122, 0, 1); return 1 - t * t * (3 - 2 * t); };
-const sideOf = (x) => { const s = Math.min(x, 1920 - x) / 640; return 1 - clamp(s < 0.45 ? 0.97 - 0.75 * s : (1 - s) * 1.15, 0, 1); };
+const sideOf = (x) => { const e = Math.min(x, 1920 - x), s = e / 640, t = clamp((e - 170) / 260, 0, 1); return (1 - clamp(s < 0.45 ? 0.97 - 0.75 * s : (1 - s) * 1.15, 0, 1)) * t * t * (3 - 2 * t); };
 /** The plain night sky with a breath of light in the middle: painted once, so that the cluster only reads it. */
 function sky() {
     if (skyPic) return skyPic;
@@ -189,7 +189,7 @@ function build(input) {
     const tint = page === 'media' && cover && cfg.cover ? Cv.uniformsOf(cover.colors) : null;
     U.bg = { u_bright: B1, u_base: [black, black, r3(black * 1.15)], u_gearWin: C.stripWindow(get),
         u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow),
-        u_scene: [page === 'map' ? 0 : page === 'clean' || page === 'trip' ? 1 : tint ? 3 : 2, page === 'trip' ? 0.42 : 0], u_map: win(slot), u_edge: [cfg.fit === 'fit' ? 1 : cfg.fit === 'inside' ? 2 : 0],
+        u_scene: [page === 'map' ? 0 : page === 'clean' || page === 'trip' ? 1 : tint ? 3 : 2, page === 'trip' ? 0.42 : 0], u_map: win(slot), u_edge: [{ native: 3, fit: 1, inside: 2, fill: 0 }[cfg.fit]],
         u_ca: tint ? tint.u_ca : [0, 0, 0, 0], u_cb: tint ? tint.u_cb : [0, 0, 0, 0] };
 
     /* the speed and the sign */
@@ -295,7 +295,7 @@ function build(input) {
     }
     if (input.demo) put('demo', 'DEMO', 1106, 46, 'center', 16, '#f58b1f');
     // what has nothing to draw on this page is taken off, not drawn empty
-    const strips = page === 'map' && cfg.fit !== 'inside', hide = strips ? ['bg'] : ['edgeL', 'edgeR', 'edgeF']; U.edgeL = U.edgeR = U.edgeF = U.bg; if (!m.u_page[0]) hide.push('mid'); if (!L) hide.push('sign'); if (!pills.u_left[1] && !pills.u_right[1]) hide.push('pills');
+    const strips = page === 'map' && cfg.fit !== 'inside', hide = strips ? (cfg.fit === 'native' ? ['bg'] : ['bg', 'edgeT']) : ['edgeL', 'edgeR', 'edgeF', 'edgeT']; U.edgeL = U.edgeR = U.edgeF = U.edgeT = U.bg; if (!m.u_page[0]) hide.push('mid'); if (!L) hide.push('sign'); if (!pills.u_left[1] && !pills.u_right[1]) hide.push('pills');
     // both pictures come with a new song, not with the page that shows them
     const crop = (n) => () => jpeg.scaleCrop(cover.image, n, n);
     return { uniforms: U, texts: X, bright, hide, pictures: { cover: { key: cover ? cover.id : 0, make: crop(G.COVER.px) }, thumb: { key: cover ? cover.id : 0, make: crop(P.thumb) } } };

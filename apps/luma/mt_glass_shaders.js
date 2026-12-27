@@ -46,7 +46,7 @@ uniform vec3 u_base;
 uniform vec4 u_gearWin;
 uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
-uniform float u_map;     // 1: the phone's map shows through the center panel
+uniform float u_map;     // 1: the phone's map shows through the center panel; -1: the panel is opaque
 uniform vec3 u_left;     // each wing's glow on the ground
 uniform vec3 u_right;
 float win(vec2 p, vec4 r, float f) {
@@ -56,15 +56,17 @@ float win(vec2 p, vec4 r, float f) {
 }
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
-    vec3 col = vec3(0.0);
-    if (p.y < 616.0) {
-                float r = length(vec2(420.0 - 960.0 + abs(p.x - 960.0), p.y - 320.0)) / 560.0;
-        float far = clamp(r / 0.55, 0.0, 1.0);
-        vec4 hue = vec4((p.x < 960.0 ? u_left : u_right) * (1.0 - 0.52 * far), 0.55 - 0.22 * far);
-        col = mix(col, hue.rgb, 0.55 * hue.a * clamp((1.0 - r) / 0.45, 0.0, 1.0) * cov(p.y - 615.0));
+    // under the middle of the center panel: open where the phone shows its map, else covered by the panel
+    if (p.x > 724.0 && p.x < 1196.0 && p.y > 146.0 && p.y < 544.0 && u_map != 0.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, u_map > 0.5 ? 0.0 : u_alive); return; }
+    vec3 col = u_base;
+    vec2 e = vec2(420.0 - 960.0 + abs(p.x - 960.0), p.y - 320.0);
+    float q = dot(e, e), side = min(p.x, 1920.0 - p.x);
+    if (p.y < 616.0 && q < 313600.0 && side > 165.0) {          // the glow; round BMW's signs it is black
+        float r = sqrt(q) / 560.0, far = clamp(r / 0.55, 0.0, 1.0);
+        vec3 hue = (p.x < 960.0 ? u_left : u_right) * (1.0 - 0.52 * far);
+        col = max(col, hue * (0.55 * (0.55 - 0.22 * far) * clamp((1.0 - r) / 0.45, 0.0, 1.0) * smoothstep(165.0, 330.0, side) * cov(p.y - 615.0)));
     }
-    col = max(col, u_base);
-    float a = p.x > 1200.0 ? win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) : 1.0;
+    float a = p.x > 1180.0 && (p.y < 280.0 || p.y > 640.0) ? win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) : 1.0;
     if (u_map > 0.5 && p.x > 616.0 && p.x < 1304.0) a *= 1.0 - cov(tray(p) + 1.0);
     gl_FragColor = vec4(col * u_bright, a * u_alive);
 }

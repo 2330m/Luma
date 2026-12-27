@@ -1,6 +1,6 @@
 'use strict';
 /* From Meridian 0.1.15 by Drake1804 (https://github.com/Drake1804/meridian-cluster, commit 612cbd4). Changed for Luma on
- * 2026-12-25: the file name and its require() paths. On 2026-12-26: edge() stops where its glow ends, and BACKDROP reads one cover unless two blend; the red part of the revs starts at 6,000. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
+ * 2026-12-25: the file name and its require() paths. On 2026-12-26: edge() stops where its glow ends, and BACKDROP reads one cover unless two blend; the red part of the revs starts at 6,000; BACK leaves AUTO H and the (P) open. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
 /* shaders.js - everything that is not lettering is drawn by these small fragment shaders (GLSL ES 1.00): glass panels,
  * rev bar, temperature scales, signs, lines. Each layer has its own small rectangle and shader; there are no loops, and
  * every edge is smoothed by its distance in pixels.
@@ -266,6 +266,7 @@ const SHADE = make('shade', 'uniform vec4 u_ax;\n' +
  * the second. Its sides run out like the map's (SHADE, sides() in theme.js), only softer, and it is darker behind the text */
 const BACKDROP = make('cover behind', GRAIN + 'uniform sampler2D u_one, u_two;\nuniform float u_mix, u_pause;\n' +
   'void main() {\n' +
+  '  if (v_uv.x > 0.9945) { gl_FragColor = vec4(0.0); return; }\n' +                                   // from x 1767 on: BMW's AUTO H, under the black ground's window
   '  vec2 p = v_uv * u_r.zw, q = (p - vec2(816.0, 300.0)) / vec2(520.0, 230.0);\n' +
   '  float e = abs(v_uv.x * 2.0 - 1.0);\n' +
   '  float k = smoothstep(0.0, 280.0, min(p.x, u_r.z - p.x)) * smoothstep(0.0, 150.0, u_r.w - p.y) * smoothstep(0.0, 150.0, p.y + 36.0 - 148.0 * e * e * e);\n' +
@@ -274,8 +275,15 @@ const BACKDROP = make('cover behind', GRAIN + 'uniform sampler2D u_one, u_two;\n
   '  if (u_mix > 0.0 && u_mix < 1.0) c = mix(c, texture2D(u_two, v_uv).rgb, u_mix);\n' +
   '  gl_FragColor = vec4(c * k + grain(p), 1.0) * u_a;\n}\n');
 
-/* black all over, except where BMW shows gear and drive mode. u_open: how much of them is to be seen */
-const BACK = make('backdrop', 'uniform vec4 u_hole;\nuniform float u_open;\nvoid main() { vec2 p = v_uv * u_r.zw; float h = step(u_hole.x, p.x) * step(p.x, u_hole.x + u_hole.z) * step(u_hole.y, p.y) * step(p.y, u_hole.y + u_hole.w); gl_FragColor = vec4(0.0, 0.0, 0.0, (1.0 - h * u_open) * u_a); }\n');
+/* black all over, except where BMW shows gear and drive mode (u_open: how much of them is to be seen), AUTO H and the parking brake's (P) */
+const { holdWindow: AUTOH, parkWindow: PARK } = require('./mt_config').CAR, num = (v) => v.toFixed(1);
+const open = (w) => 'max(max(' + num(w.x) + ' - p.x, p.x - ' + num(w.x + w.w) + '), max(' + num(w.y) + ' - p.y, p.y - ' + num(w.y + w.h) + '))';
+const BACK = make('backdrop', 'uniform vec4 u_hole;\nuniform float u_open;\nvoid main() { vec2 p = v_uv * u_r.zw; float k = 1.0;\n' +
+  '  if (p.x > 1180.0) {\n' +
+  '    k -= step(u_hole.x, p.x) * step(p.x, u_hole.x + u_hole.z) * step(u_hole.y, p.y) * step(p.y, u_hole.y + u_hole.w) * u_open;\n' +
+  '    k *= smoothstep(-3.0, 0.0, ' + open(AUTOH) + ') * smoothstep(-3.0, 0.0, ' + open(PARK) + ');\n' +
+  '  }\n' +
+  '  gl_FragColor = vec4(0.0, 0.0, 0.0, k * u_a); }\n');
 const VEIL = make('veil', 'void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, u_a * step(0.0, u_r.z)); }\n');
 
 /* the light that comes when the driver gets in, and goes when they leave. light.js says what the four values mean; positions are

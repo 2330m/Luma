@@ -54,15 +54,19 @@ const TIMING = {
     speedStaleMs: 1000,      // no valid speed for this long: released (bounds below)
     speedStaleMinMs: 500, speedStaleMaxMs: 3000,
     rpmStaleMs: 1500,
+    blinkMs: 500,            // speed or rpm marked invalid for less than this: the last one stays, instead of a flash of BMW's display
+    engineOffMs: 10000,      // rpm 0 (driving on electricity) is not sent again and again: it may be this old while speed comes
+    leaveMs: 1000,           // at a change of design the old one stays at most this long, until the new one is there
+    quickHoldMs: 400, quickWithinMs: 2500,   // back this soon after such a gap: a shorter wait
     pollAfterMs: 200,         // ask the car for speed / rpm when no notification came for this long
     tyrePollMs: 10000,        // and for the tyres this often
-    pollBackoffMs: 2000,
+    pollBackoffMs: 600,
     ccHoldMs: 15000,         // a new Check Control message: Luma gives way this long
     ccWaitMs: 10000,         // at start, wait at most this long for the Check Control list
     ccReadMs: 1500,          // ... or this long after its interface subscribed (an empty list may never come)
     heldBackoffMs: 10000,    // BMW took the panel: ask again after this
-    watchdogArmMs: 150, watchdogHoldMs: 450, watchdogFadeMs: 40,
-    textArmMs: 1000, textHoldMs: 2500,   // text layers (their u_color) fade too, re-armed less often
+    watchdogArmMs: 200, watchdogHoldMs: 900, watchdogFadeMs: 40,
+    textArmMs: 1500, textHoldMs: 2500,   // text layers (their u_color) fade too, re-armed less often
     prepareMs: 8000, prepareStepMs: 500, prepareMostMs: 150,     // the other designs' still art, drawn ahead while the car stands
     killPollMs: 1000,
     errorWindowMs: 10000, errorLimit: 5, errorHoldMs: 2000,

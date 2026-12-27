@@ -72,14 +72,35 @@ module.exports = {
         assert.strictEqual(r.show().show, true);
         assert.strictEqual(r.eng.out.shown, true);
     },
-    'a speed the car marks invalid releases at once, not after the timeout'() {
+    'a speed the car marks invalid: a blink changes nothing, then it releases, before the timeout; the way back is short'() {
         const r = rig();
         r.show();
-        r.drive(null);
-        r.go(10);
+        r.drive(null); r.go(100); assert.strictEqual(r.eng.decision.show, true, 'one bad value'); assert.strictEqual(r.eng._snap(r.now()).speed, 52, 'the last one stays');
+        r.drive(52); r.go(100); assert.strictEqual(r.eng.decision.show, true);
+        r.drive(null); r.go(300); r.drive(null); r.go(250);
         assert.strictEqual(r.eng.decision.show, false);
         assert.strictEqual(r.eng.decision.reason, 'nospeed');
         assert.strictEqual(r.eng.out.shown, false);
+        r.run(600, 52); assert.strictEqual(r.eng.decision.show, true, 'back in under a second');
+    },
+    'driving on electricity: rpm 0 comes once and holds; without speed it does not'() {
+        const r = rig();
+        r.show();
+        r.feed(CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 0 });
+        for (let i = 0; i < 40; i++) { r.feed(V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: 3000 }); r.go(100); assert.strictEqual(r.eng.decision.show, true, i); }
+        r.go(1600); assert.strictEqual(r.eng.decision.show, false);
+    },
+    'another design: the old one stays until the new one shows, and never longer than a moment'() {
+        const swap = (fail) => {
+            const r = rig({ modeSport: 'glass' }); FakeOut.prototype.retire = () => true;
+            try {
+                r.show(); const old = r.eng.out; old.link = 'ready'; r.st.set('modeSport', 'vista'); r.go(33); assert.ok(r.eng.leaving && !old.stopped && r.eng.out !== old);
+                if (fail) { r.eng.restoreOn = true; r.go(33); assert.ok(old.stopped, 'any other reason: at once'); return; }
+                for (let i = 0; i < 30 && !r.eng.decision.show; i++) { assert.ok(!old.stopped); r.drive(52); r.go(33); }
+                assert.ok(r.eng.out.shown && old.stopped && !r.eng.leaving);
+            } finally { delete FakeOut.prototype.retire; r.eng.stop(); }
+        };
+        swap(false); swap(true);
     },
     async 'a tick that throws: the theme goes at once and the loop goes on'() {
         const r = rig();

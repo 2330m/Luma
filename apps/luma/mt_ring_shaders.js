@@ -78,8 +78,7 @@ void main() {
     // the ring lies over this part, solid: nothing here is seen (BMW's gear letter is right of it or under y 655)
     vec2 o = p - vec2(960.0 + u_dx, 360.0);
     if (dot(o, o) < 113000.0 && p.y < 655.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, u_alive); return; }
-    float t = length((p - vec2(960.0, 360.0)) / vec2(1305.6, 684.0));
-    vec3 col = ${grad([[0, '#040507'], [0.58, '#010102'], [1, '#000000']], 't')};
+    vec3 col = vec3(0.0);
     vec2 q = vec2(1920.0 - p.x + u_right.y, p.y);
     // with the ring slid away the left housing fades out towards its open side
     if (p.x < 741.0) col = wing(col, p, cov(p.x - 740.0) * mix(1.0 - smoothstep(520.0, 740.0, p.x), 1.0, u_right.x));

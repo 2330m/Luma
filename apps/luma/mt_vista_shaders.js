@@ -26,7 +26,7 @@ uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
 uniform vec2 u_scene;    // 0 the phone's map, 1 the dusk, 2 plain, 3 the song's light; how much the dusk is dimmed
 uniform vec4 u_map;      // the map's place
-uniform float u_edge;    // its edges: 0 straight, 1 both sides melt into the sky, 2 a small round window
+uniform float u_edge;    // its edges: 0 straight, 1 both sides melt into the sky, 2 a small round window, 3 all four melt
 uniform vec4 u_ca;       // the cover's colours
 uniform vec4 u_cb;
 uniform sampler2D u_dusk;   // painted, their sides and foot already dark
@@ -41,19 +41,20 @@ void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec3 col = vec3(0.0);
     float a = 1.0;
-    if (p.y < ${f(G.SAFE)}) {
+    if (p.y < ${f(G.SAFE)} && (u_scene.x < 0.5 || abs(p.x - 960.0) < 790.0)) {          // further out it is black: BMW's signs are there
         vec2 t = vec2(v_uv.x, p.y * ${f(1 / G.SAFE)});
         if (u_scene.x < 0.5) {                          // the phone's map: only its edges and the foot are ours
             float foot = smoothstep(490.0, 612.0, p.y);
             vec2 h = u_map.zw * 0.5, q = abs(p - u_map.xy - h) - h;
-            if (u_edge > 1.5) { float d = box(p - u_map.xy - h, h, 18.0), rim = 0.20 * cov(abs(d + 0.8) - 0.8); a = max(1.0 - cov(d), rim); col = vec3(rim); }
+            if (u_edge > 2.5) { vec2 k = clamp(1.0 + q / 70.0, 0.0, 1.0); k *= k * (3.0 - 2.0 * k); a = 1.0 - (1.0 - k.x) * (1.0 - k.y); }      // melts into black on every side
+            else if (u_edge > 1.5) { float d = box(p - u_map.xy - h, h, 18.0), rim = 0.20 * cov(abs(d + 0.8) - 0.8); a = max(1.0 - cov(d), rim); col = vec3(rim); }
             else if (u_edge > 0.5) a = clamp(1.0 + q.x / 90.0, 0.0, 1.0);
-            else a = clamp(0.92 - min(p.x, 1920.0 - p.x) / 420.0, 0.0, 1.0);
+            else a = 1.0 - smoothstep(170.0, 430.0, min(p.x, 1920.0 - p.x));      // black where BMW's signs are: their windows then have no edge to be seen
             a = max(a, foot);
         } else if (u_scene.x < 1.5) col = texture2D(u_dusk, t).rgb * (1.0 - u_scene.y);
         else {
             col = texture2D(u_sky, t).rgb;
-            if (u_scene.x > 2.5) col = mix(mix(col, u_ca.rgb * u_ca.a, light(p, vec2(800.0, 330.0))), u_cb.rgb * u_cb.a, light(p, vec2(1150.0, 300.0))) * (1.0 - smoothstep(490.0, 612.0, p.y));
+            if (u_scene.x > 2.5 && p.y < 612.0) col = mix(mix(col, u_ca.rgb * u_ca.a, light(p, vec2(800.0, 330.0))), u_cb.rgb * u_cb.a, light(p, vec2(1150.0, 300.0))) * (1.0 - smoothstep(490.0, 612.0, p.y));
         }
     }
     col = max(col, u_base);

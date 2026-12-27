@@ -158,7 +158,7 @@ function build(input) {
     if (T1[0]) pill[1] = route(T1, 23, 192, 400);
     if (T2) pill[2] = route(T2.split(' · '), 22, 516, 330);
 
-    U.bg = { u_rect: [0, 0, G.W, G.GROUND], u_bright: [bright], u_base: [black, black, r3(black * 1.15)], u_map: [page === 'map' ? 1 : 0],
+    U.bg = { u_rect: [0, 0, G.W, G.GROUND], u_bright: [bright], u_base: [black, black, r3(black * 1.15)], u_map: [page === 'map' ? 1 : -1],
         u_left: own([10, 38, 78], 'left'), u_right: own([84, 14, 24], 'right'), u_gearWin: gearWin, u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
     const tp = sig.tpms || {}, media = sig.media, song = media && media.title ? media : null;
     const cover = song && song.cover ? song.cover : null, tone = col.left.id === 'sapphire' ? Cv.PLAIN : { a: col.left.tone, b: { h: (col.left.tone.h + 19) % 360, s: col.left.tone.s * 0.9 } };

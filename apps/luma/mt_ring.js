@@ -104,7 +104,8 @@ function build(input) {
     const win = (r) => [r.x, r.y, r.w, r.h];
     const gw = C.CAR.gearWindow, gx = num(get('gearWindowX')) && get('gearWindowX') > 0 ? get('gearWindowX') : gw.x;
     // 4 px taller: a 530e's gear box starts at y 656 (Cockpit+'s measurement)
-    const gearWin = [gx, gw.y - 4, gw.w, gw.h + 4];
+    // with the ring in the middle there is room for BMW's driving mode beside the letter too, as in the other designs
+    const gearWin = dx === 0 ? C.stripWindow(get) : [gx, gw.y - 4, gw.w, gw.h + 4];
     const U = {}, X = {};
     const r3 = (v) => Math.round(v * 1000) / 1000;
 

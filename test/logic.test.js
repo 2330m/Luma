@@ -166,6 +166,10 @@ module.exports = {
         for (let i = 0; i < 60; i++) { x = s.step(4000, 0.033); max = Math.max(max, x); }
         assert.strictEqual(x, 4000);
         assert.ok(max <= 4000.5, max);
+        // an even pull, a new value every 100 ms: close behind, and never past what the car said
+        const p = new Spring(30); let far = 0;
+        for (let t = 0; t < 2000; t += 33) { const car = 1000 + 3 * Math.floor(t / 100) * 100; x = p.step(car, 0.033); assert.ok(x <= car + 0.5, x + ' > ' + car); if (t > 500) far = Math.max(far, 1000 + 3 * t - x); }
+        assert.ok(far < 420, 'under 0.14 s behind at the most: ' + far);
     },
     'simulator: a pull to the red zone, deterministic, loops'() {
         const s = new DriveSim();

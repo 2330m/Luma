@@ -85,7 +85,7 @@ module.exports = {
         out.setShown(false);
         assert.ok(c.sent.some((x) => x[0] === 'stop'), 'stopped when hidden: the value is its own 1 again');
     },
-    'the watchdog fades text layers too: armed with their colours, re-armed once a second, stopped when hidden'() {
+    'the watchdog fades text layers too: armed with their colours, re-armed every 1.5 s, stopped when hidden'() {
         let t = 5000;
         const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });
         out.start();
@@ -104,9 +104,9 @@ module.exports = {
         dim.forEach((c) => assert.ok(c[0] <= c[3] + 1e-9 && c[1] <= c[3] + 1e-9 && c[2] <= c[3] + 1e-9, 'premultiplied ' + c));
         c.sent = [];
         t += 150; out.watchdog(true);
-        assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1, 'within the second: only the shared value');
-        t += 1000; c.sent = []; out.watchdog(true);
-        assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1 + says.length, 'a second later: the texts again');
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1, 'in between: only the shared value');
+        t += 1500; c.sent = []; out.watchdog(true);
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1 + says.length, '1.5 s later: the texts again');
         // a string that appears between two arms gets its fade with it, one that goes gives it up
         const view = (oil) => ringView({ speed: 50, rpm: 2000, oil, coolant: 90, stage: 'D', gear: 3, clock: { h: 7, m: 5 } });
         const badge = out.refs.badge;
@@ -139,7 +139,7 @@ module.exports = {
         const ref = out.refs.test;
         const win = c.sent.filter((x) => x[0] === 'uniform' && x[1] === ref && x[2] === 'u_gearWin').pop();
         assert.deepStrictEqual(win[3], view.uniforms.bg.u_gearWin);
-        assert.strictEqual(win[3][0], 1400);
+        assert.strictEqual(win[3][0] + 190, 1400);
         c.emit('layer', ref, 'error', 'effect did not compile');
         assert.strictEqual(out.state().layerError, '');
     },

@@ -315,7 +315,8 @@ module.exports = {
         G.ICONS.L.forEach((b) => assert.ok(b[2] <= G.MAP.x, 'icon box ends at ' + b[2]));
         assert.ok(Math.abs(G.MAP.src.w / G.MAP.src.h - G.MAP.w / G.MAP.h) < 0.01, 'the map is not stretched');
         const u = build({}).uniforms;
-        [u.bg, u.ring].forEach((x) => assert.deepStrictEqual(x.u_gearWin, [gear.x, gear.y, gear.w, gear.h], 'the letter\'s window stays open'));
+        const strip = { x: 1190, y: 648, w: 270, h: 72 }; assert.ok(corner(strip, G.CX) > G.OUTER, 'in the middle: BMW\'s driving mode too');
+        [u.bg, u.ring].forEach((x) => assert.deepStrictEqual(x.u_gearWin, [strip.x, strip.y, strip.w, strip.h], 'the window stays open'));
     },
     'lap timer: runs, holds, goes on, resets'() {
         const l = new St.Lap();

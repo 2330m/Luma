@@ -69,7 +69,7 @@ class Engine extends EventEmitter {
         this.tele = new Telemetry(this.now);
         this.bc = new BcButton();
         this.peek = new Peek();
-        this.spring = new Spring(45);      // about 45 ms behind the engine, and still even between two of the car's values
+        this.spring = new Spring(30);      // it moves with the engine and passes no value the car sent
         this.sup = new Gd.Supervisor(T.showHoldMs);
         this.guard = Gd.createErrorGuard({ log: this.log, now: this.now });
         this.guard.onTrip(() => { if (this.stopped) return; this.log.error('Luma stopped after repeated errors'); this._tick(); });
@@ -144,8 +144,10 @@ class Engine extends EventEmitter {
         this.mer.start();
     }
 
+    /** The design before goes. */
+    _left() { const l = this.leaving; this.leaving = null; if (l) l.out.stop(); }
     stop() {
-        this.stopped = true;
+        this.stopped = true; this._left();
         if (this.timer) clearTimeout(this.timer);
         if (this.killTimer) clearInterval(this.killTimer);
         this.timer = this.killTimer = null;
@@ -378,7 +380,10 @@ class Engine extends EventEmitter {
         if (th.theme === 'meridian' && !this.mer) this._meridian();
         if (th.theme === 'meridian' && !this.mer) th = { theme: 'factory', why: th.why };
         const design = this.demo ? this.demo.design : this.test ? (PAGED[this.design] ? this.design : 'mtrack') : th.theme === 'factory' ? this.design : th.theme;
-        if (design !== this.design) {      // the other design: its own connection, the old one goes at once
+        if (design !== this.design) {      // the other design: its own connection. The old one stays in sight until the new one is there, if there is room for both
+            const next = PAGED[design] ? PAGED[design].theme : design === 'mtrack' ? Ring : null;
+            this._left();
+            if (this.out && next && this.out.retire && this.decision.show && !this.test && !this.demo && this.out.retire(next)) { this.leaving = { out: this.out, at: now }; this.out = null; }
             this.design = design;
             if (this.out) { this.out.stop(); this.out = null; }
             this.sup.swap(now);
@@ -419,9 +424,9 @@ class Engine extends EventEmitter {
             ccWaiting: ccWaiting && !ownCc,
             target: o.target,
             heldUntil: this.heldUntil,
-            // a value the car marks invalid releases at once (not after the staleness timeout)
-            speedAt: rest ? now : t.get('speed') === null ? null : t.validAt('speed'),
-            rpmAt: rest ? now : t.get('rpm') === null ? null : t.validAt('rpm'),
+            // a value the car marks invalid releases after a blink (not after the staleness timeout)
+            speedAt: rest ? now : this._goodAt('speed', now),
+            rpmAt: rest ? now : this._goodAt('rpm', now),
             speedStaleMs: get('speedTimeout'),
             lastErrorAt: this.guard.lastErrorAt(),
             demo: !!(this.demo || this.test),
@@ -431,6 +436,14 @@ class Engine extends EventEmitter {
             themeWhy: th.why,
             mode,
         };
+    }
+
+    /** When speed or rpm was last good; null: the car calls it invalid, for longer than a blink. With the engine off rpm is 0 and may come but once. */
+    _goodAt(key, now) {
+        const t = this.tele, at = t.validAt(key);
+        if (t.get(key) === null) return at !== null && now >= at && now - at < T.blinkMs ? at : null;
+        const sp = t.validAt('speed');
+        return key === 'rpm' && t.get(key) === 0 && now >= at && now - at < T.engineOffMs && sp !== null && now - sp < T.speedStaleMs ? now : at;
     }
 
     _tick() {
@@ -450,6 +463,8 @@ class Engine extends EventEmitter {
         const s = this._state(now);
         if (this.design !== 'meridian') this.map.start(); else this.map.stop();     // Horizon asks for its own
         const d = this.decision = this.sup.decide(s, now);
+        // the design before: only while nothing but the new one's start is awaited, and only for a moment (its speed stands still)
+        if (this.leaving && ((!d.show && d.reason !== 'hold' && d.reason !== 'starting') || now < this.leaving.at || now - this.leaving.at > T.leaveMs || this.leaving.out.link !== 'ready')) this._left();
         // the connection: closed for off / kill / error trip, else kept (hidden layers stay loaded)
         if (d.close) {
             if (this.out) { this.out.stop(); this.out = null; this.log.info('renderer connection closed: ' + d.reason); }
@@ -481,10 +496,12 @@ class Engine extends EventEmitter {
             if (test) this.out.testPattern(true);
             else if (this.out.test) this.out.testPattern(false);
             this.out.setShown(d.show && !this.test);
+            if (this.leaving && d.show) this._left();
             const paused = this.wdPauseUntil && now < this.wdPauseUntil && this.wdPauseUntil - now <= 4000;
             if (d.show && !paused && this.get('watchdog') !== false && now - this.lastArm >= T.watchdogArmMs) { this.out.watchdog(true); this.lastArm = now; this._count(1, now); }
         }
-        this._prepare(now);
+        if (this.leaving && this.get('watchdog') !== false) this.leaving.out.watchdog(true);
+        else this._prepare(now);
         this._status(now, s);
     }
 
@@ -512,6 +529,7 @@ class Engine extends EventEmitter {
     /** The car's values now; the clock run on from when the cluster last sent it. */
     _snap(now) {
         const t = this.tele.snapshot(), c = t.clock;
+        ['speed', 'rpm'].forEach((k) => { if (t[k] === null && this._goodAt(k, now) !== null) t[k] = this.tele.last[k]; });
         if (c && num(c.at)) {
             const ms = ((c.h * 60 + c.m) * 60 + (c.s || 0)) * 1000 + Math.max(0, now - c.at);
             const min = Math.floor(ms / 60000) % 1440;

@@ -33,8 +33,8 @@ const COVER = { low: { x: 572, y: 204, size: 310 }, high: { x: 572, y: 98, size:
 /** The car's picture is as large as it gets (k 1.22); its middle is 2 px under the car's own. */
 const CAR = { low: { y: 360, k: 1 }, high: { y: 300, k: 1.22 }, w: 205, h: 410, dx: 84, dy: 166 };
 const TRIP = { low: 0, high: -52, line: 416 };
-/** The ground's strips on the map's page: left, right, foot. */
-const EDGES = [{ x: 0, y: 0, w: 400, h: GROUND }, { x: 1520, y: 0, w: 400, h: GROUND }, { x: 400, y: 488, w: 1120, h: GROUND - 488 }];
+/** The ground's strips on the map's page: left, right, foot, top. Between them there is only the map. */
+const EDGES = [{ x: 0, y: 0, w: 496, h: GROUND }, { x: 1424, y: 0, w: 496, h: GROUND }, { x: 496, y: 456, w: 928, h: GROUND - 456 }, { x: 496, y: 0, w: 928, h: 136 }];
 /** The dusk is painted once at half size and drawn twice as large. */
 const DUSK = { w: 960, h: 308 }, SKY = { w: 480, h: 154 };
 /** The pills' icons: a small sheet of cells. */
@@ -43,18 +43,19 @@ const ICONS = { w: 64, h: 32, cell: 32 };
 const PILL = { y: 536, h: 62, left: 531, right: 1389, r: 15, thumb: 42 }, PILL_RECT = { x: 528, y: 532, w: 864, h: 70 };
 /**
  * The phone's map. Its picture is 1088 x 480, or 1632 x 656 where CarPlay was started with the patch for it (cluster-map-layouts.json).
- * fit: all of it, as high as the design; fill: as wide as the panel, a quarter of its height cut; inside: small, clear of both wings.
+ * native: pixel for pixel, not stretched: the sharpest, and the least to draw; fit: all of it, as high as the design; fill: as wide as it can be without lying under BMW's AUTO H and (P) (from x 1768), an eighth of its height cut; inside: small, clear of both wings.
  */
 const MAPS = {
+    native: { small: { x: 416, y: 56, w: 1088, h: 480 }, full: { x: 416, y: 77, w: 1088, h: 438 } },
     fit: { small: { x: 263, y: 0, w: 1394, h: 615 }, full: { x: 195, y: 0, w: 1530, h: 615 } },
-    fill: { small: { x: 0, y: 0, w: 1920, h: 615, src: { x: 0, y: 66, w: 1088, h: 348 } } },
+    fill: { small: { x: 160, y: 0, w: 1600, h: 615, src: { x: 0, y: 31, w: 1088, h: 418 } } },
     inside: { small: { x: 552, y: 92, w: 816, h: 360 }, full: { x: 552, y: 108, w: 816, h: 328 } },
 };
 Object.keys(MAPS).forEach((k) => Object.keys(MAPS[k]).forEach((s) => { const m = MAPS[k][s]; m.whole = !m.src; m.src = m.src || { x: 0, y: 0, w: 1088, h: 480 }; m.id = k + ' ' + s; }));
 /** The same places, with the phone asked for the large picture (the setting Sharper phone map). It is more work for phone, head unit and cluster: not by itself. */
 const SHARP = {};
 Object.keys(MAPS).forEach((k) => { SHARP[k] = {}; Object.keys(MAPS[k]).forEach((s) => { const m = MAPS[k][s]; SHARP[k][s] = m.whole ? Object.assign({}, m, { id: m.id + ' sharp', layout: 'luma/wide' }) : m; }); });
-const mapSlot = (fit, full, sharp) => { const m = (sharp ? SHARP : MAPS)[fit] || (sharp ? SHARP : MAPS).fit; return (sharp && full && m.full) || m.small; };
+const mapSlot = (fit, full, sharp) => { const m = (sharp ? SHARP : MAPS)[fit] || (sharp ? SHARP : MAPS).native; return (sharp && full && m.full) || m.small; };
 
 module.exports = { W, SAFE, GROUND, WING, RECT_L, RECT_R, wingX, BAR, ARC, ARC_RECT, arcZero, arcSlope, arcPoint, arcAngle, arcRev, SPEED, SIGN, SIGN_RECT, HEAD, DOTS, TURN, TOP_RECT, MID_RECT, COVER, CAR, DUSK, ICONS, TRIP,
     PILL, PILL_RECT, MAPS, SHARP, SKY, EDGES, mapSlot };
