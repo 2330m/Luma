@@ -99,14 +99,17 @@ module.exports = {
         const says = V.TEXTS.filter((x) => c.sent.length && out.sent[x.name] && out.sent[x.name].text);
         assert.strictEqual(textAnims.length, says.length, 'every text layer with something in it'); assert.ok(says.length > 5 && says.length < V.TEXTS.length - 10);
         // the text shader's u_color is premultiplied: the keys are, and the end is all zeros (alpha 0 alone would add)
-        textAnims.forEach((a) => assert.ok(/^0:([\d.]+,[\d.]+,[\d.]+,[\d.]+) 2500:\1 2540:0,0,0,0$/.test(a[2].keys), a[2].keys));
+        textAnims.forEach((a) => assert.ok(/^0:([\d.]+,[\d.]+,[\d.]+,[\d.]+) (2500:\1 2540|9000:\1 9040):0,0,0,0$/.test(a[2].keys), a[2].keys));
         const dim = textAnims.map((a) => a[2].keys.split(' ')[0].slice(2).split(',').map(Number)).filter((c) => c[3] < 1);
         dim.forEach((c) => assert.ok(c[0] <= c[3] + 1e-9 && c[1] <= c[3] + 1e-9 && c[2] <= c[3] + 1e-9, 'premultiplied ' + c));
         c.sent = [];
         t += 150; out.watchdog(true);
         assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1, 'in between: only the shared value');
         t += 1500; c.sent = []; out.watchdog(true);
-        assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1 + says.length, '1.5 s later: the texts again');
+        const live = says.filter((x) => ['speed', 'gear', 'rpm'].indexOf(x.name) >= 0).length;
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1 + live, '1.5 s later: only speed, gear and rpm again');
+        t += 7000; c.sent = []; out.watchdog(true);
+        assert.strictEqual(c.sent.filter((x) => x[0] === 'animate').length, 1 + says.length, 'and the rest after 7 s');
         // a string that appears between two arms gets its fade with it, one that goes gives it up
         const view = (oil) => ringView({ speed: 50, rpm: 2000, oil, coolant: 90, stage: 'D', gear: 3, clock: { h: 7, m: 5 } });
         const badge = out.refs.badge;

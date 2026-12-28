@@ -1,5 +1,14 @@
 # Changelog
 
+## Luma 2.8.3 (2026-12-27)
+
+- **The phone's map no longer slows the gauges.** The map is a video, and it shares one link to the cluster with the gauges. Since 2.8.1 it was sent all the time in Glass Wing, Apex and
+  Vista, also on pages that do not show it. Now it is hidden 12 s after its page is left (about one picture a second instead of up to 30), and while it shows it
+  takes at most 15 pictures a second, in the Ring too. Horizon is as before.
+- **Fewer animations sent:** only speed, gear and rpm have their safety fade renewed every 1.5 s, the other texts every 7 s.
+- **Diagnostics has *Speed* and *Link*:** how often Luma really draws in the car, its longest gap, how often the car sends rpm and speed, and what the link to the cluster carries.
+- Not in a car yet.
+
 ## Luma 2.8.2 (2026-12-26)
 
 - **The two dark boxes at the upper right** (the room for BMW's AUTO H and PARK) are gone in every design: the ground round them is pure black.

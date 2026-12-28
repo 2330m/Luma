@@ -66,7 +66,8 @@ const TIMING = {
     ccReadMs: 1500,          // ... or this long after its interface subscribed (an empty list may never come)
     heldBackoffMs: 10000,    // BMW took the panel: ask again after this
     watchdogArmMs: 200, watchdogHoldMs: 900, watchdogFadeMs: 40,
-    textArmMs: 1500, textHoldMs: 2500,   // text layers (their u_color) fade too, re-armed less often
+    textArmMs: 1500, textHoldMs: 2500, restArmMs: 7000, restHoldMs: 9000,
+    mapKeepMs: 12000,        // the phone's map goes on being drawn this long after its page was left: back at once   // text layers (their u_color) fade too, re-armed less often
     prepareMs: 8000, prepareStepMs: 500, prepareMostMs: 150,     // the other designs' still art, drawn ahead while the car stands
     killPollMs: 1000,
     errorWindowMs: 10000, errorLimit: 5, errorHoldMs: 2000,
@@ -95,4 +96,7 @@ function stripWindow(get) {
     return [at - 190, 648, 190 + g.w, 72];
 }
 
-module.exports = { stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };
+/** The phone's map, pictures a second while Luma shows (15 is the least the service takes). */
+const MAP_FPS = 15;
+
+module.exports = { MAP_FPS, stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };

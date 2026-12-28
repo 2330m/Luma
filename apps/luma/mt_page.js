@@ -348,14 +348,15 @@ class Page {
             ['Decision', (st.showing ? 'showing' : 'not showing') + ' - ' + st.reasonText],
             ['Renderer', (r.link || 'off') + ' \u00b7 panel ' + (r.target || '-') + (r.holder ? ' (' + r.holder + ')' : '') + ' \u00b7 ' + Object.keys(r.layers || {}).map((k) => r.layers[k] + ' ' + k).join(', ')],
             ['Features', r.features ? Object.keys(r.features).filter((k) => r.features[k] === true).join(', ') : '-'],
-            ['Messages', st.msgRate + ' per second to cluster-render'],
+            ['Speed', (st.pace ? (st.pace.drive ? 'driving: ' : '') + 'Luma ' + st.pace.ticks + '/s, longest gap ' + st.pace.gap + ' ms, work ' + st.pace.mean + ' / ' + st.pace.most + ' ms \u00b7 car: rpm ' + st.pace.rpm + '/s, speed ' + st.pace.speed + '/s' : 'measuring')],
+            ['Link', st.msgRate + ' messages/s \u00b7 ' + (st.budget ? st.budget.cap + ' of ' + st.budget.max + ' KB/s' + (st.budget.reason ? ' (' + st.budget.reason + ')' : '') : 'no limit reported')],
             ['Errors', st.errors + (st.tripped ? ' (stopped: switch Luma off and on)' : '') + (r.layerError ? ' \u00b7 ' + r.layerError : '')],
             ['Kill file', (st.killed ? 'FOUND' : 'absent') + ' \u00b7 ' + (st.killPath || '')],
             ['Centre screen', this.screenInfo()],
         ];
         lines.forEach((l, i) => {
-            cv.text(l[0], CX, 108 + i * 28, 15, COL.faint, { font: 'bold', literal: true });
-            cv.text(String(l[1]).slice(0, 84), CX + 120, 108 + i * 28, 15, COL.text, { literal: true });
+            cv.text(l[0], CX, 104 + i * 26, 15, COL.faint, { font: 'bold', literal: true });
+            cv.text(String(l[1]).slice(0, 104), CX + 120, 104 + i * 26, 15, COL.text, { literal: true });
         });
         (r.errors || []).slice(-1).forEach((e) => cv.text('\u00b7 ' + (e.what + ': ' + e.reason).slice(0, 92), CX, 312, 14, COL.red, { literal: true }));
         // signals

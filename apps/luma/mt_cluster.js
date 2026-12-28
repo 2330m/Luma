@@ -65,6 +65,9 @@ function prepare(theme, get) {
     return steps.concat(theme.paintSteps ? theme.paintSteps(get) : [],
         Object.keys(theme.art).map((k) => () => sheetData(theme, k, own[k] ? own[k](get) : theme.artKey ? theme.artKey(get) : 'drawn', get)));
 }
+/** The texts that must not stand still on the cluster if Luma hangs. */
+const LIVE_TEXTS = ['speed', 'gear', 'rpm', 'rpmr0'];       // rpmr0: Glass Wing's rpm (its speed and gear, as the Ring's, are effects)
+
 /** What a design's pictures take in the service's memory, once. */
 function bytesOf(t) {
     let n = 0;
@@ -110,12 +113,14 @@ class ClusterOut extends EventEmitter {
         this.sheetKeys = {};
         this.sheetKey = '';      // the art this connection's sheets hold (a new one's are empty)
         this.textAnims = {};
-        this.textArmAt = 0;
+        this.textArmAt = this.restArmAt = 0;
         this.retired = false;
         this.hidden = [];        // layers with nothing to draw in this view: they cost nothing then
         this.lastView = null;    // the view last sent
         this.hosted = null;      // the map slot asked for
         this.mapLive = false;    // cluster-render draws the map there now
+        this.mapHeld = false;    // it is ours, drawn or kept hidden
+        this.mapSeen = true;
         this.hostRefused = false;   // refused: not asked again on this connection
     }
 
@@ -142,7 +147,7 @@ class ClusterOut extends EventEmitter {
             this.link = 'connecting'; this.target = 'idle'; this.connectAt = this.now();
             // the client makes every layer again: their errors and refusals are judged afresh
             this.effectErrors = {}; this.refusal = ''; this._layerError();
-            this.mapLive = false; this.hostRefused = false;
+            this.mapLive = this.mapHeld = false; this.hostRefused = false;
             this.log.warn('cluster-render connection lost: reconnecting');
             this.emit('change');
         });
@@ -169,14 +174,15 @@ class ClusterOut extends EventEmitter {
         });
         cr.on('hosting', (target, ev) => {
             if (target !== 'map') return;
-            const live = !!this.hosted && !!ev && ev.state === 'live';
+            this.mapHeld = !!this.hosted && !!ev && ev.state === 'live';
+            const live = this.mapHeld && this.mapSeen;
             if (live !== this.mapLive) { this.mapLive = live; this.log.info('map slot ' + (live ? 'live' : 'waiting' + (ev && ev.reason ? ': ' + ev.reason : ''))); this.emit('change'); }
         });
         cr.on('quarantine', (reason) => { this.quarantine = reason || ''; this.emit('change'); });
         cr.on('budget', (cap, max, reason) => { this.budget = { cap, max, reason }; });
         cr.on('refused', (op, ref, reason) => {
             const name = this.names[ref] || '';
-            if (op === 'host') { this.hosted = null; this.mapLive = false; this.hostRefused = true; }   // no slot: Tires / This Trip stays
+            if (op === 'host') { this.hosted = null; this.mapLive = this.mapHeld = false; this.hostRefused = true; }   // no slot: Tires / This Trip stays
             this._err(op + (name ? ' ' + name : ''), reason);
             if (/not supported on this car/.test(reason || '')) this.link = 'unsupported';
             // an effect layer, its sheet or a font the service would not make: the theme would be incomplete
@@ -258,7 +264,9 @@ class ClusterOut extends EventEmitter {
         const shaders = theme.shaders();
         theme.EFFECTS.forEach((e) => {
             const r = e.rect;
-            const ref = add(e.name, cr.effect({ target, klass: 'content', z: e.z, x: r.x, y: r.y, w: r.w, h: r.h, visible: false, fs: shaders[e.shader] }));
+            const ref = add(e.name, cr.effect({ target, klass: 'content', z: e.z, x: r.x, y: r.y, w: r.w, h: r.h, visible: false, fs: shaders[e.shader],
+                // while the theme shows, the map's video leaves the gauges room on the link to the cluster (an older service ignores it)
+                others_fps: C.MAP_FPS }));
             cr.uniform(ref, 'u_rect', [r.x, r.y, r.w, r.h].map((v) => Math.round(v * 100) / 100));
             cr.uniform(ref, 'u_alive', [1]);
             cr.uniform(ref, 'u_bright', [1]);
@@ -403,22 +411,24 @@ class ClusterOut extends EventEmitter {
      * animations fades the theme out and BMW's cluster shows. A KOMBI that plays none keeps the own value 1
      * (seen on a G01): then only the connection closing (crash, exit) removes the theme, at once.
      */
-    watchdog(arm) {
+    watchdog(arm, soon) {
         if (!this.cr || !this.alive || !this.features.values) return;
         const T = C.TIMING;
         if (arm) {
             this.aliveAnim = this.cr.animate(this.alive, { property: 'value', anim: this.aliveAnim || undefined,
                 keys: '0:1 ' + T.watchdogHoldMs + ':1 ' + (T.watchdogHoldMs + T.watchdogFadeMs) + ':0' });
             // text layers cannot follow the shared value: each one's colour gets a fade of its own, re-armed every second
-            if (this.now() - (this.textArmAt || 0) >= T.textArmMs) {
-                this.textArmAt = this.now();
-                this.theme.TEXTS.forEach((t) => { if (this.sent[t.name] && this.sent[t.name].text) this._armText(t.name); });
+            // (speed, gear and rpm often, the rest seldom: an iDrive 7 keeps every animation replaced, and once they are many makes all of them anew)
+            const now = this.now(), all = soon || !this.restArmAt || now - this.restArmAt >= T.restArmMs || now < this.restArmAt;
+            if (all || now - (this.textArmAt || 0) >= T.textArmMs) {
+                this.textArmAt = now; if (all) this.restArmAt = now;
+                this.theme.TEXTS.forEach((t) => { if ((all || LIVE_TEXTS.indexOf(t.name) >= 0) && this.sent[t.name] && this.sent[t.name].text) this._armText(t.name, soon); });
             }
         } else {
             if (this.aliveAnim) { this.cr.stop(this.alive, this.aliveAnim); this.aliveAnim = 0; }
             Object.keys(this.textAnims).forEach((name) => { if (this.textAnims[name]) this.cr.stop(this.refs[name], this.textAnims[name]); });
             this.textAnims = {};
-            this.textArmAt = 0;
+            this.textArmAt = this.restArmAt = 0;
         }
     }
     /**
@@ -429,29 +439,33 @@ class ClusterOut extends EventEmitter {
      * a string is armed (an empty one draws nothing, and 20 or more a second would be sent for them); apply() arms one whose string
      * appears in the same go, so it is never left without a fade or on an ended one.
      */
-    _armText(name) {
+    _armText(name, soon) {
         const ref = this.refs[name], sent = this.sent[name];
         if (!ref || !sent || !sent.color) return;
-        const T = C.TIMING, a = sent.color[3];
+        const T = C.TIMING, a = sent.color[3], hold = soon || LIVE_TEXTS.indexOf(name) >= 0 ? T.textHoldMs : T.restHoldMs;
         const on = [sent.color[0] * a, sent.color[1] * a, sent.color[2] * a, a].map((x) => Math.round(x * 1000) / 1000).join(',');
         const off = '0,0,0,0';
         this.textAnims[name] = this.cr.animate(ref, { property: 'uniform', name: 'u_color', anim: this.textAnims[name] || undefined,
-            keys: '0:' + on + ' ' + T.textHoldMs + ':' + on + ' ' + (T.textHoldMs + T.watchdogFadeMs) + ':' + off });
+            keys: '0:' + on + ' ' + hold + ':' + on + ' ' + (hold + T.watchdogFadeMs) + ':' + off });
     }
 
     /**
      * The live phone map (cluster-render's target `map`, drawn by the app Maps on cluster) under this theme's layers in
      * slot, the part slot.src of it (slot.whole: all of it, however large it is; slot.layout: the size the phone is asked for,
-     * cluster-map-layouts.json); null: back on its own place. Another slot: the map moves there. A service that cannot (before 0.9) is never asked.
+     * cluster-map-layouts.json); null: back on its own place. seen false: no page shows it now. The service cannot know that the theme
+     * covers it and would go on sending its video to the cluster, on the link the gauges need: it is kept, but hidden (one picture a second). Another slot: the map moves there. A service that cannot (before 0.9) is never asked.
      */
-    hostMap(slot) {
+    hostMap(slot, seen) {
         if (!this.cr || !this.cr.hostLayers || typeof this.cr.host !== 'function' || (slot && this.hostRefused)) return;
-        if ((slot || null) === this.hosted) return;
+        const see = seen !== false || !this.cr.hostHide;
+        if ((slot || null) === this.hosted && (!slot || see === this.mapSeen)) return;
+        if (slot && see !== this.mapSeen) this.mapLive = false;      // hidden, or to be drawn again: the page waits for it
+        this.mapSeen = see;
         // from one place to another it goes on being drawn: only a map that comes or goes is waited for
-        if (!slot || !this.hosted) this.mapLive = false;
+        if (!slot || !this.hosted) this.mapLive = this.mapHeld = false;
         this.hosted = slot || null;
         if (slot) {
-            this.cr.host(C.PANEL.target, Object.assign({ target: 'map', x: slot.x, y: slot.y, w: slot.w, h: slot.h }, slot.layout && this.cr.hostLayout ? { layout: slot.layout } : {},
+            this.cr.host(C.PANEL.target, Object.assign({ target: 'map', x: slot.x, y: slot.y, w: slot.w, h: slot.h }, see ? {} : { shown: false, hide: true }, slot.layout && this.cr.hostLayout ? { layout: slot.layout } : {},
                 slot.whole ? {} : { src_x: slot.src.x, src_y: slot.src.y, src_w: slot.src.w, src_h: slot.src.h }));
         } else this.cr.unhost('map');
     }

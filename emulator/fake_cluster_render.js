@@ -42,7 +42,7 @@ const LINGER_MS = 3000, ACQUIRE_MS = 350;
 const HELLO = {
     ev: 'hello', proto: 1, backend: 'id7', targets: 'map:1088x480,panel:1920x720,hud:800x480',
     preload: 1, samplers: 1, values: 1, text: 1, cutout: 1,
-    curves: 1, host_layers: 1, host_layout: 1,       // for the Meridian design: eased moves are drawn linear here (its bench has more: npm run bench)
+    curves: 1, host_layers: 1, host_layout: 1, host_hide: 1, others_fps: 1,       // for the Meridian design: eased moves are drawn linear here (its bench has more: npm run bench)
 };
 
 let nextCid = 1;
@@ -329,7 +329,7 @@ class FakeClusterRender extends EventEmitter {
                     c.host = null;
                     return this._send(c, { ev: 'error', op: 'host', reason: 'x, y, w, h must lie inside the target', target: m.target, into: m.into });
                 }
-                c.host = { x: m.x, y: m.y, w: m.w, h: m.h, src: [m.src_x, m.src_y, m.src_w, m.src_h], state: '' };
+                c.host = { x: m.x, y: m.y, w: m.w, h: m.h, src: [m.src_x, m.src_y, m.src_w, m.src_h], hidden: m.shown === 0 || m.shown === '0', state: '' };
                 break;
             case 'unhost': c.host = null; break;
             case 'status':
@@ -508,7 +508,7 @@ class FakeClusterRender extends EventEmitter {
             c.assets.forEach((a) => assets.push({ ref: a.ref, format: a.format, w: a.w, h: a.h, sampling: a.sampling, version: a.version, have: a.have }));
             const fonts = [];
             c.fonts.forEach((f) => fonts.push(f));
-            clients.push({ id: c.id, app: c.app, layers, assets, fonts, errors: c.errors.slice(-8), cutouts: c.cutouts, host: c.host || null });
+            clients.push({ id: c.id, app: c.app, layers, assets, fonts, errors: c.errors.slice(-8), cutouts: c.cutouts, host: c.host && !c.host.hidden ? c.host : null, kept: !!(c.host && c.host.hidden) });
         });
         const rate = this.window.reduce((a, w) => a + w[1], 0) / 2;
         return { panel: Object.assign({}, this.panel), faults: Object.assign({}, this.faults), clients, pixelKB: Math.round(this._pixelUse() / 1024),

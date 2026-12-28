@@ -7,7 +7,7 @@ An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
-> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.8.2 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
+> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.8.3 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
 ## Five designs
 

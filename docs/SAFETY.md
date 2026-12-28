@@ -57,7 +57,7 @@ more than twice a second.
 - **Hang (the Node process alive but stuck):** every effect layer's alpha (the ring, its needle, the gauges, gear and
   speed) follows a shared value whose own value is 1. While showing, Luma restarts an animation every
   200 ms that holds it at 1 for 900 ms and then fades it to 0. Text layers cannot follow a shared value, so each
-  one's colour gets a fade of its own, re-armed every 1.5 s, holding for 2.5 s. If the app hangs, a KOMBI that
+  one's colour gets a fade of its own, re-armed every 1.5 s, holding for 2.5 s (speed, gear and rpm; the other texts every 7 s, holding for 9 s). If the app hangs, a KOMBI that
   plays renderer animations fades the speed, gear and rpm out within about a second and the panels within
   2.5 to 3.5 s, and BMW's cluster shows. (A text layer's colour is premultiplied in the service, so its fade ends at
   0,0,0,0: transparent, not a colour drawn added on top.) A G01's

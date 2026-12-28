@@ -139,7 +139,7 @@ class Engine extends EventEmitter {
         // the Glass Wing, Apex and Vista read the song and the next turn from it too
         if (this.mer || !this.source || !M.uses(this.get, ['meridian', 'glass', 'apex', 'vista'])) return;
         this.mer = new MeridianCore({ log: this.log, settings: this.settings, signals: this.source, guard: this.guard.guard,
-            clock: () => this.tele.get('clock'), mapLive: () => this.design === 'vista' && !!(this.out && this.out.mapLive),
+            clock: () => this.tele.get('clock'), mapLive: () => this.design === 'vista' && !!(this.out && (this.out.mapHeld || this.out.mapLive)),
             electric: () => (this.petrol() ? null : { soc: this.tele.get('soc'), rangeKm: this.tele.get('evRangeKm') }) });
         this.mer.start();
     }
@@ -447,6 +447,10 @@ class Engine extends EventEmitter {
     }
 
     _tick() {
+        const from = Date.now(), before = this.lastTick;
+        try { this._work(); } finally { this._pace(this.lastTick, before ? this.lastTick - before : 0, Date.now() - from); }
+    }
+    _work() {
         const now = this.now();
         const dt = this.lastTick ? (now - this.lastTick) / 1000 : 0.033;
         this.lastTick = now;
@@ -484,7 +488,7 @@ class Engine extends EventEmitter {
             if (this.out.hostMap) {
                 // asked for only while the theme shows; with the car's display back, the map is on its own place again
                 this.out.hostMap(!d.show ? null : PAGED[this.design] ? (this._mapPlaying() ? PAGED[this.design].map(this) : null)
-                    : this.ring.panel.wantsMap(this._mapPlaying()) ? Geom.MAP : null);
+                    : this.ring.panel.wantsMap(this._mapPlaying()) ? Geom.MAP : null, this._mapSeen(now));
             }
             const willShow = d.show || d.reason === 'hold';
             if (willShow || this.ticks % 8 === 0) {
@@ -634,6 +638,28 @@ class Engine extends EventEmitter {
             demo: !!this.demo, night, get: this.get });
     }
 
+    /** Whether the page that shows, or did a moment ago, has the phone's map: else it need not be drawn. */
+    _mapSeen(now) {
+        const pages = PAGED[this.design] ? this[this.design] : null;
+        if (!pages) return true;
+        if (pages.wantsMap(this._first(this.design), true)) { this.mapSeenAt = now; this.mapSeenBy = this.design; }
+        return this.mapSeenBy === this.design && now >= this.mapSeenAt && now - this.mapSeenAt < T.mapKeepMs;
+    }
+
+    /** How Luma itself keeps up, over the last ten seconds: for Diagnostics, so that a photo of it tells what is slow in a car. */
+    _pace(now, gap, spent) {
+        const p = this.pace || (this.pace = { at: now, n: 0, gap: 0, spent: 0, most: 0, rpm: this.tele.count.rpm || 0, speed: this.tele.count.speed || 0, last: null });
+        p.n++; p.gap = Math.max(p.gap, gap); p.spent += spent; p.most = Math.max(p.most, spent);
+        const s = (now - p.at) / 1000;
+        if (s < 0) { this.pace = null; return; }
+        if (s < 10) return;
+        const c = this.tele.count, r1 = (x) => Math.round(x * 10) / 10;
+        this.pace = { at: now, n: 0, gap: 0, spent: 0, most: 0, rpm: c.rpm || 0, speed: c.speed || 0,
+            last: { ticks: r1(p.n / s), gap: Math.round(p.gap), mean: r1(p.spent / p.n), most: Math.round(p.most), rpm: r1(((c.rpm || 0) - p.rpm) / s), speed: r1(((c.speed || 0) - p.speed) / s) } };
+        // the figures of the drive stay, to be read once parked
+        if (this.tele.get('speed') > 15) this.drivePace = Object.assign({ drive: true }, this.pace.last);
+    }
+
     _count(n, now) {
         this.msgs += n;
         this.msgWindow.push([now, n]);
@@ -693,6 +719,7 @@ class Engine extends EventEmitter {
         if (!this.decision.show) return 'Show the Ring, the Glass Wing, Apex or Vista first (its driving mode, or Play demo)';
         if (this.design === 'meridian') return 'The watchdog belongs to the Ring, the Glass Wing, Apex and Vista: pick a mode that shows one';
         if (this.get('watchdog') === false) return 'Turn the renderer watchdog on first';
+        if (this.out && this.out.watchdog) this.out.watchdog(true, true);      // every text's fade short, for this once
         this.wdPauseUntil = this.now() + 4000;
         this.log.info('watchdog test: re-arming paused for 4 s');
         return 'Watch the cluster: a fade means this KOMBI plays the watchdog';
@@ -744,6 +771,7 @@ class Engine extends EventEmitter {
             bc: { mode: this.get('bcMode'), clicks: this.bc.clicks, source: this.bc.lastSource,
                 available: this.bc.available(), lastAt: this.lastBc || null, peekLeft: this.peek.left(now) },
             errors: this.guard.count(), tripped: this.guard.tripped(), killed: this.killed, killPath: this.killPath,
+            pace: this.drivePace || (this.pace && this.pace.last) || null, budget: (this.out && this.out.budget) || null,
             msgRate: Math.round(rate), engine: this.tele.get('engine'),
         };
     }

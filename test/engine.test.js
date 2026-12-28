@@ -83,6 +83,10 @@ module.exports = {
         assert.strictEqual(r.eng.out.shown, false);
         r.run(600, 52); assert.strictEqual(r.eng.decision.show, true, 'back in under a second');
     },
+    'Diagnostics says how Luma keeps up; the figures of the drive stay when parked'() {
+        const r = rig(); r.show(); r.run(11000, 52); const p = r.eng.status().pace; assert.ok(p && p.drive && p.ticks > 0 && p.gap > 0 && p.rpm > 0, JSON.stringify(p));
+        r.run(11000, 0); assert.deepStrictEqual(r.eng.status().pace, p);
+    },
     'driving on electricity: rpm 0 comes once and holds; without speed it does not'() {
         const r = rig();
         r.show();
