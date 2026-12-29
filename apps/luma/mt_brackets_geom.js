@@ -11,19 +11,38 @@ const W = 1920, GROUND = 668;
 const ARC = { x: 789.4, y: 307, r: 281.9, half: 1.0533, fill: 12, recess: 17.5, chrome: 22.5, tooth: 19 };
 ARC.len = ARC.r * ARC.half * 2;
 const SPEED = { max: 160, step: 20, teeth: 16 }, REV = { max: 7000, step: 1000, teeth: 14, red: 6000, cut: 6500 };
+/**
+ * The other shape, a boomerang: a straight arm from the foot out to a bend, and another one in to the top. No teeth; slimmer bands. a: the foot,
+ * k: where the arms would meet, b: the top, r: how round the bend is.
+ */
+const BOOM = (() => {
+    const a = [650, 552], k = [403, 294], b = [615, 74], r = 32, unit = (p, q) => { const x = q[0] - p[0], y = q[1] - p[1], l = Math.sqrt(x * x + y * y); return { d: [x / l, y / l], l }; };
+    const one = unit(a, k), two = unit(k, b), turn = Math.acos(one.d[0] * two.d[0] + one.d[1] * two.d[1]), cut = r * Math.tan(turn / 2), n = (d) => [d[1], -d[0]];
+    const t1 = [k[0] - one.d[0] * cut, k[1] - one.d[1] * cut], t2 = [k[0] + two.d[0] * cut, k[1] + two.d[1] * cut], n1 = n(one.d), n2 = n(two.d), l1 = one.l - cut, l2 = two.l - cut;
+    return { a, b, r, turn, t1, t2, d1: one.d, d2: two.d, n1, n2, l1, l2, c: [t1[0] - n1[0] * r, t1[1] - n1[1] * r], len: l1 + r * turn + l2, fill: 10, recess: 13, chrome: 17 };
+})();
+function boomPoint(u, off) {
+    const B = BOOM, s = u * B.len, o = off || 0, on = (p, d, n, t) => [p[0] + d[0] * t + n[0] * o, p[1] + d[1] * t + n[1] * o];
+    if (s <= B.l1) return on(B.a, B.d1, B.n1, s);
+    if (s >= B.l1 + B.r * B.turn) return on(B.t2, B.d2, B.n2, s - B.l1 - B.r * B.turn);
+    const g = (s - B.l1) / B.r, c = Math.cos(g), q = Math.sin(g);
+    return [B.c[0] + (B.n1[0] * c - B.n1[1] * q) * (B.r + o), B.c[1] + (B.n1[0] * q + B.n1[1] * c) * (B.r + o)];
+}
 /** A point of the left one: u 0..1 along it, off px to the outside. */
-function point(u, off) { const a = (u - 0.5) * 2 * ARC.half, r = ARC.r + (off || 0); return [ARC.x - r * Math.cos(a), ARC.y - r * Math.sin(a)]; }
+function point(u, off, boom) { if (boom) return boomPoint(u, off); const a = (u - 0.5) * 2 * ARC.half, r = ARC.r + (off || 0); return [ARC.x - r * Math.cos(a), ARC.y - r * Math.sin(a)]; }
 const FOOT = point(0), TOP = point(1);
 
-const RECT_L = { x: 428, y: 0, w: 304, h: 612 }, RECT_R = { x: W - 732, y: 0, w: 304, h: 612 };
+const RECT_L = { x: 340, y: 0, w: 392, h: 612 }, RECT_R = { x: W - 732, y: 0, w: 392, h: 612 };
 const LEFT = { x: 48, y: 160, w: 364, h: 392 }, RIGHT = { x: 1452, y: 128, w: 420, h: 424 };
 const SIGN = { x: 398, y: 62, w: 60, h: 76 }, SIGN_RECT = { x: 390, y: 54, w: 76, h: 92 };
-const BAR = { x: 120, w: 280, h: 10, y: [248, 328] };
+const BAR = { x: 120, h: 10, y: [248, 328] };
 /** A quarter ring in the lower corner: from its foot (0) up and out (1). */
 const CORNER = { x: 178, y: 424, r: 108, a: 0.68, value: 208 };
 const cornerPoint = (u, off) => { const g = Math.PI * (0.5 - CORNER.a * u), r = CORNER.r + (off || 0); return [CORNER.x - r * Math.cos(g), CORNER.y + r * Math.sin(g)]; };
-const BADGE = { right: 1720, y: 149, h: 34 }, GEAR = { x: 1482 };
-const DIAL = { x: 1612, y: 276, r: 78, full: 0.8 }, CARD = { x: 1492, y: 196, w: 266, h: 190, r: 16, thumb: 92, pad: 16 };
+const BADGE = { y: 149, h: 34 };
+const DIAL = { y: 276, r: 78, full: 0.8 }, CARD = { y: 196, h: 190, r: 16, thumb: 92, pad: 16 };
+/** What stands beside the brackets, for either shape: the bars' width, the gear, the end of the revs, the badge's end, the dial, the tires' line under it, the box. */
+const PLACES = { arc: { bar: 280, gear: 1482, rpm: 1720, badge: 1720, dial: 1612, tires: [1584, 172], card: [1492, 266] }, boom: { bar: 200, gear: 1546, rpm: 1776, badge: 1756, dial: 1660, tires: [1586, 148], card: [1560, 198] } };
 const MID_RECT = { x: 596, y: 72, w: 728, h: 470 }, CAR = { x: 960, y: 315, k: 1.16, w: 205, h: 410 };
 const CALL = { y: [215, 395], left: 771, right: 1149 }, TIRE = { x: [700, 1220], y: [215, 395], w: 170, h: 106 };
 const COVER = { x: 848, y: 92, size: 224 }, WAVE = { x: 736, y: 446, n: 56, step: 8 };
@@ -33,5 +52,5 @@ const DOTS = { x: 924, y: 60, step: 24, n: 4 }, DOTS_RECT = { x: 912, y: 50, w: 
 const MAP = { x: 416, y: 56, w: 1088, h: 480, src: { x: 0, y: 0, w: 1088, h: 480 }, whole: true, id: 'brackets' };
 const EDGES = [{ x: 0, y: 0, w: 640, h: GROUND }, { x: 1280, y: 0, w: 640, h: GROUND }, { x: 640, y: 456, w: 640, h: GROUND - 456 }, { x: 640, y: 0, w: 640, h: 136 }];
 
-module.exports = { W, GROUND, ARC, SPEED, REV, point, FOOT, TOP, RECT_L, RECT_R, LEFT, RIGHT, SIGN, SIGN_RECT, BAR, CORNER, cornerPoint, BADGE, GEAR, DIAL, CARD, MID_RECT, CAR, CALL, TIRE, COVER, WAVE,
+module.exports = { W, GROUND, ARC, BOOM, PLACES, SPEED, REV, point, FOOT, TOP, RECT_L, RECT_R, LEFT, RIGHT, SIGN, SIGN_RECT, BAR, CORNER, cornerPoint, BADGE, DIAL, CARD, MID_RECT, CAR, CALL, TIRE, COVER, WAVE,
     PILLS_RECT, PILL, DOTS, DOTS_RECT, MAP, EDGES };

@@ -40,7 +40,7 @@ module.exports = {
             TABS.forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], d); assert.strictEqual(r.eng.guard.count(), 0); r.end();
         })));
         const o = {}; app.settings.forEach((s) => { o[s.key] = s; });
-        ['glassCenter', 'apexCenter', 'vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'brkCenter', 'brkBar1', 'brkCornerL', 'brkLowL', 'brkDial', 'brkColor', 'ringDial', 'glassColorL', 'merAccent'].forEach((k) => o[k].options.forEach((x) => { const r = rig({ [k]: x[0] }); ['ring', 'glass', 'apex', 'vista', 'brackets', 'meridian'].forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], k + ' ' + x[0]); r.end(); }));
+        ['glassCenter', 'apexCenter', 'vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'brkCenter', 'brkShape', 'brkBar1', 'brkCornerL', 'brkLowL', 'brkDial', 'brkColor', 'ringDial', 'glassColorL', 'merAccent'].forEach((k) => o[k].options.forEach((x) => { const r = rig({ [k]: x[0] }); ['ring', 'glass', 'apex', 'vista', 'brackets', 'meridian'].forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], k + ' ' + x[0]); r.end(); }));
     },
     'a fault on the centre screen never takes the design off the cluster: the rest of the page is there, and Luma goes on'() {
         const r = rig({ modeSport: 'glass' }); r.run(10); assert.strictEqual(r.eng.decision.show, true); const draw = Pv.draw; Pv.draw = () => { throw new Error('cv.nothing is not a function'); };

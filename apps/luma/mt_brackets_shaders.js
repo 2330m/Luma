@@ -17,15 +17,27 @@ const FROST = `vec4 frost(vec4 acc, float d, float v) {
 }
 `;
 
+/** Where a point is on the boomerang: x, how far along it in px from the foot; y, how far outside of its middle line. */
+const BOOM = (() => {
+    const B = G.BOOM, dot = (p, d) => 'dot(q - ' + v2(p[0], p[1]) + ', ' + v2(d[0], d[1]) + ')';
+    return `vec2 boom(vec2 q) {
+    float a = ${dot(B.t1, B.d1)}, b = ${dot(B.t2, B.d2)}, m = ${dot(B.t1, B.n1)}, n = ${dot(B.t2, B.n2)};
+    if (a > 0.0 && b < 0.0) { vec2 e = q - ${v2(B.c[0], B.c[1])}; return vec2(${f(B.l1)} + ${f(B.r)} * atan(dot(e, ${v2(B.d1[0], B.d1[1])}), dot(e, ${v2(B.n1[0], B.n1[1])})), length(e) - ${f(B.r)}); }
+    return b < 0.0 || (a <= 0.0 && m > n) ? vec2(${f(B.l1)} + a, m) : vec2(${f(B.l1 + B.r * B.turn)} + b, n);
+}
+`;
+})();
+
 /** Everything behind: black, open between the brackets on the map's page, with windows onto BMW's own signs. */
 function ground() {
     const A = G.ARC, M = G.MAP;
-    return HEAD + `
+    return HEAD + BOOM + `
 uniform vec3 u_base;
 uniform vec4 u_gearWin;
 uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
 uniform float u_map;     // 1: the phone's map is between the brackets
+uniform float u_boom;    // 1: they are boomerangs
 float win(vec2 p, vec4 r, float f) {
     if (r.z <= 0.0) return 1.0;
     vec2 q = max(r.xy - p, p - r.xy - r.zw);
@@ -34,9 +46,9 @@ float win(vec2 p, vec4 r, float f) {
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     float a = 1.0, x = 960.0 - abs(p.x - 960.0);
-    if (u_map > 0.5 && x > 480.0 && p.y < ${f(M.y + M.h)}) {
+    if (u_map > 0.5 && x > mix(480.0, 416.0, u_boom) && p.y < ${f(M.y + M.h)}) {
         float k = clamp(1.0 + (abs(p.y - ${f(M.y + M.h / 2)}) - ${f(M.h / 2)}) / 70.0, 0.0, 1.0);
-        a = max(k * k * (3.0 - 2.0 * k), x < ${f(A.x)} ? 1.0 - cov(length(vec2(x, p.y) - ${v2(A.x, A.y)}) - ${f(A.r - 23)}) : 0.0);
+        a = max(k * k * (3.0 - 2.0 * k), u_boom > 0.5 ? cov(-13.0 - boom(vec2(x, p.y)).y) : x < ${f(A.x)} ? 1.0 - cov(length(vec2(x, p.y) - ${v2(A.x, A.y)}) - ${f(A.r - 23)}) : 0.0);
     }
     if (p.x > 1180.0 && (p.y < 280.0 || p.y > 640.0)) a *= win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0);
     gl_FragColor = vec4(u_base * u_bright, a * u_alive);
@@ -47,7 +59,8 @@ void main() {
 /** One bracket: the left one, or its mirror with the red zone. */
 function bracket() {
     const A = G.ARC, R = G.REV;
-    return HEAD + `
+    return HEAD + BOOM + `
+uniform float u_boom;    // 1: a boomerang, not a part of a circle
 uniform float u_val;     // how far it is lit, 0..1; below 0: no value
 uniform vec3 u_light;    // the colour, and the deep one at the top
 uniform vec3 u_deep;
@@ -55,46 +68,51 @@ uniform float u_hot;     // 1: red and orange at the foot
 uniform sampler2D u_sheet;
 vec3 lit(float u) {
     vec3 c = mix(u_light, u_deep, clamp((u - 0.34) * 1.515, 0.0, 1.0));
-    return u_hot < 0.5 || u > 0.34 ? c : mix(mix(${RED}, ${rgb('#ff7a2c')}, clamp(u * 5.88, 0.0, 1.0)), c, clamp((u - 0.17) * 5.88, 0.0, 1.0));
+    return u_hot < 0.5 || u > 0.34 ? c : mix(mix(${RED}, ${rgb('#ff7a2c')}, clamp(u * 5.88, 0.0, 1.0)), c, clamp((u - 0.20) * 10.0, 0.0, 1.0));
 }
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = p;
     float right = step(900.0, u_rect.x);
     if (right > 0.5) q.x = 1920.0 - p.x;
     vec2 e = q - ${v2(A.x, A.y)}, w = (q - ${v2(G.FOOT[0], G.FOOT[1] + 5)}) * vec2(0.0125, 0.0417);
-    float o = length(e) - ${f(A.r)}, pool = u_hot * max(1.0 - length(w), 0.0);
+    vec2 at = u_boom > 0.5 ? boom(q) : vec2(0.0);
+    float o = u_boom > 0.5 ? at.y : length(e) - ${f(A.r)}, pool = u_hot * max(1.0 - length(w), 0.0);
     if ((o > 86.0 || o < -46.0) && pool <= 0.0) { gl_FragColor = vec4(0.0); return; }
-    float u = atan(-e.y, -e.x) * ${f(0.5 / A.half)} + 0.5, d = u < 0.0 ? length(q - ${v2(G.FOOT[0], G.FOOT[1])}) : u > 1.0 ? length(q - ${v2(G.TOP[0], G.TOP[1])}) : abs(o);
-    float n = mix(${f(G.SPEED.teeth)}, ${f(R.teeth)}, right), red = mix(9.0, ${f(R.red / R.max)}, right), past = (u - u_val) * ${f(A.len)};
+    float len = mix(${f(A.len)}, ${f(G.BOOM.len)}, u_boom), u = u_boom > 0.5 ? at.x / len : atan(-e.y, -e.x) * ${f(0.5 / A.half)} + 0.5;
+    float d = u < 0.0 ? length(q - ${v2(G.FOOT[0], G.FOOT[1])}) : u > 1.0 ? length(q - mix(${v2(G.TOP[0], G.TOP[1])}, ${v2(G.BOOM.b[0], G.BOOM.b[1])}, u_boom)) : abs(o);
+    vec3 band = mix(vec3(${f(A.fill)}, ${f(A.recess)}, ${f(A.chrome)}), vec3(${f(G.BOOM.fill)}, ${f(G.BOOM.recess)}, ${f(G.BOOM.chrome)}), u_boom);      // the light, the recess, the chrome
+    float n = mix(${f(G.SPEED.teeth)}, ${f(R.teeth)}, right), red = mix(9.0, ${f(R.red / R.max)}, right), past = (u - u_val) * len;
     vec4 acc = over(vec4(0.0), ${RED}, 0.60 * pool);
     // the teeth: each is ${G.SPEED.max / G.SPEED.teeth} mph or ${R.max / R.teeth} revs, and lights up as it is passed
-    if (o < -19.0 && u > 0.0 && u < 1.0) {
+    if (u_boom < 0.5 && o < -19.0 && u > 0.0 && u < 1.0) {
         float t = u * n, i = floor(t), k = t - i, h = (k - 0.12) * ${f(A.tooth / 0.76)}, on = step((i + 0.5) / n, u_val), hot = step(red - 0.001, i / n);
         acc = over(acc, hot > 0.5 ? mix(${rgb('#6a1115')}, ${RED}, on) : mix(${rgb('#3a4452')}, lit((i + 0.5) / n), on), cov(max((-o - 20.0 - h) * 0.78, (k - 0.88) * ${f(A.len)} / n)));
     }
     if (d < 40.0) {
         vec3 rim = mix(mix(${rgb('#5f6b7c')}, ${rgb('#8b98ab')}, clamp(u * 2.6, 0.0, 1.0)), ${rgb('#f1f5f9')}, clamp((u - 0.5) * 2.0, 0.0, 1.0));
         rim = mix(rim, ${rgb('#ff4a3d')}, u_hot * clamp(1.0 - u * 3.6, 0.0, 1.0)) * mix(0.86, 1.0, step(0.0, o));
-        acc = over(acc, rim, cov(d - ${f(A.chrome)}));
-        acc = over(acc, ${RECESS}, cov(d - ${f(A.recess)}));
-        acc = over(acc, vec3(1.0), 0.05 * cov(max(abs(o + 10.0) - 4.5, d - ${f(A.recess)})));
-        if (u > red) acc = over(acc, ${rgb('#5c0c10')}, cov(d - ${f(A.fill)}));
+        if (u_boom > 0.5) acc = over(acc, mix(u_light, ${RED}, u_hot * clamp(1.0 - u * 3.6, 0.0, 1.0)), 0.24 * exp(-max(d - 17.0, 0.0) * max(d - 17.0, 0.0) * 0.012));
+        acc = over(acc, rim, cov(d - band.z));
+        acc = over(acc, ${RECESS}, cov(d - band.y));
+        acc = over(acc, vec3(1.0), 0.05 * cov(max(abs(o + 10.0) - 4.5, d - band.y)));
+        if (u > red) acc = over(acc, ${rgb('#5c0c10')}, cov(d - band.x));
         if (u_val > 0.003) {
             vec3 c = u > red ? ${RED} : lit(max(u, 0.0));
-            float away = max(max(d - ${f(A.fill)}, past), 0.0);
+            float tip = u_boom > 0.5 && past > 0.0 ? length(vec2(past, o)) - band.x : max(d - band.x, past - u_boom * 900.0), away = max(tip, 0.0);
             acc = over(acc, c, 0.42 * exp(-away * away * 0.0075) * step(away, 26.0));
-            acc = over(acc, c, cov(d - ${f(A.fill)}) * cov(past));
-            acc = over(acc, vec3(1.0), 0.32 * cov(max(abs(o - 6.0) - 2.5, max(past, -u * 600.0))));
-            acc = over(acc, vec3(0.0), 0.22 * cov(max(abs(o + 8.0) - 3.0, max(past, -u * 600.0))));
+            if (u_boom > 0.5) c = mix(c, vec3(1.0), 0.85 * clamp((past + 16.0) * 0.06, 0.0, 1.0));      // its end is bright: that is the pointer
+            acc = over(acc, c, cov(tip));
+            acc = over(acc, vec3(1.0), 0.32 * cov(max(abs(o - 6.0 + u_boom) - 2.5 + u_boom, max(past, -u * 600.0))));
+            acc = over(acc, vec3(0.0), 0.22 * cov(max(abs(o + 8.0 - u_boom * 2.0) - 3.0 + u_boom, max(past, -u * 600.0))));
         }
-        if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - ${f(R.cut / R.max)}) * ${f(A.len)} - 1.5, abs(o) - 15.0)));
-        if (u_val >= 0.0) {
+        if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - ${f(R.cut / R.max)}) * len - 1.5, abs(o) - band.y)));
+        if (u_val >= 0.0 && u_boom < 0.5) {
             float k = max(abs(past) - 2.4, abs(o - 1.0) - 23.0);
             acc = over(acc, vec3(1.0), 0.35 * exp(-max(k, 0.0) * max(k, 0.0) * 0.03));
             acc = over(acc, vec3(1.0), cov(k));
         }
     }
-    if (o > 22.0) acc = over(acc, u > red - 0.012 ? ${RED} : ${rgb('#dbe4f0')}, texture2D(u_sheet, v_uv).r);
+    if (o > band.z - 0.5) acc = over(acc, u > red - 0.012 ? ${RED} : ${rgb('#dbe4f0')}, texture2D(u_sheet, v_uv).r);
     ${OUT}
 }
 `;
@@ -132,16 +150,17 @@ uniform vec3 u_level;    // both bars' and the corner's
 uniform float u_ring;    // the corner, 0..1
 uniform vec3 u_light;
 uniform vec3 u_deep;
+uniform float u_wide;    // the bars' width
 uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec4 acc = vec4(0.0);
     if (p.y < 345.0) {
-        float low = step(300.0, p.y), y = p.y - mix(${f(B.y[0] + B.h / 2)}, ${f(B.y[1] + B.h / 2)}, low), x = (p.x - ${f(B.x)}) / ${f(B.w)};
+        float low = step(300.0, p.y), y = p.y - mix(${f(B.y[0] + B.h / 2)}, ${f(B.y[1] + B.h / 2)}, low), x = (p.x - ${f(B.x)}) / u_wide;
         if (abs(y) < 7.0) {
-            vec2 b = low > 0.5 ? u_bars.zw : u_bars.xy; float l = low > 0.5 ? u_level.y : u_level.x, k = box(vec2(p.x - ${f(B.x + B.w / 2)}, y), ${v2(B.w / 2, B.h / 2)}, ${f(B.h / 2)});
+            vec2 b = low > 0.5 ? u_bars.zw : u_bars.xy; float l = low > 0.5 ? u_level.y : u_level.x, k = box(vec2(p.x - ${f(B.x)} - u_wide * 0.5, y), vec2(u_wide * 0.5, ${f(B.h / 2)}), ${f(B.h / 2)});
             acc = over(acc, vec3(1.0), 0.14 * cov(k));
-            if (b.y >= 0.0) acc = over(acc, tone(l, mix(u_deep, u_light, clamp(x, 0.0, 1.0))), cov(max(k, max(b.x - x, x - b.y) * ${f(B.w)})));
+            if (b.y >= 0.0) acc = over(acc, tone(l, mix(u_deep, u_light, clamp(x, 0.0, 1.0))), cov(max(k, max(b.x - x, x - b.y) * u_wide)));
         }
     }
     if (p.y > 340.0 && p.x < 200.0) acc = corner(acc, p, u_ring, tone(u_level.z, u_light));
@@ -161,6 +180,7 @@ uniform vec4 u_badge;    // the driving mode's colour, and its outline's width
 uniform float u_ring;
 uniform float u_level;
 uniform float u_pic;     // 1: there is a cover
+uniform vec4 u_place;    // the dial's middle, the box's left end and width, the end of the driving mode's outline
 uniform vec3 u_light;
 uniform vec3 u_deep;
 uniform sampler2D u_sheet;
@@ -170,14 +190,14 @@ void main() {
     vec4 acc = vec4(0.0);
     if (p.y < 170.0) {
         if (u_badge.w > 0.0) {
-            float d = box(p - vec2(${f(b.right)} - u_badge.w * 0.5, ${f(b.y)}), vec2(u_badge.w * 0.5, ${f(b.h / 2)}), ${f(b.h / 2)});
+            float d = box(p - vec2(u_place.w - u_badge.w * 0.5, ${f(b.y)}), vec2(u_badge.w * 0.5, ${f(b.h / 2)}), ${f(b.h / 2)});
             acc = over(acc, u_badge.rgb, 0.14 * cov(d)); acc = over(acc, u_badge.rgb, cov(abs(d + 1.0) - 1.0));
         }
-    } else if (p.x < ${f(K.x + K.w + 1)} && p.y < 390.0) {
-        vec2 q = p - ${v2(D.x, D.y)}; float r = length(q);
+    } else if (p.x < u_place.y + u_place.z + 1.0 && p.y < 390.0) {
+        vec2 q = p - vec2(u_place.x, ${f(D.y)}); float r = length(q);
         if (u_kind > 2.5) {
-            acc = frost(acc, box(p - ${v2(K.x + K.w / 2, K.y + K.h / 2)}, ${v2(K.w / 2, K.h / 2)}, ${f(K.r)}), (p.y - ${f(K.y)}) / ${f(K.h)});
-            vec2 t = p - ${v2(K.x + K.pad, K.y + K.pad)};
+            acc = frost(acc, box(p - vec2(u_place.y + u_place.z * 0.5, ${f(K.y + K.h / 2)}), vec2(u_place.z * 0.5, ${f(K.h / 2)}), ${f(K.r)}), (p.y - ${f(K.y)}) / ${f(K.h)});
+            vec2 t = p - vec2(u_place.y + ${f(K.pad)}, ${f(K.y + K.pad)});
             if (u_kind > 3.5) { float k = box(t - ${f(K.thumb / 2)}, vec2(${f(K.thumb / 2)}), 9.0); if (k < 1.0) acc = over(acc, u_pic > 0.5 ? texture2D(u_thumb, t / ${f(K.thumb)}).rgb : mix(u_deep, ${rgb('#141b27')}, (t.x + t.y) / ${f(K.thumb * 2)}), cov(k)); }
         } else if (u_kind > 1.5) {
             float a = atan(q.x, -q.y) * ${f(1 / (Math.PI * 0.72))}, o = abs(r - ${f(D.r)}) - 6.5, v = u_mark.x;      // -1..1, zero at the top

@@ -136,33 +136,33 @@ function drawVista(cv, x0, y0, k, m) {
 
 /** Brackets: both brackets with their teeth and numerals, the gauges, the dial or the box, the center, the boxes at the foot, every text. */
 function drawBrackets(cv, x0, y0, k, m) {
-    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, cfg = Bt.configOf(m.get), light = hex(U.left.u_light), deep = hex(U.left.u_deep), page = m.page;
+    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, cfg = Bt.configOf(m.get), light = hex(U.left.u_light), deep = hex(U.left.u_deep), page = m.page, boom = cfg.shape === 'boom', pl = Bg.PLACES[cfg.shape];
     const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
     const rect = (x, y, w, h, r, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, c); };
     cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
     cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#000000');
     const tone = (l, c) => (l > 1.5 ? Bt.RED : l > 0.5 ? Bt.AMBER : l < -0.5 ? '#34e39a' : c), glow = U.speedo.u_hot[0] > 0;
     [[U.speedo, Bg.SPEED, (x) => x], [U.revs, Bg.REV, (x) => Bg.W - x]].forEach((b, right) => {
-        const v = b[0].u_val[0], S = b[1], X = b[2], at = (u, o) => { const q = Bg.point(u, o); return P(X(q[0]), q[1]); };
+        const v = b[0].u_val[0], S = b[1], X = b[2], at = (u, o) => { const q = Bg.point(u, o, boom); return P(X(q[0]), q[1]); };
         const band = (a, z, w, c, o) => { const p = [], n = Math.max(2, Math.ceil((z - a) * 20)); for (let i = 0; i <= n; i++) p.push(at(a + (z - a) * i / n, o || 0)); cv.polyline(p, Math.max(1, w * k), c); };
-        band(0, 1, 45, '#8b98ab'); band(0, 1, 36, '#05080d'); if (right) band(S.red / S.max, 1, 24, '#5c0c10');
+        const lw = boom ? 20 : 24; band(0, 1, boom ? 34 : 45, '#8b98ab'); band(0, 1, boom ? 26 : 36, '#05080d'); if (right) band(S.red / S.max, 1, lw, '#5c0c10');
         const red = right ? S.red / S.max : 1, parts = (glow ? [[0, 0.1, '#ff3b30'], [0.1, 0.26, '#ff7a2c'], [0.26, 0.7, light]] : [[0, 0.7, light]]).concat([[0.7, red, deep], [red, 1, '#ff3b30']]);
-        parts.forEach((s) => { if (v > s[0]) band(s[0], Math.min(v, s[1]), 24, s[2]); });
-        for (let i = 0; i < S.teeth; i++) { const u = (i + 0.5) / S.teeth, hot = right && i / S.teeth >= red - 0.001, on = v >= u; shape(cv, [at((i + 0.12) / S.teeth, -21), at((i + 0.88) / S.teeth, -39), at((i + 0.88) / S.teeth, -21)], hot ? (on ? '#ff3b30' : '#6a1115') : on ? light : '#3a4452'); }
-        for (let n = 0; n <= S.max; n += S.step) { const q = Bg.point(n / S.max, right ? 50 : n >= 100 ? 58 : 53); text(String(right ? n / 1000 : n), X(q[0]), Math.min(604, q[1] + 7), 21, right && n >= S.red ? '#ff3b30' : '#dbe4f0', 'center'); }
-        if (v >= 0) { const a = at(v, 23), z = at(v, -22); cv.line(a[0], a[1], z[0], z[1], Math.max(1.5, 5 * k), '#ffffff'); }
+        parts.forEach((s) => { if (v > s[0]) band(s[0], Math.min(v, s[1]), lw, s[2]); });
+        for (let i = 0; !boom && i < S.teeth; i++) { const u = (i + 0.5) / S.teeth, hot = right && i / S.teeth >= red - 0.001, on = v >= u; shape(cv, [at((i + 0.12) / S.teeth, -21), at((i + 0.88) / S.teeth, -39), at((i + 0.88) / S.teeth, -21)], hot ? (on ? '#ff3b30' : '#6a1115') : on ? light : '#3a4452'); }
+        for (let n = 0; n <= S.max; n += S.step) { const q = Bg.point(n / S.max, right || boom ? 50 : n >= 100 ? 58 : 53, boom); text(String(right ? n / 1000 : n), X(q[0]), Math.min(604, q[1] + 7), 21, right && n >= S.red ? '#ff3b30' : '#dbe4f0', 'center'); }
+        if (v >= 0 && !boom) { const a = at(v, 23), z = at(v, -22); cv.line(a[0], a[1], z[0], z[1], Math.max(1.5, 5 * k), '#ffffff'); }
     });
-    text('MPH', 264, 178, 20, '#97a3b5', 'center'); text('GEAR', Bg.GEAR.x, 172, 16, '#97a3b5', 'center'); if (U.sign.u_kind[0] > 0) rect(Bg.SIGN.x, Bg.SIGN.y, Bg.SIGN.w, Bg.SIGN.h, 8, '#eef1f5');
-    if (U.right.u_badge[3] > 0) rect(Bg.BADGE.right - U.right.u_badge[3], Bg.BADGE.y - 17, U.right.u_badge[3], 34, 17, '#1b2533');
-    [0, 1].forEach((i) => { const g = Bt.gauge(cfg.gauges[i], {}), y = Bg.BAR.y[i], a = U.left.u_bars[i * 2], b = U.left.u_bars[i * 2 + 1]; text(g.label, Bg.BAR.x, y - 13, 18, '#97a3b5', 'left'); g.scale.forEach((t, j) => text(t, Bg.BAR.x + Bg.BAR.w * j / 2, y + 30, 16, '#97a3b5', ['left', 'center', 'right'][j])); rect(Bg.BAR.x, y, Bg.BAR.w, 10, 5, '#242932'); if (b > a) rect(Bg.BAR.x + Bg.BAR.w * a, y, Bg.BAR.w * (b - a), 10, 5, tone(U.left.u_level[i], light)); });
+    text('MPH', 264, 178, 20, '#97a3b5', 'center'); text('GEAR', pl.gear, 172, 16, '#97a3b5', 'center'); if (U.sign.u_kind[0] > 0) rect(Bg.SIGN.x, Bg.SIGN.y, Bg.SIGN.w, Bg.SIGN.h, 8, '#eef1f5');
+    if (U.right.u_badge[3] > 0) rect(pl.badge - U.right.u_badge[3], Bg.BADGE.y - 17, U.right.u_badge[3], 34, 17, '#1b2533');
+    [0, 1].forEach((i) => { const g = Bt.gauge(cfg.gauges[i], {}), y = Bg.BAR.y[i], a = U.left.u_bars[i * 2], b = U.left.u_bars[i * 2 + 1]; text(g.label, Bg.BAR.x, y - 13, 18, '#97a3b5', 'left'); g.scale.forEach((t, j) => text(t, Bg.BAR.x + pl.bar * j / 2, y + 30, 16, '#97a3b5', ['left', 'center', 'right'][j])); rect(Bg.BAR.x, y, pl.bar, 10, 5, '#242932'); if (b > a) rect(Bg.BAR.x + pl.bar * a, y, pl.bar * (b - a), 10, 5, tone(U.left.u_level[i], light)); });
     [[(x) => x, U.left.u_ring[0], U.left.u_level[2], 2], [(x) => Bg.W - x, U.right.u_ring[0], U.right.u_level[0], 3]].forEach((q) => {
         const ring = (z, w, c) => { const p = [], n = Math.max(2, Math.ceil(z * 14)); for (let i = 0; i <= n; i++) { const a = Bg.cornerPoint(z * i / n); p.push(P(q[0](a[0]), a[1])); } cv.polyline(p, Math.max(1, w * k), c); };
         ring(1, 26, '#8b98ab'); ring(1, 20, '#05080d'); if (q[1] > 0.004) ring(q[1], 14, tone(q[2], light));
         const g = Bt.gauge(cfg.gauges[q[3]], {}); [0, 1].forEach((i) => { const a = Bg.cornerPoint(i, -34); text(g.scale[i * 2], q[0](a[0]), a[1] + 6, 16, '#dbe4f0', 'center'); }); text(g.label, q[0](Bg.CORNER.value), 456, 16, '#97a3b5', 'center');
     });
-    const D = Bg.DIAL, kind = U.right.u_kind[0], dc = P(D.x, D.y);
-    if (kind > 2) { rect(Bg.CARD.x, Bg.CARD.y, Bg.CARD.w, Bg.CARD.h, 16, '#18202d'); if (kind > 3) rect(Bg.CARD.x + 16, Bg.CARD.y + 16, 92, 92, 9, deep); }
-    else { cv.circle(dc[0], dc[1], D.r * k, '#4a5260'); cv.circle(dc[0], dc[1], Math.max(1, D.r * k - 1), '#07090c'); if (kind === 1 && U.right.u_mark[2]) { const q = P(D.x + U.right.u_mark[0], D.y + U.right.u_mark[1]); cv.circle(q[0], q[1], Math.max(2, 10 * k), '#ff3b30'); } }
+    const D = Bg.DIAL, kind = U.right.u_kind[0], dc = P(pl.dial, D.y);
+    if (kind > 2) { rect(pl.card[0], Bg.CARD.y, pl.card[1], Bg.CARD.h, 16, '#18202d'); if (kind > 3) rect(pl.card[0] + 16, Bg.CARD.y + 16, 92, 92, 9, deep); }
+    else { cv.circle(dc[0], dc[1], D.r * k, '#4a5260'); cv.circle(dc[0], dc[1], Math.max(1, D.r * k - 1), '#07090c'); if (kind === 1 && U.right.u_mark[2]) { const q = P(pl.dial + U.right.u_mark[0], D.y + U.right.u_mark[1]); cv.circle(q[0], q[1], Math.max(2, 10 * k), '#ff3b30'); } }
     for (let i = 0; i < Bg.DOTS.n; i++) { const c = P(Bg.DOTS.x + i * Bg.DOTS.step, Bg.DOTS.y); cv.circle(c[0], c[1], Math.max(1.2, 5 * k), i === U.dots.u_dot[0] ? '#ffffff' : '#474747'); }
     if (page === 'map') text('Live phone map', 960, 300, 30, '#7dd3fc', 'center');
     if (page === 'vehicle' || page === 'tpms') {

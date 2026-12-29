@@ -31,7 +31,7 @@ const settings = () => { const o = {}; app.settings.forEach((x) => { o[x.key] = 
 module.exports = {
     'settings: they offer exactly what there is; anything unknown is the default; no driving mode has it unasked'() {
         const o = settings(), ids = (k) => o[k].options.map((x) => x[0]).sort();
-        [['brkCenter', S.CENTERS], ['brkBar1', S.GAUGES], ['brkBar2', S.GAUGES], ['brkCornerL', S.CORNERS], ['brkCornerR', S.CORNERS], ['brkLowL', S.LOWS], ['brkLowR', S.LOWS], ['brkDial', S.DIALS], ['brkColor', Object.keys(S.COLORS)]].forEach((x) => assert.deepStrictEqual(ids(x[0]), x[1].slice().sort(), x[0]));
+        [['brkCenter', S.CENTERS], ['brkBar1', S.GAUGES], ['brkBar2', S.GAUGES], ['brkCornerL', S.CORNERS], ['brkCornerR', S.CORNERS], ['brkLowL', S.LOWS], ['brkLowR', S.LOWS], ['brkDial', S.DIALS], ['brkShape', S.SHAPES], ['brkColor', Object.keys(S.COLORS)]].forEach((x) => assert.deepStrictEqual(ids(x[0]), x[1].slice().sort(), x[0]));
         const d = S.configOf((k) => o[k] && o[k].default); assert.deepStrictEqual(d, S.configOf(() => undefined)); assert.deepStrictEqual(S.configOf(() => 'constructor'), d);
         assert.deepStrictEqual([M.themeFor('sport', (k) => (k === 'modeSport' ? 'brackets' : undefined)).theme, M.THEME_LABEL.brackets], ['brackets', 'Brackets']);
         M.SLOTS.forEach((m) => assert.notStrictEqual(M.DEFAULT[m], 'brackets'));
@@ -55,6 +55,13 @@ module.exports = {
         assert.deepStrictEqual(u({ speed: 0 }, 0), [0, 0]); assert.ok(near(u({ speed: 80 * 1.609344 }, 3500)[0], 0.5, 1e-3) && near(u({}, 3500)[1], 0.5, 1e-3)); assert.deepStrictEqual(u({ speed: 400 }, 9000), [1, 1]);
         const t = (rpm) => build({}, { rpm }).texts.rpm.color.join(); assert.strictEqual(t(6000), t(6500)); assert.notStrictEqual(t(5990), t(6000));
         assert.ok(near(G.FOOT[0], G.TOP[0]) && near(G.FOOT[1], 552, 0.1) && near(G.TOP[1], 62, 0.1)); assert.ok(near(G.point(0.5)[0], 507.5, 0.1));
+    },
+    'the boomerang: straight arms and a round bend, one even length; its numbers stand clear of what is beside them'() {
+        const B = G.BOOM, P = (u, o) => G.point(u, o, true), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        assert.ok(d(P(0), B.a) < 0.01 && d(P(1), B.b) < 0.01); let n = 0; for (let i = 0; i < 1000; i++) { const s = d(P(i / 1000), P((i + 1) / 1000)); n += s; assert.ok(near(s, B.len / 1000, 0.01), 'even at ' + i); } assert.ok(near(n, B.len, 0.1));
+        const pl = G.PLACES.boom, right = (v) => { const q = P(v / 7, 50); return [G.W - q[0] + 8, q[1]]; };
+        for (let v = 0; v <= 160; v += 20) { const q = P(v / 160, 50); assert.ok(q[0] - 20 > G.BAR.x + pl.bar || q[1] < 200 || q[1] > 360, 'bars ' + v); assert.ok(q[0] - 21 > G.SIGN.x + G.SIGN.w || q[1] - 9 > G.SIGN.y + G.SIGN.h, 'sign ' + v); }
+        for (let v = 0; v <= 7; v++) { const q = right(v); assert.ok(q[1] < 190 || q[1] > 395 || q[0] < pl.card[0] && q[0] < pl.dial - G.DIAL.r, 'dial ' + v); assert.ok(q[1] > 190 || q[0] < pl.gear - 34, 'gear ' + v); }
     },
     'nothing stands on the cluster twice: the car\'s callouts and the list have only what no gauge and no box shows'() {
         S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.GAUGES.forEach((a) => S.LOWS.forEach((l) => S.LOWS.forEach((r) => {
@@ -80,7 +87,7 @@ module.exports = {
         Object.keys(src).forEach((k) => { assert.ok(Buffer.byteLength(src[k]) < 16384, k); assert.ok((src[k].match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok(!/\bfor\b|\bwhile\b/.test(src[k]), k + ': no loops'); });
         assert.ok(B.EFFECTS.length + B.TEXTS.length + 1 <= 64); assert.strictEqual(B.id, 'brackets');
         S.CENTERS.forEach((page) => Object.keys(Gs.MODES).concat(null).forEach((modeName, i) => S.LOWS.forEach((low, j) => [long, SONG, null].forEach((media) => {
-            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2] };
+            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2], brkShape: S.SHAPES[(i + (media ? 0 : 1)) % 2] };
             const v = build({ speed: 270, fuelL: 46, rangeKm: 1600, soc: 100, evPower: -100, evRangeKm: 90, boost: 2.5, oil: 160, coolant: 125, consumption: 0.5, tripKm: 15000, tripMin: 5999, outside: -40, odoKm: 1500000, modeName, gLat: 1, gLon: 1, tyreP: { FL: 1.2, FR: 1.2, RL: 3.6, RR: 3.6 } }, { rpm: 7990, media, limit: { value: 130, us: j > 1 } }, page, set);
             B.EFFECTS.forEach((e) => { const names = (src[e.shader].match(/^uniform (?!sampler)\w+ (\w+)/gm) || []).map((u) => u.split(' ')[2]).filter((u) => own.indexOf(u) < 0); Object.keys(v.uniforms[e.name]).forEach((u) => assert.ok(own.indexOf(u) >= 0 || names.indexOf(u) >= 0, e.name + ': ' + u)); names.forEach((u) => assert.ok(v.uniforms[e.name][u], e.name + ' lacks ' + u)); });
             most = [0, 1].map((n) => Math.max(most[n], Object.keys(v.texts).filter((k) => new RegExp('^' + 'br'[n] + '\\d').test(k) && v.texts[k].text).length));
@@ -94,7 +101,7 @@ module.exports = {
     },
     'layout: clear of BMW\'s bottom row; the map is drawn at the phone\'s own size between the brackets and not under BMW\'s signs'() {
         B.EFFECTS.forEach((e) => { if (e.shader !== 'ground') assert.ok(e.rect.y + e.rect.h <= 615, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
-        assert.deepStrictEqual([G.MAP.w, G.MAP.h], [1088, 480]); assert.ok(G.MAP.x + G.MAP.w <= C.CAR.holdWindow.x); const card = G.CARD; assert.ok(card.x + card.w < C.CAR.holdWindow.x);
+        assert.deepStrictEqual([G.MAP.w, G.MAP.h], [1088, 480]); assert.ok(G.MAP.x + G.MAP.w <= C.CAR.holdWindow.x); S.SHAPES.forEach((k) => { const p = G.PLACES[k]; assert.ok(p.card[0] + p.card[1] < C.CAR.holdWindow.x && p.dial + G.DIAL.r + 12 < C.CAR.holdWindow.x && p.badge < C.CAR.holdWindow.x, k); });
         const g = build({}).uniforms.bg; assert.deepStrictEqual([g.u_gearWin, g.u_holdWin[0], g.u_parkWin[0]], [[1190, 648, 270, 72], 1768, 1833]); assert.deepStrictEqual(build({}, {}, 'map').hide, ['bg', 'mid', 'sign']);
         const area = G.EDGES.reduce((a, e) => a + e.w * e.h, 0); assert.strictEqual(area + 640 * 320, 1920 * G.GROUND, 'the strips leave the middle free and do not overlap');
     },

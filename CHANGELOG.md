@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.9.1 (2026-12-29)
+
+- **Brackets has a second shape, the boomerang:** two slim angled arms with the scales outside of them, instead of round brackets with teeth. It is the default now; *Brackets: shape* on its
+  page changes back. More of the phone's map shows between them. The bars, the gear, the dial and the song's box moved a little to make room.
+- Not in a car yet.
+
 ## Luma 2.9.0 (2026-12-28)
 
 - **A sixth design, Brackets:** speed and revs on two heavy chrome brackets with teeth that light up as they are passed, between them the car, the phone's map (at its own size), the song or
