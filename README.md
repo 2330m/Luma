@@ -2,14 +2,14 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with five designs, Ring, Glass Wing, Apex, Vista and Horizon, chosen per driving mode.</b><br>
+<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with six designs, Ring, Glass Wing, Apex, Vista, Brackets and Horizon, chosen per driving mode.</b><br>
 An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a US 530e. Built on <a href="https://github.com/markwwd/BMW-Apps">M Track</a> by markwwd and <a href="https://github.com/Drake1804/meridian-cluster">Meridian</a> by Drake1804.</p>
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
-> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.8.3 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
+> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.9.0 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
-## Five designs
+## Six designs
 
 Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
 
@@ -17,6 +17,7 @@ Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on th
 - **Glass Wing**, speed and gear on two smoked-glass wings, the phone's map between them. Choose it for any mode: no mode has it by default.
 - **Apex**, a tachometer that climbs and then runs across the whole cluster, with seven rows of your choice. For any mode; by default none.
 - **Vista**, the phone's map, the song, the tires or the dusk over the whole width, between two wings of glass. For any mode; by default none.
+- **Brackets**, speed and revs on two heavy brackets with teeth, the car or the phone's map between them. For any mode; by default none.
 - **Horizon**, the phone's map across the screen. Default in COMFORT, SPORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
 ## Ring
@@ -120,6 +121,24 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 | **The clean view, violet** | **For a petrol car** |
 | ![Clean](screenshots/55-vista-clean.png) | ![Petrol](screenshots/56-vista-petrol.png) |
 
+## Brackets
+
+![Brackets with the car between them](screenshots/70-brackets-car.png)
+
+- **The two brackets:** speed to 160 mph on the left, a tooth every 10; revs to 7,000 on the right, a tooth every 500, red from 6,000 and a white line at the 6,500 cut.
+- **Four pages** on the BC button: the car with four values that no gauge shows, the phone's map at its own size, the song in its cover's light, and the tires.
+- **Four gauges of your choice** (two bars, two corners): coolant, oil, boost, fuel, battery or electric power. **Two boxes** at the foot: ranges, this trip, tires or temperatures.
+- **At the right:** a g meter or electric power; beside the map the song.
+- **Colors:** blue, ice, amber, red, green or violet; amber in SPORT modes and a red glow at the foot of the brackets, both of which you can switch off.
+
+| The phone's map (a stand-in here) | The song |
+|---|---|
+| ![Map](screenshots/71-brackets-map.png) | ![Song](screenshots/72-brackets-song.png) |
+| **A low tire** | **SPORT, 6,200 rpm** |
+| ![Tires](screenshots/73-brackets-tires.png) | ![Sport](screenshots/74-brackets-sport.png) |
+| **Charging, violet, no red glow** | **For a petrol car, red** |
+| ![Charging](screenshots/75-brackets-power.png) | ![Petrol](screenshots/76-brackets-petrol.png) |
+
 ## Horizon
 
 ![Horizon inside Luma: route, no route, before the phone connects, over the limit with cruise control, a call, a cold engine](screenshots/horizon-states.png)
@@ -141,7 +160,7 @@ Horizon is based on [Meridian](https://github.com/Drake1804/meridian-cluster) by
 
 ## Plug-in hybrid or petrol
 
-*Hybrid or petrol* (on every design's page and under *Display*) counts for all five designs. **Automatic** shows the petrol variant until the car sends a
+*Hybrid or petrol* (on every design's page and under *Display*) counts for all six designs. **Automatic** shows the petrol variant until the car sends a
 battery charge, an electric range or electric power that is not zero, and the hybrid one from then on, also after the next start. Or choose one yourself.
 
 | | Plug-in hybrid | Petrol |
@@ -150,6 +169,7 @@ battery charge, an electric range or electric power that is not zero, and the hy
 | Glass Wing | battery and electric power cards | trip and coolant, or others that are not there yet |
 | Apex | battery, electric range and power rows, the power flow page | average mpg, outside, next turn; no power flow |
 | Vista | power and revs on one arch, two range bars | revs over the whole arch, one wide fuel bar |
+| Brackets | battery and electric power beside the car, electric range | outside, mileage, average speed and the tank |
 | Horizon | battery and electric range in place of the mileage | the mileage |
 
 The gauges, cards and rows you chose stay saved: switch back and they are there again.
@@ -160,7 +180,7 @@ The gauges, cards and rows you chose stay saved: switch back and they are there 
 
 ## Driving modes
 
-Each mode chooses Ring, Glass Wing, Apex, Vista, Horizon or BMW's cluster:
+Each mode chooses Ring, Glass Wing, Apex, Vista, Brackets, Horizon or BMW's cluster:
 
 | ECO PRO | COMFORT | SPORT | SPORT INDIVIDUAL | SPORT+ | ADAPTIVE |
 |---|---|---|---|---|---|
@@ -181,10 +201,10 @@ not send and never invents values. It is read-only: no coding, no diagnostics, n
 
 <p align="center"><img src="screenshots/centre/home.png" width="100%" alt="Luma Home on the centre screen"></p>
 
-Home, Driving modes, Ring preview (a live miniature, the slide panel and the lap timer), Ring, Glass Wing, Apex, Vista, Horizon, Display, Diagnostics
+Home, Driving modes, Ring preview (a live miniature, the slide panel and the lap timer), Ring, Glass Wing, Apex, Vista, Brackets, Horizon, Display, Diagnostics
 (the decision and its reason, renderer state, every signal, a test pattern and a watchdog test for the car),
 and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's
-All settings list). Parked only: **Play demo** (a simulated drive in the Ring, the Glass Wing, Apex or Vista, marked DEMO) and the **test pattern**.
+All settings list). Parked only: **Play demo** (a simulated drive in the Ring, the Glass Wing, Apex, Vista or Brackets, marked DEMO) and the **test pattern**.
 
 | Driving modes | Ring | Vista | Display |
 |---|---|---|---|

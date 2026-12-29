@@ -31,7 +31,7 @@ function configOf(get) {
 const toneOf = (cfg, mode) => (cfg.sport && Ax.SPORT_MODES.indexOf(mode) >= 0 ? SPORT : COLORS[cfg.color]);
 
 const psiOf = (bar) => (num(bar) ? bar * 14.5038 : null);
-function signalsOf(t, o) { const W = t.tyreTarget; return Object.assign(Ax.signalsOf(t, o), { targets: W ? ['FL', 'FR', 'RL', 'RR'].map((k) => psiOf(W[k])) : null, tripMin: num(t.tripMin) && t.tripMin >= 0 ? t.tripMin : null, slot: t.mode || null, limit: o.limit || null }); }
+function signalsOf(t, o) { const W = t.tyreTarget; return Object.assign(Ax.signalsOf(t, o), { targets: W ? ['FL', 'FR', 'RL', 'RR'].map((k) => psiOf(W[k])) : null, tripMin: num(t.tripMin) && t.tripMin >= 0 ? t.tripMin : null, slot: t.mode || null, fuelGal: num(t.fuelL) ? t.fuelL / 3.785412 : null, limit: o.limit || null }); }
 
 const wheels = (s) => (s.tpms ? [s.tpms.fl, s.tpms.fr, s.tpms.rl, s.tpms.rr] : [null, null, null, null]);
 const worst = (s) => Math.max.apply(null, wheels(s).map((w) => (w ? w.level : 0)));

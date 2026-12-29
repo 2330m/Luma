@@ -1,5 +1,12 @@
 # Changelog
 
+## Luma 2.9.0 (2026-12-28)
+
+- **A sixth design, Brackets:** speed and revs on two heavy chrome brackets with teeth that light up as they are passed, between them the car, the phone's map (at its own size), the song or
+  the tires on the BC button. Four gauges, two boxes, the dial at the right and the color are yours to choose; amber in SPORT modes. For any driving mode; none has it by default.
+- Its g meter's values are asked for only while the meter shows, because the car sends them many times a second.
+- Nothing else changed. Not in a car yet.
+
 ## Luma 2.8.3 (2026-12-27)
 
 - **The phone's map no longer slows the gauges.** The map is a video, and it shares one link to the cluster with the gauges. Since 2.8.1 it was sent all the time in Glass Wing, Apex and

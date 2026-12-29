@@ -4,15 +4,15 @@
  * Compares one version of Luma with another on the same computer. It is not the car: neither the head unit's processor nor the
  * KOMBI's graphics are here.
  *
- *   node emulator/perf.js [--seconds 12] [--node /path/to/node8] [--json file] [--map] [ring] [glass] [apex] [vista] [horizon]
+ *   node emulator/perf.js [--seconds 12] [--node /path/to/node8] [--json file] [--map] [ring] [glass] [apex] [vista] [brackets] [horizon]
  */
 const path = require('path'), fs = require('fs'), { spawn, execSync } = require('child_process');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..'), args = process.argv.slice(2), opt = (k, d) => (args.indexOf(k) >= 0 ? args[args.indexOf(k) + 1] : d);
 const SECONDS = Number(opt('--seconds', 12)), NODE = opt('--node', null), PORT = 8800 + Math.floor(Math.random() * 300);
-const only = args.filter((a) => ['ring', 'glass', 'apex', 'vista', 'horizon'].indexOf(a) >= 0), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const only = args.filter((a) => ['ring', 'glass', 'apex', 'vista', 'brackets', 'horizon'].indexOf(a) >= 0), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const app = (d) => ({ action: 'app', value: d }), set = (key, value) => app({ do: 'set', key, value });
-const MODE = { ring: 'mtrack', glass: 'glass', apex: 'apex', vista: 'vista', horizon: 'meridian' };
+const MODE = { ring: 'mtrack', glass: 'glass', apex: 'apex', vista: 'vista', brackets: 'brackets', horizon: 'meridian' };
 const MAP = args.indexOf('--map') >= 0;      // --map: with a phone's map in the center
 const still = { action: 'manual', value: { rpm: 2100, speed: 68, gear: 5, stage: 'D', oil: 95, coolant: 92, fuelL: 33, range: 480 } };
 const SONG = { action: 'song', value: { title: 'Midnight Drive', artist: 'The Night Run', cover: 3 } };
@@ -30,8 +30,8 @@ const SONG = { action: 'song', value: { title: 'Midnight Drive', artist: 'The Ni
         const cpu = () => { const f = fs.readFileSync('/proc/' + pid + '/stat', 'utf8').split(') ')[1].split(' '); return (Number(f[11]) + Number(f[12])) * 10; };      // ms
         const msgs = () => page.evaluate(() => window.__emu.scene.msgs);
         const measure = async () => { const c = cpu(), m = await msgs(), t = Date.now(); await sleep(SECONDS * 1000); const s = (Date.now() - t) / 1000; return { cpu: +((cpu() - c) / s / 10).toFixed(2), msgs: +(((await msgs()) - m) / s).toFixed(1) }; };
-        for (const d of only.length ? only : ['ring', 'glass', 'apex', 'vista', 'horizon']) {
-            for (const m of [set('modeSport', MODE[d]), { action: 'mode', value: 1 }, SONG, still, { action: 'scenario', value: 'manual' }].concat(MAP ? [{ action: 'map', value: true }] : [])) await post(m);
+        for (const d of only.length ? only : ['ring', 'glass', 'apex', 'vista', 'brackets', 'horizon']) {
+            for (const m of [set('modeSport', MODE[d]), { action: 'mode', value: 1 }, SONG, still, { action: 'scenario', value: 'manual' }].concat(MAP ? [{ action: 'map', value: true }, set('brkCenter', 'map')] : [])) await post(m);
             await sleep(9000);
             const r = out[d] = { steady: await measure() };
             await post({ action: 'at', value: null }); await post({ action: 'scenario', value: 'drive' }); await sleep(2500);

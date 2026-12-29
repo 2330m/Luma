@@ -1,0 +1,117 @@
+'use strict';
+/* The Brackets design: its pages and gauges, that nothing is made up or shown twice, that it fits the panel, the renderer and BMW's own drawing, and how
+ * the engine shows it. Node 8 compatible. */
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const EventEmitter = require('events');
+const A = '../apps/luma/';
+const C = require(A + 'mt_config');
+const F = require(A + 'mt_fonts');
+const G = require(A + 'mt_brackets_geom');
+const B = require(A + 'mt_brackets');
+const S = require(A + 'mt_brackets_state');
+const Vs = require(A + 'mt_vista_state');
+const Gs = require(A + 'mt_glass_state');
+const M = require(A + 'mt_modes');
+const { ClusterOut } = require(A + 'mt_cluster');
+const { Engine } = require(A + 'mt_engine');
+const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', 'luma', 'app.json'), 'utf8'));
+
+const quiet = { info() {}, warn() {}, error(m) { throw new Error(m); }, debug() {} }, near = (a, b, e) => Math.abs(a - b) <= (e || 0.01);
+const T0 = { speed: 109.4, stage: 'D', gear: 5, program: null, coolant: 95, oil: 101, fuelL: 29.4, rangeKm: 502, boost: 0.58, soc: 72, evRangeKm: 30.6, evPower: 18, outside: 22.2, odoKm: 67357, modeName: 'hybrid', mode: 'hybrid',
+    consumption: 5.68, avgSpeed: 66, tripKm: 13.2, tripMin: 12, gLat: 0.1, gLon: 0.2, tyreP: { FL: 2.5, FR: 2.5, RL: 2.62, RR: 2.62 }, tyreTarget: { FL: 2.5, FR: 2.5, RL: 2.6, RR: 2.6 } };
+const signals = (over, o) => Vs.signalsOf(Object.assign({}, T0, over), Object.assign({ rpm: 1400, tankLitres: 46 }, o));
+const SONG = { title: 'Paper Lanterns', artist: 'Mira Holt', progress: 0.58, pos: 134, len: 231 }, FLAT = { tyreP: { FL: 2.5, FR: 1.93, RL: 2.62, RR: 2.62 } };
+const build = (over, o, page, set) => B.build({ signals: signals(over, o), page: page || 'vehicle', demo: false, night: false, get: (k) => (set || {})[k] });
+const words = (v) => Object.keys(v.texts).map((k) => v.texts[k].text).filter(Boolean);
+const settings = () => { const o = {}; app.settings.forEach((x) => { o[x.key] = x; }); return o; };
+
+module.exports = {
+    'settings: they offer exactly what there is; anything unknown is the default; no driving mode has it unasked'() {
+        const o = settings(), ids = (k) => o[k].options.map((x) => x[0]).sort();
+        [['brkCenter', S.CENTERS], ['brkBar1', S.GAUGES], ['brkBar2', S.GAUGES], ['brkCornerL', S.CORNERS], ['brkCornerR', S.CORNERS], ['brkLowL', S.LOWS], ['brkLowR', S.LOWS], ['brkDial', S.DIALS], ['brkColor', Object.keys(S.COLORS)]].forEach((x) => assert.deepStrictEqual(ids(x[0]), x[1].slice().sort(), x[0]));
+        const d = S.configOf((k) => o[k] && o[k].default); assert.deepStrictEqual(d, S.configOf(() => undefined)); assert.deepStrictEqual(S.configOf(() => 'constructor'), d);
+        assert.deepStrictEqual([M.themeFor('sport', (k) => (k === 'modeSport' ? 'brackets' : undefined)).theme, M.THEME_LABEL.brackets], ['brackets', 'Brackets']);
+        M.SLOTS.forEach((m) => assert.notStrictEqual(M.DEFAULT[m], 'brackets'));
+    },
+    'the values as the design writes them'() {
+        const w = words(build({}, { media: SONG, limit: { value: 65, us: true } }));
+        ['68', '65', '5', 'HYBRID', '1,400', 'RPM', 'VEHICLE', '203', '8.4', '64', '214', '0.22', '72', '18', 'BATTERY', 'E-POWER', 'Paper Lanterns', '· Mira Holt', 'OK  '].forEach((x) => assert.ok(w.indexOf(x) >= 0, x + ' in ' + w.join('|')));
+        const t = words(build(FLAT, {}, 'tpms')); assert.ok(t.indexOf('28') >= 0 && t.indexOf('FRONT RIGHT') >= 0); assert.deepStrictEqual(build(FLAT, {}, 'tpms').uniforms.mid.u_warn, [0, 2, 0, 0]);
+    },
+    'nothing made up: a car that sends nothing gives dashes on every page, no light and no bar'() {
+        S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.LOWS.forEach((low) => S.DIALS.forEach((dial) => {
+            const v = B.build({ signals: Vs.signalsOf({}, { rpm: null }), page, get: (k) => ({ _petrol: petrol, brkLowL: low, brkLowR: low, brkDial: dial })[k] });
+            words(v).forEach((w) => assert.ok(!/\d/.test(w), page + ': ' + w)); assert.ok(v.texts.speed.text === '–' && v.texts.rpm.text === '–' && v.texts.gear.text === '–');
+            assert.deepStrictEqual([v.uniforms.speedo.u_val[0], v.uniforms.revs.u_val[0], v.uniforms.left.u_ring[0], v.uniforms.right.u_ring[0], v.uniforms.left.u_bars[1], v.uniforms.right.u_mark[2], v.uniforms.sign.u_kind[0], v.uniforms.pills.u_song[0]], [-1, -1, -1, -1, -1, 0, 0, 0]);
+            Object.keys(v.uniforms).forEach((l) => Object.keys(v.uniforms[l]).forEach((u) => v.uniforms[l][u].forEach((x) => assert.ok(typeof x === 'number' && isFinite(x), l + '.' + u))));
+        }))));
+    },
+    'the brackets: a tooth is 10 mph or 500 revs; the red begins at 6,000, the line is at 6,500'() {
+        assert.deepStrictEqual([G.SPEED.max / G.SPEED.teeth, G.REV.max / G.REV.teeth, G.REV.red, G.REV.cut], [10, 500, 6000, 6500]);
+        const u = (over, rpm) => { const v = build(over, { rpm }).uniforms; return [v.speedo.u_val[0], v.revs.u_val[0]]; };
+        assert.deepStrictEqual(u({ speed: 0 }, 0), [0, 0]); assert.ok(near(u({ speed: 80 * 1.609344 }, 3500)[0], 0.5, 1e-3) && near(u({}, 3500)[1], 0.5, 1e-3)); assert.deepStrictEqual(u({ speed: 400 }, 9000), [1, 1]);
+        const t = (rpm) => build({}, { rpm }).texts.rpm.color.join(); assert.strictEqual(t(6000), t(6500)); assert.notStrictEqual(t(5990), t(6000));
+        assert.ok(near(G.FOOT[0], G.TOP[0]) && near(G.FOOT[1], 552, 0.1) && near(G.TOP[1], 62, 0.1)); assert.ok(near(G.point(0.5)[0], 507.5, 0.1));
+    },
+    'nothing stands on the cluster twice: the car\'s callouts and the list have only what no gauge and no box shows'() {
+        S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.GAUGES.forEach((a) => S.LOWS.forEach((l) => S.LOWS.forEach((r) => {
+            const cfg = S.configOf((k) => ({ brkBar2: a, brkLowL: l, brkLowR: r, _petrol: petrol })[k]), low = S.lowerOf(cfg, page), shown = cfg.gauges.map((g) => S.gauge(g, signals()).label);
+            assert.ok(low[0] !== low[1] && low[0] && low[1]); if (page === 'media' || page === 'tpms') assert.ok(low.indexOf('tires') < 0);
+            const spare = S.spare(cfg, signals(), 4, page); assert.strictEqual(spare.length, 4); spare.forEach((g) => assert.ok(shown.indexOf(g.label) < 0, page + ' ' + g.label)); assert.strictEqual(new Set(spare.map((g) => g.label)).size, 4);
+            if (petrol) { assert.ok(cfg.gauges.indexOf('battery') < 0 && cfg.gauges.indexOf('power') < 0); spare.forEach((g) => assert.ok(!/BATT|E-P/.test(g.label))); }
+        })))));
+    },
+    'warnings keep their colors: hot oil and coolant, a low tank, a flat tire'() {
+        const u = (over, set) => build(over, {}, 'vehicle', set).uniforms; assert.deepStrictEqual(u({ coolant: 112 }).left.u_level, [1, 0, 0]); assert.deepStrictEqual(u({ coolant: 119, fuelL: 4 }).left.u_level, [2, 0, 1]); assert.deepStrictEqual([u({ oil: 129 }).right.u_level[0], u({ oil: 130 }).right.u_level[0], u({ oil: 141 }).right.u_level[0]], [0, 1, 2]);
+        assert.ok(words(build(FLAT)).indexOf('TIRE LOW  ') >= 0); assert.ok(words(build(FLAT, {}, 'map', { brkLowR: 'tires' })).indexOf('TIRE LOW   ') >= 0); assert.strictEqual(u({ evPower: -45 }, { brkBar1: 'power' }).left.u_level[0], -1); assert.deepStrictEqual(u({ evPower: -50 }, { brkBar1: 'power' }).left.u_bars.slice(0, 2), [0.25, 0.5]);
+    },
+    'amber only in Sport modes, and only if that is on; the red foot can go'() {
+        const c = (mode, set) => build({ mode, modeName: mode }, {}, 'vehicle', set).uniforms.revs, hex = (h) => [1, 3, 5].map((i) => Math.round(parseInt(h.substr(i, 2), 16) / 255 * 1000) / 1000);
+        assert.deepStrictEqual(c('sport').u_light, hex(S.COLORS.amber[1])); assert.deepStrictEqual(c('comfort').u_light, hex(S.COLORS.blue[1])); assert.deepStrictEqual(c('sport', { brkSport: false, brkColor: 'green' }).u_light, hex(S.COLORS.green[1])); assert.deepStrictEqual([c('sport').u_hot[0], c('sport', { brkGlow: false }).u_hot[0]], [1, 0]);
+    },
+    'the g meter: speeding up moves the dot up, a hard corner stays on the dial, the mirror turns it'() {
+        const g = (gLat, gLon, set) => build({ gLat, gLon }, {}, 'vehicle', set).uniforms.right.u_mark; assert.ok(g(0, 0.4)[1] < -30 && g(0, -0.4)[1] > 30); assert.ok(Math.hypot(g(1.1, 0.6)[0], g(1.1, 0.6)[1]) <= G.DIAL.r + 0.5); assert.strictEqual(g(0.3, 0)[0], -g(0.3, 0, { brkFlipG: true })[0]); assert.strictEqual(g(null, null)[2], 0);
+    },
+    'view: every uniform is in its shader and the other way round; every text fits; within the renderer\'s limits'() {
+        const src = B.shaders(), own = ['u_rect', 'u_alive', 'u_bright'], long = { title: 'W'.repeat(60), artist: 'M'.repeat(60), progress: 1, pos: 5999, len: 6000 }; let most = [0, 0];
+        Object.keys(src).forEach((k) => { assert.ok(Buffer.byteLength(src[k]) < 16384, k); assert.ok((src[k].match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok(!/\bfor\b|\bwhile\b/.test(src[k]), k + ': no loops'); });
+        assert.ok(B.EFFECTS.length + B.TEXTS.length + 1 <= 64); assert.strictEqual(B.id, 'brackets');
+        S.CENTERS.forEach((page) => Object.keys(Gs.MODES).concat(null).forEach((modeName, i) => S.LOWS.forEach((low, j) => [long, SONG, null].forEach((media) => {
+            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2] };
+            const v = build({ speed: 270, fuelL: 46, rangeKm: 1600, soc: 100, evPower: -100, evRangeKm: 90, boost: 2.5, oil: 160, coolant: 125, consumption: 0.5, tripKm: 15000, tripMin: 5999, outside: -40, odoKm: 1500000, modeName, gLat: 1, gLon: 1, tyreP: { FL: 1.2, FR: 1.2, RL: 3.6, RR: 3.6 } }, { rpm: 7990, media, limit: { value: 130, us: j > 1 } }, page, set);
+            B.EFFECTS.forEach((e) => { const names = (src[e.shader].match(/^uniform (?!sampler)\w+ (\w+)/gm) || []).map((u) => u.split(' ')[2]).filter((u) => own.indexOf(u) < 0); Object.keys(v.uniforms[e.name]).forEach((u) => assert.ok(own.indexOf(u) >= 0 || names.indexOf(u) >= 0, e.name + ': ' + u)); names.forEach((u) => assert.ok(v.uniforms[e.name][u], e.name + ' lacks ' + u)); });
+            most = [0, 1].map((n) => Math.max(most[n], Object.keys(v.texts).filter((k) => new RegExp('^' + 'br'[n] + '\\d').test(k) && v.texts[k].text).length));
+            B.TEXTS.forEach((l) => {
+                const x = v.texts[l.name], s = x.text, f = B.FACES[l.face]; if (!s) return; const w = F.width(f, s, f.capHeight * x.size / f.line, l.spacing);
+                assert.ok(F.covers(f, s), l.name + ': ' + s); assert.ok(Array.from(s).length <= l.max, l.name + ' length: ' + s); assert.ok(w <= l.w && x.size <= l.rect.h + 1, l.name + ' width ' + Math.round(w) + ': ' + s); assert.ok(x.x >= 60 && x.x + w <= 1880, l.name + ' at ' + x.x + ': ' + s); assert.ok(x.y + x.size * f.ascent / f.line <= 615 && x.y >= 0, l.name + ' too low');
+                [C.CAR.holdWindow, C.CAR.parkWindow].forEach((q) => assert.ok(x.x + w <= q.x || x.x >= q.x + q.w || x.y + x.size * f.ascent / f.line <= q.y || x.y + x.size * (f.ascent - f.capHeight) / f.line >= q.y + q.h, l.name + ' over BMW\'s sign: ' + s));
+            });
+        }))));
+        assert.ok(most[0] < 25 && most[1] < 17, 'layers to spare: ' + most);
+    },
+    'layout: clear of BMW\'s bottom row; the map is drawn at the phone\'s own size between the brackets and not under BMW\'s signs'() {
+        B.EFFECTS.forEach((e) => { if (e.shader !== 'ground') assert.ok(e.rect.y + e.rect.h <= 615, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
+        assert.deepStrictEqual([G.MAP.w, G.MAP.h], [1088, 480]); assert.ok(G.MAP.x + G.MAP.w <= C.CAR.holdWindow.x); const card = G.CARD; assert.ok(card.x + card.w < C.CAR.holdWindow.x);
+        const g = build({}).uniforms.bg; assert.deepStrictEqual([g.u_gearWin, g.u_holdWin[0], g.u_parkWin[0]], [[1190, 648, 270, 72], 1768, 1833]); assert.deepStrictEqual(build({}, {}, 'map').hide, ['bg', 'mid', 'sign']);
+        const area = G.EDGES.reduce((a, e) => a + e.w * e.h, 0); assert.strictEqual(area + 640 * 320, 1920 * G.GROUND, 'the strips leave the middle free and do not overlap');
+    },
+    'pictures and sheets stay inside the service\'s memory; a changed gauge draws one sheet again'() {
+        class Client extends EventEmitter { constructor() { super(); this.n = 0; this.px = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'link', 'set', 'setText', 'textStyle', 'connect', 'close'].forEach((k) => { this[k] = () => {}; }); Client.last = this; } pixels() { this.px++; } host() {} unhost() {} }
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client, theme: B }), get = (o) => (k) => (o || {})[k]; out.start(); const c = Client.last, n0 = c.px;
+        out.sheets(get()); out.sheets(get()); assert.strictEqual(c.px - n0, 5 + 3); out.sheets(get({ brkBar1: 'battery' })); assert.strictEqual(c.px - n0, 9); out.sheets(get({ brkBar1: 'battery', brkCornerR: 'boost' })); assert.ok(c.px - n0 <= 11);
+        const px = Object.keys(B.PICTURES).reduce((a, k) => a + B.PICTURES[k].w * B.PICTURES[k].h * 4, 0) + B.EFFECTS.filter((e) => e.sheet).reduce((a, e) => a + e.rect.w * e.rect.h, 0) + Object.keys(B.FACES).reduce((a, k) => a + B.FACES[k].w * B.FACES[k].h, 0); assert.ok(px * 2 < 7 * 1048576, String(px * 2 / 1048576));
+    },
+    'in the engine: the page follows the button, the map waits for a phone, the g meter\'s values are asked for only where it shows'() {
+        const v = {}; app.settings.forEach((s) => { v[s.key] = s.default; }); v.modeSport = 'brackets'; let t = 1e6, out = null; const want = [], IF = 'de.bmw.infotainment.';
+        class Out extends EventEmitter { constructor() { super(); this.mapLive = false; out = this; } start() {} stop() {} sheets() {} setPreload() {} testPattern() {} watchdog() {} hostMap(s, seen) { this.slot = s; this.seen = seen; this.mapLive = !!s && seen; } apply(x) { this.view = x; return 1; } setShown(on) { this.shown = on; } state() { return { link: 'ready', target: 'shown', features: { hostMap: true }, errors: [] }; } }
+        const eng = new Engine({ log: quiet, settings: { get: (k) => v[k], set() {}, onChange() {} }, signals: null, dataDir: os.tmpdir(), now: () => t, Out, MeridianOut: Out, mapSocket: '/nonexistent/x' }); eng._lent = () => null; eng.electric = true;
+        eng.sig = { want: (k) => want.push(k), poll() {}, stop() {}, status: () => ({}) }; eng.started = t; eng._signal(IF + 'checkcontrol.CheckControlMaster', 'basicList', []);
+        const run = (n) => { for (let i = 0; i < n; i++) { t += 100; Object.keys(T0).forEach((k) => eng.tele.set(k, T0[k])); eng.tele.set('mode', 'sport'); eng.tele.set('modeName', 'sport'); eng.tele.set('rpm', 2000); eng._tick(); } }, page = () => eng.status().brackets.page;
+        run(25); assert.ok(eng.decision.show && eng.design === 'brackets' && out.shown); assert.strictEqual(page(), 'vehicle'); assert.ok(want.indexOf('g') >= 0); assert.strictEqual(out.view.uniforms.right.u_mark[2], 1);
+        eng.nextPage(); run(3); assert.strictEqual(page(), 'media', 'no phone, no map'); want.length = 0; run(5); assert.strictEqual(want.length, 0); eng.nextPage(); run(3); assert.strictEqual(page(), 'tpms');
+        eng.map.playing = true; run(3); assert.ok(out.slot === G.MAP && out.seen === false, 'kept hidden on other pages'); eng.nextPage(); run(3); eng.nextPage(); run(20); assert.strictEqual(page(), 'map'); assert.strictEqual(out.seen, true); assert.deepStrictEqual(out.view.hide.slice(0, 2), ['bg', 'mid']); eng.map.stop();
+    },
+};

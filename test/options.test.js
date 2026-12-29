@@ -37,20 +37,20 @@ const values = (s) => (s.type === 'bool' ? [true, false] : s.type === 'choice' ?
 const SHARED = ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal'];
 /** What has to be so before a choice can be seen at all. */
 const NEEDS = {
-    glassCenter: { map: true }, apexCenter: { map: true }, vistaCenter: { map: true }, glassCover: { glassCenter: 'media' }, apexCover: { apexCenter: 'media' }, apexFlipG: { apexR1: 'gforce' }, vistaCover: { vistaCenter: 'media' }, vistaMap: { vistaCenter: 'map', map: true }, vistaTurn: { vistaCenter: 'map', map: true }, vistaSharp: { vistaCenter: 'map', map: true },
-    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, ringGreen: { rpm: 5800 },
+    glassCenter: { map: true }, apexCenter: { map: true }, vistaCenter: { map: true }, brkCenter: { map: true }, brkCover: { brkCenter: 'media' }, glassCover: { glassCenter: 'media' }, apexCover: { apexCenter: 'media' }, apexFlipG: { apexR1: 'gforce' }, vistaCover: { vistaCenter: 'media' }, vistaMap: { vistaCenter: 'map', map: true }, vistaTurn: { vistaCenter: 'map', map: true }, vistaSharp: { vistaCenter: 'map', map: true },
+    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, brkSport: { mode: 'sport' }, ringGreen: { rpm: 5800 },
 };
 
 module.exports = {
-    'Ring, Glass Wing, Apex, Vista: every option of every setting registers at once, also with a low tire'() {
+    'Ring, Glass Wing, Apex, Vista, Brackets: every option of every setting registers at once, also with a low tire'() {
         const dead = [];
-        [['mtrack', /^ring/], ['glass', /^glass/], ['apex', /^apex/], ['vista', /^vista/]].forEach((d) => app.settings.filter((s) => d[1].test(s.key) || SHARED.indexOf(s.key) >= 0 || s.key === 'powertrain').forEach((s) => {
+        [['mtrack', /^ring/], ['glass', /^glass/], ['apex', /^apex/], ['vista', /^vista/], ['brackets', /^brk/]].forEach((d) => app.settings.filter((s) => d[1].test(s.key) || SHARED.indexOf(s.key) >= 0 || s.key === 'powertrain').forEach((s) => {
             const need = Object.assign({}, NEEDS[s.key]), mode = need.mode, rpm = need.rpm; delete need.mode; delete need.rpm;
             const e = engine(Object.assign({ modeComfort: d[0], modeSport: d[0], nightDim: 'on' }, need), mode, rpm), seen = {};
             values(s).forEach((x) => { const g = e.choose(s.key, x); if (seen[g] !== undefined) dead.push(d[0] + ' ' + s.key + ': ' + x + ' looks like ' + seen[g]); seen[g] = x; }); e.end();
         }));
-        // the same on purpose: automatic is one of the two; the light sensor in the dark is always; 1 % of 68 mph and an eighth of a tank round; on the map no turn is no turn
-        assert.deepStrictEqual(dead.filter((x) => !/ powertrain: hybrid looks like auto$| nightDim: on looks like auto$| speedCal: (2|5) looks | apex tankLitres|^apex tankLitres|vistaTurn: off looks like pages$/.test(x)), []);
+        // the same on purpose: automatic is one of the two; the light sensor in the dark is always; 1 % of 68 mph and an eighth of a tank round; on the map no turn is no turn; range stands in the left box already, and nothing stands twice
+        assert.deepStrictEqual(dead.filter((x) => !/ powertrain: hybrid looks like auto$| nightDim: on looks like auto$| speedCal: (2|5) looks | apex tankLitres|^apex tankLitres|vistaTurn: off looks like pages$|brkLowR: trip looks like range$/.test(x)), []);
     },
     'Horizon: every one of its settings reaches it'() {
         const v = {}, get = reader((k) => v[k]), all = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel', 'speed', 'clock', 'map', 'turns', 'cold', 'messages', 'accent', 'show_limit', 'show_range', 'show_use', 'show_temps', 'show_outside', 'show_mileage', 'show_electric', 'show_song', 'show_sum', 'welcome', 'tank_l'];

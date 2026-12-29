@@ -25,11 +25,11 @@ const COL = {
 const RAIL = { x: 16, y: 50, w: 244, h: 37, gap: 3 };
 const CX = 284, CR = 1584;
 const TABS = [
-    ['home', 'Home'], ['modes', 'Driving modes'], ['ring', 'Ring'], ['glass', 'Glass Wing'], ['apex', 'Apex'], ['vista', 'Vista'], ['meridian', 'Horizon'], ['display', 'Display'],
+    ['home', 'Home'], ['modes', 'Driving modes'], ['ring', 'Ring'], ['glass', 'Glass Wing'], ['apex', 'Apex'], ['vista', 'Vista'], ['brackets', 'Brackets'], ['meridian', 'Horizon'], ['display', 'Display'],
     ['diag', 'Diagnostics'], ['about', 'About'],
 ];
 /** The designs whose tab, demo and miniature go by their own name. */
-const PAGED = ['glass', 'apex', 'vista'];
+const PAGED = ['glass', 'apex', 'vista', 'brackets'];
 /** Every page's rows are the same height and distance apart; a design's page has them in two columns, its picture and buttons right of them. */
 const ROW = { y: 88, h: 40, pitch: 45, w: 372 }, SIDE = { x: CX + 790, w: 166, h: 44, gap: 6 };
 const RING_KEYS = ['ringLT', 'ringLB', 'ringRT', 'ringRB', 'ringWell', 'ringOutside', 'ringDial', 'ringNeedle', 'ringBezel', 'ringClock', 'ringElectric', 'powertrain'];
@@ -38,6 +38,7 @@ const DISPLAY_KEYS = ['powertrain', 'ringGreen', 'bcMode', 'bcPeekSec', 'tankLit
 const GLASS_KEYS = ['glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub', 'glassColorL', 'glassColorR', 'glassCover', 'glassBadge', 'powertrain'];
 const APEX_KEYS = ['apexR1', 'apexR2', 'apexR3', 'apexR4', 'apexR5', 'apexR6', 'apexR7', 'apexCenter', 'apexColor', 'apexSport', 'apexMode', 'apexCover', 'apexFlipG', 'powertrain'];
 const VISTA_KEYS = ['vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaColor', 'vistaMap', 'vistaSharp', 'vistaTurn', 'vistaInset', 'vistaSport', 'vistaLimit', 'vistaCover', 'powertrain'];
+const BRACKETS_KEYS = ['brkCenter', 'brkColor', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkLowL', 'brkLowR', 'brkDial', 'brkFlipG', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', 'powertrain'];
 const MODE_KEYS = ['followMode', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback', 'fixedTheme'];
 const MERIDIAN_KEYS = ['merAccent', 'merMap', 'merTurns', 'merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric',
     'merCold', 'merSum', 'merWelcome', 'merMessages', 'powertrain'];
@@ -139,6 +140,7 @@ class Page {
         if (id === 'glass') return st.design === 'glass' && st.showing ? 'On' : '';
         if (id === 'apex') return st.design === 'apex' && st.showing ? 'On' : '';
         if (id === 'vista') return st.design === 'vista' && st.showing ? 'On' : '';
+        if (id === 'brackets') return st.design === 'brackets' && st.showing ? 'On' : '';
         if (id === 'meridian') return st.design === 'meridian' && st.showing ? 'On' : '';
         if (id === 'diag') return st.errors ? st.errors + ' err' : (st.renderer && st.renderer.link === 'ready' ? 'OK' : '');
         if (id === 'about') return this.version();
@@ -311,6 +313,10 @@ class Page {
         this.design(cv, bottom, { id: 'apex', keys: APEX_KEYS, foot: 'The BC button steps the center: the phone\'s map if there is one, gear, speed, tires, power flow, song.',
             buttons: [this.demoButton(st, 'apex'), ['Next page', () => eng.nextPage(), 'apage', ''], ['Default rows', () => rows(Ax.DEFAULT_ROWS), 'arows', ''], ['Sport rows', () => rows(eng.sportRows()), 'asport', '']] });
     }
+    bracketsTab(cv, bottom, st) {
+        this.design(cv, bottom, { id: 'brackets', keys: BRACKETS_KEYS, foot: 'The BC button steps the center: the car, the phone\'s map if there is one, song, tires.',
+            buttons: [this.demoButton(st, 'brackets'), ['Next page', () => this.eng.nextPage(), 'bpage', '']] });
+    }
     vistaTab(cv, bottom, st) {
         this.design(cv, bottom, { id: 'vista', keys: VISTA_KEYS, foot: 'The BC button steps the center: the phone\'s map if there is one, song, tires, trip, clean view.',
             buttons: [this.demoButton(st, 'vista'), ['Next page', () => this.eng.nextPage(), 'vpage', '']] });
@@ -318,7 +324,7 @@ class Page {
     /** Horizon plays no demo: in the buttons' place it says what it hears from the car and the phone. */
     meridianTab(cv, bottom, st) {
         const y = this.design(cv, bottom, { id: 'meridian', keys: MERIDIAN_KEYS, buttons: [], foot: 'Based on Meridian by Drake1804 (GPL-3.0). The phone\'s map comes by itself once the phone sends one.' });
-        const list = (st && st.meridian) || [['Now', 'no driving mode uses Horizon, Glass Wing, Apex or Vista', 1]];
+        const list = (st && st.meridian) || [['Now', 'no driving mode uses Horizon, Glass Wing, Apex, Vista or Brackets', 1]];
         list.forEach((r, i) => {
             cv.text(r[0], SIDE.x, y + 14 + i * 22, 14, COL.faint, { font: 'bold', literal: true });
             cv.text(String(r[1]).slice(0, 46), SIDE.x + 130, y + 14 + i * 22, 14, [COL.green, COL.text, COL.accentHi][r[2]], { literal: true });
@@ -397,7 +403,7 @@ class Page {
         cv.text('Luma', CX, 124, 40, '#ffffff', { font: 'bold', literal: true });
         cv.text('version ' + this.version(), CX + 150, 122, 18, COL.accentHi, { literal: true });
         const lines = [
-            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with five designs, Ring, Glass Wing, Apex, Vista and Horizon, drawn through cluster-render.',
+            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with six designs, Ring, Glass Wing, Apex, Vista, Brackets and Horizon, drawn through cluster-render.',
             'Read-only: Luma never writes to the car, codes nothing and changes no firmware.',
             'BMW\'s warning lights stay above the theme; Luma steps aside for Check Control messages, warnings,',
             'missing speed or rpm, renderer errors, and whenever you choose the BMW display.',

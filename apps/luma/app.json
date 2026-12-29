@@ -1,8 +1,8 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for BMW iDrive 7 with five designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.8.3",
+  "description": "A digital cluster for BMW iDrive 7 with six designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Brackets: speed and revs on two heavy brackets with teeth that light up, between them the car, the phone's map, the song or the tires, and four gauges of your choice. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "version": "2.9.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -10,7 +10,7 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit fünf Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Glass Wing: Tempo und Gang auf zwei Glasflügeln mit vier wählbaren Karten, dazwischen Karte, Reifen, Fahrt oder Musik. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit sechs Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Glass Wing: Tempo und Gang auf zwei Glasflügeln mit vier wählbaren Karten, dazwischen Karte, Reifen, Fahrt oder Musik. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Brackets: Tempo und Drehzahl auf zwei kräftigen Bögen mit leuchtenden Zähnen, dazwischen Auto, Karte, Musik oder Reifen, dazu vier wählbare Anzeigen. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
     }
   },
   "signals": {
@@ -227,6 +227,10 @@
           "Vista"
         ],
         [
+          "brackets",
+          "Brackets"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -257,6 +261,10 @@
         [
           "vista",
           "Vista"
+        ],
+        [
+          "brackets",
+          "Brackets"
         ],
         [
           "meridian",
@@ -291,6 +299,10 @@
           "Vista"
         ],
         [
+          "brackets",
+          "Brackets"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -321,6 +333,10 @@
         [
           "vista",
           "Vista"
+        ],
+        [
+          "brackets",
+          "Brackets"
         ],
         [
           "meridian",
@@ -355,6 +371,10 @@
           "Vista"
         ],
         [
+          "brackets",
+          "Brackets"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -385,6 +405,10 @@
         [
           "vista",
           "Vista"
+        ],
+        [
+          "brackets",
+          "Brackets"
         ],
         [
           "meridian",
@@ -419,6 +443,10 @@
           "Vista"
         ],
         [
+          "brackets",
+          "Brackets"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -449,6 +477,10 @@
         [
           "vista",
           "Vista"
+        ],
+        [
+          "brackets",
+          "Brackets"
         ],
         [
           "meridian",
@@ -2075,6 +2107,276 @@
     {
       "key": "vistaCover",
       "label": "Vista: song page in the cover's colors",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "brkCenter",
+      "label": "Brackets: center",
+      "type": "choice",
+      "default": "vehicle",
+      "options": [
+        [
+          "vehicle",
+          "The car"
+        ],
+        [
+          "map",
+          "Phone map (tires without one)"
+        ],
+        [
+          "media",
+          "Song"
+        ],
+        [
+          "tpms",
+          "Tires"
+        ]
+      ]
+    },
+    {
+      "key": "brkColor",
+      "label": "Brackets: color",
+      "type": "choice",
+      "default": "blue",
+      "options": [
+        [
+          "blue",
+          "Blue"
+        ],
+        [
+          "ice",
+          "Ice"
+        ],
+        [
+          "amber",
+          "Amber"
+        ],
+        [
+          "red",
+          "Red"
+        ],
+        [
+          "green",
+          "Green"
+        ],
+        [
+          "violet",
+          "Violet"
+        ]
+      ]
+    },
+    {
+      "key": "brkBar1",
+      "label": "Brackets: upper bar",
+      "type": "choice",
+      "default": "coolant",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "E-Power"
+        ]
+      ]
+    },
+    {
+      "key": "brkBar2",
+      "label": "Brackets: lower bar",
+      "type": "choice",
+      "default": "boost",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "E-Power"
+        ]
+      ]
+    },
+    {
+      "key": "brkCornerL",
+      "label": "Brackets: left corner",
+      "type": "choice",
+      "default": "fuel",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ]
+      ]
+    },
+    {
+      "key": "brkCornerR",
+      "label": "Brackets: right corner",
+      "type": "choice",
+      "default": "oil",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ]
+      ]
+    },
+    {
+      "key": "brkLowL",
+      "label": "Brackets: left box",
+      "type": "choice",
+      "default": "range",
+      "options": [
+        [
+          "range",
+          "Range"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "tires",
+          "Tires"
+        ],
+        [
+          "temps",
+          "Oil and coolant"
+        ]
+      ]
+    },
+    {
+      "key": "brkLowR",
+      "label": "Brackets: right box",
+      "type": "choice",
+      "default": "trip",
+      "options": [
+        [
+          "range",
+          "Range"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "tires",
+          "Tires"
+        ],
+        [
+          "temps",
+          "Oil and coolant"
+        ]
+      ]
+    },
+    {
+      "key": "brkDial",
+      "label": "Brackets: right dial",
+      "type": "choice",
+      "default": "g",
+      "options": [
+        [
+          "g",
+          "G meter"
+        ],
+        [
+          "power",
+          "E-Power"
+        ]
+      ]
+    },
+    {
+      "key": "brkFlipG",
+      "label": "Brackets: G meter mirrored",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "brkGlow",
+      "label": "Brackets: red glow at the foot",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "brkSport",
+      "label": "Brackets: amber in Sport modes",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "brkLimit",
+      "label": "Brackets: speed limit",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "brkCover",
+      "label": "Brackets: song page in the cover's colors",
       "type": "bool",
       "default": true
     },
