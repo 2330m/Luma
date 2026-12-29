@@ -15,7 +15,7 @@ const Vs = require('./mt_vista_state');
 
 const num = (v) => typeof v === 'number' && isFinite(v);
 const CENTERS = ['vehicle', 'map', 'media', 'tpms'];
-const GAUGES = ['coolant', 'oil', 'boost', 'fuel', 'battery', 'power'], CORNERS = GAUGES.slice(0, 5), LOWS = ['range', 'trip', 'tires', 'temps'], DIALS = ['g', 'power'], SHAPES = ['curve', 'boom', 'arc'];
+const GAUGES = ['coolant', 'oil', 'boost', 'fuel', 'battery', 'power'], CORNERS = GAUGES.slice(0, 5), LOWS = ['range', 'trip', 'tires', 'temps'], DIALS = ['g', 'power'], SHAPES = ['curve', 'plain', 'boom', 'arc'];
 const COLORS = { blue: ['Blue', '#38bdf8', '#1d5fe0'], ice: ['Ice', '#e8f4ff', '#7fa8d6'], amber: ['Amber', '#ffb02e', '#e06a00'], red: ['Red', '#ff5a4f', '#c8102e'], green: ['Green', '#34e39a', '#0a9a66'], violet: ['Violet', '#b79bff', '#6a3df0'] };
 const RED = '#ff3b30', AMBER = '#fbb024', GREEN = '#5ee6b0', DIM = '#97a3b5';
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

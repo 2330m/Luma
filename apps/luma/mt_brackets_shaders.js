@@ -218,7 +218,9 @@ void main() {
         }
     }
     if (p.y > 340.0 && p.x > 1720.0) acc = corner(acc, vec2(1920.0 - p.x, p.y), u_ring, tone(u_level, u_light));
-    acc = over(acc, p.y > 362.0 && (p.x > 1770.0 || p.y > 470.0) ? ${rgb('#dbe4f0')} : ${rgb('#97a3b5')}, texture2D(u_sheet, v_uv).r);
+    // the g meter's own figures stand in the sheet, and show with it only
+    float ink = p.y > 176.0 && p.y < 362.0 && p.x < 1745.0 && (u_kind < 0.5 || u_kind > 1.5) ? 0.0 : 1.0;
+    acc = over(acc, p.y > 362.0 && (p.x > 1770.0 || p.y > 470.0) ? ${rgb('#dbe4f0')} : ${rgb('#97a3b5')}, ink * texture2D(u_sheet, v_uv).r);
     ${OUT}
 }
 `;

@@ -60,7 +60,7 @@ const sheet = (r) => new Sheet(r.w, r.h, r.x, r.y);
 const words = (s, k, str, x, y, px, al, sp) => s.text(face(k), str, x, y, cap(k, px), { align: al || 'left', spacing: sp || 0 });
 function bracketSheet(right, shape) {
     const s = sheet(right ? G.RECT_R : G.RECT_L), S = right ? G.REV : G.SPEED, X = (x) => (right ? G.W - x : x), boom = shape === 'boom';
-    if (shape === 'curve') return s;      // no numerals: the chevrons stand in the band itself
+    if (shape === 'curve' || shape === 'plain') return s;      // no numerals
     for (let v = 0; v <= S.max; v += S.step) {
         const u = v / S.max, a = G.point(u, boom ? 19 : 25, boom), b = G.point(u, boom ? 30 : 34, boom), t = right ? String(v / 1000) : String(v), q = G.point(u, right || boom ? 50 : v >= 100 ? 58 : 53, boom);
         s.line(X(a[0]), a[1], X(b[0]), b[1], 2.5); words(s, 'b', t, X(q[0]), Math.min(604, q[1] + 7.5), 21, 'center');
@@ -81,7 +81,11 @@ function leftSheet(cfg) {
     cornerWords(s, cfg.gauges[2], (x) => x);
     return s;
 }
-function rightSheet(cfg) { const s = sheet(G.RIGHT); words(s, 'b', 'GEAR', G.PLACES[cfg.shape].gear, 172, 16, 'center', 2); cornerWords(s, cfg.gauges[3], (x) => G.W - x); return s; }
+/** The g meter's rings are 0.8, 0.4 and 0.2 g. */
+function rightSheet(cfg) {
+    const s = sheet(G.RIGHT), D = G.DIAL, x = G.PLACES[cfg.shape].dial;
+    [1, 0.5].forEach((k) => words(s, 'b', (D.full * k).toFixed(1) + ' g', x + 5, D.y - D.r * k - 4, 14, 'left'));
+    words(s, 'b', 'GEAR', G.PLACES[cfg.shape].gear, 172, 16, 'center', 2); cornerWords(s, cfg.gauges[3], (x) => G.W - x); return s; }
 function signSheet() { const s = sheet(G.SIGN_RECT), x = G.SIGN.x + G.SIGN.w / 2; words(s, 'b', 'SPEED', x, G.SIGN.y + 20, 13, 'center'); words(s, 'b', 'LIMIT', x, G.SIGN.y + 34, 13, 'center'); return s; }
 
 let carPic = null;
@@ -155,7 +159,7 @@ function build(input) {
     if (R.u_kind[0] < 3) {
         if (R.u_kind[0] === 2) { const g = St.gauge('power', s); R.u_mark = g.at === null ? [0, 0, 0, 0] : [r3(g.at * 2 - 1), 0, 1, 0]; pair(g.text, g.unit, D.x, D.y + 16, 'center', 38, 19, TXT); say('b', g.back ? 'CHARGING' : 'E-POWER', D.x, D.y + 44, 'center', 15, DIM); }
         else {
-            const on = num(s.gLat) && num(s.gLon), g = on ? Math.sqrt(s.gLat * s.gLat + s.gLon * s.gLon) : 0, k = D.r / Math.max(D.full, g), t = on ? g.toFixed(2) : DASH;
+            const on = num(s.gLat) && num(s.gLon), g = on ? Math.sqrt(s.gLat * s.gLat + s.gLon * s.gLon) : 0, k = D.r / D.full * Math.min(1, D.full / Math.max(g, 0.001)), t = on ? g.toFixed(2) : DASH;
             if (on) R.u_mark = [Math.round(s.gLat * k * 2) / 2 * (cfg.flip ? -1 : 1), Math.round(-s.gLon * k * 2) / 2, 1, 0];
             pair(t, ' g', D.x, D.y + D.r + 25, 'center', 20, 17, TXT);
         }

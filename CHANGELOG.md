@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.9.3 (2026-12-29)
+
+- **Brackets: the G meter says what its rings are,** 0.4 and 0.8 g. The scale no longer changes in a harder corner: the dot stops at the edge, the figure under it goes on.
+- **A fourth shape, *Curved, plain*:** the curve without the marks. The one with chevrons stays the default.
+- Not in a car yet.
+
 ## Luma 2.9.2 (2026-12-29)
 
 - **Brackets has a third shape, curved with chevrons:** one smooth thick curve at each side, a slanted mark every 10 mph and 500 revs, no numerals. It is the default now; the boomerang and
