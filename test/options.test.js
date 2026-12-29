@@ -37,7 +37,7 @@ const values = (s) => (s.type === 'bool' ? [true, false] : s.type === 'choice' ?
 const SHARED = ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal'];
 /** What has to be so before a choice can be seen at all. */
 const NEEDS = {
-    glassCenter: { map: true }, apexCenter: { map: true }, vistaCenter: { map: true }, brkCenter: { map: true }, brkCover: { brkCenter: 'media' }, glassCover: { glassCenter: 'media' }, apexCover: { apexCenter: 'media' }, apexFlipG: { apexR1: 'gforce' }, vistaCover: { vistaCenter: 'media' }, vistaMap: { vistaCenter: 'map', map: true }, vistaTurn: { vistaCenter: 'map', map: true }, vistaSharp: { vistaCenter: 'map', map: true },
+    glassCenter: { map: true }, apexCenter: { map: true }, vistaCenter: { map: true }, brkCenter: { map: true }, brkTrackL: { brkCenter: 'track' }, brkTrackR: { brkCenter: 'track' }, brkCover: { brkCenter: 'media' }, glassCover: { glassCenter: 'media' }, apexCover: { apexCenter: 'media' }, apexFlipG: { apexR1: 'gforce' }, vistaCover: { vistaCenter: 'media' }, vistaMap: { vistaCenter: 'map', map: true }, vistaTurn: { vistaCenter: 'map', map: true }, vistaSharp: { vistaCenter: 'map', map: true },
     apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, brkSport: { mode: 'sport' }, ringGreen: { rpm: 5800 },
 };
 

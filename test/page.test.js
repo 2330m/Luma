@@ -40,7 +40,7 @@ module.exports = {
             TABS.forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], d); assert.strictEqual(r.eng.guard.count(), 0); r.end();
         })));
         const o = {}; app.settings.forEach((s) => { o[s.key] = s; });
-        ['glassCenter', 'apexCenter', 'vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'brkCenter', 'brkShape', 'brkBar1', 'brkCornerL', 'brkLowL', 'brkDial', 'brkColor', 'ringDial', 'glassColorL', 'merAccent'].forEach((k) => o[k].options.forEach((x) => { const r = rig({ [k]: x[0] }); ['ring', 'glass', 'apex', 'vista', 'brackets', 'meridian'].forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], k + ' ' + x[0]); r.end(); }));
+        ['glassCenter', 'apexCenter', 'vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'brkCenter', 'brkTrackL', 'brkTrackR', 'brkShape', 'brkBar1', 'brkCornerL', 'brkLowL', 'brkDial', 'brkColor', 'ringDial', 'glassColorL', 'merAccent'].forEach((k) => o[k].options.forEach((x) => { const r = rig({ [k]: x[0] }); ['ring', 'glass', 'apex', 'vista', 'brackets', 'meridian'].forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], k + ' ' + x[0]); r.end(); }));
     },
     'a fault on the centre screen never takes the design off the cluster: the rest of the page is there, and Luma goes on'() {
         const r = rig({ modeSport: 'glass' }); r.run(10); assert.strictEqual(r.eng.decision.show, true); const draw = Pv.draw; Pv.draw = () => { throw new Error('cv.nothing is not a function'); };
@@ -51,7 +51,7 @@ module.exports = {
         const r = rig({ modeSport: 'glass' }), at = {};
         ['ring', 'glass', 'apex', 'vista', 'brackets', 'meridian'].forEach((tab) => {
             r.draw(tab); const rows = Object.keys(r.spots).filter((k) => k.indexOf('set:') === 0).map((k) => r.spots[k].slice(0, 4));
-            assert.deepStrictEqual(rows[0], [284, 88, 372, 40], tab); rows.forEach((q) => { assert.deepStrictEqual([q[2], q[3], (q[1] - 88) % 45], [372, 40, 0]); assert.ok(q[0] === 284 || q[0] === 672); assert.ok(q[1] + q[3] < 460, tab + ' runs into the foot'); });
+            const h = rows.length > 16 ? 36 : 40, pitch = rows.length > 16 ? 40 : 45; assert.deepStrictEqual(rows[0], [284, 88, 372, h], tab); rows.forEach((q) => { assert.deepStrictEqual([q[2], q[3], (q[1] - 88) % pitch], [372, h, 0]); assert.ok(q[0] === 284 || q[0] === 672); assert.ok(q[1] + q[3] < 460, tab + ' runs into the foot'); });
             const b = r.spots['btn:pdemo']; if (tab !== 'meridian') { at[b.slice(0, 4).join()] = 1; } assert.ok(r.spots['set:powertrain'], tab);
         });
         assert.strictEqual(Object.keys(at).length, 1); r.draw('display'); assert.ok(r.spots['set:merSpeedUnit'] && r.spots['set:blackLevel']); r.end();

@@ -77,8 +77,8 @@ onto the left), the arch, the speed limit's sign, the next turn with the pager, 
 `luma/wide` (Horizon's), so it uses the newer client; `MeridianCore.lend().wide` says when the large picture is there, and the map moves to the place made
 for it. The right wing can show another row than the chosen one (a warning), so its view is made before its sheet is drawn.
 
-**Brackets** has 62 layers: a ground (on the map's page four strips round the map instead, so that nothing is drawn over it), the center, the two brackets (one shader,
-mirrored), a group of gauges at each side, the speed limit's sign, the pager, the boxes, and 49 text layers. Rpm and speed are one uniform each. The six shapes
+**Brackets** has 63 layers: a ground (on the map's page four strips round the map instead, so that nothing is drawn over it), the center, the two brackets (one shader,
+mirrored), a group of gauges at each side, the speed limit's sign (two places), the pager, the boxes, and 49 text layers. Rpm and speed are one uniform each. The six shapes
 are in the one shader (`u_boom`, `u_look`; the forged one's three edges are curves over y, `FORGED`); what stands beside them has its place in `PLACES`.
 
 **Hybrid or petrol:** a design asks its settings reader for `_petrol` (`Engine.petrol()`), and the engine leaves the electric values out of a petrol car's

@@ -7,7 +7,7 @@ An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
-> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.10.0 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
+> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.10.1 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
 ## Six designs
 
@@ -127,7 +127,7 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 
 - **Six shapes:** forged, a silver spine with spikes on carbon and a wing of dark glass at each side (the default; a spike every 20 mph and 1,000 revs), carbon with silver notches, a strip of light and a fine scale (a notch every 10 mph and 500 revs), a lit curve with chevrons along the inner edge (one every 10 mph and 500 revs, lit as it is passed, no numerals), the same without them, boomerangs with numerals, or round with numerals and teeth that light up.
 - **Speed** to 160 mph on the left, **revs** to 7,000 on the right, red from 6,000 and a white line at the 6,500 cut.
-- **Five pages** on the BC button: the track page with the gear and the speed large in the middle and the revs at both sides of them; the car with four values that no gauge shows, the phone's map at its own size, the song in its cover's light, and the tires.
+- **Five pages** on the BC button: the track page with the gear and the speed large in the middle, the revs on both sides with yellow and red shift marks, and the four tires with their temperatures; the car with four values that no gauge shows, the phone's map at its own size, the song in its cover's light, and the tires.
 - **An open door, trunk or hood** is named in red at the top and shown on the car, once BMW's own message has gone.
 - **Four gauges of your choice** (two bars, two corners): coolant, oil, boost, fuel, battery or electric power. **Two boxes** at the foot: ranges, this trip, tires or temperatures.
 - **At the right:** a g meter (rings at 0.4 and 0.8 g) or electric power; beside the map the song.
@@ -145,9 +145,9 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 
 ![Open doors](screenshots/69-brackets-door.png)
 
-**The track page**
-
-![Track](screenshots/66-brackets-track.png)
+| The track page | At 6,300 revs | With other sides |
+|---|---|---|
+| ![Track](screenshots/66-brackets-track.png) | ![Shift](screenshots/65-brackets-shift.png) | ![Sides](screenshots/64-brackets-wings.png) |
 
 **Carbon**
 

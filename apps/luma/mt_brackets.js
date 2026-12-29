@@ -40,6 +40,7 @@ const EFFECTS = [
     { name: 'left', shader: 'left', rect: G.LEFT, z: 10, sheet: 'left' },
     { name: 'right', shader: 'right', rect: G.RIGHT, z: 10, sheet: 'right', pictures: { u_thumb: 'thumb' } },
     { name: 'sign', shader: 'sign', rect: G.SIGN_RECT, z: 10, sheet: 'sign' },
+    { name: 'signLow', shader: 'sign', rect: G.SIGN_LOW_RECT, z: 10, sheet: 'signLow' },
     { name: 'dots', shader: 'dots', rect: G.DOTS_RECT, z: 10 },
     { name: 'pills', shader: 'pills', rect: G.PILLS_RECT, z: 10 },
 ];
@@ -87,14 +88,17 @@ function rightSheet(cfg) {
     const s = sheet(G.RIGHT), D = G.DIAL, at = G.PLACES[cfg.shape], x = at.dial;
     [1, 0.5].forEach((k) => words(s, 'b', (D.full * k).toFixed(1) + ' g', x + 5, D.y + at.low - D.r * k - 4, 14, 'left'));
     words(s, 'b', 'GEAR', at.gear, at.gearY[2], 16, 'center', 2); cornerWords(s, cfg.gauges[3], (q) => G.W - q, cfg.shape); return s; }
-function signSheet(cfg) { const s = sheet(G.SIGN_RECT), off = G.PLACES[cfg.shape].sign, x = G.SIGN.x + G.SIGN.w / 2 + off[0], y = G.SIGN.y + off[1]; words(s, 'b', 'SPEED', x, y + 20, 13, 'center'); words(s, 'b', 'LIMIT', x, y + 34, 13, 'center'); return s; }
+const LOW = [G.SIGN_LOW.x - G.SIGN.x, G.SIGN_LOW.y - G.SIGN.y];
+function signSheet(rect, off) { const s = sheet(rect), x = G.SIGN.x + G.SIGN.w / 2 + off[0], y = G.SIGN.y + off[1]; words(s, 'b', 'SPEED', x, y + 20, 13, 'center'); words(s, 'b', 'LIMIT', x, y + 34, 13, 'center'); return s; }
 
+/** Texts there was no layer left for: none, says the test. */
+let missed = 0;
 let carPic = null;
 /** Vista's picture of an invented saloon, seen from above. */
 const car = () => carPic || (carPic = png.decode(Buffer.from(require('./mt_vista_art').car, 'base64')).data);
 
 /** Every setting build() reads: see mt_engine.js. */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'brkShape', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkDial', 'brkFlipG', 'brkLowL', 'brkLowR', 'brkColor', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', '_petrol'];
+const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'brkShape', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkDial', 'brkFlipG', 'brkLowL', 'brkLowR', 'brkTrackL', 'brkTrackR', 'brkColor', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', '_petrol'];
 const TITLES = { vehicle: 'VEHICLE', map: 'MAP', media: 'MUSIC', tpms: 'TIRES', track: 'TRACK' };
 const numeric = (s) => /^[-+–\d.,:%°/\sFmipsgG]+$/.test(s);
 
@@ -102,7 +106,7 @@ function build(input) {
     const get = input.get, s = input.signals, page = input.page, cfg = input.cfg || St.configOf(get), tone = St.toneOf(cfg, s.slot), sport = tone[0] === St.COLORS.amber[1];
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) * (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
     const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255;
-    const boom = [cfg.shape === 'boom' ? 1 : 0], at = G.PLACES[cfg.shape], forged = cfg.shape === 'forged', track = page === 'track', U = {}, X = {}, used = { b: 0, r: 0 }, B1 = [bright], light = vec(tone[0]), deep = vec(tone[1]);
+    const boom = [cfg.shape === 'boom' ? 1 : 0], at = G.PLACES[cfg.shape], forged = cfg.shape === 'forged', track = page === 'track', onEdge = track && forged, U = {}, X = {}, used = { b: 0, r: 0 }, B1 = [bright], light = vec(tone[0]), deep = vec(tone[1]);
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; });
     /** Writes str on a layer. Wider than room: smaller, to 0.8 of its size; words are then cut with an ellipsis, a number never is. Returns its width. */
     const put = (name, str, x, baseline, align, px, color, room) => {
@@ -116,7 +120,7 @@ function build(input) {
             y: Math.round(baseline - f.ascent * px / f.size), size: Math.round(f.line * px / f.size * 100) / 100 };
         return w;
     };
-    const say = (pool, str, x, baseline, align, px, color, room) => { const n = POOL[pool][used[pool]++]; return n ? put(n, str, x, baseline, align, px, color, room) : 0; };
+    const say = (pool, str, x, baseline, align, px, color, room) => { const n = POOL[pool][used[pool]++]; if (!n) missed++; return n ? put(n, str, x, baseline, align, px, color, room) : 0; };
     const dim = (t, c) => (t === DASH ? DIM : c), lvTone = (l, c) => (l === 2 ? St.RED : l === 1 ? St.AMBER : c);
     /** A number and its unit after it, as one. */
     const pair = (t, unit, x, baseline, align, px, small, color) => {
@@ -135,39 +139,48 @@ function build(input) {
 
     /* the brackets, and the numbers over them */
     const calmph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null, hot = rpm !== null && rpm >= G.REV.red, fast = Vs.tooFast(s);
-    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], both = { u_bright: B1, u_light: light, u_deep: deep, u_hot: [cfg.glow ? 1 : 0], u_boom: boom, u_look: [cfg.shape === 'arc' ? 0 : 1, forged ? 3 : cfg.shape === 'carbon' ? 2 : cfg.shape === 'curve' ? 1 : 0] };
-    U.speedo = Object.assign({ u_val: lit(calmph === DASH ? null : s.speedMph, G.SPEED.max) }, both); U.revs = Object.assign({ u_val: lit(rpm, G.REV.max) }, both);
+    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], both = { u_bright: B1, u_light: light, u_deep: deep, u_hot: [cfg.glow ? 1 : 0], u_boom: boom, u_track: [onEdge ? 1 : 0, onEdge && input.flash ? 0.25 : 1], u_look: [cfg.shape === 'arc' ? 0 : 1, forged ? 3 : cfg.shape === 'carbon' ? 2 : cfg.shape === 'curve' ? 1 : 0] };
+    U.speedo = Object.assign({ u_val: onEdge ? lit(rpm, G.REV.max) : lit(calmph === DASH ? null : s.speedMph, G.SPEED.max) }, both); U.revs = Object.assign({ u_val: lit(rpm, G.REV.max) }, both);
     // the track page has the speed and the gear in its middle
-    put('speed', calmph, track ? 960 : at.speed[0], track ? 424 : at.speed[1], 'center', track ? 92 : at.speed[2], fast ? St.RED : dim(calmph, sport ? tone[0] : TXT));
+    const wide = put('speed', calmph, track ? 960 : at.speed[0], track ? 424 : at.speed[1], 'center', track ? 92 : at.speed[2], fast ? St.RED : dim(calmph, sport ? tone[0] : TXT));
     const gear = Ax.gearText(s), rev = Ax.show(rpm, ''), badge = Gs.resolveBadge(s.mode);
     put('gear', gear, track ? 960 : at.gear, track ? 306 : at.gearY[0], 'center', track ? 132 : at.gearY[1], dim(gear, TXT)); put('rpm', rev, at.rpm, at.revs[0], 'right', at.revs[1], hot ? St.RED : dim(rev, TXT)); say('r', 'RPM', at.rpm + 12, at.revs[0], 'left', 18, DIM);
     const tag = !sport && Ax.SPORT_MODES.indexOf(s.slot) >= 0 ? St.RED : tone[0], known = badge.label !== DASH, bw = known ? Math.min(210, Math.round(width('b', badge.label, 18) + 38)) : 0;
     put('mode', badge.label, at.badge - (known ? bw / 2 : 20), 155.5 + at.low, 'center', 18, known ? tag : DIM, 176);
     const L = cfg.limit && s.limit && num(s.limit.value) ? s.limit : null;
-    U.sign = { u_bright: B1, u_kind: [L ? (L.us ? 1 : 2) : 0], u_off: at.sign };
-    if (L) put('limit', String(L.value), G.SIGN.x + G.SIGN.w / 2 + at.sign[0], (L.us ? G.SIGN.y + 66 : G.SIGN.y + 49) + at.sign[1], 'center', L.us ? 31 : L.value > 99 ? 25 : 31, '#10151d');
+    U.sign = { u_bright: B1, u_kind: [L ? (L.us ? 1 : 2) : 0], u_off: onEdge ? LOW : at.sign }; U.signLow = U.sign;
+    const plate = onEdge ? LOW : at.sign;
+    if (L) put('limit', String(L.value), G.SIGN.x + G.SIGN.w / 2 + plate[0], (L.us ? G.SIGN.y + 66 : G.SIGN.y + 49) + plate[1], 'center', L.us ? 31 : L.value > 99 ? 25 : 31, '#10151d');
     // what stands open, as the car says it; the car's page and the tires' page show where
     const open = s.open || [], isOpen = (k) => (open.indexOf(k) >= 0 ? 1 : 0), ajar = open.filter((k) => k.length === 2).length;
     put('title', ajar ? (ajar > 1 ? 'DOORS OPEN' : 'DOOR OPEN') : isOpen('trunk') ? 'TRUNK OPEN' : isOpen('hood') ? 'HOOD OPEN' : TITLES[page] || '', 961, 40, 'center', 18, open.length ? St.RED : '#c9d4e3'); U.dots = { u_bright: B1, u_plate: [cfg.shape === 'carbon' || forged ? 1 : 0], u_dot: [St.CENTERS.indexOf(page)] };
 
     /* the gauges at the sides */
     const Q = cfg.gauges.map((id) => St.gauge(id, s)), lev = (g) => (g.back ? -1 : g.level), span = (g) => (g.at === null ? [0, -1] : [r3(Math.min(g.from, g.at)), r3(Math.max(g.from, g.at))]);
-    U.left = { u_bright: B1, u_bars: span(Q[0]).concat(span(Q[1])), u_at: [0, 1].map((i) => (Q[i].at === null ? -1 : r3(Q[i].at))), u_level: [lev(Q[0]), lev(Q[1]), lev(Q[2])], u_ring: [Q[2].at === null ? -1 : r3(Q[2].at)], u_wide: [at.bar], u_bars0: [at.barX], u_look: [forged ? 1 : 0, track ? 1 : 0], u_light: light, u_deep: deep };
-    [0, 1].forEach((i) => pair(Q[i].text, Q[i].unit, at.barX + at.bar, G.BAR.y[i] - 13, 'right', 26, 17, lvTone(Q[i].level, TXT)));
+    const rows = track && cfg.trackL !== 'bars' ? (cfg.trackL === 'hybrid' ? [St.gauge('battery', s), St.gauge('power', s)] : [{ label: 'TRIP', text: Vs.miles(s.tripMi), unit: ' mi' }, { label: 'AVERAGE', text: Ax.show(s.tripMpg, '', 1), unit: ' mpg' }]) : null;
+    U.left = { u_bright: B1, u_bars: rows ? (cfg.trackL === 'hybrid' ? span(rows[0]) : [0, -1]).concat([0, -1]) : span(Q[0]).concat(span(Q[1])), u_at: [0, 1].map((i) => (Q[i].at === null ? -1 : r3(Q[i].at))), u_level: [lev(Q[0]), lev(Q[1]), lev(Q[2])], u_ring: [Q[2].at === null ? -1 : r3(Q[2].at)], u_wide: [at.bar], u_bars0: [at.barX], u_look: [forged ? 1 : 0, rows ? 2 : track ? 1 : 0], u_light: light, u_deep: deep };
+    if (rows) rows.forEach((g, i) => { const y = 247 + i * 56; say('r', g.label, at.barX + 14, y, 'left', 17, DIM); say('b', g.text + (g.text === DASH ? '' : g.unit), at.barX + at.bar - 14, y + 1, 'right', 25, dim(g.text, g.back ? St.GREEN : TXT), at.bar - 118); });
+    else [0, 1].forEach((i) => pair(Q[i].text, Q[i].unit, at.barX + at.bar, G.BAR.y[i] - 13, 'right', 26, 17, lvTone(Q[i].level, TXT)));
     pair(Q[2].text, Q[2].unit, at.value, 430, 'center', 32, 17, lvTone(Q[2].level, TXT)); pair(Q[3].text, Q[3].unit, G.W - at.value, 430, 'center', 32, 17, lvTone(Q[3].level, TXT));
 
     /* the right side's middle: what the page leaves out */
     const W = Vs.wheels(s), psi = W.map((w) => Ax.show(w && w.psi, '')), lv = W.map(Ax.tireLevel), most = Math.max.apply(null, lv), all = psi.every((v) => v !== DASH), D = Object.assign({}, G.DIAL, { x: at.dial, y: G.DIAL.y + at.low }), K = Object.assign({ x: at.card[0], w: at.card[1] }, G.CARD), slim = K.w < 230;
     const low2 = St.lowerOf(cfg, page), wheel = (i) => [psi[i], psi[i] === DASH ? DIM : lvTone(lv[i], TXT)];
-    const R = U.right = { u_bright: B1, u_kind: [page === 'map' && song ? 4 : page === 'map' || page === 'media' ? 3 : cfg.dial === 'power' ? 2 : 1], u_mark: [0, 0, 0, 0], u_badge: vec(tag).concat(bw), u_ring: [Q[3].at === null ? -1 : r3(Q[3].at)], u_level: [lev(Q[3])], u_pic: [cover ? 1 : 0], u_place: [at.dial, K.x, K.w, at.badge], u_look: [forged ? 1 : 0, track ? 1 : 0, at.low], u_light: light, u_deep: deep };
-    if (R.u_kind[0] < 3) {
+    const R = U.right = { u_bright: B1, u_kind: [track ? { tires: 5, g: 1, power: 2, values: 6 }[cfg.trackR] : page === 'map' && song ? 4 : page === 'map' || page === 'media' ? 3 : cfg.dial === 'power' ? 2 : 1], u_mark: [0, 0, 0, 0], u_badge: vec(tag).concat(bw), u_ring: [Q[3].at === null ? -1 : r3(Q[3].at)], u_level: [lev(Q[3])], u_pic: [cover ? 1 : 0], u_place: [at.dial, K.x, K.w, at.badge], u_look: [forged ? 1 : 0, track ? 1 : 0, at.low], u_light: light, u_deep: deep };
+    if (R.u_kind[0] === 6) St.spare(cfg, s, 4, page).forEach((g, i) => { const x = D.x + (i % 2 ? 54 : -54), y = D.y + 4 + (i >> 1 ? 31 : -31); say('r', g.label, x, y - 7, 'center', 13, DIM, 92); say('b', g.text + (g.text === DASH ? '' : g.unit), x, y + 17, 'center', 21, dim(g.text, lvTone(g.level, TXT)), 90); });
+    else if (R.u_kind[0] === 5) {
+        // the four tires large, each where its wheel is; under the pressure its temperature, as the car sends it
+        const deg = W.map((w) => Ax.show(w && w.temp, '°')); R.u_mark = [most, 0, all ? 1 : 0, 0];
+        say('r', 'psi · °F', D.x, D.y - 70, 'center', 17, DIM);
+        psi.forEach((v, i) => { const x = D.x + (i % 2 ? 62 : -62), y = D.y - 14 + (i >> 1) * 64; say('b', v, x, y, 'center', 32, wheel(i)[1]); say('r', deg[i], x, y + 23, 'center', 18, DIM); });
+    } else if (R.u_kind[0] < 3) {
         if (R.u_kind[0] === 2) { const g = St.gauge('power', s); R.u_mark = g.at === null ? [0, 0, 0, 0] : [r3(g.at * 2 - 1), 0, 1, 0]; pair(g.text, g.unit, D.x, D.y + 16, 'center', 38, 19, TXT); say('b', g.back ? 'CHARGING' : 'E-POWER', D.x, D.y + 44, 'center', 15, DIM); }
         else {
             const on = num(s.gLat) && num(s.gLon), g = on ? Math.sqrt(s.gLat * s.gLat + s.gLon * s.gLon) : 0, k = D.r / D.full * Math.min(1, D.full / Math.max(g, 0.001)), t = on ? g.toFixed(2) : DASH;
             if (on) R.u_mark = [Math.round(s.gLat * k * 2) / 2 * (cfg.flip ? -1 : 1), Math.round(-s.gLon * k * 2) / 2, 1, 0];
             pair(t, ' g', D.x, D.y + D.r + 25, 'center', 20, 17, TXT);
         }
-        if (page !== 'tpms' && low2.indexOf('tires') < 0) {
+        if (page !== 'tpms' && !track && low2.indexOf('tires') < 0) {
             // each where its wheel is
             const x = at.tires[0], y = D.y + D.r + 53; say('b', most ? 'TIRE LOW' : all ? 'TIRES OK' : 'TIRES', x - 2, y + 11, 'right', 15, most ? lvTone(most) : all ? St.GREEN : DIM);
             psi.forEach((v, i) => say('b', v, x + 22 + (i % 2) * 34, y + (i >> 1) * 21, 'center', 18, wheel(i)[1]));
@@ -182,15 +195,15 @@ function build(input) {
     }
 
     /* the center */
-    const m = U.mid = { u_bright: B1, u_doors: ['FL', 'FR', 'RL', 'RR'].map(isOpen), u_lids: [isOpen('hood'), isOpen('trunk')], u_page: [track ? 4 : page === 'tpms' ? 2 : page === 'media' ? 3 : 1], u_rev: track ? lit(rpm, G.REV.max) : [-1], u_tires: [at.tireX], u_warn: W.map((w, i) => (psi[i] === DASH ? 3 : lv[i])), u_accent: page === 'media' && cover ? Cv.vec(cover.colors.a, 0.66) : light, u_tint: tint ? Cv.vec(tint.a, 0.5).concat(0.42) : [0, 0, 0, 0], u_song: [-1, cover ? 1 : 0, song ? 1 : 0] };
+    const m = U.mid = { u_bright: B1, u_doors: ['FL', 'FR', 'RL', 'RR'].map(isOpen), u_lids: [isOpen('hood'), isOpen('trunk')], u_page: [track ? 4 : page === 'tpms' ? 2 : page === 'media' ? 3 : 1], u_rev: onEdge ? [-2] : track ? lit(rpm, G.REV.max) : [-1], u_tires: [at.tireX], u_warn: W.map((w, i) => (psi[i] === DASH ? 3 : lv[i])), u_accent: page === 'media' && cover ? Cv.vec(cover.colors.a, 0.66) : light, u_tint: tint ? Cv.vec(tint.a, 0.5).concat(0.42) : [0, 0, 0, 0], u_song: [-1, cover ? 1 : 0, song ? 1 : 0] };
     if (page === 'vehicle') St.spare(cfg, s, 4, page).forEach((g, i) => {
         const y = G.CALL.y[i >> 1], al = i % 2 ? 'left' : 'right', x = i % 2 ? G.CALL.right : G.CALL.left;
         pair(g.text, g.unit, x, y, al, 38, 19, lvTone(g.level, TXT)); say('b', g.label, x, y + 25, al, 16, DIM);
     });
     if (page === 'tpms') ['FRONT LEFT', 'FRONT RIGHT', 'REAR LEFT', 'REAR RIGHT'].forEach((name, i) => { const x = 960 + (i % 2 ? 1 : -1) * at.tireX, y = G.TIRE.y[i >> 1]; pair(psi[i], ' psi', x, y, 'center', 44, 20, wheel(i)[1]); say('b', name, x, y + 28, 'center', 15, lv[i] ? '#ffb4ae' : DIM); });
     if (track) {
-        [0, 2, 4, 6].forEach((v) => { const q = G.trackPoint(v * 1000 / G.REV.max, -32); [q[0], G.W - q[0]].forEach((x) => say('b', String(v), x, q[1] + 9, 'center', 25, v * 1000 >= G.REV.red ? St.RED : '#dbe4f0')); });
-        say('r', 'mph', 960, 462, 'center', 22, DIM); say('r', 'RPM × 1000', 960, 506, 'center', 16, DIM);
+        [0, 2, 4, 6].forEach((v) => { const u = v * 1000 / G.REV.max, h = G.FORGED.foot - u * (G.FORGED.foot - G.FORGED.top), q = onEdge ? [G.forgedX(G.FORGED.inner, h) + 32, h] : G.trackPoint(u, -32); [q[0], G.W - q[0]].forEach((x) => say('b', String(v), x, q[1] + 9, 'center', onEdge ? 29 : 25, v * 1000 >= G.REV.red ? St.RED : '#dbe4f0')); });
+        say('r', 'mph', 960 + wide / 2 + 14, 424, 'left', 24, DIM); say('r', 'RPM × 1000', 960, 506, 'center', 16, DIM);
     }
     if (page === 'media' && !song) say('b', 'No media', 960, 320, 'center', 44, DIM);
     if (page === 'media' && song) {
@@ -208,7 +221,7 @@ function build(input) {
         else if (id === 'temps') strip([['OIL ', DIM, 'r'], [oil + '    ', dim(oil, lvTone(Ax.oilLevel(s.oilTempF), TXT))], ['COOL ', DIM, 'r'], [cool, dim(cool, lvTone(Ax.waterLevel(s.coolantTempF), TXT))]], cx, 576, 20, 292);
         else strip([[most ? 'TIRE LOW   ' : all ? 'TIRES OK   ' : 'TIRES   ', most ? lvTone(most) : all ? St.GREEN : DIM]].concat([0, 1, 2, 3].map((i) => [psi[i] + ' ', wheel(i)[1]]), [['psi', DIM, 'r']]), cx, 576, 20, 292);
     };
-    const P = G.PILL, showSong = !!song && page !== 'media' && page !== 'map' && !track;
+    const P = G.PILL, showSong = !!song && page !== 'media' && page !== 'map';
     const run = !showSong ? -1 : num(song.pos) && num(song.len) && song.len > 0 ? clamp(song.pos / song.len, 0, 1) : num(song.progress) ? clamp(song.progress, 0, 1) : -1, sy = run < 0 ? 576 : 572, part = (v) => (num(v) ? r3(clamp(v / 100, 0, 1)) : -1);
     U.pills = { u_prog: [run < 0 ? -1 : Math.round(run * 138) / 138], u_range: [low2[0] === 'range' ? -1 : low2[1] === 'range' ? 1 : 0, cfg.petrol ? -1 : part(s.battSocPct), part(s.fuelPct), num(s.fuelPct) && s.fuelPct < C.GAUGE.fuel.low * 100 ? 1 : 0], u_bright: B1, u_song: [showSong ? 1 : 0], u_accent: light };
     box(low2[0], P.left[0] + P.left[1] / 2); box(low2[1], G.W - P.left[0] - P.left[1] / 2);
@@ -216,18 +229,19 @@ function build(input) {
     if (input.demo) put('demo', 'DEMO', 1060, 40, 'center', 16, '#f58b1f');
 
     // what has nothing to draw on this page is taken off, not drawn empty
-    const hide = page === 'map' ? ['bg', 'mid'] : ['edgeL', 'edgeR', 'edgeF', 'edgeT']; U.edgeL = U.edgeR = U.edgeF = U.edgeT = U.bg; if (!L) hide.push('sign'); if (page === 'media' && !song) hide.push('mid');
+    const hide = page === 'map' ? ['bg', 'mid'] : ['edgeL', 'edgeR', 'edgeF', 'edgeT']; U.edgeL = U.edgeR = U.edgeF = U.edgeT = U.bg; hide.push(L && onEdge ? 'sign' : 'signLow'); if (!L) hide.push('sign'); if (page === 'media' && !song) hide.push('mid');
     const crop = (n) => () => jpeg.scaleCrop(cover.image, n, n);
     return { uniforms: U, texts: X, bright, hide, pictures: { cover: { key: cover ? cover.id : 0, make: crop(G.COVER.size) }, thumb: { key: cover ? cover.id : 0, make: crop(K.thumb) } } };
 }
 
 module.exports = {
     id: 'brackets', SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
+    missed: () => missed,
     get FACES() { return { b: F.ring, r: F.regular }; },
     shaders: () => ({ ground: SH.ground(), bracket: SH.bracket(), left: SH.left(), right: SH.right(), sign: SH.sign(), dots: SH.dots(), mid: SH.mid(), pills: SH.pills() }),
     sheetSize: (e) => e.rect,
     painted: () => ({ car: car() }), paintSteps: () => [car], paintKey: () => 'once',
-    art: { speedo: (get) => bracketSheet(false, St.configOf(get).shape), revs: (get) => bracketSheet(true, St.configOf(get).shape), left: (get) => leftSheet(St.configOf(get)), right: (get) => rightSheet(St.configOf(get)), sign: (get) => signSheet(St.configOf(get)) },
+    art: { speedo: (get) => bracketSheet(false, St.configOf(get).shape), revs: (get) => bracketSheet(true, St.configOf(get).shape), left: (get) => leftSheet(St.configOf(get)), right: (get) => rightSheet(St.configOf(get)), sign: (get) => signSheet(G.SIGN_RECT, G.PLACES[St.configOf(get).shape].sign), signLow: () => signSheet(G.SIGN_LOW_RECT, LOW) },
     artKey: (get) => St.configOf(get).gauges.concat(St.configOf(get).shape).join(),
-    artKeys: { speedo: (get) => St.configOf(get).shape, revs: (get) => St.configOf(get).shape, left: (get) => St.configOf(get).gauges.slice(0, 3).concat(St.configOf(get).shape).join(), right: (get) => St.configOf(get).gauges[3] + St.configOf(get).shape, sign: (get) => St.configOf(get).shape },
+    artKeys: { speedo: (get) => St.configOf(get).shape, revs: (get) => St.configOf(get).shape, left: (get) => St.configOf(get).gauges.slice(0, 3).concat(St.configOf(get).shape).join(), right: (get) => St.configOf(get).gauges[3] + St.configOf(get).shape, sign: (get) => St.configOf(get).shape, signLow: () => 'once' },
 };

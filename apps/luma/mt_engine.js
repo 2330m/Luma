@@ -586,7 +586,7 @@ class Engine extends EventEmitter {
             if (this.sig) this.sig.want('doors');
             this.brackets.update(now, this._first('brackets'), this._mapPlaying(), live, !!t.tyreP);
             const lent = this._lent(now), m = lent && lent.media;
-            return this._same([petrol, Object.assign({}, t, { rpm: 0, clock: null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.brackets.shown, !!this.demo, lent && lent.limit, m && [m.title, m.artist, Math.round(m.progress * 56), Math.floor(m.pos), m.len, m.cover && m.cover.id], Brackets.SETTINGS.map(this.get)],
+            return this._same([petrol, Object.assign({}, t, { rpm: 0, clock: null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.brackets.shown, this._shiftFlash(rpm, now), !!this.demo, lent && lent.limit, m && [m.title, m.artist, Math.round(m.progress * 56), Math.floor(m.pos), m.len, m.cover && m.cover.id], Brackets.SETTINGS.map(this.get)],
                 () => this._bracketsView(t, rpm, night, now));
         }
         const panel = this.ring.panel.update(now, this._mapPlaying(), live);
@@ -643,12 +643,14 @@ class Engine extends EventEmitter {
     _bracketsView(t, rpm, night, now) {
         const lent = this._lent(now), page = this.brackets.shown;
         return Brackets.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: page === 'map' }),
-            page, cfg: BracketsState.configOf(this.get), demo: !!this.demo, night, get: this.get });
+            page, cfg: BracketsState.configOf(this.get), demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
     }
+    /** The track page's shift marks go dark in turn, under three times a second, from just below the cut on. */
+    _shiftFlash(rpm, now) { return this.brackets.shown === 'track' && num(rpm) && rpm >= BracketsGeom.REV.cut - 100 && Math.floor(now / 200) % 2 === 1; }
     /** Whether a g meter is on the cluster now: only then are its values asked for, many times a second. */
     _wantsG() {
         if (this.design === 'apex') return this.apexGet.rows.indexOf('gforce') >= 0;
-        if (this.design !== 'brackets' || (['vehicle', 'tpms', 'track'].indexOf(this.brackets.shown) < 0) || BracketsState.configOf(this.get).dial !== 'g') return false;
+        if (this.design !== 'brackets' || (['vehicle', 'tpms', 'track'].indexOf(this.brackets.shown) < 0) || BracketsState.configOf(this.get)[this.brackets.shown === 'track' ? 'trackR' : 'dial'] !== 'g') return false;
         if (this.sig) this.sig.want('g');
         return true;
     }

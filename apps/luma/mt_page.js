@@ -38,7 +38,7 @@ const DISPLAY_KEYS = ['powertrain', 'ringGreen', 'bcMode', 'bcPeekSec', 'tankLit
 const GLASS_KEYS = ['glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub', 'glassColorL', 'glassColorR', 'glassCover', 'glassBadge', 'powertrain'];
 const APEX_KEYS = ['apexR1', 'apexR2', 'apexR3', 'apexR4', 'apexR5', 'apexR6', 'apexR7', 'apexCenter', 'apexColor', 'apexSport', 'apexMode', 'apexCover', 'apexFlipG', 'powertrain'];
 const VISTA_KEYS = ['vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaColor', 'vistaMap', 'vistaSharp', 'vistaTurn', 'vistaInset', 'vistaSport', 'vistaLimit', 'vistaCover', 'powertrain'];
-const BRACKETS_KEYS = ['brkCenter', 'brkShape', 'brkColor', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkLowL', 'brkLowR', 'brkDial', 'brkFlipG', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', 'powertrain'];
+const BRACKETS_KEYS = ['brkCenter', 'brkShape', 'brkColor', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkLowL', 'brkLowR', 'brkDial', 'brkTrackL', 'brkTrackR', 'brkFlipG', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', 'powertrain'];
 const MODE_KEYS = ['followMode', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback', 'fixedTheme'];
 const MERIDIAN_KEYS = ['merAccent', 'merMap', 'merTurns', 'merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric',
     'merCold', 'merSum', 'merWelcome', 'merMessages', 'powertrain'];
@@ -187,8 +187,8 @@ class Page {
     }
     /** Settings in columns of colW, all with the same rows. */
     rows(cv, keys, colW, cols, strip) {
-        const per = Math.ceil(keys.length / cols);
-        keys.forEach((k, i) => this.row(cv, CX + Math.floor(i / per) * (colW + 16), ROW.y + (i % per) * ROW.pitch, colW, k, ROW.h, strip));
+        const per = Math.ceil(keys.length / cols), tight = per > 8, pitch = tight ? 40 : ROW.pitch;      // nine rows stand closer
+        keys.forEach((k, i) => this.row(cv, CX + Math.floor(i / per) * (colW + 16), ROW.y + (i % per) * pitch, colW, k, tight ? 36 : ROW.h, strip));
     }
     /** The two lines at a page's foot. */
     foot(cv, bottom, first, second) {

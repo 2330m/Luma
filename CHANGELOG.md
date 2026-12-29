@@ -1,5 +1,16 @@
 # Changelog
 
+## Luma 2.10.1 (2026-12-29)
+
+- **The track page with the forged brackets:** both brackets show the revs, with their numbers along the inner edge; the limit's sign stands under the bars, and in the g meter's place are the
+  four tires with their pressures and temperatures. The other shapes keep their own scale of revs in the middle.
+- **The track page's two sides are yours to choose** (*Track page, left* and *right*): the two bars, battery and E-Power, or trip and average; the tires, the g meter, four more values, or
+  E-Power. The song's box is on that page now, too.
+- **Shift marks on the forged brackets,** in the groove beside the spine: two yellow dashes from 5,500 revs, red from 6,000. They light up as they are reached; on the track page they flash
+  from 6,400, just below the cut.
+- **Deeper blacks:** darker wings, boxes and plate.
+- Not in a car yet.
+
 ## Luma 2.10.0 (2026-12-29)
 
 - **Brackets, forged: the new default shape.** A silver spine with spikes on a carbon body, in the groove beside it the light for speed and revs, red at the foot; a wing of dark glass

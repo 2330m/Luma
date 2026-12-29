@@ -147,11 +147,12 @@ function drawBrackets(cv, x0, y0, k, m) {
     [[U.speedo, Bg.SPEED, (x) => x], [U.revs, Bg.REV, (x) => Bg.W - x]].forEach((b, right) => {
         const v = b[0].u_val[0], S = b[1], X = b[2], at = (u, o) => { const q = Bg.point(u, o, boom); return P(X(q[0]), q[1]); };
         if (forged) {
-            const F0 = Bg.FORGED, y = (u) => F0.foot - u * (F0.foot - F0.top), edge = (n, a, z, dx) => { const p = [], N = Math.max(2, Math.ceil((z - a) * 16)); for (let i = 0; i <= N; i++) { const h = y(a + (z - a) * i / N); p.push([Bg.forgedX(F0[n], h) + (dx || 0), h]); } return p; };
-            const lo = 0.0, body = edge('outer', lo, 1), inn = edge('inner', lo, 1), marks = S.max / S.step, red = right ? S.red / S.max : 2;
-            for (let i = 0; i + 1 < body.length; i++) cv.quad([body[i], inn[i], inn[i + 1], body[i + 1]].map((q) => P(X(q[0]), q[1])), right && (i + 0.5) / (body.length - 1) > red ? '#3a1216' : '#1c2027');
+            const revs = right || U.speedo.u_track[0] > 0, F0 = Bg.FORGED, y = (u) => F0.foot - u * (F0.foot - F0.top), edge = (n, a, z, dx) => { const p = [], N = Math.max(2, Math.ceil((z - a) * 16)); for (let i = 0; i <= N; i++) { const h = y(a + (z - a) * i / N); p.push([Bg.forgedX(F0[n], h) + (dx || 0), h]); } return p; };
+            const lo = 0.0, body = edge('outer', lo, 1), inn = edge('inner', lo, 1), T = revs ? Bg.REV : S, marks = T.max / T.step, red = revs ? T.red / T.max : 2;
+            for (let i = 0; i + 1 < body.length; i++) cv.quad([body[i], inn[i], inn[i + 1], body[i + 1]].map((q) => P(X(q[0]), q[1])), '#1c2027');
             line(body, 2, '#8b95a3', X); line(inn, 2, '#c9d1dc', X); line(edge('spine', lo, 1), 5, '#aab3c0', X);
-            [[0, 0.14, '#ff3b30'], [0.14, 0.3, '#ff7a2c'], [0.3, red < 1 ? red : 1, light], [red, 1, '#ff3b30']].forEach((q) => { const z = Math.min(v, q[1]); if (v > q[0] && z > q[0]) line(edge('spine', q[0], z, 11), 7, !glow && q[1] <= 0.3 ? light : right && glow && q[2] === light ? '#ff7a2c' : q[2], X); });
+            [[0, 0.14, '#ff3b30'], [0.14, 0.3, '#ff7a2c'], [0.3, red < 1 ? red : 1, light], [red, 1, '#ff3b30']].forEach((q) => { const z = Math.min(v, q[1]); if (v > q[0] && z > q[0]) line(edge('spine', q[0], z, 11), 7, !glow && q[1] <= 0.3 ? light : revs && glow && q[2] === light ? '#ff7a2c' : q[2], X); });
+            if (revs) { line(edge('spine', Bg.SHIFT / T.max, red, 11), 7, '#c89a18', X); line(edge('spine', red, 1, 11), 7, '#c8352c', X); }
             for (let i = 0; i <= marks; i++) { const h = y(i / marks), x = Bg.forgedX(F0.spine, h); line([[x, h], [x + (i % 2 ? 22 : 32), h]], 3, v >= i / marks ? '#ffffff' : '#aab3c0', X); }
             return;
         }
@@ -165,9 +166,10 @@ function drawBrackets(cv, x0, y0, k, m) {
         for (let n = 0; !bare && n <= S.max; n += S.step) { const q = Bg.point(n / S.max, right || boom ? 50 : n >= 100 ? 58 : 53, boom); text(String(right ? n / 1000 : n), X(q[0]), Math.min(604, q[1] + 7), 21, right && n >= S.red ? '#ff3b30' : '#dbe4f0', 'center'); }
         if (v >= 0 && !soft) { const a = at(v, 23), z = at(v, -22); cv.line(a[0], a[1], z[0], z[1], Math.max(1.5, 5 * k), '#ffffff'); }
     });
-    if (!track) text('MPH', pl.mph[0], pl.mph[1], 20, '#97a3b5', 'center'); if (!track) text('GEAR', pl.gear, pl.gearY[2], 16, '#97a3b5', 'center'); if (U.sign.u_kind[0] > 0) rect(Bg.SIGN.x + pl.sign[0], Bg.SIGN.y + pl.sign[1], Bg.SIGN.w, Bg.SIGN.h, 8, '#eef1f5');
+    if (!track) text('MPH', pl.mph[0], pl.mph[1], 20, '#97a3b5', 'center'); if (!track) text('GEAR', pl.gear, pl.gearY[2], 16, '#97a3b5', 'center'); if (U.sign.u_kind[0] > 0) rect(Bg.SIGN.x + U.sign.u_off[0], Bg.SIGN.y + U.sign.u_off[1], Bg.SIGN.w, Bg.SIGN.h, 8, '#eef1f5');
     if (U.right.u_badge[3] > 0) rect(pl.badge - U.right.u_badge[3], Bg.BADGE.y + pl.low - 17, U.right.u_badge[3], 34, 17, '#1b2533');
-    [0, 1].forEach((i) => { const g = Bt.gauge(cfg.gauges[i], {}), y = Bg.BAR.y[i], a = U.left.u_bars[i * 2], b = U.left.u_bars[i * 2 + 1]; text(g.label, pl.barX, y - 13, 18, '#97a3b5', 'left'); g.scale.forEach((t, j) => text(t, pl.barX + pl.bar * j / 2, y + 30, 16, '#97a3b5', ['left', 'center', 'right'][j])); rect(pl.barX, y, pl.bar, 10, 5, '#242932'); if (b > a) rect(pl.barX + pl.bar * a, y, pl.bar * (b - a), 10, 5, tone(U.left.u_level[i], light)); });
+    if (U.left.u_look[1] > 1.5) { [216, 272].forEach((y) => rect(pl.barX, y, pl.bar, 46, 10, '#141b26')); if (U.left.u_bars[1] >= 0) { rect(pl.barX, 334, pl.bar, 8, 4, '#242932'); rect(pl.barX, 334, pl.bar * U.left.u_bars[1], 8, 4, light); } }
+    else [0, 1].forEach((i) => { const g = Bt.gauge(cfg.gauges[i], {}), y = Bg.BAR.y[i], a = U.left.u_bars[i * 2], b = U.left.u_bars[i * 2 + 1]; text(g.label, pl.barX, y - 13, 18, '#97a3b5', 'left'); g.scale.forEach((t, j) => text(t, pl.barX + pl.bar * j / 2, y + 30, 16, '#97a3b5', ['left', 'center', 'right'][j])); rect(pl.barX, y, pl.bar, 10, 5, '#242932'); if (b > a) rect(pl.barX + pl.bar * a, y, pl.bar * (b - a), 10, 5, tone(U.left.u_level[i], light)); });
     [[(x) => x, U.left.u_ring[0], U.left.u_level[2], 2], [(x) => Bg.W - x, U.right.u_ring[0], U.right.u_level[0], 3]].forEach((q) => {
         if (forged) {
             const pts = [[150, 540], [112, 538], [88, 520], [62, 480], [40, 440], [33, 418], [43, 394]], g = Bt.gauge(cfg.gauges[q[3]], {}), n = Math.max(0, q[1]) * 6, cut = pts.slice(0, Math.floor(n) + 1), f0 = n - Math.floor(n), a = pts[Math.floor(n)], z = pts[Math.min(6, Math.floor(n) + 1)];
@@ -179,12 +181,16 @@ function drawBrackets(cv, x0, y0, k, m) {
         const g = Bt.gauge(cfg.gauges[q[3]], {}); [0, 1].forEach((i) => { const a = Bg.cornerPoint(i, -34); text(g.scale[i * 2], q[0](a[0]), a[1] + 6, 16, '#dbe4f0', 'center'); }); text(g.label, q[0](Bg.CORNER.value), 456, 16, '#97a3b5', 'center');
     });
     const D = { y: Bg.DIAL.y + pl.low, r: Bg.DIAL.r }, kind = U.right.u_kind[0], dc = P(pl.dial, D.y);
-    if (kind > 2) { rect(pl.card[0], Bg.CARD.y, pl.card[1], Bg.CARD.h, 16, '#18202d'); if (kind > 3) rect(pl.card[0] + 16, Bg.CARD.y + 16, 92, 92, 9, deep); }
+    if (kind === 6) [-104, 4].forEach((x) => [-54, 8].forEach((y) => rect(pl.dial + x, D.y + y, 100, 54, 10, '#141b26')));
+    else if (kind === 5) rect(pl.dial - 15, D.y - 28, 30, 68, 11, '#34e39a');
+    else if (kind > 2) { rect(pl.card[0], Bg.CARD.y, pl.card[1], Bg.CARD.h, 16, '#18202d'); if (kind > 3) rect(pl.card[0] + 16, Bg.CARD.y + 16, 92, 92, 9, deep); }
     else { cv.circle(dc[0], dc[1], D.r * k, '#4a5260'); cv.circle(dc[0], dc[1], Math.max(1, D.r * k - 1), '#07090c'); if (kind === 1 && U.right.u_mark[2]) { const q = P(pl.dial + U.right.u_mark[0], D.y + U.right.u_mark[1]); cv.circle(q[0], q[1], Math.max(2, 10 * k), '#ff3b30'); } }
     for (let i = 0; i < Bg.DOTS.n; i++) { const c = P(Bg.DOTS.x + i * Bg.DOTS.step, Bg.DOTS.y); cv.circle(c[0], c[1], Math.max(1.2, 5 * k), i === U.dots.u_dot[0] ? '#ffffff' : '#474747'); }
     if (page === 'map') text('Live phone map', 960, 300, 30, '#7dd3fc', 'center');
-    if (track) {
+    if (track && U.mid.u_rev[0] > -1.5) {
         const v = U.mid.u_rev[0]; [(x) => x, (x) => Bg.W - x].forEach((X) => { for (let i = 0; i <= 35; i++) { const u = i / 35, on = v >= u - 0.0001, hot = u >= Bg.REV.red / Bg.REV.max - 0.0001; line([Bg.trackPoint(u, -8), Bg.trackPoint(u, i % 5 ? 8 : 14)], 4, hot ? (on ? '#ff3b30' : '#7a1a20') : on ? light : '#7d889a', X); } });
+    }
+    if (track) {
         line([[840, Bg.TRACK.line], [1080, Bg.TRACK.line]], 2, '#aab3c0', (x) => x);
     }
     if (page === 'vehicle' || page === 'tpms') {

@@ -62,6 +62,8 @@ const MAP = { x: 416, y: 56, w: 1088, h: 480, src: { x: 0, y: 0, w: 1088, h: 480
 const EDGES = [{ x: 0, y: 0, w: 640, h: GROUND }, { x: 1280, y: 0, w: 640, h: GROUND }, { x: 640, y: 456, w: 640, h: GROUND - 456 }, { x: 640, y: 0, w: 640, h: 136 }];
 
 /** The track page: a scale of revs at each side of the gear and the speed. */
+/** With the forged ones the scale stands on the brackets themselves: shift marks from `shift` revs on, and the limit's sign under the bars. */
+const SIGN_LOW = { x: 332, y: 392 }, SIGN_LOW_RECT = { x: 324, y: 384, w: 76, h: 92 }, SHIFT = 5500;
 const TRACK = { x: 849.7, y: 303, r: 236, half: 1.084, line: 338 };
 const trackPoint = (u, off) => { const a = (u - 0.5) * 2 * TRACK.half, r = TRACK.r + (off || 0); return [TRACK.x - r * Math.cos(a), TRACK.y - r * Math.sin(a)]; };
 PLACES.forged = { bar: 262, gear: 1424, rpm: 1622, badge: 1666, dial: 1590, tires: [1562, 172], card: [1480, 262] };
@@ -69,5 +71,5 @@ Object.keys(PLACES).forEach((k) => { PLACES[k] = Object.assign({}, SPEEDO, PLACE
 Object.assign(PLACES.forged, { barX: 160, speed: [385, 168, 100], mph: [385, 193], sign: [92, 22], low: 24, value: 218, gearY: [168, 84, 193], revs: [140, 54], tireX: 244 });
 PLACES.carbon = PLACES.curve = PLACES.plain = PLACES.arc;      // the same curve without teeth and numerals: with chevrons on it, or bare
 
-module.exports = { W, GROUND, ARC, BOOM, FORGED, forgedX, BEZEL, TRACK, trackPoint, PLACES, SPEED, REV, point, FOOT, TOP, RECT_L, RECT_R, LEFT, RIGHT, SIGN, SIGN_RECT, BAR, CORNER, cornerPoint, BADGE, DIAL, CARD, MID_RECT, CAR, CALL, TIRE, COVER, WAVE,
+module.exports = { W, GROUND, ARC, BOOM, FORGED, forgedX, BEZEL, TRACK, trackPoint, SIGN_LOW, SIGN_LOW_RECT, SHIFT, PLACES, SPEED, REV, point, FOOT, TOP, RECT_L, RECT_R, LEFT, RIGHT, SIGN, SIGN_RECT, BAR, CORNER, cornerPoint, BADGE, DIAL, CARD, MID_RECT, CAR, CALL, TIRE, COVER, WAVE,
     PILLS_RECT, PILL, DOTS, DOTS_RECT, MAP, EDGES };
