@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.9.2 (2026-12-29)
+
+- **Brackets has a third shape, curved with chevrons:** one smooth thick curve at each side, a slanted mark every 10 mph and 500 revs, no numerals. It is the default now; the boomerang and
+  the round one with teeth are still under *Brackets: shape*.
+- Not in a car yet.
+
 ## Luma 2.9.1 (2026-12-29)
 
 - **Brackets has a second shape, the boomerang:** two slim angled arms with the scales outside of them, instead of round brackets with teeth. It is the default now; *Brackets: shape* on its

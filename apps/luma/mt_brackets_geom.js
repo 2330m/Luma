@@ -52,5 +52,7 @@ const DOTS = { x: 924, y: 60, step: 24, n: 4 }, DOTS_RECT = { x: 912, y: 50, w: 
 const MAP = { x: 416, y: 56, w: 1088, h: 480, src: { x: 0, y: 0, w: 1088, h: 480 }, whole: true, id: 'brackets' };
 const EDGES = [{ x: 0, y: 0, w: 640, h: GROUND }, { x: 1280, y: 0, w: 640, h: GROUND }, { x: 640, y: 456, w: 640, h: GROUND - 456 }, { x: 640, y: 0, w: 640, h: 136 }];
 
+PLACES.curve = PLACES.arc;      // the same curve, with chevrons on it instead of teeth and numerals
+
 module.exports = { W, GROUND, ARC, BOOM, PLACES, SPEED, REV, point, FOOT, TOP, RECT_L, RECT_R, LEFT, RIGHT, SIGN, SIGN_RECT, BAR, CORNER, cornerPoint, BADGE, DIAL, CARD, MID_RECT, CAR, CALL, TIRE, COVER, WAVE,
     PILLS_RECT, PILL, DOTS, DOTS_RECT, MAP, EDGES };

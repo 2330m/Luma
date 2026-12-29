@@ -58,8 +58,9 @@ for (let i = 0; i < 17; i++) POOL.r.push(layer('r' + i, 'r', 26, 64, 520));
 /* ---------------- the sheets: numerals, ticks, words ---------------- */
 const sheet = (r) => new Sheet(r.w, r.h, r.x, r.y);
 const words = (s, k, str, x, y, px, al, sp) => s.text(face(k), str, x, y, cap(k, px), { align: al || 'left', spacing: sp || 0 });
-function bracketSheet(right, boom) {
-    const s = sheet(right ? G.RECT_R : G.RECT_L), S = right ? G.REV : G.SPEED, X = (x) => (right ? G.W - x : x);
+function bracketSheet(right, shape) {
+    const s = sheet(right ? G.RECT_R : G.RECT_L), S = right ? G.REV : G.SPEED, X = (x) => (right ? G.W - x : x), boom = shape === 'boom';
+    if (shape === 'curve') return s;      // no numerals: the chevrons stand in the band itself
     for (let v = 0; v <= S.max; v += S.step) {
         const u = v / S.max, a = G.point(u, boom ? 19 : 25, boom), b = G.point(u, boom ? 30 : 34, boom), t = right ? String(v / 1000) : String(v), q = G.point(u, right || boom ? 50 : v >= 100 ? 58 : 53, boom);
         s.line(X(a[0]), a[1], X(b[0]), b[1], 2.5); words(s, 'b', t, X(q[0]), Math.min(604, q[1] + 7.5), 21, 'center');
@@ -129,7 +130,7 @@ function build(input) {
 
     /* the brackets, and the numbers over them */
     const calmph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null, hot = rpm !== null && rpm >= G.REV.red, fast = Vs.tooFast(s);
-    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], both = { u_bright: B1, u_light: light, u_deep: deep, u_hot: [cfg.glow ? 1 : 0], u_boom: boom };
+    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], both = { u_bright: B1, u_light: light, u_deep: deep, u_hot: [cfg.glow ? 1 : 0], u_boom: boom, u_look: [cfg.shape === 'arc' ? 0 : 1, cfg.shape === 'curve' ? 1 : 0] };
     U.speedo = Object.assign({ u_val: lit(calmph === DASH ? null : s.speedMph, G.SPEED.max) }, both); U.revs = Object.assign({ u_val: lit(rpm, G.REV.max) }, both);
     put('speed', calmph, 262, 142, 'center', 132, fast ? St.RED : dim(calmph, sport ? tone[0] : TXT));
     const gear = Ax.gearText(s), rev = Ax.show(rpm, ''), badge = Gs.resolveBadge(s.mode);
@@ -209,7 +210,7 @@ module.exports = {
     shaders: () => ({ ground: SH.ground(), bracket: SH.bracket(), left: SH.left(), right: SH.right(), sign: SH.sign(), dots: SH.dots(), mid: SH.mid(), pills: SH.pills() }),
     sheetSize: (e) => e.rect,
     painted: () => ({ car: car() }), paintSteps: () => [car], paintKey: () => 'once',
-    art: { speedo: (get) => bracketSheet(false, St.configOf(get).shape === 'boom'), revs: (get) => bracketSheet(true, St.configOf(get).shape === 'boom'), left: (get) => leftSheet(St.configOf(get)), right: (get) => rightSheet(St.configOf(get)), sign: signSheet },
+    art: { speedo: (get) => bracketSheet(false, St.configOf(get).shape), revs: (get) => bracketSheet(true, St.configOf(get).shape), left: (get) => leftSheet(St.configOf(get)), right: (get) => rightSheet(St.configOf(get)), sign: signSheet },
     artKey: (get) => St.configOf(get).gauges.concat(St.configOf(get).shape).join(),
     artKeys: { speedo: (get) => St.configOf(get).shape, revs: (get) => St.configOf(get).shape, left: (get) => St.configOf(get).gauges.slice(0, 3).concat(St.configOf(get).shape).join(), right: (get) => St.configOf(get).gauges[3] + St.configOf(get).shape, sign: () => 'once' },
 };

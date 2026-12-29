@@ -7,7 +7,7 @@ An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
-> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.9.1 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
+> **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.9.2 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
 ## Six designs
 
@@ -17,7 +17,7 @@ Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on th
 - **Glass Wing**, speed and gear on two smoked-glass wings, the phone's map between them. Choose it for any mode: no mode has it by default.
 - **Apex**, a tachometer that climbs and then runs across the whole cluster, with seven rows of your choice. For any mode; by default none.
 - **Vista**, the phone's map, the song, the tires or the dusk over the whole width, between two wings of glass. For any mode; by default none.
-- **Brackets**, speed and revs on two boomerangs or two round brackets with teeth, the car or the phone's map between them. For any mode; by default none.
+- **Brackets**, speed and revs on two heavy brackets, curved or as boomerangs, the car or the phone's map between them. For any mode; by default none.
 - **Horizon**, the phone's map across the screen. Default in COMFORT, SPORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
 ## Ring
@@ -125,7 +125,7 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 
 ![Brackets with the car between them](screenshots/70-brackets-car.png)
 
-- **Two shapes:** boomerangs (the default), or round brackets with teeth that light up as they are passed (every 10 mph and 500 revs).
+- **Three shapes:** curved with chevrons (the default; a chevron every 10 mph and 500 revs, no numerals), boomerangs with numerals, or round with numerals and teeth that light up.
 - **Speed** to 160 mph on the left, **revs** to 7,000 on the right, red from 6,000 and a white line at the 6,500 cut.
 - **Four pages** on the BC button: the car with four values that no gauge shows, the phone's map at its own size, the song in its cover's light, and the tires.
 - **Four gauges of your choice** (two bars, two corners): coolant, oil, boost, fuel, battery or electric power. **Two boxes** at the foot: ranges, this trip, tires or temperatures.
@@ -140,9 +140,9 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 | **Charging, violet, no red glow** | **For a petrol car, red** |
 | ![Charging](screenshots/75-brackets-power.png) | ![Petrol](screenshots/76-brackets-petrol.png) |
 
-**The round shape, with teeth**
-
-![Round](screenshots/77-brackets-round.png)
+| Round, with teeth | Boomerang |
+|---|---|
+| ![Round](screenshots/77-brackets-round.png) | ![Boomerang](screenshots/78-brackets-boomerang.png) |
 
 ## Horizon
 

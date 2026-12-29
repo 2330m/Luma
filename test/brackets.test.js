@@ -63,6 +63,11 @@ module.exports = {
         for (let v = 0; v <= 160; v += 20) { const q = P(v / 160, 50); assert.ok(q[0] - 20 > G.BAR.x + pl.bar || q[1] < 200 || q[1] > 360, 'bars ' + v); assert.ok(q[0] - 21 > G.SIGN.x + G.SIGN.w || q[1] - 9 > G.SIGN.y + G.SIGN.h, 'sign ' + v); }
         for (let v = 0; v <= 7; v++) { const q = right(v); assert.ok(q[1] < 190 || q[1] > 395 || q[0] < pl.card[0] && q[0] < pl.dial - G.DIAL.r, 'dial ' + v); assert.ok(q[1] > 190 || q[0] < pl.gear - 34, 'gear ' + v); }
     },
+    'the shapes: teeth only on the round one, chevrons only on the curved one, which has no numerals'() {
+        const look = (k) => build({}, {}, 'vehicle', { brkShape: k }).uniforms.revs, ink = (k) => { const h = B.art.speedo((q) => ({ brkShape: k })[q]); return (h.data || h.px || h.buf || h).reduce((a, x) => a + x, 0); };
+        assert.deepStrictEqual(S.SHAPES.map((k) => look(k).u_look.concat(look(k).u_boom)), [[1, 1, 0], [1, 0, 1], [0, 0, 0]]);
+        assert.strictEqual(ink('curve'), 0); assert.ok(ink('boom') > 0 && ink('arc') > 0);
+    },
     'nothing stands on the cluster twice: the car\'s callouts and the list have only what no gauge and no box shows'() {
         S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.GAUGES.forEach((a) => S.LOWS.forEach((l) => S.LOWS.forEach((r) => {
             const cfg = S.configOf((k) => ({ brkBar2: a, brkLowL: l, brkLowR: r, _petrol: petrol })[k]), low = S.lowerOf(cfg, page), shown = cfg.gauges.map((g) => S.gauge(g, signals()).label);
@@ -87,7 +92,7 @@ module.exports = {
         Object.keys(src).forEach((k) => { assert.ok(Buffer.byteLength(src[k]) < 16384, k); assert.ok((src[k].match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok(!/\bfor\b|\bwhile\b/.test(src[k]), k + ': no loops'); });
         assert.ok(B.EFFECTS.length + B.TEXTS.length + 1 <= 64); assert.strictEqual(B.id, 'brackets');
         S.CENTERS.forEach((page) => Object.keys(Gs.MODES).concat(null).forEach((modeName, i) => S.LOWS.forEach((low, j) => [long, SONG, null].forEach((media) => {
-            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2], brkShape: S.SHAPES[(i + (media ? 0 : 1)) % 2] };
+            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2], brkShape: S.SHAPES[(i + (media ? 0 : 1)) % 3] };
             const v = build({ speed: 270, fuelL: 46, rangeKm: 1600, soc: 100, evPower: -100, evRangeKm: 90, boost: 2.5, oil: 160, coolant: 125, consumption: 0.5, tripKm: 15000, tripMin: 5999, outside: -40, odoKm: 1500000, modeName, gLat: 1, gLon: 1, tyreP: { FL: 1.2, FR: 1.2, RL: 3.6, RR: 3.6 } }, { rpm: 7990, media, limit: { value: 130, us: j > 1 } }, page, set);
             B.EFFECTS.forEach((e) => { const names = (src[e.shader].match(/^uniform (?!sampler)\w+ (\w+)/gm) || []).map((u) => u.split(' ')[2]).filter((u) => own.indexOf(u) < 0); Object.keys(v.uniforms[e.name]).forEach((u) => assert.ok(own.indexOf(u) >= 0 || names.indexOf(u) >= 0, e.name + ': ' + u)); names.forEach((u) => assert.ok(v.uniforms[e.name][u], e.name + ' lacks ' + u)); });
             most = [0, 1].map((n) => Math.max(most[n], Object.keys(v.texts).filter((k) => new RegExp('^' + 'br'[n] + '\\d').test(k) && v.texts[k].text).length));

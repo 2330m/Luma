@@ -61,6 +61,7 @@ function bracket() {
     const A = G.ARC, R = G.REV;
     return HEAD + BOOM + `
 uniform float u_boom;    // 1: a boomerang, not a part of a circle
+uniform vec2 u_look;     // 1: no teeth, a round bright end in the needle's place; 1: chevrons
 uniform float u_val;     // how far it is lit, 0..1; below 0: no value
 uniform vec3 u_light;    // the colour, and the deep one at the top
 uniform vec3 u_deep;
@@ -84,29 +85,34 @@ void main() {
     float n = mix(${f(G.SPEED.teeth)}, ${f(R.teeth)}, right), red = mix(9.0, ${f(R.red / R.max)}, right), past = (u - u_val) * len;
     vec4 acc = over(vec4(0.0), ${RED}, 0.60 * pool);
     // the teeth: each is ${G.SPEED.max / G.SPEED.teeth} mph or ${R.max / R.teeth} revs, and lights up as it is passed
-    if (u_boom < 0.5 && o < -19.0 && u > 0.0 && u < 1.0) {
+    if (u_look.x < 0.5 && o < -19.0 && u > 0.0 && u < 1.0) {
         float t = u * n, i = floor(t), k = t - i, h = (k - 0.12) * ${f(A.tooth / 0.76)}, on = step((i + 0.5) / n, u_val), hot = step(red - 0.001, i / n);
         acc = over(acc, hot > 0.5 ? mix(${rgb('#6a1115')}, ${RED}, on) : mix(${rgb('#3a4452')}, lit((i + 0.5) / n), on), cov(max((-o - 20.0 - h) * 0.78, (k - 0.88) * ${f(A.len)} / n)));
     }
     if (d < 40.0) {
         vec3 rim = mix(mix(${rgb('#5f6b7c')}, ${rgb('#8b98ab')}, clamp(u * 2.6, 0.0, 1.0)), ${rgb('#f1f5f9')}, clamp((u - 0.5) * 2.0, 0.0, 1.0));
         rim = mix(rim, ${rgb('#ff4a3d')}, u_hot * clamp(1.0 - u * 3.6, 0.0, 1.0)) * mix(0.86, 1.0, step(0.0, o));
-        if (u_boom > 0.5) acc = over(acc, mix(u_light, ${RED}, u_hot * clamp(1.0 - u * 3.6, 0.0, 1.0)), 0.24 * exp(-max(d - 17.0, 0.0) * max(d - 17.0, 0.0) * 0.012));
+        if (u_look.x > 0.5) { float away = max(d - band.z, 0.0); acc = over(acc, mix(u_light, ${RED}, u_hot * clamp(1.0 - u * 3.6, 0.0, 1.0)), 0.24 * exp(-away * away * 0.012)); }
         acc = over(acc, rim, cov(d - band.z));
         acc = over(acc, ${RECESS}, cov(d - band.y));
         acc = over(acc, vec3(1.0), 0.05 * cov(max(abs(o + 10.0) - 4.5, d - band.y)));
         if (u > red) acc = over(acc, ${rgb('#5c0c10')}, cov(d - band.x));
         if (u_val > 0.003) {
             vec3 c = u > red ? ${RED} : lit(max(u, 0.0));
-            float tip = u_boom > 0.5 && past > 0.0 ? length(vec2(past, o)) - band.x : max(d - band.x, past - u_boom * 900.0), away = max(tip, 0.0);
+            float tip = u_look.x > 0.5 && past > 0.0 ? length(vec2(past, o)) - band.x : max(d - band.x, past - u_look.x * 900.0), away = max(tip, 0.0);
             acc = over(acc, c, 0.42 * exp(-away * away * 0.0075) * step(away, 26.0));
-            if (u_boom > 0.5) c = mix(c, vec3(1.0), 0.85 * clamp((past + 16.0) * 0.06, 0.0, 1.0));      // its end is bright: that is the pointer
+            if (u_look.x > 0.5) c = mix(c, vec3(1.0), 0.85 * clamp((past + 16.0) * 0.06, 0.0, 1.0));      // its end is bright: that is the pointer
             acc = over(acc, c, cov(tip));
             acc = over(acc, vec3(1.0), 0.32 * cov(max(abs(o - 6.0 + u_boom) - 2.5 + u_boom, max(past, -u * 600.0))));
             acc = over(acc, vec3(0.0), 0.22 * cov(max(abs(o + 8.0 - u_boom * 2.0) - 3.0 + u_boom, max(past, -u * 600.0))));
         }
+        // the chevrons: one every ${G.SPEED.max / G.SPEED.teeth} mph or ${R.max / R.teeth} revs
+        if (u_look.y > 0.5) {
+            float i = floor(u * n + 0.5), y = (u - i / n) * len + (o - 4.0) * 0.42;
+            if (i > 0.5 && i < n - 0.5) acc = over(acc, i / n > red - 0.001 && i / n > u_val ? ${RED} : vec3(1.0), mix(0.42, 0.72, step(i / n, u_val)) * cov(max(abs(y) * 0.92 - 1.4, abs(o - 3.0) - 12.0)));
+        }
         if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - ${f(R.cut / R.max)}) * len - 1.5, abs(o) - band.y)));
-        if (u_val >= 0.0 && u_boom < 0.5) {
+        if (u_val >= 0.0 && u_look.x < 0.5) {
             float k = max(abs(past) - 2.4, abs(o - 1.0) - 23.0);
             acc = over(acc, vec3(1.0), 0.35 * exp(-max(k, 0.0) * max(k, 0.0) * 0.03));
             acc = over(acc, vec3(1.0), cov(k));
