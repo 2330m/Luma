@@ -28,31 +28,46 @@ function boomPoint(u, off) {
     const g = (s - B.l1) / B.r, c = Math.cos(g), q = Math.sin(g);
     return [B.c[0] + (B.n1[0] * c - B.n1[1] * q) * (B.r + o), B.c[1] + (B.n1[0] * q + B.n1[1] * c) * (B.r + o)];
 }
+/**
+ * The forged one: three curves over y (the outer edge, the silver spine, the inner edge), each two slants with a round bend: x = c + a (y - y0) + b (sqrt((y - y0)^2 + w^2) - w).
+ * The scale runs straight up along y, from foot to top.
+ */
+const FORGED = { outer: [486.2, -0.2147, 269.7, 0.8865, 82.4], spine: [500.7, -0.2056, 267.4, 0.7357, 60.6], inner: [567.6, -0.1565, 270.6, 0.5468, 58.7], foot: 510, top: 96, y0: 76.5, y1: 526.5 };
+const forgedX = (c, y) => c[0] + c[1] * (y - c[2]) + c[3] * (Math.sqrt((y - c[2]) * (y - c[2]) + c[4] * c[4]) - c[4]);
 /** A point of the left one: u 0..1 along it, off px to the outside. */
 function point(u, off, boom) { if (boom) return boomPoint(u, off); const a = (u - 0.5) * 2 * ARC.half, r = ARC.r + (off || 0); return [ARC.x - r * Math.cos(a), ARC.y - r * Math.sin(a)]; }
 const FOOT = point(0), TOP = point(1);
 
 const RECT_L = { x: 340, y: 0, w: 392, h: 612 }, RECT_R = { x: W - 732, y: 0, w: 392, h: 612 };
-const LEFT = { x: 48, y: 160, w: 364, h: 392 }, RIGHT = { x: 1452, y: 128, w: 420, h: 424 };
-const SIGN = { x: 398, y: 62, w: 60, h: 76 }, SIGN_RECT = { x: 390, y: 54, w: 76, h: 92 };
-const BAR = { x: 120, h: 10, y: [248, 328] };
+const LEFT = { x: 20, y: 160, w: 424, h: 392 }, RIGHT = { x: 1380, y: 128, w: 520, h: 424 };
+const SIGN = { x: 398, y: 62, w: 60, h: 76 }, SIGN_RECT = { x: 390, y: 54, w: 172, h: 116 };
+const BAR = { h: 10, y: [248, 328] };
 /** A quarter ring in the lower corner: from its foot (0) up and out (1). */
 const CORNER = { x: 178, y: 424, r: 108, a: 0.68, value: 208 };
 const cornerPoint = (u, off) => { const g = Math.PI * (0.5 - CORNER.a * u), r = CORNER.r + (off || 0); return [CORNER.x - r * Math.cos(g), CORNER.y + r * Math.sin(g)]; };
+/** The forged one's corner gauge: its middle, the share of a turn from foot to top (radians), and where its three numbers stand. */
+const BEZEL = { x: 150, y: 430, span: 1.9, words: [[146, 519], [100, 475], [70, 417]] };
 const BADGE = { y: 149, h: 34 };
 const DIAL = { y: 276, r: 78, full: 0.8 }, CARD = { y: 196, h: 190, r: 16, thumb: 92, pad: 16 };
 /** What stands beside the brackets, for either shape: the bars' width, the gear, the end of the revs, the badge's end, the dial, the tires' line under it, the box. */
+const SPEEDO = { barX: 120, speed: [262, 142, 132], mph: [262, 178], sign: [0, 0], low: 0, value: 208, gearY: [142, 104, 172], revs: [112, 62], tireX: 260 };
 const PLACES = { arc: { bar: 280, gear: 1482, rpm: 1720, badge: 1720, dial: 1612, tires: [1584, 172], card: [1492, 266] }, boom: { bar: 200, gear: 1546, rpm: 1776, badge: 1756, dial: 1660, tires: [1586, 148], card: [1560, 198] } };
 const MID_RECT = { x: 596, y: 72, w: 728, h: 470 }, CAR = { x: 960, y: 315, k: 1.16, w: 205, h: 410 };
 const CALL = { y: [215, 395], left: 771, right: 1149 }, TIRE = { x: [700, 1220], y: [215, 395], w: 170, h: 106 };
 const COVER = { x: 848, y: 92, size: 224 }, WAVE = { x: 736, y: 446, n: 56, step: 8 };
 const PILLS_RECT = { x: 196, y: 541, w: 1528, h: 56 }, PILL = { y: 545, h: 48, r: 12, left: [198, 320], mid: [790, 340] };
-const DOTS = { x: 924, y: 60, step: 24, n: 4 }, DOTS_RECT = { x: 760, y: 0, w: 400, h: 76 };
+const DOTS = { x: 912, y: 60, step: 24, n: 5 }, DOTS_RECT = { x: 760, y: 0, w: 400, h: 76 };
 /** The phone's map, pixel for pixel, between the brackets; and the ground's strips round its middle, so that nothing is drawn over the map itself. */
 const MAP = { x: 416, y: 56, w: 1088, h: 480, src: { x: 0, y: 0, w: 1088, h: 480 }, whole: true, id: 'brackets' };
 const EDGES = [{ x: 0, y: 0, w: 640, h: GROUND }, { x: 1280, y: 0, w: 640, h: GROUND }, { x: 640, y: 456, w: 640, h: GROUND - 456 }, { x: 640, y: 0, w: 640, h: 136 }];
 
+/** The track page: a scale of revs at each side of the gear and the speed. */
+const TRACK = { x: 849.7, y: 303, r: 236, half: 1.084, line: 338 };
+const trackPoint = (u, off) => { const a = (u - 0.5) * 2 * TRACK.half, r = TRACK.r + (off || 0); return [TRACK.x - r * Math.cos(a), TRACK.y - r * Math.sin(a)]; };
+PLACES.forged = { bar: 262, gear: 1424, rpm: 1622, badge: 1666, dial: 1590, tires: [1562, 172], card: [1480, 262] };
+Object.keys(PLACES).forEach((k) => { PLACES[k] = Object.assign({}, SPEEDO, PLACES[k]); });
+Object.assign(PLACES.forged, { barX: 160, speed: [385, 168, 100], mph: [385, 193], sign: [92, 22], low: 24, value: 218, gearY: [168, 84, 193], revs: [140, 54], tireX: 244 });
 PLACES.carbon = PLACES.curve = PLACES.plain = PLACES.arc;      // the same curve without teeth and numerals: with chevrons on it, or bare
 
-module.exports = { W, GROUND, ARC, BOOM, PLACES, SPEED, REV, point, FOOT, TOP, RECT_L, RECT_R, LEFT, RIGHT, SIGN, SIGN_RECT, BAR, CORNER, cornerPoint, BADGE, DIAL, CARD, MID_RECT, CAR, CALL, TIRE, COVER, WAVE,
+module.exports = { W, GROUND, ARC, BOOM, FORGED, forgedX, BEZEL, TRACK, trackPoint, PLACES, SPEED, REV, point, FOOT, TOP, RECT_L, RECT_R, LEFT, RIGHT, SIGN, SIGN_RECT, BAR, CORNER, cornerPoint, BADGE, DIAL, CARD, MID_RECT, CAR, CALL, TIRE, COVER, WAVE,
     PILLS_RECT, PILL, DOTS, DOTS_RECT, MAP, EDGES };

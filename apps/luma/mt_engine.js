@@ -648,7 +648,7 @@ class Engine extends EventEmitter {
     /** Whether a g meter is on the cluster now: only then are its values asked for, many times a second. */
     _wantsG() {
         if (this.design === 'apex') return this.apexGet.rows.indexOf('gforce') >= 0;
-        if (this.design !== 'brackets' || (this.brackets.shown !== 'vehicle' && this.brackets.shown !== 'tpms') || BracketsState.configOf(this.get).dial !== 'g') return false;
+        if (this.design !== 'brackets' || (['vehicle', 'tpms', 'track'].indexOf(this.brackets.shown) < 0) || BracketsState.configOf(this.get).dial !== 'g') return false;
         if (this.sig) this.sig.want('g');
         return true;
     }

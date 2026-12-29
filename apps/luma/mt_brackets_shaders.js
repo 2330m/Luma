@@ -28,16 +28,21 @@ const BOOM = (() => {
 `;
 })();
 
+/** The forged one's edges. x of a curve at height y, and how it leans there. */
+const slant = (n, c) => `float t${n} = q.y - ${f(c[2])}, r${n} = sqrt(t${n} * t${n} + ${f(c[4] * c[4])}), x${n} = ${f(c[0] - c[3] * c[4])} + ${f(c[1])} * t${n} + ${f(c[3])} * r${n};`;
+const SMAX = 'float smax(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return max(a, b) + h * h * k * 0.25; }\n';
+
 /** Everything behind: black, open between the brackets on the map's page, with windows onto BMW's own signs. */
 function ground() {
     const A = G.ARC, M = G.MAP;
-    return HEAD + BOOM + `
+    return HEAD + BOOM + SMAX + `
 uniform vec3 u_base;
 uniform vec4 u_gearWin;
 uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
 uniform float u_map;     // 1: the phone's map is between the brackets
 uniform float u_boom;    // 1: they are boomerangs
+uniform float u_wing;    // 1: the forged ones, with a wing of dark glass at each side
 float win(vec2 p, vec4 r, float f) {
     if (r.z <= 0.0) return 1.0;
     vec2 q = max(r.xy - p, p - r.xy - r.zw);
@@ -50,8 +55,19 @@ void main() {
         float k = clamp(1.0 + (abs(p.y - ${f(M.y + M.h / 2)}) - ${f(M.h / 2)}) / 70.0, 0.0, 1.0);
         a = max(k * k * (3.0 - 2.0 * k), u_boom > 0.5 ? cov(-13.0 - boom(vec2(x, p.y)).y) : x < ${f(A.x)} ? 1.0 - cov(length(vec2(x, p.y) - ${v2(A.x, A.y)}) - ${f(A.r - 23)}) : 0.0);
     }
+    vec3 c = u_base;
+    if (u_wing > 0.5 && x < 720.0 && p.y < 580.0) {
+        vec2 q = vec2(x, p.y); ${slant('o', G.FORGED.outer)} ${slant('i', G.FORGED.inner)}
+        float d = smax(smax((72.0 - 0.118 * (x - 350.0) - p.y) * 0.993, (260.0 - x) * 0.694 + (105.0 - p.y) * 0.72, 40.0), smax((97.0 - x) * 0.856 + (p.y - 380.0) * 0.519, p.y - 575.0, 44.0), 70.0);
+        if (d < 1.5 && x < xo) {
+            float high = clamp(1.0 - abs(p.y - 290.0) / 330.0, 0.0, 1.0), near = clamp((xo - 6.0 - x) / 90.0, 0.0, 1.0);
+            c += vec3(0.088, 0.120, 0.152) * high * near * (1.0 - 0.30 * cov(xo - 158.0 - x)) * cov(d);
+            c = mix(c, ${rgb('#cfd8e4')}, (0.16 + 0.60 * high * high) * near * cov(abs(d + 1.2) - 1.1) * clamp(max((385.0 - p.y) / 40.0, (x - 178.0) / 40.0), 0.0, 1.0));
+        }
+        if (u_map > 0.5 && p.y < ${f(M.y + M.h)}) { float k = clamp(1.0 + (abs(p.y - ${f(M.y + M.h / 2)}) - ${f(M.h / 2)}) / 70.0, 0.0, 1.0); a = max(k * k * (3.0 - 2.0 * k), cov(x - xi + 3.0)); }
+    }
     if (p.x > 1180.0 && (p.y < 280.0 || p.y > 640.0)) a *= win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0);
-    gl_FragColor = vec4(u_base * u_bright, a * u_alive);
+    gl_FragColor = vec4(c * u_bright, a * u_alive);
 }
 `;
 }
@@ -61,7 +77,7 @@ function bracket() {
     const A = G.ARC, R = G.REV;
     return HEAD + BOOM + `
 uniform float u_boom;    // 1: a boomerang, not a part of a circle
-uniform vec2 u_look;     // 1: no teeth, a round bright end in the needle's place; 1: chevrons, 2: carbon
+uniform vec2 u_look;     // 1: no teeth, a round bright end in the needle's place; 1: chevrons, 2: carbon, 3: forged
 uniform float u_val;     // how far it is lit, 0..1; below 0: no value
 uniform vec3 u_light;    // the colour, and the deep one at the top
 uniform vec3 u_deep;
@@ -75,6 +91,49 @@ void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = p;
     float right = step(900.0, u_rect.x);
     if (right > 0.5) q.x = 1920.0 - p.x;
+    if (u_look.y > 2.5) {
+        if (q.y < 74.0 || q.y > 529.0) { gl_FragColor = vec4(0.0); return; }
+        ${slant('o', G.FORGED.outer)}
+        ${slant('s', G.FORGED.spine)}
+        ${slant('i', G.FORGED.inner)}
+        // both ends run out to a point inward
+        float up = max(102.0 - q.y, 0.0) / 26.0, dn = max(q.y - 511.0, 0.0) / 16.0, bow = dn * 6.0 - up * 3.8; up *= up; dn *= dn;
+        float lean = ${f(G.FORGED.spine[1])} + ${f(G.FORGED.spine[3])} * ts / rs + bow, c = inversesqrt(1.0 + lean * lean);
+        float o = (xo + 55.0 * up + 58.0 * dn - q.x) * c, s = (q.x - xs - 52.0 * up - 48.0 * dn) * c, i = (q.x - xi - 26.0 * up - 20.0 * dn) * c;
+        float u = (${f(G.FORGED.foot)} - q.y) * ${f(1 / (G.FORGED.foot - G.FORGED.top))}, d = max(max(o, i), max(${f(G.FORGED.y0)} - q.y, q.y - ${f(G.FORGED.y1)}));
+        if (o > 40.0 || i > 26.0) { gl_FragColor = vec4(0.0); return; }
+        float n = mix(${f(G.SPEED.max / G.SPEED.step)}, ${f(R.max / R.step)}, right), red = mix(9.0, ${f(R.red / R.max)}, right), past = (u - u_val) * ${f(G.FORGED.foot - G.FORGED.top)};
+        float bend = 1.0 / (1.0 + (q.y - 270.0) * (q.y - 270.0) * 0.00012), ends = clamp((q.y - 74.0) * 0.03, 0.0, 1.0) * clamp((529.0 - q.y) * 0.03, 0.0, 1.0), on = u_val < 0.0 ? 0.0 : cov(past), soft = u_val < 0.0 ? 0.0 : clamp(0.5 - past * 0.028, 0.0, 1.0); soft *= soft * (3.0 - 2.0 * soft);
+        vec3 fire = u > red ? ${RED} : right > 0.5 && u_hot > 0.5 ? mix(${RED}, ${rgb('#ff7a2c')}, clamp(u * 5.0, 0.0, 1.0)) : lit(max(u, 0.0));
+        vec4 acc = vec4(0.0);
+        if (o > 0.0) acc = over(acc, mix(fire, u_light, 0.25), 0.42 * exp(-o * o * 0.007) * ends * (0.18 + 0.82 * soft));
+        if (d < 1.5) {
+            // the lip outside of the spine, and the carbon: a twill, lighter at the bend
+            float w = mod(floor(p.x * 0.25) + floor(p.y * 0.34), 4.0), k = 1.0 - clamp((s - 14.0) / 60.0, 0.0, 1.0);
+            vec3 body = s < 0.0 ? mix(${rgb('#08090c')}, ${rgb('#3a414b')}, bend * clamp(1.0 + s * 0.04, 0.2, 1.0)) : ${rgb('#0a0c10')} + vec3(0.084, 0.087, 0.094) * step(w, 1.5) * (0.35 + 0.65 * bend) + 0.02 * k;
+            if (u > red && s > 0.0) body = mix(body, ${rgb('#7a1016')}, 0.55);
+            if (s > 19.0 && u > 0.90 && u < 0.99 && right < 0.5) body = mix(body, ${rgb('#46536e')}, 0.75 * step(fract((q.y + q.x * 0.28) * 0.095), 0.5));
+            acc = over(acc, body, cov(d));
+            acc = over(acc, vec3(0.0), 0.80 * cov(max(abs(s - 9.5) - 6.0, d)));
+            acc = over(acc, ${rgb('#66738a')}, 0.75 * cov(max(abs(s - 16.0) - 0.7, d)));
+            // the light: in the groove along the spine, and what falls from it onto the carbon
+            float foot = u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0), l = max(on, 0.60 * foot), lf = max(soft, 0.60 * foot), fall = max(s - 13.0, 0.0);
+            acc = over(acc, fire, lf * step(0.0, s) * 0.62 * exp(-fall * fall * 0.0045) * cov(d));
+            vec3 core = mix(fire, vec3(1.0), 0.85 * clamp((past + 12.0) * 0.08, 0.0, 1.0) * on);
+            acc = over(acc, core, l * cov(max(abs(s - 9.5) - 3.6, d)));
+            acc = over(acc, ${RED}, u_hot * cov(max(abs(q.y - 523.5) - 1.3, max(16.0 - s, d))));
+            if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - ${f(R.cut / R.max)}) * ${f(G.FORGED.foot - G.FORGED.top)} - 1.3, max(5.0 - s, d))));
+            acc = over(acc, mix(${rgb('#5d6673')}, ${rgb('#eef2f7')}, bend), cov(max(abs(i + 1.3) - 1.1, d)));
+            acc = over(acc, mix(${rgb('#4a515c')}, ${rgb('#c4ccd7')}, bend), cov(max(abs(o + 0.9) - 0.8, d)));
+        }
+        // the spine, and its spikes: one every ${G.SPEED.step} mph or ${R.step} revs, long and short in turn
+        float m = floor(clamp(u, 0.0, 1.0) * n + 0.5), y = abs(u - m / n) * ${f(G.FORGED.foot - G.FORGED.top)}, reach = m < 0.5 || m > n - 0.5 ? 19.0 : mix(34.0, 23.0, mod(m, 2.0)), j = (q.x - xs - 52.0 * up - 48.0 * dn) * inversesqrt(1.0 + (lean - bow) * (lean - bow)), h = 3.3 * (1.0 - j / reach);
+        vec3 steel = m / n > red - 0.002 && right > 0.5 ? mix(${rgb('#c06a6a')}, ${RED}, on) : mix(${rgb('#98a3b4')}, vec3(1.0), max(on, 0.55 * bend));
+        acc = over(acc, steel, cov(max(abs(s) - 2.3 - 1.3 * bend, max(80.0 - q.y, q.y - 524.0))));
+        if (j > -3.5 && j < reach && y < 7.0) { acc = over(acc, vec3(0.0), cov(y - h)); acc = over(acc, m / n > red - 0.002 && right > 0.5 ? steel : mix(${rgb('#b9c2cf')}, vec3(1.0), step(m / n - 0.001, u_val)), cov(max(abs(y - h) - 1.1, -3.5 - j))); }
+        ${OUT}
+        return;
+    }
     vec2 e = q - ${v2(A.x, A.y)}, w = (q - ${v2(G.FOOT[0], G.FOOT[1] + 5)}) * vec2(0.0125, 0.0417);
     vec2 at = u_boom > 0.5 ? boom(q) : vec2(0.0);
     float o = u_boom > 0.5 ? at.y : length(e) - ${f(A.r)}, pool = u_hot * max(1.0 - length(w), 0.0);
@@ -174,28 +233,51 @@ function corner() {
 }
 `;
 }
+/** The forged one's corner, in corner()'s place: a double silver line with ticks round a band of light. */
+function bezel() {
+    const K = G.BEZEL;
+    return SMAX + `vec4 bezel(vec4 acc, vec2 q, float v, vec3 c) {
+    vec2 e = q - ${v2(K.x, K.y)};
+    float r = length(e), u = (${f(Math.PI / 2)} - atan(e.y, -e.x)) * ${f(1 / K.span)}, d = smax(smax((32.0 - q.x) * 0.819 + (q.y - 452.0) * 0.575, q.y - 546.0, 50.0), (39.0 - q.x) * 0.894 + (392.0 - q.y) * 0.447, 40.0);
+    if (d > 3.0 || d < -44.0 || u < -0.03 || u > 1.03) return acc;
+    float in01 = cov(max(-u, u - 1.0) * ${f(K.span)} * r), g = u * 8.0, i = floor(g + 0.5), big = 1.0 - step(0.5, mod(i, 4.0)), z = abs(g - i) * ${f(K.span / 8)} * r;
+    acc = over(acc, ${rgb('#2b3a4a')}, 0.62 * in01 * clamp((d + 44.0) / 34.0, 0.0, 1.0) * cov(d + 5.0));
+    acc = over(acc, ${rgb('#a9b3c1')}, 0.70 * in01 * cov(abs(d) - 0.9));
+    acc = over(acc, ${rgb('#e9eef4')}, 0.95 * in01 * cov(abs(d + 6.0) - 1.5));
+    if (v >= 0.0) {
+        float past = (u - v) * ${f(K.span)} * r, k = max(abs(d + 14.0) - 4.0, max(past, -u * ${f(K.span)} * r)), t = max(k, 0.0);
+        acc = over(acc, c, 0.40 * exp(-t * t * 0.03) * in01); acc = over(acc, c, cov(k));
+    }
+    acc = over(acc, vec3(1.0), mix(0.55, 0.95, big) * cov(max(z - mix(0.7, 1.2, big), max(d + 6.0, -d - mix(12.0, 24.0, big)))));
+    if (v >= 0.0) { float k = max(abs(u - v) * ${f(K.span)} * r - 1.8, max(d + 3.0, -d - 27.0)), t = max(k, 0.0); acc = over(acc, ${RED}, 0.55 * exp(-t * t * 0.04)); acc = over(acc, ${rgb('#ff6a4d')}, cov(k)); }
+    return acc;
+}
+`;
+}
 /** level: 1 amber, 2 red; -1: power that comes back. */
 const TONE = `vec3 tone(float l, vec3 c) { return l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : l < -0.5 ? ${GREEN} : c; }\n`;
 
 /** The left side: two bars, the corner, and its words. */
 function left() {
     const B = G.BAR;
-    return HEAD + BOX + TONE + corner() + `
+    return HEAD + BOX + TONE + corner() + bezel() + `
 uniform vec4 u_bars;     // each bar: from, to (0..1; below 0: no value)
 uniform vec3 u_level;    // both bars' and the corner's
 uniform float u_ring;    // the corner, 0..1
 uniform vec3 u_light;
 uniform vec3 u_deep;
 uniform float u_wide;    // the bars' width
+uniform float u_bars0;   // and where they begin
+uniform vec2 u_look;     // 1: the forged one's corner; 1: the track page, which has the speed in its middle
 uniform vec2 u_at;       // where the bars' pointers stand (below 0: no value)
 uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec4 acc = vec4(0.0);
     if (p.y < 345.0) {
-        float low = step(300.0, p.y), y = p.y - mix(${f(B.y[0] + B.h / 2)}, ${f(B.y[1] + B.h / 2)}, low), x = (p.x - ${f(B.x)}) / u_wide;
+        float low = step(300.0, p.y), y = p.y - mix(${f(B.y[0] + B.h / 2)}, ${f(B.y[1] + B.h / 2)}, low), x = (p.x - u_bars0) / u_wide;
         if (abs(y) < 14.0) {
-            vec2 b = low > 0.5 ? u_bars.zw : u_bars.xy; float l = low > 0.5 ? u_level.y : u_level.x, k = box(vec2(p.x - ${f(B.x)} - u_wide * 0.5, y), vec2(u_wide * 0.5, ${f(B.h / 2)}), ${f(B.h / 2)});
+            vec2 b = low > 0.5 ? u_bars.zw : u_bars.xy; float l = low > 0.5 ? u_level.y : u_level.x, k = box(vec2(p.x - u_bars0 - u_wide * 0.5, y), vec2(u_wide * 0.5, ${f(B.h / 2)}), ${f(B.h / 2)});
             acc = over(acc, vec3(1.0), 0.14 * cov(k));
             if (b.y >= 0.0) acc = over(acc, tone(l, mix(u_deep, u_light, clamp(x, 0.0, 1.0))), cov(max(k, max(b.x - x, x - b.y) * u_wide)));
             float h = (low > 0.5 ? u_at.y : u_at.x), s = x * 6.0, e = abs(fract(s + 0.5) - 0.5) * u_wide / 6.0;
@@ -203,8 +285,8 @@ void main() {
             if (h >= 0.0) { float m = box(vec2((x - h) * u_wide, y), vec2(1.6, 8.0), 1.6); acc = over(acc, tone(l, u_light), 0.55 * exp(-max(m, 0.0) * max(m, 0.0) * 0.06)); acc = over(acc, vec3(1.0), cov(m)); }
         }
     }
-    if (p.y > 340.0 && p.x < 200.0) acc = corner(acc, p, u_ring, tone(u_level.z, u_light));
-    acc = over(acc, p.y > 366.0 && (p.x < 150.0 || p.y > 470.0) ? ${rgb('#dbe4f0')} : ${rgb('#97a3b5')}, texture2D(u_sheet, v_uv).r);
+    if (p.y > 340.0 && p.x < 200.0) acc = u_look.x > 0.5 ? bezel(acc, p, u_ring, tone(u_level.z, u_light)) : corner(acc, p, u_ring, tone(u_level.z, u_light));
+    acc = over(acc, p.y > 366.0 && (p.x < 164.0 || p.y > 470.0) ? ${rgb('#dbe4f0')} : ${rgb('#97a3b5')}, (u_look.y > 0.5 && p.y < 204.0 ? 0.0 : 1.0) * texture2D(u_sheet, v_uv).r);
     ${OUT}
 }
 `;
@@ -213,7 +295,7 @@ void main() {
 /** The right side: the driving mode's outline, the dial or the box, the corner, and its words. */
 function right() {
     const D = G.DIAL, K = G.CARD, b = G.BADGE;
-    return HEAD + BOX + TONE + FROST + corner() + `
+    return HEAD + BOX + TONE + FROST + corner() + bezel() + `
 uniform float u_kind;    // 1 the g meter, 2 the electric power, 3 a box, 4 a box with the song's cover
 uniform vec4 u_mark;     // the g meter's dot: x, y in px, 1: there is one; or the power -1..1, 0, 1: known
 uniform vec4 u_badge;    // the driving mode's colour, and its outline's width
@@ -221,6 +303,7 @@ uniform float u_ring;
 uniform float u_level;
 uniform float u_pic;     // 1: there is a cover
 uniform vec4 u_place;    // the dial's middle, the box's left end and width, the end of the driving mode's outline
+uniform vec3 u_look;     // 1: the forged one's corner; 1: the track page, which has the gear in its middle; how much lower the outline and the dial stand
 uniform vec3 u_light;
 uniform vec3 u_deep;
 uniform sampler2D u_sheet;
@@ -228,13 +311,13 @@ uniform sampler2D u_thumb;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec4 acc = vec4(0.0);
-    if (p.y < 170.0) {
+    if (p.y < 170.0 + u_look.z) {
         if (u_badge.w > 0.0) {
-            float d = box(p - vec2(u_place.w - u_badge.w * 0.5, ${f(b.y)}), vec2(u_badge.w * 0.5, ${f(b.h / 2)}), ${f(b.h / 2)});
+            float d = box(p - vec2(u_place.w - u_badge.w * 0.5, ${f(b.y)} + u_look.z), vec2(u_badge.w * 0.5, ${f(b.h / 2)}), ${f(b.h / 2)});
             acc = over(acc, u_badge.rgb, 0.14 * cov(d)); acc = over(acc, u_badge.rgb, cov(abs(d + 1.0) - 1.0));
         }
     } else if (p.x < u_place.y + u_place.z + 1.0 && p.y < 390.0) {
-        vec2 q = p - vec2(u_place.x, ${f(D.y)}); float r = length(q);
+        vec2 q = p - vec2(u_place.x, ${f(D.y)} + u_look.z); float r = length(q);
         if (u_kind > 2.5) {
             acc = frost(acc, box(p - vec2(u_place.y + u_place.z * 0.5, ${f(K.y + K.h / 2)}), vec2(u_place.z * 0.5, ${f(K.h / 2)}), ${f(K.r)}), (p.y - ${f(K.y)}) / ${f(K.h)});
             vec2 t = p - vec2(u_place.y + ${f(K.pad)}, ${f(K.y + K.pad)});
@@ -253,10 +336,10 @@ void main() {
             if (u_mark.z > 0.5) { float k = length(q - u_mark.xy); acc = over(acc, ${RED}, 0.5 * exp(-max(k - 10.0, 0.0) * max(k - 10.0, 0.0) * 0.012)); acc = over(acc, vec3(1.0), cov(k - 11.5)); acc = over(acc, ${RED}, cov(k - 9.5)); }
         }
     }
-    if (p.y > 340.0 && p.x > 1720.0) acc = corner(acc, vec2(1920.0 - p.x, p.y), u_ring, tone(u_level, u_light));
+    if (p.y > 340.0 && p.x > 1720.0) acc = u_look.x > 0.5 ? bezel(acc, vec2(1920.0 - p.x, p.y), u_ring, tone(u_level, u_light)) : corner(acc, vec2(1920.0 - p.x, p.y), u_ring, tone(u_level, u_light));
     // the g meter's own figures stand in the sheet, and show with it only
-    float ink = p.y > 176.0 && p.y < 362.0 && p.x < 1745.0 && (u_kind < 0.5 || u_kind > 1.5) ? 0.0 : 1.0;
-    acc = over(acc, p.y > 362.0 && (p.x > 1770.0 || p.y > 470.0) ? ${rgb('#dbe4f0')} : ${rgb('#97a3b5')}, ink * texture2D(u_sheet, v_uv).r);
+    float ink = (p.y > 176.0 + u_look.z && p.y < 362.0 + u_look.z && p.x < 1745.0 && (u_kind < 0.5 || u_kind > 1.5)) || (u_look.y > 0.5 && p.y < 176.0 + u_look.z) ? 0.0 : 1.0;
+    acc = over(acc, p.y > 362.0 && (p.x > 1756.0 || p.y > 470.0) ? ${rgb('#dbe4f0')} : ${rgb('#97a3b5')}, ink * texture2D(u_sheet, v_uv).r);
     ${OUT}
 }
 `;
@@ -267,9 +350,10 @@ function sign() {
     const S = G.SIGN;
     return HEAD + BOX + `
 uniform float u_kind;    // 0 none, 1 the plate, 2 the ring
+uniform vec2 u_off;      // where it stands
 uniform sampler2D u_sheet;
 void main() {
-    vec2 q = u_rect.xy + v_uv * u_rect.zw - ${v2(S.x + S.w / 2, S.y + S.h / 2)};
+    vec2 q = u_rect.xy + v_uv * u_rect.zw - u_off - ${v2(S.x + S.w / 2, S.y + S.h / 2)};
     vec4 acc = vec4(0.0);
     if (u_kind > 0.5) {
         float d = u_kind < 1.5 ? box(q, ${v2(S.w / 2, S.h / 2)}, 8.0) : length(q) - 34.0;
@@ -304,9 +388,11 @@ void main() {
 
 /** The center's own shapes: the car with its callouts or its tires, the song's cover and its progress. */
 function mid() {
-    const K = G.CAR, V = G.COVER, W = G.WAVE, T = G.TIRE, C = G.CALL;
+    const K = G.CAR, V = G.COVER, W = G.WAVE, T = G.TIRE, C = G.CALL, A = G.TRACK, R = G.REV;
     return HEAD + BOX + FROST + `
-uniform float u_page;    // 1 the car with its callouts, 2 the tires, 3 the song
+uniform float u_page;    // 1 the car with its callouts, 2 the tires, 3 the song, 4 the track page
+uniform float u_rev;     // its revs, 0..1 (below 0: no value)
+uniform float u_tires;   // how far the tires' boxes stand from the middle
 uniform vec4 u_warn;     // a tire: 0 good, 1 amber, 2 red, 3 no value
 uniform vec4 u_doors;    // 1: open. Front left, front right, rear left, rear right
 uniform vec2 u_lids;     // the hood, the trunk
@@ -318,7 +404,19 @@ uniform sampler2D u_car;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec4 acc = vec4(0.0);
-    if (u_page > 2.5) {
+    if (u_page > 3.5) {
+        // a tick every 100 revs at each side, long ones every 1,000; lit as they are passed
+        vec2 e = vec2(960.0 - abs(p.x - 960.0), p.y) - ${v2(A.x, A.y)};
+        float r = length(e), o = r - ${f(A.r)}, u = atan(-e.y, -e.x) * ${f(0.5 / A.half)} + 0.5, n = ${f(R.max / 100)};
+        if (abs(o) < 26.0 && u > -0.01 && u < 1.01) {
+            float i = floor(u * n + 0.5), z = abs(u * n - i) * ${f(2 * A.half * 100 / R.max)} * r, big = 1.0 - step(0.5, mod(i, 10.0)), on = step(i / n, u_rev + 0.0001) * step(0.0, u_rev), red = step(${f(R.red / R.max - 0.0001)}, i / n);
+            vec3 c = red > 0.5 ? mix(${rgb('#7a1a20')}, ${RED}, on) : mix(${rgb('#7d889a')}, i / n > ${f(5000 / R.max - 0.0001)} ? ${rgb('#ff8a2c')} : u_accent, on);
+            float k = max(z - mix(1.3, 1.9, big), abs(o - mix(0.0, 3.0, big)) - mix(8.0, 12.0, big));
+            acc = over(acc, c, on * 0.35 * exp(-max(k, 0.0) * max(k, 0.0) * 0.03)); acc = over(acc, c, cov(k));
+        }
+        float x = abs(p.x - 960.0), k = clamp(1.0 - x / 150.0, 0.0, 1.0);
+        acc = over(acc, vec3(1.0), 0.75 * min(k * 2.2, 1.0) * cov(abs(p.y - ${f(A.line)}) - 1.0));
+    } else if (u_page > 2.5) {
         if (u_song.z < 0.5) { gl_FragColor = vec4(0.0); return; }
         float g = max(1.0 - length((p - vec2(960.0, 305.0)) * vec2(0.00278, 0.00426)), 0.0);
         acc = over(acc, u_tint.rgb, u_tint.a * g);
@@ -360,7 +458,7 @@ void main() {
             acc = over(acc, u_accent, 0.70 * cov(max(abs(x - 130.0) - 44.0, abs(y) - 1.0)));
             acc = over(acc, u_accent, cov(length(vec2(x - 86.0, y)) - 5.0));
         } else {
-            float y = s.y < 0.0 ? ${f(T.y[0] - 9)} : ${f(T.y[1] - 9)}, d = box(vec2(abs(p.x - 960.0) - 260.0, p.y - y), ${v2(T.w / 2, T.h / 2)}, 16.0), l = s.y < 0.0 ? (s.x < 0.0 ? u_warn.x : u_warn.y) : (s.x < 0.0 ? u_warn.z : u_warn.w);
+            float y = s.y < 0.0 ? ${f(T.y[0] - 9)} : ${f(T.y[1] - 9)}, d = box(vec2(abs(p.x - 960.0) - u_tires, p.y - y), ${v2(T.w / 2, T.h / 2)}, 16.0), l = s.y < 0.0 ? (s.x < 0.0 ? u_warn.x : u_warn.y) : (s.x < 0.0 ? u_warn.z : u_warn.w);
             if (d < 2.0) {
                 acc = frost(acc, d, (p.y - y) * ${f(1 / T.h)} + 0.5);
                 if (l > 0.5 && l < 2.5) { vec3 c = l > 1.5 ? ${RED} : ${rgb('#fbb024')}; acc = over(acc, c, 0.16 * cov(d)); acc = over(acc, c, cov(abs(d + 1.0) - 1.0)); }

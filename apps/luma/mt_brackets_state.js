@@ -14,8 +14,8 @@ const Power = require('./mt_power');
 const Vs = require('./mt_vista_state');
 
 const num = (v) => typeof v === 'number' && isFinite(v);
-const CENTERS = ['vehicle', 'map', 'media', 'tpms'];
-const GAUGES = ['coolant', 'oil', 'boost', 'fuel', 'battery', 'power'], CORNERS = GAUGES.slice(0, 5), LOWS = ['range', 'trip', 'tires', 'temps'], DIALS = ['g', 'power'], SHAPES = ['carbon', 'curve', 'plain', 'boom', 'arc'];
+const CENTERS = ['vehicle', 'map', 'media', 'tpms', 'track'];
+const GAUGES = ['coolant', 'oil', 'boost', 'fuel', 'battery', 'power'], CORNERS = GAUGES.slice(0, 5), LOWS = ['range', 'trip', 'tires', 'temps'], DIALS = ['g', 'power'], SHAPES = ['forged', 'carbon', 'curve', 'plain', 'boom', 'arc'];
 const COLORS = { blue: ['Blue', '#38bdf8', '#1d5fe0'], ice: ['Ice', '#e8f4ff', '#7fa8d6'], amber: ['Amber', '#ffb02e', '#e06a00'], red: ['Red', '#ff5a4f', '#c8102e'], green: ['Green', '#34e39a', '#0a9a66'], violet: ['Violet', '#b79bff', '#6a3df0'] };
 const RED = '#ff3b30', AMBER = '#fbb024', GREEN = '#5ee6b0', DIM = '#97a3b5';
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -23,7 +23,7 @@ const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 function configOf(get) {
     const pick = (list, k, d) => (list.indexOf(get(k)) >= 0 ? get(k) : d), petrol = get('_petrol') === true;
     const ids = [pick(GAUGES, 'brkBar1', 'coolant'), pick(GAUGES, 'brkBar2', 'boost'), pick(CORNERS, 'brkCornerL', 'fuel'), pick(CORNERS, 'brkCornerR', 'oil')];
-    return { gauges: petrol ? Power.swap(ids, ['battery', 'power'], ['fuel', 'oil', 'coolant', 'boost']).map((g, i) => (g === 'none' ? ['coolant', 'boost', 'fuel', 'oil'][i] : g)) : ids, shape: pick(SHAPES, 'brkShape', 'carbon'), center: pick(CENTERS, 'brkCenter', 'vehicle'),
+    return { gauges: petrol ? Power.swap(ids, ['battery', 'power'], ['fuel', 'oil', 'coolant', 'boost']).map((g, i) => (g === 'none' ? ['coolant', 'boost', 'fuel', 'oil'][i] : g)) : ids, shape: pick(SHAPES, 'brkShape', 'forged'), center: pick(CENTERS, 'brkCenter', 'vehicle'),
         left: pick(LOWS, 'brkLowL', 'range'), right: pick(LOWS, 'brkLowR', 'trip'), dial: petrol ? 'g' : pick(DIALS, 'brkDial', 'g'), flip: get('brkFlipG') === true, color: own(COLORS, get('brkColor')) ? get('brkColor') : 'blue',
         glow: get('brkGlow') !== false, sport: get('brkSport') === true, limit: get('brkLimit') !== false, cover: get('brkCover') !== false, petrol };
 }
@@ -43,7 +43,7 @@ function gauge(id, s) {
 }
 /** The tires' page and the list beside the song have the tires already: there a box chosen for them has something else. */
 function lowerOf(cfg, page) {
-    const shown = page === 'map' || page === 'vehicle' ? [] : ['tires'], next = (k, no) => [k, 'range', 'trip', 'temps'].filter((q) => shown.indexOf(q) < 0 && q !== no)[0], left = next(cfg.left);
+    const shown = page === 'map' || page === 'vehicle' || page === 'track' ? [] : ['tires'], next = (k, no) => [k, 'range', 'trip', 'temps'].filter((q) => shown.indexOf(q) < 0 && q !== no)[0], left = next(cfg.left);
     return [left, next(cfg.right, left)];
 }
 function spare(cfg, s, n, page) {

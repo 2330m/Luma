@@ -44,7 +44,7 @@ module.exports = {
     'nothing made up: a car that sends nothing gives dashes on every page, no light and no bar'() {
         S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.LOWS.forEach((low) => S.DIALS.forEach((dial) => {
             const v = B.build({ signals: Vs.signalsOf({}, { rpm: null }), page, get: (k) => ({ _petrol: petrol, brkLowL: low, brkLowR: low, brkDial: dial })[k] });
-            words(v).forEach((w) => assert.ok(!/\d/.test(w), page + ': ' + w)); assert.ok(v.texts.speed.text === '–' && v.texts.rpm.text === '–' && v.texts.gear.text === '–');
+            words(v).forEach((w) => assert.ok(!/\d/.test(w) || (page === 'track' && /^([0246]|RPM × 1000)$/.test(w)), page + ': ' + w)); assert.strictEqual(v.uniforms.mid.u_rev[0], -1); assert.ok(v.texts.speed.text === '–' && v.texts.rpm.text === '–' && v.texts.gear.text === '–');
             assert.deepStrictEqual([v.uniforms.speedo.u_val[0], v.uniforms.revs.u_val[0], v.uniforms.left.u_ring[0], v.uniforms.right.u_ring[0], v.uniforms.left.u_bars[1], v.uniforms.right.u_mark[2], v.uniforms.sign.u_kind[0], v.uniforms.pills.u_song[0]], [-1, -1, -1, -1, -1, 0, 0, 0]);
             Object.keys(v.uniforms).forEach((l) => Object.keys(v.uniforms[l]).forEach((u) => v.uniforms[l][u].forEach((x) => assert.ok(typeof x === 'number' && isFinite(x), l + '.' + u))));
         }))));
@@ -60,13 +60,13 @@ module.exports = {
         const B = G.BOOM, P = (u, o) => G.point(u, o, true), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
         assert.ok(d(P(0), B.a) < 0.01 && d(P(1), B.b) < 0.01); let n = 0; for (let i = 0; i < 1000; i++) { const s = d(P(i / 1000), P((i + 1) / 1000)); n += s; assert.ok(near(s, B.len / 1000, 0.01), 'even at ' + i); } assert.ok(near(n, B.len, 0.1));
         const pl = G.PLACES.boom, right = (v) => { const q = P(v / 7, 50); return [G.W - q[0] + 8, q[1]]; };
-        for (let v = 0; v <= 160; v += 20) { const q = P(v / 160, 50); assert.ok(q[0] - 20 > G.BAR.x + pl.bar || q[1] < 200 || q[1] > 360, 'bars ' + v); assert.ok(q[0] - 21 > G.SIGN.x + G.SIGN.w || q[1] - 9 > G.SIGN.y + G.SIGN.h, 'sign ' + v); }
+        for (let v = 0; v <= 160; v += 20) { const q = P(v / 160, 50); assert.ok(q[0] - 20 > pl.barX + pl.bar || q[1] < 200 || q[1] > 360, 'bars ' + v); assert.ok(q[0] - 21 > G.SIGN.x + G.SIGN.w || q[1] - 9 > G.SIGN.y + G.SIGN.h, 'sign ' + v); }
         for (let v = 0; v <= 7; v++) { const q = right(v); assert.ok(q[1] < 190 || q[1] > 395 || q[0] < pl.card[0] && q[0] < pl.dial - G.DIAL.r, 'dial ' + v); assert.ok(q[1] > 190 || q[0] < pl.gear - 34, 'gear ' + v); }
     },
     'the shapes: teeth only on the round one, chevrons only on the curved one, which has no numerals'() {
         const look = (k) => build({}, {}, 'vehicle', { brkShape: k }).uniforms.revs, ink = (k) => { const h = B.art.speedo((q) => ({ brkShape: k })[q]); return (h.data || h.px || h.buf || h).reduce((a, x) => a + x, 0); };
-        assert.deepStrictEqual(S.SHAPES.map((k) => look(k).u_look.concat(look(k).u_boom)), [[1, 2, 0], [1, 1, 0], [1, 0, 0], [1, 0, 1], [0, 0, 0]]);
-        assert.strictEqual(ink('carbon') + ink('curve') + ink('plain'), 0); assert.ok(ink('boom') > 0 && ink('arc') > 0);
+        assert.deepStrictEqual(S.SHAPES.map((k) => look(k).u_look.concat(look(k).u_boom)), [[1, 3, 0], [1, 2, 0], [1, 1, 0], [1, 0, 0], [1, 0, 1], [0, 0, 0]]);
+        assert.strictEqual(ink('forged') + ink('carbon') + ink('curve') + ink('plain'), 0); assert.ok(ink('boom') > 0 && ink('arc') > 0);
     },
     'an open door, trunk or hood: named in red on every page, shown on the car, and never without the car saying so'() {
         const v = (doors, page) => build({ doors }, {}, page || 'vehicle'), title = (d, p) => v(d, p).texts.title.text;
@@ -79,6 +79,15 @@ module.exports = {
         const p = (over, o, set) => build(over, o, 'vehicle', set).uniforms.pills; assert.deepStrictEqual(p({}, { media: SONG }).u_range, [-1, 0.72, 0.639, 0]); assert.ok(near(p({}, { media: SONG }).u_prog[0], 0.58, 0.005));
         assert.deepStrictEqual(p({ soc: null, fuelL: null }, {}).u_range, [-1, -1, -1, 0]); assert.strictEqual(p({}, {}).u_prog[0], -1); assert.deepStrictEqual(p({ fuelL: 4 }, {}, { _petrol: true, brkLowL: 'trip', brkLowR: 'range' }).u_range, [1, -1, 0.087, 1]); assert.strictEqual(p({}, {}, { brkLowL: 'trip', brkLowR: 'temps' }).u_range[0], 0);
         const m = (mode) => build({ mode, modeName: mode }).texts.mode.color; assert.ok(m('sport')[0] > 0.9 && m('sport')[1] < 0.4); assert.ok(m('comfort')[2] > 0.9);
+    },
+    'the forged brackets: nine spikes for 0 to 160 mph, an edge on both sides of the spine all the way, clear of what is beside them'() {
+        const F0 = G.FORGED, x = (k, y) => G.forgedX(F0[k], y), pl = G.PLACES.forged; assert.strictEqual(G.SPEED.max / G.SPEED.step + 1, 9);
+        for (let y = F0.top; y <= 480; y += 6) { assert.ok(x('outer', y) + 4 < x('spine', y) && x('spine', y) + 30 < x('inner', y), 'at ' + y); if (y > 222 && y < 372) assert.ok(pl.barX + pl.bar + 30 < x('outer', y), 'bars at ' + y); if (y > 84 && y < 162) assert.ok(G.SIGN.x + pl.sign[0] + G.SIGN.w + 6 < x('outer', y), 'sign at ' + y); }
+        assert.ok(pl.card[0] > G.W - x('outer', 200) + 20 && pl.gear - 34 > G.W - x('outer', 168));
+    },
+    'the track page: the gear and the speed in the middle and nowhere else, the revs at both sides of them'() {
+        const v = build({}, { rpm: 3500 }, 'track'), t = v.texts; assert.ok(near(v.uniforms.mid.u_rev[0], 0.5, 1e-3)); assert.ok(t.speed.x > 800 && t.speed.x < 1000 && t.gear.x > 850 && t.gear.x < 1000); assert.deepStrictEqual([v.uniforms.left.u_look[1], v.uniforms.right.u_look[1]], [1, 1]);
+        assert.strictEqual(words(v).filter((w) => w === '68').length, 1);
     },
     'nothing stands on the cluster twice: the car\'s callouts and the list have only what no gauge and no box shows'() {
         S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.GAUGES.forEach((a) => S.LOWS.forEach((l) => S.LOWS.forEach((r) => {
@@ -104,7 +113,7 @@ module.exports = {
         Object.keys(src).forEach((k) => { assert.ok(Buffer.byteLength(src[k]) < 16384, k); assert.ok((src[k].match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok(!/\bfor\b|\bwhile\b/.test(src[k]), k + ': no loops'); });
         assert.ok(B.EFFECTS.length + B.TEXTS.length + 1 <= 64); assert.strictEqual(B.id, 'brackets');
         S.CENTERS.forEach((page) => Object.keys(Gs.MODES).concat(null).forEach((modeName, i) => S.LOWS.forEach((low, j) => [long, SONG, null].forEach((media) => {
-            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2], brkShape: S.SHAPES[(i + (media ? 0 : 1)) % 5] };
+            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2], brkShape: S.SHAPES[(i + (media ? 0 : 1)) % 6] };
             const v = build({ speed: 270, fuelL: 46, rangeKm: 1600, soc: 100, evPower: -100, evRangeKm: 90, boost: 2.5, oil: 160, coolant: 125, consumption: 0.5, tripKm: 15000, tripMin: 5999, outside: -40, odoKm: 1500000, modeName, gLat: 1, gLon: 1, tyreP: { FL: 1.2, FR: 1.2, RL: 3.6, RR: 3.6 } }, { rpm: 7990, media, limit: { value: 130, us: j > 1 } }, page, set);
             B.EFFECTS.forEach((e) => { const names = (src[e.shader].match(/^uniform (?!sampler)\w+ (\w+)/gm) || []).map((u) => u.split(' ')[2]).filter((u) => own.indexOf(u) < 0); Object.keys(v.uniforms[e.name]).forEach((u) => assert.ok(own.indexOf(u) >= 0 || names.indexOf(u) >= 0, e.name + ': ' + u)); names.forEach((u) => assert.ok(v.uniforms[e.name][u], e.name + ' lacks ' + u)); });
             most = [0, 1].map((n) => Math.max(most[n], Object.keys(v.texts).filter((k) => new RegExp('^' + 'br'[n] + '\\d').test(k) && v.texts[k].text).length));
@@ -136,6 +145,6 @@ module.exports = {
         const run = (n) => { for (let i = 0; i < n; i++) { t += 100; Object.keys(T0).forEach((k) => eng.tele.set(k, T0[k])); eng.tele.set('mode', 'sport'); eng.tele.set('modeName', 'sport'); eng.tele.set('rpm', 2000); eng._tick(); } }, page = () => eng.status().brackets.page;
         run(25); assert.ok(eng.decision.show && eng.design === 'brackets' && out.shown); assert.strictEqual(page(), 'vehicle'); assert.ok(want.indexOf('g') >= 0); assert.strictEqual(out.view.uniforms.right.u_mark[2], 1);
         eng.nextPage(); run(3); assert.strictEqual(page(), 'media', 'no phone, no map'); want.length = 0; run(5); assert.ok(want.indexOf('g') < 0 && want.indexOf('doors') >= 0); eng.nextPage(); run(3); assert.strictEqual(page(), 'tpms');
-        eng.map.playing = true; run(3); assert.ok(out.slot === G.MAP && out.seen === false, 'kept hidden on other pages'); eng.nextPage(); run(3); eng.nextPage(); run(20); assert.strictEqual(page(), 'map'); assert.strictEqual(out.seen, true); assert.deepStrictEqual(out.view.hide.slice(0, 2), ['bg', 'mid']); eng.map.stop();
+        eng.map.playing = true; run(3); assert.ok(out.slot === G.MAP && out.seen === false, 'kept hidden on other pages'); eng.nextPage(); run(3); assert.strictEqual(page(), 'track'); want.length = 0; run(3); assert.ok(want.indexOf('g') >= 0); eng.nextPage(); run(3); eng.nextPage(); run(20); assert.strictEqual(page(), 'map'); assert.strictEqual(out.seen, true); assert.deepStrictEqual(out.view.hide.slice(0, 2), ['bg', 'mid']); eng.map.stop();
     },
 };

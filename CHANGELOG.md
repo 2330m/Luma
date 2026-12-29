@@ -1,5 +1,13 @@
 # Changelog
 
+## Luma 2.10.0 (2026-12-29)
+
+- **Brackets, forged: the new default shape.** A silver spine with spikes on a carbon body, in the groove beside it the light for speed and revs, red at the foot; a wing of dark glass
+  with a silver edge behind each side's gauges, and a double silver line with ticks round the two corner gauges. The spikes are a scale: every 20 mph and every 1,000 revs. The speed and
+  the revs stand nearer to the middle. The other five shapes are still under *Brackets: shape*.
+- **A track page** (every shape; the BC button, or *Brackets: center*): the gear and the speed large in the middle, the revs at both sides with a tick every 100, red from 6,000.
+- Not in a car yet.
+
 ## Luma 2.9.5 (2026-12-29)
 
 - **Brackets in carbon, the new default:** a woven body with silver notches, a strip of light for speed and revs along the inner side, a fine scale with a pointer inside of it, blue light

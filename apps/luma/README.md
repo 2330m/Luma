@@ -1,4 +1,4 @@
-# Luma (`luma`) 2.9.5
+# Luma (`luma`) 2.10.0
 
 <img src="icon.png" width="72" align="left" alt="Luma icon">
 

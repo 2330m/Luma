@@ -314,7 +314,7 @@ class Page {
             buttons: [this.demoButton(st, 'apex'), ['Next page', () => eng.nextPage(), 'apage', ''], ['Default rows', () => rows(Ax.DEFAULT_ROWS), 'arows', ''], ['Sport rows', () => rows(eng.sportRows()), 'asport', '']] });
     }
     bracketsTab(cv, bottom, st) {
-        this.design(cv, bottom, { id: 'brackets', keys: BRACKETS_KEYS, foot: 'The BC button steps the center: the car, the phone\'s map if there is one, song, tires.',
+        this.design(cv, bottom, { id: 'brackets', keys: BRACKETS_KEYS, foot: 'The BC button steps the center: the car, the phone\'s map if there is one, song, tires, track.',
             buttons: [this.demoButton(st, 'brackets'), ['Next page', () => this.eng.nextPage(), 'bpage', '']] });
     }
     vistaTab(cv, bottom, st) {
