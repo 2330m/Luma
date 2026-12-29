@@ -1,5 +1,14 @@
 # Changelog
 
+## Luma 2.9.5 (2026-12-29)
+
+- **Brackets in carbon, the new default:** a woven body with silver notches, a strip of light for speed and revs along the inner side, a fine scale with a pointer inside of it, blue light
+  on the left and red on the right, and a plate behind the page's name. The other four shapes are still under *Brackets: shape*.
+- **More to read, in every shape:** the two bars have marks and a white pointer; the ranges' box shows how full the battery and the tank are; the song's box how far the song is; the four
+  tire pressures stand as the wheels do.
+- **SPORT keeps your color** and names the mode in red. *Brackets: amber in Sport modes* brings the amber back.
+- Not in a car yet.
+
 ## Luma 2.9.4 (2026-12-29)
 
 - **Brackets shows what stands open:** a door, the trunk or the hood is named in red at the top on every page, and shown in red on the car (the car's and the tires' page). It is the

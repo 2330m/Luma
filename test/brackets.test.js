@@ -38,7 +38,7 @@ module.exports = {
     },
     'the values as the design writes them'() {
         const w = words(build({}, { media: SONG, limit: { value: 65, us: true } }));
-        ['68', '65', '5', 'HYBRID', '1,400', 'RPM', 'VEHICLE', '203', '8.4', '64', '214', '0.22', '72', '18', 'BATTERY', 'E-POWER', 'Paper Lanterns', '· Mira Holt', 'OK  '].forEach((x) => assert.ok(w.indexOf(x) >= 0, x + ' in ' + w.join('|')));
+        ['68', '65', '5', 'HYBRID', '1,400', 'RPM', 'VEHICLE', '203', '8.4', '64', '214', '0.22', '72', '18', 'BATTERY', 'E-POWER', 'Paper Lanterns', '· Mira Holt', 'TIRES OK'].forEach((x) => assert.ok(w.indexOf(x) >= 0, x + ' in ' + w.join('|')));
         const t = words(build(FLAT, {}, 'tpms')); assert.ok(t.indexOf('28') >= 0 && t.indexOf('FRONT RIGHT') >= 0); assert.deepStrictEqual(build(FLAT, {}, 'tpms').uniforms.mid.u_warn, [0, 2, 0, 0]);
     },
     'nothing made up: a car that sends nothing gives dashes on every page, no light and no bar'() {
@@ -65,8 +65,8 @@ module.exports = {
     },
     'the shapes: teeth only on the round one, chevrons only on the curved one, which has no numerals'() {
         const look = (k) => build({}, {}, 'vehicle', { brkShape: k }).uniforms.revs, ink = (k) => { const h = B.art.speedo((q) => ({ brkShape: k })[q]); return (h.data || h.px || h.buf || h).reduce((a, x) => a + x, 0); };
-        assert.deepStrictEqual(S.SHAPES.map((k) => look(k).u_look.concat(look(k).u_boom)), [[1, 1, 0], [1, 0, 0], [1, 0, 1], [0, 0, 0]]);
-        assert.strictEqual(ink('curve') + ink('plain'), 0); assert.ok(ink('boom') > 0 && ink('arc') > 0);
+        assert.deepStrictEqual(S.SHAPES.map((k) => look(k).u_look.concat(look(k).u_boom)), [[1, 2, 0], [1, 1, 0], [1, 0, 0], [1, 0, 1], [0, 0, 0]]);
+        assert.strictEqual(ink('carbon') + ink('curve') + ink('plain'), 0); assert.ok(ink('boom') > 0 && ink('arc') > 0);
     },
     'an open door, trunk or hood: named in red on every page, shown on the car, and never without the car saying so'() {
         const v = (doors, page) => build({ doors }, {}, page || 'vehicle'), title = (d, p) => v(d, p).texts.title.text;
@@ -74,6 +74,11 @@ module.exports = {
         S.CENTERS.forEach((p) => assert.strictEqual(title(['FR'], p), 'DOOR OPEN')); assert.deepStrictEqual(v(['FL', 'RR', 'trunk']).uniforms.mid.u_doors.concat(v(['FL', 'RR', 'trunk']).uniforms.mid.u_lids), [1, 0, 0, 1, 0, 1]);
         assert.deepStrictEqual(v(null).uniforms.mid.u_doors, [0, 0, 0, 0]);
         const read = require(A + 'mer_feed').read.doors; assert.deepStrictEqual([read({ statusDoorSwitchDRD: 1, statusDoorSwitchPSD: 0, statusDoorSwitchPSDR: 3 }), read(null)], [['FL'], null]);
+    },
+    'the bars in the boxes: the battery, the tank and the song as far as they are; none without a value; a Sport mode is named in red'() {
+        const p = (over, o, set) => build(over, o, 'vehicle', set).uniforms.pills; assert.deepStrictEqual(p({}, { media: SONG }).u_range, [-1, 0.72, 0.639, 0]); assert.ok(near(p({}, { media: SONG }).u_prog[0], 0.58, 0.005));
+        assert.deepStrictEqual(p({ soc: null, fuelL: null }, {}).u_range, [-1, -1, -1, 0]); assert.strictEqual(p({}, {}).u_prog[0], -1); assert.deepStrictEqual(p({ fuelL: 4 }, {}, { _petrol: true, brkLowL: 'trip', brkLowR: 'range' }).u_range, [1, -1, 0.087, 1]); assert.strictEqual(p({}, {}, { brkLowL: 'trip', brkLowR: 'temps' }).u_range[0], 0);
+        const m = (mode) => build({ mode, modeName: mode }).texts.mode.color; assert.ok(m('sport')[0] > 0.9 && m('sport')[1] < 0.4); assert.ok(m('comfort')[2] > 0.9);
     },
     'nothing stands on the cluster twice: the car\'s callouts and the list have only what no gauge and no box shows'() {
         S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.GAUGES.forEach((a) => S.LOWS.forEach((l) => S.LOWS.forEach((r) => {
@@ -85,10 +90,10 @@ module.exports = {
     },
     'warnings keep their colors: hot oil and coolant, a low tank, a flat tire'() {
         const u = (over, set) => build(over, {}, 'vehicle', set).uniforms; assert.deepStrictEqual(u({ coolant: 112 }).left.u_level, [1, 0, 0]); assert.deepStrictEqual(u({ coolant: 119, fuelL: 4 }).left.u_level, [2, 0, 1]); assert.deepStrictEqual([u({ oil: 129 }).right.u_level[0], u({ oil: 130 }).right.u_level[0], u({ oil: 141 }).right.u_level[0]], [0, 1, 2]);
-        assert.ok(words(build(FLAT)).indexOf('TIRE LOW  ') >= 0); assert.ok(words(build(FLAT, {}, 'map', { brkLowR: 'tires' })).indexOf('TIRE LOW   ') >= 0); assert.strictEqual(u({ evPower: -45 }, { brkBar1: 'power' }).left.u_level[0], -1); assert.deepStrictEqual(u({ evPower: -50 }, { brkBar1: 'power' }).left.u_bars.slice(0, 2), [0.25, 0.5]);
+        assert.ok(words(build(FLAT)).indexOf('TIRE LOW') >= 0); assert.ok(words(build(FLAT, {}, 'map', { brkLowR: 'tires' })).indexOf('TIRE LOW   ') >= 0); assert.strictEqual(u({ evPower: -45 }, { brkBar1: 'power' }).left.u_level[0], -1); assert.deepStrictEqual(u({ evPower: -50 }, { brkBar1: 'power' }).left.u_bars.slice(0, 2), [0.25, 0.5]);
     },
     'amber only in Sport modes, and only if that is on; the red foot can go'() {
-        const c = (mode, set) => build({ mode, modeName: mode }, {}, 'vehicle', set).uniforms.revs, hex = (h) => [1, 3, 5].map((i) => Math.round(parseInt(h.substr(i, 2), 16) / 255 * 1000) / 1000);
+        const c = (mode, set) => build({ mode, modeName: mode }, {}, 'vehicle', Object.assign({ brkSport: true }, set)).uniforms.revs, hex = (h) => [1, 3, 5].map((i) => Math.round(parseInt(h.substr(i, 2), 16) / 255 * 1000) / 1000);
         assert.deepStrictEqual(c('sport').u_light, hex(S.COLORS.amber[1])); assert.deepStrictEqual(c('comfort').u_light, hex(S.COLORS.blue[1])); assert.deepStrictEqual(c('sport', { brkSport: false, brkColor: 'green' }).u_light, hex(S.COLORS.green[1])); assert.deepStrictEqual([c('sport').u_hot[0], c('sport', { brkGlow: false }).u_hot[0]], [1, 0]);
     },
     'the g meter: speeding up moves the dot up, a hard corner stays on the dial, the mirror turns it'() {
@@ -99,7 +104,7 @@ module.exports = {
         Object.keys(src).forEach((k) => { assert.ok(Buffer.byteLength(src[k]) < 16384, k); assert.ok((src[k].match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok(!/\bfor\b|\bwhile\b/.test(src[k]), k + ': no loops'); });
         assert.ok(B.EFFECTS.length + B.TEXTS.length + 1 <= 64); assert.strictEqual(B.id, 'brackets');
         S.CENTERS.forEach((page) => Object.keys(Gs.MODES).concat(null).forEach((modeName, i) => S.LOWS.forEach((low, j) => [long, SONG, null].forEach((media) => {
-            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2], brkShape: S.SHAPES[(i + (media ? 0 : 1)) % 4] };
+            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2], brkShape: S.SHAPES[(i + (media ? 0 : 1)) % 5] };
             const v = build({ speed: 270, fuelL: 46, rangeKm: 1600, soc: 100, evPower: -100, evRangeKm: 90, boost: 2.5, oil: 160, coolant: 125, consumption: 0.5, tripKm: 15000, tripMin: 5999, outside: -40, odoKm: 1500000, modeName, gLat: 1, gLon: 1, tyreP: { FL: 1.2, FR: 1.2, RL: 3.6, RR: 3.6 } }, { rpm: 7990, media, limit: { value: 130, us: j > 1 } }, page, set);
             B.EFFECTS.forEach((e) => { const names = (src[e.shader].match(/^uniform (?!sampler)\w+ (\w+)/gm) || []).map((u) => u.split(' ')[2]).filter((u) => own.indexOf(u) < 0); Object.keys(v.uniforms[e.name]).forEach((u) => assert.ok(own.indexOf(u) >= 0 || names.indexOf(u) >= 0, e.name + ': ' + u)); names.forEach((u) => assert.ok(v.uniforms[e.name][u], e.name + ' lacks ' + u)); });
             most = [0, 1].map((n) => Math.max(most[n], Object.keys(v.texts).filter((k) => new RegExp('^' + 'br'[n] + '\\d').test(k) && v.texts[k].text).length));

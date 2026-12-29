@@ -136,7 +136,7 @@ function drawVista(cv, x0, y0, k, m) {
 
 /** Brackets: both brackets with their teeth and numerals, the gauges, the dial or the box, the center, the boxes at the foot, every text. */
 function drawBrackets(cv, x0, y0, k, m) {
-    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, cfg = Bt.configOf(m.get), light = hex(U.left.u_light), deep = hex(U.left.u_deep), page = m.page, boom = cfg.shape === 'boom', soft = cfg.shape !== 'arc', curve = cfg.shape === 'curve', bare = curve || cfg.shape === 'plain', pl = Bg.PLACES[cfg.shape];
+    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, cfg = Bt.configOf(m.get), light = hex(U.left.u_light), deep = hex(U.left.u_deep), page = m.page, boom = cfg.shape === 'boom', soft = cfg.shape !== 'arc', carbon = cfg.shape === 'carbon', curve = cfg.shape === 'curve', bare = curve || carbon || cfg.shape === 'plain', pl = Bg.PLACES[cfg.shape];
     const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
     const rect = (x, y, w, h, r, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, c); };
     cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
@@ -147,7 +147,8 @@ function drawBrackets(cv, x0, y0, k, m) {
         const band = (a, z, w, c, o) => { const p = [], n = Math.max(2, Math.ceil((z - a) * 20)); for (let i = 0; i <= n; i++) p.push(at(a + (z - a) * i / n, o || 0)); cv.polyline(p, Math.max(1, w * k), c); };
         const lw = boom ? 20 : 24; band(0, 1, boom ? 34 : 45, '#8b98ab'); band(0, 1, boom ? 26 : 36, '#05080d'); if (right) band(S.red / S.max, 1, lw, '#5c0c10');
         const red = right ? S.red / S.max : 1, parts = (glow ? [[0, 0.1, '#ff3b30'], [0.1, 0.26, '#ff7a2c'], [0.26, 0.7, light]] : [[0, 0.7, light]]).concat([[0.7, red, deep], [red, 1, '#ff3b30']]);
-        parts.forEach((s) => { if (v > s[0]) band(s[0], Math.min(v, s[1]), lw, s[2]); });
+        parts.forEach((s) => { if (v > s[0]) band(s[0], Math.min(v, s[1]), carbon ? 7 : lw, right && carbon && glow && s[0] < red ? '#ff7a2c' : s[2], carbon ? -14 : 0); });
+        for (let i = 1; carbon && i < S.teeth; i++) { const u = i / S.teeth, a = at(u, -7), y = at(u - 0.008, 14), z = at(u + 0.008, 14), c = v >= u ? '#f1f5f9' : '#77839a'; cv.line(y[0], y[1], a[0], a[1], Math.max(1, 2.6 * k), c); cv.line(z[0], z[1], a[0], a[1], Math.max(1, 2.6 * k), c); }
         for (let i = 0; !soft && i < S.teeth; i++) { const u = (i + 0.5) / S.teeth, hot = right && i / S.teeth >= red - 0.001, on = v >= u; shape(cv, [at((i + 0.12) / S.teeth, -21), at((i + 0.88) / S.teeth, -39), at((i + 0.88) / S.teeth, -21)], hot ? (on ? '#ff3b30' : '#6a1115') : on ? light : '#3a4452'); }
         for (let i = 1; curve && i < S.teeth; i++) { const u = i / S.teeth, on = v >= u, hot = right && u >= red - 0.001; cv.polyline([at(u - 0.016, -27), at(u, -41), at(u + 0.016, -27)], Math.max(1, 3 * k), hot ? (on ? '#ff3b30' : '#8a1a20') : on ? light : '#8b97a8'); }
         for (let n = 0; !bare && n <= S.max; n += S.step) { const q = Bg.point(n / S.max, right || boom ? 50 : n >= 100 ? 58 : 53, boom); text(String(right ? n / 1000 : n), X(q[0]), Math.min(604, q[1] + 7), 21, right && n >= S.red ? '#ff3b30' : '#dbe4f0', 'center'); }

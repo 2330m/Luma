@@ -61,7 +61,7 @@ function bracket() {
     const A = G.ARC, R = G.REV;
     return HEAD + BOOM + `
 uniform float u_boom;    // 1: a boomerang, not a part of a circle
-uniform vec2 u_look;     // 1: no teeth, a round bright end in the needle's place; 1: chevrons
+uniform vec2 u_look;     // 1: no teeth, a round bright end in the needle's place; 1: chevrons, 2: carbon
 uniform float u_val;     // how far it is lit, 0..1; below 0: no value
 uniform vec3 u_light;    // the colour, and the deep one at the top
 uniform vec3 u_deep;
@@ -78,7 +78,7 @@ void main() {
     vec2 e = q - ${v2(A.x, A.y)}, w = (q - ${v2(G.FOOT[0], G.FOOT[1] + 5)}) * vec2(0.0125, 0.0417);
     vec2 at = u_boom > 0.5 ? boom(q) : vec2(0.0);
     float o = u_boom > 0.5 ? at.y : length(e) - ${f(A.r)}, pool = u_hot * max(1.0 - length(w), 0.0);
-    if ((o > 86.0 || o < -46.0) && pool <= 0.0) { gl_FragColor = vec4(0.0); return; }
+    if ((o > 86.0 || o < -52.0) && pool <= 0.0) { gl_FragColor = vec4(0.0); return; }
     float len = mix(${f(A.len)}, ${f(G.BOOM.len)}, u_boom), u = u_boom > 0.5 ? at.x / len : atan(-e.y, -e.x) * ${f(0.5 / A.half)} + 0.5;
     float d = u < 0.0 ? length(q - ${v2(G.FOOT[0], G.FOOT[1])}) : u > 1.0 ? length(q - mix(${v2(G.TOP[0], G.TOP[1])}, ${v2(G.BOOM.b[0], G.BOOM.b[1])}, u_boom)) : abs(o);
     vec3 band = mix(vec3(${f(A.fill)}, ${f(A.recess)}, ${f(A.chrome)}), vec3(${f(G.BOOM.fill)}, ${f(G.BOOM.recess)}, ${f(G.BOOM.chrome)}), u_boom);      // the light, the recess, the chrome
@@ -90,11 +90,41 @@ void main() {
         acc = over(acc, hot > 0.5 ? mix(${rgb('#6a1115')}, ${RED}, on) : mix(${rgb('#3a4452')}, lit((i + 0.5) / n), on), cov(max((-o - 20.0 - h) * 0.78, (k - 0.88) * ${f(A.len)} / n)));
     }
     // the chevrons along the inner edge: one every ${G.SPEED.max / G.SPEED.teeth} mph or ${R.max / R.teeth} revs, lit as it is passed
-    if (u_look.y > 0.5 && o < -23.0) {
+    if (abs(u_look.y - 1.0) < 0.5 && o < -23.0) {
         float i = floor(u * n + 0.5), y = abs(u - i / n) * ${f(A.len)}, on = step(i / n, u_val);
         if (i > 0.5 && i < n - 0.5) acc = over(acc, i / n > red - 0.001 ? mix(${rgb('#8a1a20')}, ${RED}, on) : mix(${rgb('#8b97a8')}, mix(lit(i / n), vec3(1.0), 0.25), on), cov(max(abs(y - (o + 41.0) * 0.6) * 0.86 - 1.5, max(-41.5 - o, o + 27.0))));
     }
-    if (d < 40.0) {
+    if (u_look.y > 1.5) {
+        // carbon: a glow at both edges, a silver rim, the weave with notches, and the light as a strip along the inner side
+        vec3 side = right > 0.5 ? mix(${RED}, ${rgb('#7d8796')}, clamp(u * 1.5, 0.0, 1.0)) : mix(${RED}, u_light, clamp((u - 0.10) * 4.0, 0.0, 1.0));
+        float k = u * n, i = floor(k + 0.5), y = abs(u - i / n) * ${f(A.len)}, on = step(i / n, u_val), mark = step(0.5, i) * step(i, n - 0.5) * (1.0 - right * step(abs(i / n - ${f(R.cut / R.max)}), 0.01)), away = max(d - 22.0, 0.0);
+        if (u_hot < 0.5) side = u_light;
+        acc = over(acc, side, 0.55 * exp(-away * away * 0.006) * clamp(1.25 - u, 0.25, 1.0));
+        acc = over(acc, mix(mix(mix(${rgb('#94a3b8')}, ${rgb('#f1f5f9')}, clamp(u * 2.0, 0.0, 1.0)), ${rgb('#64748b')}, clamp(u * 2.0 - 1.0, 0.0, 1.0)), ${rgb('#f87171')}, u_hot * clamp(1.0 - u * 6.0, 0.0, 1.0)), cov(d - 22.5));
+        if (d < 21.0) {
+            vec2 w = p / 6.0, c = floor(w); float weave = mod(c.x + c.y, 2.0);
+            vec3 body = mix(${rgb('#0d131d')}, ${rgb('#1c2636')}, weave) + 0.05 * weave * step(fract(w.y), 0.34);
+            body *= 1.0 - 0.45 * abs(o) / 20.0;
+            if (u > red) body = mix(body, ${rgb('#7a1016')}, 0.62);
+            acc = over(acc, body, cov(d - 19.0));
+            acc = over(acc, mix(${rgb('#8f9bb0')}, ${rgb('#f8fafc')}, on), mark * cov(max(abs(y - (o + 5.0) * 0.30) - 1.3, abs(o - 5.0) - 10.0)));
+            if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - ${f(R.cut / R.max)}) * len - 1.5, abs(o) - 19.0)));
+            if (u > 0.0 && u < 1.0) acc = over(acc, vec3(1.0), 0.10 * cov(abs(o + 13.5) - 4.0));
+        }
+        if (u_val > 0.003 && u > -0.03 && u < 1.03) {
+            vec3 c = u > red ? ${RED} : right > 0.5 && u_hot > 0.5 ? ${rgb('#ff7a2c')} : lit(max(u, 0.0));
+            float q = max(max(past, -u * len), 0.0), t = length(vec2(q, o + 13.5)) - 4.4;
+            c = mix(c, vec3(1.0), 0.9 * clamp((past + 12.0) * 0.08, 0.0, 1.0));
+            acc = over(acc, c, 0.55 * exp(-max(t, 0.0) * max(t, 0.0) * 0.03)); acc = over(acc, c, cov(t));
+        }
+        // the fine scale inside: a line, two ticks to each notch, and a pointer that runs along it
+        if (o < -26.0 && u > 0.0 && u < 1.0) {
+            float g = floor(k * 2.0 + 0.5), tall = 1.0 - mod(g, 2.0), z = abs(u - g / (2.0 * n)) * ${f(A.len)};
+            acc = over(acc, ${rgb('#cbd5e1')}, 0.40 * cov(abs(o + 40.0) - 0.7));
+            acc = over(acc, u > red - 0.002 ? ${RED} : ${rgb('#cbd5e1')}, mix(0.45, 0.85, tall) * cov(max(z - 0.8, abs(o + 43.0 + 1.5 * tall) - 3.0 - 1.5 * tall)));
+            if (u_val >= 0.0) acc = over(acc, vec3(1.0), cov(max((abs(past) - (o + 39.0) * 0.6) * 0.86, o + 28.0)));
+        }
+    } else if (d < 40.0) {
         vec3 rim = mix(mix(${rgb('#5f6b7c')}, ${rgb('#8b98ab')}, clamp(u * 2.6, 0.0, 1.0)), ${rgb('#f1f5f9')}, clamp((u - 0.5) * 2.0, 0.0, 1.0));
         rim = mix(rim, ${rgb('#ff4a3d')}, u_hot * clamp(1.0 - u * 3.6, 0.0, 1.0)) * mix(0.86, 1.0, step(0.0, o));
         if (u_look.x > 0.5) { float away = max(d - band.z, 0.0); acc = over(acc, mix(u_light, ${RED}, u_hot * clamp(1.0 - u * 3.6, 0.0, 1.0)), 0.24 * exp(-away * away * 0.012)); }
@@ -157,16 +187,20 @@ uniform float u_ring;    // the corner, 0..1
 uniform vec3 u_light;
 uniform vec3 u_deep;
 uniform float u_wide;    // the bars' width
+uniform vec2 u_at;       // where the bars' pointers stand (below 0: no value)
 uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec4 acc = vec4(0.0);
     if (p.y < 345.0) {
         float low = step(300.0, p.y), y = p.y - mix(${f(B.y[0] + B.h / 2)}, ${f(B.y[1] + B.h / 2)}, low), x = (p.x - ${f(B.x)}) / u_wide;
-        if (abs(y) < 7.0) {
+        if (abs(y) < 14.0) {
             vec2 b = low > 0.5 ? u_bars.zw : u_bars.xy; float l = low > 0.5 ? u_level.y : u_level.x, k = box(vec2(p.x - ${f(B.x)} - u_wide * 0.5, y), vec2(u_wide * 0.5, ${f(B.h / 2)}), ${f(B.h / 2)});
             acc = over(acc, vec3(1.0), 0.14 * cov(k));
             if (b.y >= 0.0) acc = over(acc, tone(l, mix(u_deep, u_light, clamp(x, 0.0, 1.0))), cov(max(k, max(b.x - x, x - b.y) * u_wide)));
+            float h = (low > 0.5 ? u_at.y : u_at.x), s = x * 6.0, e = abs(fract(s + 0.5) - 0.5) * u_wide / 6.0;
+            if (s > 0.5 && s < 5.5) acc = over(acc, vec3(0.0), 0.80 * cov(max(e - 1.0, k)));
+            if (h >= 0.0) { float m = box(vec2((x - h) * u_wide, y), vec2(1.6, 8.0), 1.6); acc = over(acc, tone(l, u_light), 0.55 * exp(-max(m, 0.0) * max(m, 0.0) * 0.06)); acc = over(acc, vec3(1.0), cov(m)); }
         }
     }
     if (p.y > 340.0 && p.x < 200.0) acc = corner(acc, p, u_ring, tone(u_level.z, u_light));
@@ -212,8 +246,10 @@ void main() {
             acc = over(acc, vec3(1.0), cov(max(abs(q.x) - 1.5, abs(q.y + ${f(D.r)}) - 10.0)));
         } else if (u_kind > 0.5 && r < ${f(D.r + 4)}) {
             acc = over(acc, vec3(1.0), 0.03 * cov(r - ${f(D.r)}));
-            acc = over(acc, vec3(1.0), 0.28 * cov(abs(r - ${f(D.r)}) - 1.0) + 0.20 * cov(abs(r - ${f(D.r / 2)}) - 0.8) + 0.16 * cov(abs(r - ${f(D.r / 4)}) - 0.6));
+            acc = over(acc, vec3(1.0), 0.28 * cov(abs(r - ${f(D.r)}) - 1.0) + 0.16 * cov(abs(r - ${f(D.r / 4)}) - 0.6));
             acc = over(acc, vec3(1.0), 0.16 * cov(max(min(abs(q.x), abs(q.y)) - 0.5, r - ${f(D.r)})));
+            float ray = abs(fract(atan(q.y, q.x) * ${f(12 / Math.PI)} + 0.5) - 0.5) * r * ${f(Math.PI / 12)};
+            acc = over(acc, u_light, 0.62 * cov(abs(r - ${f(D.r / 2)}) - 0.9)); acc = over(acc, vec3(1.0), 0.34 * cov(max(ray - 0.6, abs(r - ${f(D.r - 4)}) - 3.0)));
             if (u_mark.z > 0.5) { float k = length(q - u_mark.xy); acc = over(acc, ${RED}, 0.5 * exp(-max(k - 10.0, 0.0) * max(k - 10.0, 0.0) * 0.012)); acc = over(acc, vec3(1.0), cov(k - 11.5)); acc = over(acc, ${RED}, cov(k - 9.5)); }
         }
     }
@@ -245,15 +281,22 @@ void main() {
 `;
 }
 
-/** The pager's dots. */
+/** The pager's dots, on the carbon brackets with a plate behind them and the title. */
 function dots() {
     const D = G.DOTS;
     return HEAD + `
 uniform float u_dot;
+uniform float u_plate;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     float i = clamp(floor((p.x - ${f(D.x)}) / ${f(D.step)} + 0.5), 0.0, ${f(D.n - 1)});
-    vec4 acc = over(vec4(0.0), vec3(1.0), mix(0.28, 1.0, 1.0 - step(0.5, abs(i - u_dot))) * cov(length(p - vec2(${f(D.x)} + i * ${f(D.step)}, ${f(D.y)})) - 5.0));
+    vec4 acc = vec4(0.0);
+    if (u_plate > 0.5) {
+        float e = (abs(p.x - 960.0) - 192.0 + p.y * 0.70) * 0.82, k = max(e, p.y - 73.0);
+        acc = over(acc, mix(${rgb('#1c2533')}, ${rgb('#0a0e16')}, p.y / 73.0), cov(k));
+        acc = over(acc, vec3(1.0), 0.24 * cov(abs(k + 0.7) - 0.7) * step(3.0, p.y));
+    }
+    acc = over(acc, vec3(1.0), mix(0.28, 1.0, 1.0 - step(0.5, abs(i - u_dot))) * cov(length(p - vec2(${f(D.x)} + i * ${f(D.step)}, ${f(D.y)})) - 5.0));
     ${OUT}
 }
 `;
@@ -334,6 +377,8 @@ function pills() {
     const P = G.PILL, cy = f(P.y + P.h / 2), at = (r) => 'box(p - vec2(' + f(r[0] + r[1] / 2) + ', ' + cy + '), vec2(' + f(r[1] / 2) + ', ' + f(P.h / 2) + '), ' + f(P.r) + ')';
     return HEAD + BOX + FROST + `
 uniform float u_song;    // 1: the song's box is there
+uniform float u_prog;    // how far the song is (below 0: not known)
+uniform vec4 u_range;    // the box with the ranges: -1 the left one, 1 the right one, 0 none; the battery (below 0: none), the tank, 1: the tank is low
 uniform vec3 u_accent;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
@@ -341,6 +386,17 @@ void main() {
     if (x > ${f(P.left[0] + P.left[1] + 2)} && (u_song < 0.5 || x < ${f(P.mid[0] - 2)})) { gl_FragColor = vec4(0.0); return; }
     float d = side > 0.5 ? box(vec2(x - ${f(P.left[0] + P.left[1] / 2)}, p.y - ${cy}), ${v2(P.left[1] / 2, P.h / 2)}, ${f(P.r)}) : ${at(P.mid)};
     vec4 acc = frost(vec4(0.0), d, (p.y - ${f(P.y)}) / ${f(P.h)});
+    if (side < 0.5 && u_prog >= 0.0 && abs(p.y - 584.0) < 8.0) {
+        float at = 838.0 + 276.0 * u_prog;
+        acc = over(acc, vec3(1.0), 0.16 * cov(box(p - vec2(976.0, 584.0), vec2(138.0, 1.5), 1.5)));
+        acc = over(acc, u_accent, cov(max(box(p - vec2(976.0, 584.0), vec2(138.0, 1.5), 1.5), p.x - at))); acc = over(acc, vec3(1.0), cov(length(p - vec2(at, 584.0)) - 3.5));
+    }
+    if (side > 0.5 && u_range.x * (p.x - 960.0) > 0.0 && abs(p.y - 584.0) < 8.0) {
+        float two = step(0.0, u_range.y), l = p.x - ${f(P.left[0])} - step(960.0, p.x) * ${f(G.W - 2 * P.left[0] - P.left[1])}, first = two * step(l, 160.0), wide = mix(272.0, 128.0, two), v = first > 0.5 ? u_range.y : u_range.z, z = l - 24.0 - (1.0 - first) * two * 144.0;
+        float k = box(vec2(z - wide * 0.5, p.y - 584.0), vec2(wide * 0.5, 2.0), 2.0);
+        acc = over(acc, vec3(1.0), 0.14 * cov(k));
+        if (v >= 0.0) { acc = over(acc, first > 0.5 ? ${rgb('#34e39a')} : u_range.w > 0.5 ? ${rgb('#fbb024')} : ${rgb('#aebbd0')}, cov(max(k, z - wide * v))); acc = over(acc, vec3(1.0), cov(max(abs(z - wide * v) - 1.0, abs(p.y - 584.0) - 4.5))); }
+    }
     if (side < 0.5 && p.x < 832.0) {
         vec2 n = p - vec2(815.0, 569.0);
         acc = over(acc, u_accent, cov(min(min(length(n - vec2(-6.0, 8.0)) - 4.2, length(n - vec2(6.0, 5.0)) - 4.2), min(max(abs(n.x + 3.0) - 1.3, abs(n.y) - 8.5), min(max(abs(n.x - 9.0) - 1.3, abs(n.y + 3.0) - 8.5), max(abs(n.x - 3.0) - 7.3, abs(n.y + 9.5 + (n.x - 3.0) * 0.25) - 2.2))))));

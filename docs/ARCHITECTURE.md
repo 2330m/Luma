@@ -78,7 +78,7 @@ onto the left), the arch, the speed limit's sign, the next turn with the pager, 
 for it. The right wing can show another row than the chosen one (a warning), so its view is made before its sheet is drawn.
 
 **Brackets** has 62 layers: a ground (on the map's page four strips round the map instead, so that nothing is drawn over it), the center, the two brackets (one shader,
-mirrored), a group of gauges at each side, the speed limit's sign, the pager, the boxes, and 49 text layers. Rpm and speed are one uniform each. The four shapes
+mirrored), a group of gauges at each side, the speed limit's sign, the pager, the boxes, and 49 text layers. Rpm and speed are one uniform each. The five shapes
 are in the one shader (`u_boom`, `u_look`); what stands beside them has its place in `PLACES`.
 
 **Hybrid or petrol:** a design asks its settings reader for `_petrol` (`Engine.petrol()`), and the engine leaves the electric values out of a petrol car's

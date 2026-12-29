@@ -47,12 +47,12 @@ const MID_RECT = { x: 596, y: 72, w: 728, h: 470 }, CAR = { x: 960, y: 315, k: 1
 const CALL = { y: [215, 395], left: 771, right: 1149 }, TIRE = { x: [700, 1220], y: [215, 395], w: 170, h: 106 };
 const COVER = { x: 848, y: 92, size: 224 }, WAVE = { x: 736, y: 446, n: 56, step: 8 };
 const PILLS_RECT = { x: 196, y: 541, w: 1528, h: 56 }, PILL = { y: 545, h: 48, r: 12, left: [198, 320], mid: [790, 340] };
-const DOTS = { x: 924, y: 60, step: 24, n: 4 }, DOTS_RECT = { x: 912, y: 50, w: 96, h: 20 };
+const DOTS = { x: 924, y: 60, step: 24, n: 4 }, DOTS_RECT = { x: 760, y: 0, w: 400, h: 76 };
 /** The phone's map, pixel for pixel, between the brackets; and the ground's strips round its middle, so that nothing is drawn over the map itself. */
 const MAP = { x: 416, y: 56, w: 1088, h: 480, src: { x: 0, y: 0, w: 1088, h: 480 }, whole: true, id: 'brackets' };
 const EDGES = [{ x: 0, y: 0, w: 640, h: GROUND }, { x: 1280, y: 0, w: 640, h: GROUND }, { x: 640, y: 456, w: 640, h: GROUND - 456 }, { x: 640, y: 0, w: 640, h: 136 }];
 
-PLACES.curve = PLACES.plain = PLACES.arc;      // the same curve without teeth and numerals: with chevrons on it, or bare
+PLACES.carbon = PLACES.curve = PLACES.plain = PLACES.arc;      // the same curve without teeth and numerals: with chevrons on it, or bare
 
 module.exports = { W, GROUND, ARC, BOOM, PLACES, SPEED, REV, point, FOOT, TOP, RECT_L, RECT_R, LEFT, RIGHT, SIGN, SIGN_RECT, BAR, CORNER, cornerPoint, BADGE, DIAL, CARD, MID_RECT, CAR, CALL, TIRE, COVER, WAVE,
     PILLS_RECT, PILL, DOTS, DOTS_RECT, MAP, EDGES };

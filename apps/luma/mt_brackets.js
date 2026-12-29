@@ -60,7 +60,7 @@ const sheet = (r) => new Sheet(r.w, r.h, r.x, r.y);
 const words = (s, k, str, x, y, px, al, sp) => s.text(face(k), str, x, y, cap(k, px), { align: al || 'left', spacing: sp || 0 });
 function bracketSheet(right, shape) {
     const s = sheet(right ? G.RECT_R : G.RECT_L), S = right ? G.REV : G.SPEED, X = (x) => (right ? G.W - x : x), boom = shape === 'boom';
-    if (shape === 'curve' || shape === 'plain') return s;      // no numerals
+    if (shape !== 'boom' && shape !== 'arc') return s;      // no numerals
     for (let v = 0; v <= S.max; v += S.step) {
         const u = v / S.max, a = G.point(u, boom ? 19 : 25, boom), b = G.point(u, boom ? 30 : 34, boom), t = right ? String(v / 1000) : String(v), q = G.point(u, right || boom ? 50 : v >= 100 ? 58 : 53, boom);
         s.line(X(a[0]), a[1], X(b[0]), b[1], 2.5); words(s, 'b', t, X(q[0]), Math.min(604, q[1] + 7.5), 21, 'center');
@@ -134,30 +134,30 @@ function build(input) {
 
     /* the brackets, and the numbers over them */
     const calmph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null, hot = rpm !== null && rpm >= G.REV.red, fast = Vs.tooFast(s);
-    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], both = { u_bright: B1, u_light: light, u_deep: deep, u_hot: [cfg.glow ? 1 : 0], u_boom: boom, u_look: [cfg.shape === 'arc' ? 0 : 1, cfg.shape === 'curve' ? 1 : 0] };
+    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], both = { u_bright: B1, u_light: light, u_deep: deep, u_hot: [cfg.glow ? 1 : 0], u_boom: boom, u_look: [cfg.shape === 'arc' ? 0 : 1, cfg.shape === 'carbon' ? 2 : cfg.shape === 'curve' ? 1 : 0] };
     U.speedo = Object.assign({ u_val: lit(calmph === DASH ? null : s.speedMph, G.SPEED.max) }, both); U.revs = Object.assign({ u_val: lit(rpm, G.REV.max) }, both);
     put('speed', calmph, 262, 142, 'center', 132, fast ? St.RED : dim(calmph, sport ? tone[0] : TXT));
     const gear = Ax.gearText(s), rev = Ax.show(rpm, ''), badge = Gs.resolveBadge(s.mode);
     put('gear', gear, at.gear, 142, 'center', 104, dim(gear, TXT)); put('rpm', rev, at.rpm, 112, 'right', 62, hot ? St.RED : dim(rev, TXT)); say('r', 'RPM', at.rpm + 12, 112, 'left', 18, DIM);
-    const known = badge.label !== DASH, bw = known ? Math.min(210, Math.round(width('b', badge.label, 18) + 38)) : 0;
-    put('mode', badge.label, at.badge - (known ? bw / 2 : 20), 155.5, 'center', 18, known ? tone[0] : DIM, 176);
+    const tag = !sport && Ax.SPORT_MODES.indexOf(s.slot) >= 0 ? St.RED : tone[0], known = badge.label !== DASH, bw = known ? Math.min(210, Math.round(width('b', badge.label, 18) + 38)) : 0;
+    put('mode', badge.label, at.badge - (known ? bw / 2 : 20), 155.5, 'center', 18, known ? tag : DIM, 176);
     const L = cfg.limit && s.limit && num(s.limit.value) ? s.limit : null;
     U.sign = { u_bright: B1, u_kind: [L ? (L.us ? 1 : 2) : 0] };
     if (L) put('limit', String(L.value), G.SIGN.x + G.SIGN.w / 2, L.us ? G.SIGN.y + 66 : G.SIGN.y + 49, 'center', L.us ? 31 : L.value > 99 ? 25 : 31, '#10151d');
     // what stands open, as the car says it; the car's page and the tires' page show where
     const open = s.open || [], isOpen = (k) => (open.indexOf(k) >= 0 ? 1 : 0), ajar = open.filter((k) => k.length === 2).length;
-    put('title', ajar ? (ajar > 1 ? 'DOORS OPEN' : 'DOOR OPEN') : isOpen('trunk') ? 'TRUNK OPEN' : isOpen('hood') ? 'HOOD OPEN' : TITLES[page] || '', 961, 40, 'center', 18, open.length ? St.RED : '#c9d4e3'); U.dots = { u_bright: B1, u_dot: [St.CENTERS.indexOf(page)] };
+    put('title', ajar ? (ajar > 1 ? 'DOORS OPEN' : 'DOOR OPEN') : isOpen('trunk') ? 'TRUNK OPEN' : isOpen('hood') ? 'HOOD OPEN' : TITLES[page] || '', 961, 40, 'center', 18, open.length ? St.RED : '#c9d4e3'); U.dots = { u_bright: B1, u_plate: [cfg.shape === 'carbon' ? 1 : 0], u_dot: [St.CENTERS.indexOf(page)] };
 
     /* the gauges at the sides */
     const Q = cfg.gauges.map((id) => St.gauge(id, s)), lev = (g) => (g.back ? -1 : g.level), span = (g) => (g.at === null ? [0, -1] : [r3(Math.min(g.from, g.at)), r3(Math.max(g.from, g.at))]);
-    U.left = { u_bright: B1, u_bars: span(Q[0]).concat(span(Q[1])), u_level: [lev(Q[0]), lev(Q[1]), lev(Q[2])], u_ring: [Q[2].at === null ? -1 : r3(Q[2].at)], u_wide: [at.bar], u_light: light, u_deep: deep };
+    U.left = { u_bright: B1, u_bars: span(Q[0]).concat(span(Q[1])), u_at: [0, 1].map((i) => (Q[i].at === null ? -1 : r3(Q[i].at))), u_level: [lev(Q[0]), lev(Q[1]), lev(Q[2])], u_ring: [Q[2].at === null ? -1 : r3(Q[2].at)], u_wide: [at.bar], u_light: light, u_deep: deep };
     [0, 1].forEach((i) => pair(Q[i].text, Q[i].unit, G.BAR.x + at.bar, G.BAR.y[i] - 13, 'right', 26, 17, lvTone(Q[i].level, TXT)));
     pair(Q[2].text, Q[2].unit, G.CORNER.value, 430, 'center', 32, 17, lvTone(Q[2].level, TXT)); pair(Q[3].text, Q[3].unit, G.W - G.CORNER.value, 430, 'center', 32, 17, lvTone(Q[3].level, TXT));
 
     /* the right side's middle: what the page leaves out */
     const W = Vs.wheels(s), psi = W.map((w) => Ax.show(w && w.psi, '')), lv = W.map(Ax.tireLevel), most = Math.max.apply(null, lv), all = psi.every((v) => v !== DASH), D = Object.assign({ x: at.dial }, G.DIAL), K = Object.assign({ x: at.card[0], w: at.card[1] }, G.CARD), slim = K.w < 230;
     const low2 = St.lowerOf(cfg, page), wheel = (i) => [psi[i], psi[i] === DASH ? DIM : lvTone(lv[i], TXT)];
-    const R = U.right = { u_bright: B1, u_kind: [page === 'map' && song ? 4 : page === 'map' || page === 'media' ? 3 : cfg.dial === 'power' ? 2 : 1], u_mark: [0, 0, 0, 0], u_badge: light.concat(bw), u_ring: [Q[3].at === null ? -1 : r3(Q[3].at)], u_level: [lev(Q[3])], u_pic: [cover ? 1 : 0], u_place: [at.dial, K.x, K.w, at.badge], u_light: light, u_deep: deep };
+    const R = U.right = { u_bright: B1, u_kind: [page === 'map' && song ? 4 : page === 'map' || page === 'media' ? 3 : cfg.dial === 'power' ? 2 : 1], u_mark: [0, 0, 0, 0], u_badge: vec(tag).concat(bw), u_ring: [Q[3].at === null ? -1 : r3(Q[3].at)], u_level: [lev(Q[3])], u_pic: [cover ? 1 : 0], u_place: [at.dial, K.x, K.w, at.badge], u_light: light, u_deep: deep };
     if (R.u_kind[0] < 3) {
         if (R.u_kind[0] === 2) { const g = St.gauge('power', s); R.u_mark = g.at === null ? [0, 0, 0, 0] : [r3(g.at * 2 - 1), 0, 1, 0]; pair(g.text, g.unit, D.x, D.y + 16, 'center', 38, 19, TXT); say('b', g.back ? 'CHARGING' : 'E-POWER', D.x, D.y + 44, 'center', 15, DIM); }
         else {
@@ -165,7 +165,11 @@ function build(input) {
             if (on) R.u_mark = [Math.round(s.gLat * k * 2) / 2 * (cfg.flip ? -1 : 1), Math.round(-s.gLon * k * 2) / 2, 1, 0];
             pair(t, ' g', D.x, D.y + D.r + 25, 'center', 20, 17, TXT);
         }
-        if (page !== 'tpms' && low2.indexOf('tires') < 0) strip([[most ? 'TIRE LOW  ' : all ? 'OK  ' : 'TIRES  ', most ? lvTone(most) : all ? St.GREEN : DIM]].concat([0, 1, 2, 3].map((i) => [psi[i] + (i < 3 ? '  ' : ''), wheel(i)[1]])), at.tires[0], D.y + D.r + 54, 18, at.tires[1]);
+        if (page !== 'tpms' && low2.indexOf('tires') < 0) {
+            // each where its wheel is
+            const x = at.tires[0], y = D.y + D.r + 53; say('b', most ? 'TIRE LOW' : all ? 'TIRES OK' : 'TIRES', x - 2, y + 11, 'right', 15, most ? lvTone(most) : all ? St.GREEN : DIM);
+            psi.forEach((v, i) => say('b', v, x + 22 + (i % 2) * 34, y + (i >> 1) * 21, 'center', 18, wheel(i)[1]));
+        }
     } else if (R.u_kind[0] === 4) {
         const x = K.x + K.pad, r = K.x + K.w - K.pad, on = num(song.pos) && num(song.len) && song.len > 0;
         say('b', song.title, x, K.y + 137, 'left', 23, TXT, K.w - 2 * K.pad); if (song.artist) say('r', song.artist, x, K.y + 166, 'left', 19, DIM, K.w - 2 * K.pad);
@@ -193,15 +197,16 @@ function build(input) {
     /* the boxes at the foot */
     const box = (id, cx) => {
         const time = Vs.drive(s.tripMin), low = num(s.fuelPct) && s.fuelPct < C.GAUGE.fuel.low * 100, bare = !num(s.evRangeMi) && num(s.battSocPct), ev = bare ? Math.round(s.battSocPct) + '%' : Ax.show(s.evRangeMi, ' mi'), fuel = Ax.show(s.fuelRangeMi, ' mi'), oil = Ax.show(s.oilTempF, ' °F'), cool = Ax.show(s.coolantTempF, ' °F');
-        if (id === 'range') strip((cfg.petrol ? [] : [['EV ', DIM, 'r'], [ev + '    ', dim(ev, St.GREEN)]]).concat([['FUEL ', DIM, 'r'], [fuel, dim(fuel, low ? St.AMBER : TXT)]]), cx, 576, 20, 292);
+        if (id === 'range') strip((cfg.petrol ? [] : [['EV ', DIM, 'r'], [ev + '    ', dim(ev, St.GREEN)]]).concat([['FUEL ', DIM, 'r'], [fuel, dim(fuel, low ? St.AMBER : TXT)]]), cx, 572, 20, 292);
         else if (id === 'trip') strip([['TRIP ', DIM, 'r'], [Vs.miles(s.tripMi) + ' mi · ' + time[0] + time[1] + ' · ' + Ax.show(s.tripMpg, ' mpg', 1), TXT]], cx, 576, 19, 292);
         else if (id === 'temps') strip([['OIL ', DIM, 'r'], [oil + '    ', dim(oil, lvTone(Ax.oilLevel(s.oilTempF), TXT))], ['COOL ', DIM, 'r'], [cool, dim(cool, lvTone(Ax.waterLevel(s.coolantTempF), TXT))]], cx, 576, 20, 292);
         else strip([[most ? 'TIRE LOW   ' : all ? 'TIRES OK   ' : 'TIRES   ', most ? lvTone(most) : all ? St.GREEN : DIM]].concat([0, 1, 2, 3].map((i) => [psi[i] + ' ', wheel(i)[1]]), [['psi', DIM, 'r']]), cx, 576, 20, 292);
     };
     const P = G.PILL, showSong = !!song && page !== 'media' && page !== 'map';
-    U.pills = { u_bright: B1, u_song: [showSong ? 1 : 0], u_accent: light };
+    const run = !showSong ? -1 : num(song.pos) && num(song.len) && song.len > 0 ? clamp(song.pos / song.len, 0, 1) : num(song.progress) ? clamp(song.progress, 0, 1) : -1, sy = run < 0 ? 576 : 572, part = (v) => (num(v) ? r3(clamp(v / 100, 0, 1)) : -1);
+    U.pills = { u_prog: [run < 0 ? -1 : Math.round(run * 138) / 138], u_range: [low2[0] === 'range' ? -1 : low2[1] === 'range' ? 1 : 0, cfg.petrol ? -1 : part(s.battSocPct), part(s.fuelPct), num(s.fuelPct) && s.fuelPct < C.GAUGE.fuel.low * 100 ? 1 : 0], u_bright: B1, u_song: [showSong ? 1 : 0], u_accent: light };
     box(low2[0], P.left[0] + P.left[1] / 2); box(low2[1], G.W - P.left[0] - P.left[1] / 2);
-    if (showSong) { const w = say('b', song.title, 838, 576, 'left', 20, TXT, song.artist ? 190 : 276); if (song.artist) say('r', '· ' + song.artist, 844 + w, 576, 'left', 20, DIM, 270 - w); }
+    if (showSong) { const w = say('b', song.title, 838, sy, 'left', 20, TXT, song.artist ? 190 : 276); if (song.artist) say('r', '· ' + song.artist, 844 + w, sy, 'left', 20, DIM, 270 - w); }
     if (input.demo) put('demo', 'DEMO', 1060, 40, 'center', 16, '#f58b1f');
 
     // what has nothing to draw on this page is taken off, not drawn empty
