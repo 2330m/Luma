@@ -1,5 +1,12 @@
 # Changelog
 
+## Luma 2.9.4 (2026-12-29)
+
+- **Brackets shows what stands open:** a door, the trunk or the hood is named in red at the top on every page, and shown in red on the car (the car's and the tires' page). It is the
+  signal Horizon already reads; if the car does not send it, nothing shows. BMW's own message for an open door still comes first.
+- **The chevrons are chevrons now:** they stand along the inner edge of the curve and light up as they are passed.
+- Not in a car yet.
+
 ## Luma 2.9.3 (2026-12-29)
 
 - **Brackets: the G meter says what its rings are,** 0.4 and 0.8 g. The scale no longer changes in a harder corner: the dot stops at the edge, the figure under it goes on.

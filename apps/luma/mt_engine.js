@@ -247,6 +247,7 @@ class Engine extends EventEmitter {
             case 'statusShowTimeDate': { const x = D.clock(v); t.set('clock', x ? { h: x.h, m: x.m, s: x.s, at: now } : null); break; }
             // "no change" and invalid keep the last day or night
             case 'statusDayNightChangeOver': { const x = D.dayNight(v); if (x) t.set('dayNight', x); break; }
+            case 'CentralLockingSystemAndPanelStatus': t.set('doors', require('./mer_feed').read.doors(v)); break;
             case 'IndicatorSteeringColumn': {
                 const raw = D.stalk(v);
                 t.set('stalk', raw);
@@ -582,6 +583,7 @@ class Engine extends EventEmitter {
                 () => this._vistaView(t, rpm, night, now));
         }
         if (this.design === 'brackets') {
+            if (this.sig) this.sig.want('doors');
             this.brackets.update(now, this._first('brackets'), this._mapPlaying(), live, !!t.tyreP);
             const lent = this._lent(now), m = lent && lent.media;
             return this._same([petrol, Object.assign({}, t, { rpm: 0, clock: null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.brackets.shown, !!this.demo, lent && lent.limit, m && [m.title, m.artist, Math.round(m.progress * 56), Math.floor(m.pos), m.len, m.cover && m.cover.id], Brackets.SETTINGS.map(this.get)],
@@ -714,7 +716,7 @@ class Engine extends EventEmitter {
             speed: d.speed, rpm: d.rpm, coolant: d.coolant, oil: d.oil, stage: d.stage, gear: d.gear, program: null,
             mode: live.mode, modeName: live.modeName, fuelL: d.fuelL, rangeKm: d.rangeKm, outside: num(live.outside) ? live.outside : d.outside,
             consumption: d.consumption, avgSpeed: d.avgSpeed, tripKm: d.tripKm, tripMin: d.tripMin,
-            clock: live.clock || d.clock, dayNight: live.dayNight, soc: 64, evRangeKm: 26, evPower: d.power, boost: d.boost, odoKm: live.odoKm, gLat: d.speed > 5 ? Math.round(32 * Math.sin((now - this.demo.start) / 2600)) / 100 : 0, gLon: Math.round(d.power * 0.45) / 100, tyreP: live.tyreP, tyreT: live.tyreT, tyreTarget: live.tyreTarget,
+            clock: live.clock || d.clock, dayNight: live.dayNight, soc: 64, evRangeKm: 26, evPower: d.power, boost: d.boost, odoKm: live.odoKm, gLat: d.speed > 5 ? Math.round(32 * Math.sin((now - this.demo.start) / 2600)) / 100 : 0, gLon: Math.round(d.power * 0.45) / 100, tyreP: live.tyreP, tyreT: live.tyreT, tyreTarget: live.tyreTarget, doors: live.doors,
         };
     }
     restore() { this.restoreOn = true; this.log.info('BMW display restored by the user'); this._tick(); }

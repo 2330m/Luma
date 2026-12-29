@@ -68,6 +68,13 @@ module.exports = {
         assert.deepStrictEqual(S.SHAPES.map((k) => look(k).u_look.concat(look(k).u_boom)), [[1, 1, 0], [1, 0, 0], [1, 0, 1], [0, 0, 0]]);
         assert.strictEqual(ink('curve') + ink('plain'), 0); assert.ok(ink('boom') > 0 && ink('arc') > 0);
     },
+    'an open door, trunk or hood: named in red on every page, shown on the car, and never without the car saying so'() {
+        const v = (doors, page) => build({ doors }, {}, page || 'vehicle'), title = (d, p) => v(d, p).texts.title.text;
+        assert.deepStrictEqual([title(null), title([]), title(['FL']), title(['FL', 'RR', 'trunk']), title(['trunk']), title(['hood'])], ['VEHICLE', 'VEHICLE', 'DOOR OPEN', 'DOORS OPEN', 'TRUNK OPEN', 'HOOD OPEN']);
+        S.CENTERS.forEach((p) => assert.strictEqual(title(['FR'], p), 'DOOR OPEN')); assert.deepStrictEqual(v(['FL', 'RR', 'trunk']).uniforms.mid.u_doors.concat(v(['FL', 'RR', 'trunk']).uniforms.mid.u_lids), [1, 0, 0, 1, 0, 1]);
+        assert.deepStrictEqual(v(null).uniforms.mid.u_doors, [0, 0, 0, 0]);
+        const read = require(A + 'mer_feed').read.doors; assert.deepStrictEqual([read({ statusDoorSwitchDRD: 1, statusDoorSwitchPSD: 0, statusDoorSwitchPSDR: 3 }), read(null)], [['FL'], null]);
+    },
     'nothing stands on the cluster twice: the car\'s callouts and the list have only what no gauge and no box shows'() {
         S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.GAUGES.forEach((a) => S.LOWS.forEach((l) => S.LOWS.forEach((r) => {
             const cfg = S.configOf((k) => ({ brkBar2: a, brkLowL: l, brkLowR: r, _petrol: petrol })[k]), low = S.lowerOf(cfg, page), shown = cfg.gauges.map((g) => S.gauge(g, signals()).label);
@@ -123,7 +130,7 @@ module.exports = {
         eng.sig = { want: (k) => want.push(k), poll() {}, stop() {}, status: () => ({}) }; eng.started = t; eng._signal(IF + 'checkcontrol.CheckControlMaster', 'basicList', []);
         const run = (n) => { for (let i = 0; i < n; i++) { t += 100; Object.keys(T0).forEach((k) => eng.tele.set(k, T0[k])); eng.tele.set('mode', 'sport'); eng.tele.set('modeName', 'sport'); eng.tele.set('rpm', 2000); eng._tick(); } }, page = () => eng.status().brackets.page;
         run(25); assert.ok(eng.decision.show && eng.design === 'brackets' && out.shown); assert.strictEqual(page(), 'vehicle'); assert.ok(want.indexOf('g') >= 0); assert.strictEqual(out.view.uniforms.right.u_mark[2], 1);
-        eng.nextPage(); run(3); assert.strictEqual(page(), 'media', 'no phone, no map'); want.length = 0; run(5); assert.strictEqual(want.length, 0); eng.nextPage(); run(3); assert.strictEqual(page(), 'tpms');
+        eng.nextPage(); run(3); assert.strictEqual(page(), 'media', 'no phone, no map'); want.length = 0; run(5); assert.ok(want.indexOf('g') < 0 && want.indexOf('doors') >= 0); eng.nextPage(); run(3); assert.strictEqual(page(), 'tpms');
         eng.map.playing = true; run(3); assert.ok(out.slot === G.MAP && out.seen === false, 'kept hidden on other pages'); eng.nextPage(); run(3); eng.nextPage(); run(20); assert.strictEqual(page(), 'map'); assert.strictEqual(out.seen, true); assert.deepStrictEqual(out.view.hide.slice(0, 2), ['bg', 'mid']); eng.map.stop();
     },
 };

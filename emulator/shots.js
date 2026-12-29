@@ -28,7 +28,7 @@ const wait = (ms) => ({ wait: ms });
 const set = (key, value) => app({ do: 'set', key, value });
 const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault', value: 'lock', on: false }, { action: 'fault', value: 'quarantine', on: false },
     { action: 'lose', value: 'speed', on: false }, { action: 'lose', value: 'rpm', on: false }, { action: 'lose', value: 'mode', on: false }, { action: 'lose', value: 'kombi', on: false },
-    { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'noSign', value: false },
+    { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'open', value: [] }, { action: 'noSign', value: false },
     { action: 'map', value: false }, { action: 'hybrid', value: { soc: 72, range: 19, power: 0 } }, app({ do: 'stopDemo' }), app({ do: 'untest' }), app({ do: 'resume' }), app({ do: 'lapReset' }),
     set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), { action: 'boost', value: null }, { action: 'song', value: null }, { action: 'g', value: null }, app({ do: 'turn', value: null }), app({ do: 'limit', value: null }), set('powertrain', 'auto'),
     set('vistaCenter', 'map'), set('vistaLeft', 'range'), set('vistaRight', 'temps'), set('vistaPill', 'range'), set('vistaColor', 'bronze'), set('vistaMap', 'native'), set('vistaTurn', 'pages'), set('vistaInset', 0), set('vistaSport', true), set('vistaLimit', true), set('vistaCover', true),
@@ -123,6 +123,7 @@ const SCENARIOS = [
     ['brackets-round', brackets({ rpm: 3400, speed: 74, gear: 6 }, { power: 40 }, [set('brkShape', 'arc'), COVERED(3), { action: 'g', value: [0.06, 0.12] }, wait(2500)]), K('vehicle'), '77-brackets-round.png', 'The round shape, with teeth'],
     ['brackets-boomerang', brackets({ rpm: 3400, speed: 74, gear: 6 }, { power: 40 }, [set('brkShape', 'boom'), COVERED(3), { action: 'g', value: [0.06, 0.12] }, wait(2500)]), K('vehicle'), '78-brackets-boomerang.png', 'The boomerang shape'],
     ['brackets-plain', brackets({ rpm: 3400, speed: 74, gear: 6 }, { power: 40 }, [set('brkShape', 'plain'), COVERED(3), { action: 'g', value: [0.4, 0.0] }, wait(2500)]), K('vehicle'), '79-brackets-plain.png', 'The curve without marks'],
+    ['brackets-door', brackets({ rpm: 0, speed: 0, gear: 0, stage: 'P' }, { power: 0 }, [{ action: 'open', value: ['FL', 'RR', 'trunk'] }, COVERED(3), wait(2500)]), K('vehicle'), '69-brackets-door.png', 'Two doors and the trunk stand open'],
     ['brackets-check-control', brackets(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
     ['vista-map', vista({ rpm: 1400, speed: 68, gear: 5 }, { power: 62 }, [{ action: 'map', value: true }, COVERED(3), wait(4500)]), V('map'), '50-vista-map.png', 'Vista: the phone\'s live map (a stand-in here) between the wings, electric power and revs on one arch'],
     ['vista-song', vista(cruise, { power: -30 }, [set('vistaCenter', 'media'), COVERED(3), wait(4500)]), V('media'), '51-vista-song.png', 'The song, in its cover\'s light; braking puts power back'],

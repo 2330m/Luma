@@ -61,7 +61,7 @@ const IF = {
     LIGHT: 'de.bmw.body.Light', CCM: 'de.bmw.infotainment.checkcontrol.CheckControlMaster', KI2: 'de.bmw.infotainment.KombiInterface_2',
     VEH: 'de.bmw.infotainment.vehicle.Vehicle', MD: 'de.bmw.infotainment.misc.MDrive', TPMS: 'de.bmw.infotainment.vehicle.TPMS',
     HMI: 'de.bmw.infotainment.hmi.hmimediastate.HmiMediaState',
-    CDS2: 'de.bmw.infotainment.vehicle.CDS2',
+    CDS2: 'de.bmw.infotainment.vehicle.CDS2', BODY: 'de.bmw.body.DoorsWindowsRoofMirrors',
     EFF2: 'de.bmw.infotainment.drivingexcitement.Efficiencytainment2',
 };
 const Car = {
@@ -78,6 +78,7 @@ const Car = {
     cold: false,
     hybrid: { soc: 72, range: 19, power: 0 },   // { soc, range (as displayed), power (-100..100) }: a US 530e (mph and miles); null: not a hybrid
     boost: null,             // bar; null: the model's
+    open: [],                // what stands open: FL FR RL RR trunk hood
     g: null,                 // [lateral, longitudinal] in g; null: this car sends none
     song: null,              // { title, artist }
     map: false,              // a phone sends a map (Maps on cluster)
@@ -175,6 +176,8 @@ function sendSlow() {
         feed(IF.V2, 'highVoltageStorageInfoToExternal', {}); feed(IF.EFF2, 'statusChargeOfBatteryHybrid', { displayChargingConditionHighVoltageStorage: 255 });
         feed(IF.EFF2, 'statusPowerRelativHybrid', {}); feed(IF.KIF, 'displayRangeElectricVehicle', { displayRangeElectricVehicle: 4095 });
     }
+    const op = (k) => (Car.open.indexOf(k) >= 0 ? 1 : 0);
+    feed(IF.BODY, 'CentralLockingSystemAndPanelStatus', { statusDoorSwitchDRD: op('FL'), statusDoorSwitchPSD: op('FR'), statusDoorSwitchDRDR: op('RL'), statusDoorSwitchPSDR: op('RR'), statusTailgate: op('trunk'), statusBonnet: op('hood') });
     if (!Car.lost.outside) feed(IF.ENV, 'ExteriorTemperature', { temperatureExterior: Math.round((4.5 + 40) / 0.5) });
     if (!Car.lost.tyres) {
         // TPMS (x0.1 bar, temperature + 40): the tyres warm from the 4.5 degC morning over the first minutes of the drive
@@ -297,6 +300,7 @@ function control(m) {
     else if (a === 'tyreLow') Car.tyreLow = !!m.value;
     else if (a === 'hybrid') { Car.hybrid = m.value || null; sendSlow(); }
     else if (a === 'boost') Car.boost = m.value;
+    else if (a === 'open') { Car.open = m.value || []; sendSlow(); }
     else if (a === 'g') { Car.g = m.value; lastFast.g = undefined; }
     else if (a === 'song') { Car.song = m.value; sendSlow(); if (m.value && m.value.cover !== undefined) cover(m.value.cover); }
     else if (a === 'map') { Car.map = !!m.value; mapClients.forEach((s) => s.write(mapLine())); }

@@ -36,8 +36,9 @@ const SUBSCRIPTIONS = [
     ['de.bmw.infotainment.vehicle.TPMS', '1', ['statusTyrePressure', 'statusTyreTemperature', 'statusTargetTyrePressure']],
     ['de.bmw.infotainment.drivingexcitement.Efficiencytainment2', '1', ['statusChargeOfBatteryHybrid', 'statusPowerRelativHybrid']],
 ];
-/** Heard only once something shows them (want()): the car sends them many times a second. */
-const LATER = { g: ['de.bmw.infotainment.vehicle.CDS2', '1', ['statusLongitudinalAccelerationMassCenter', 'statusLateralAccelerationMassCenter']] };
+/** Heard only once something shows them (want()): the acceleration comes many times a second; what stands open only Brackets shows (Horizon asks by itself). */
+const LATER = { doors: ['de.bmw.body.DoorsWindowsRoofMirrors', '1', ['CentralLockingSystemAndPanelStatus']],
+    g: ['de.bmw.infotainment.vehicle.CDS2', '1', ['statusLongitudinalAccelerationMassCenter', 'statusLateralAccelerationMassCenter']] };
 /**
  * Fields polled through their getter: speed and rpm when no notification came for a while; the tyres every
  * TIMING.tyrePollMs (the car is not known to notify them: BMW's own screens read them).

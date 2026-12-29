@@ -89,6 +89,11 @@ void main() {
         float t = u * n, i = floor(t), k = t - i, h = (k - 0.12) * ${f(A.tooth / 0.76)}, on = step((i + 0.5) / n, u_val), hot = step(red - 0.001, i / n);
         acc = over(acc, hot > 0.5 ? mix(${rgb('#6a1115')}, ${RED}, on) : mix(${rgb('#3a4452')}, lit((i + 0.5) / n), on), cov(max((-o - 20.0 - h) * 0.78, (k - 0.88) * ${f(A.len)} / n)));
     }
+    // the chevrons along the inner edge: one every ${G.SPEED.max / G.SPEED.teeth} mph or ${R.max / R.teeth} revs, lit as it is passed
+    if (u_look.y > 0.5 && o < -23.0) {
+        float i = floor(u * n + 0.5), y = abs(u - i / n) * ${f(A.len)}, on = step(i / n, u_val);
+        if (i > 0.5 && i < n - 0.5) acc = over(acc, i / n > red - 0.001 ? mix(${rgb('#8a1a20')}, ${RED}, on) : mix(${rgb('#8b97a8')}, mix(lit(i / n), vec3(1.0), 0.25), on), cov(max(abs(y - (o + 41.0) * 0.6) * 0.86 - 1.5, max(-41.5 - o, o + 27.0))));
+    }
     if (d < 40.0) {
         vec3 rim = mix(mix(${rgb('#5f6b7c')}, ${rgb('#8b98ab')}, clamp(u * 2.6, 0.0, 1.0)), ${rgb('#f1f5f9')}, clamp((u - 0.5) * 2.0, 0.0, 1.0));
         rim = mix(rim, ${rgb('#ff4a3d')}, u_hot * clamp(1.0 - u * 3.6, 0.0, 1.0)) * mix(0.86, 1.0, step(0.0, o));
@@ -105,11 +110,6 @@ void main() {
             acc = over(acc, c, cov(tip));
             acc = over(acc, vec3(1.0), 0.32 * cov(max(abs(o - 6.0 + u_boom) - 2.5 + u_boom, max(past, -u * 600.0))));
             acc = over(acc, vec3(0.0), 0.22 * cov(max(abs(o + 8.0 - u_boom * 2.0) - 3.0 + u_boom, max(past, -u * 600.0))));
-        }
-        // the chevrons: one every ${G.SPEED.max / G.SPEED.teeth} mph or ${R.max / R.teeth} revs
-        if (u_look.y > 0.5) {
-            float i = floor(u * n + 0.5), y = (u - i / n) * len + (o - 4.0) * 0.42;
-            if (i > 0.5 && i < n - 0.5) acc = over(acc, i / n > red - 0.001 && i / n > u_val ? ${RED} : vec3(1.0), mix(0.42, 0.72, step(i / n, u_val)) * cov(max(abs(y) * 0.92 - 1.4, abs(o - 3.0) - 12.0)));
         }
         if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - ${f(R.cut / R.max)}) * len - 1.5, abs(o) - band.y)));
         if (u_val >= 0.0 && u_look.x < 0.5) {
@@ -265,6 +265,8 @@ function mid() {
     return HEAD + BOX + FROST + `
 uniform float u_page;    // 1 the car with its callouts, 2 the tires, 3 the song
 uniform vec4 u_warn;     // a tire: 0 good, 1 amber, 2 red, 3 no value
+uniform vec4 u_doors;    // 1: open. Front left, front right, rear left, rear right
+uniform vec2 u_lids;     // the hood, the trunk
 uniform vec3 u_accent;
 uniform vec4 u_tint;     // the light behind the song: its colour and how much of it
 uniform vec3 u_song;     // how far it is (below 0: not known); 1: there is a cover; 1: there is a song
@@ -301,7 +303,14 @@ void main() {
             float l = q.y < 2.0 ? (q.x < 0.0 ? u_warn.x : u_warn.y) : (q.x < 0.0 ? u_warn.z : u_warn.w);
             acc = over(acc, l > 2.5 || l < 0.5 ? ${rgb('#434d5b')} : l > 1.5 ? ${RED} : ${rgb('#fbb024')}, cov(box(w, vec2(8.5, 30.0), 7.0) * ${f(K.k)}));
             vec2 c = (q + vec2(84.0, 166.0)) / vec2(168.0, 336.0);
-            if (c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0) { vec4 pic = texture2D(u_car, c); acc = over(acc, pic.rgb, pic.a); }
+            if (c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0) { vec4 pic = texture2D(u_car, c); acc = over(acc, mix(pic.rgb, ${RED}, 0.62 * max(u_lids.x * cov((q.y + 72.0) * ${f(K.k)}), u_lids.y * cov((110.0 - q.y) * ${f(K.k)}))), pic.a); }
+        }
+        // an open door: a red leaf that swings out from its hinge
+        float rear = step(5.0, q.y), ajar = rear > 0.5 ? (q.x < 0.0 ? u_doors.z : u_doors.w) : (q.x < 0.0 ? u_doors.x : u_doors.y);
+        if (ajar > 0.5) {
+            vec2 h = vec2(abs(q.x) - 62.0, q.y - mix(-44.0, 25.0, rear)), leaf = mix(vec2(47.0, 29.0), vec2(43.0, 21.0), rear);
+            float k = (length(h - leaf * clamp(dot(h, leaf) / dot(leaf, leaf), 0.0, 1.0)) - 4.0) * ${f(K.k)};
+            acc = over(acc, ${RED}, 0.45 * exp(-max(k, 0.0) * max(k, 0.0) * 0.008)); acc = over(acc, ${RED}, cov(k));
         }
         if (u_page < 1.5) {
             float x = abs(p.x - 960.0), y = p.y - (s.y < 0.0 ? ${f(C.y[0] - 8)} : ${f(C.y[1] - 8)});

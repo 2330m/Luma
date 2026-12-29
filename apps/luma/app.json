@@ -2,7 +2,7 @@
   "id": "luma",
   "title": "Luma",
   "description": "A digital cluster for BMW iDrive 7 with six designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Brackets: speed and revs on two heavy brackets with teeth that light up, between them the car, the phone's map, the song or the tires, and four gauges of your choice. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.9.3",
+  "version": "2.9.4",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -77,7 +77,7 @@
       "VehicleCondition": "s"
     },
     "de.bmw.body.DoorsWindowsRoofMirrors": {
-      "_optional": "Horizon design: a sign for an open door, tailgate or hood",
+      "_optional": "Horizon and Brackets designs: a sign for an open door, tailgate or hood",
       "CentralLockingSystemAndPanelStatus": "s"
     },
     "org.genivi.am.commandinterface.CommandControl": {

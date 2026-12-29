@@ -149,7 +149,7 @@ function drawBrackets(cv, x0, y0, k, m) {
         const red = right ? S.red / S.max : 1, parts = (glow ? [[0, 0.1, '#ff3b30'], [0.1, 0.26, '#ff7a2c'], [0.26, 0.7, light]] : [[0, 0.7, light]]).concat([[0.7, red, deep], [red, 1, '#ff3b30']]);
         parts.forEach((s) => { if (v > s[0]) band(s[0], Math.min(v, s[1]), lw, s[2]); });
         for (let i = 0; !soft && i < S.teeth; i++) { const u = (i + 0.5) / S.teeth, hot = right && i / S.teeth >= red - 0.001, on = v >= u; shape(cv, [at((i + 0.12) / S.teeth, -21), at((i + 0.88) / S.teeth, -39), at((i + 0.88) / S.teeth, -21)], hot ? (on ? '#ff3b30' : '#6a1115') : on ? light : '#3a4452'); }
-        for (let i = 1; curve && i < S.teeth; i++) { const u = i / S.teeth, a = at(u - 0.008, 14), z = at(u + 0.009, -8); cv.line(a[0], a[1], z[0], z[1], Math.max(1, 2.6 * k), right && u >= red - 0.001 && v < u ? '#ff3b30' : v >= u ? '#e8eef6' : '#7c8696'); }
+        for (let i = 1; curve && i < S.teeth; i++) { const u = i / S.teeth, on = v >= u, hot = right && u >= red - 0.001; cv.polyline([at(u - 0.016, -27), at(u, -41), at(u + 0.016, -27)], Math.max(1, 3 * k), hot ? (on ? '#ff3b30' : '#8a1a20') : on ? light : '#8b97a8'); }
         for (let n = 0; !bare && n <= S.max; n += S.step) { const q = Bg.point(n / S.max, right || boom ? 50 : n >= 100 ? 58 : 53, boom); text(String(right ? n / 1000 : n), X(q[0]), Math.min(604, q[1] + 7), 21, right && n >= S.red ? '#ff3b30' : '#dbe4f0', 'center'); }
         if (v >= 0 && !soft) { const a = at(v, 23), z = at(v, -22); cv.line(a[0], a[1], z[0], z[1], Math.max(1.5, 5 * k), '#ffffff'); }
     });
@@ -168,6 +168,8 @@ function drawBrackets(cv, x0, y0, k, m) {
     if (page === 'map') text('Live phone map', 960, 300, 30, '#7dd3fc', 'center');
     if (page === 'vehicle' || page === 'tpms') {
         rect(886, 128, 148, 374, 52, '#5a6677'); rect(908, 250, 104, 186, 22, '#0a1018'); rect(916, 296, 88, 96, 14, '#5a6677');
+        U.mid.u_doors.forEach((o, i) => { if (!o) return; const x = i % 2 ? 1 : -1, y = i > 1 ? 344 : 264, p = P(960 + x * 72, y), q = P(960 + x * (i > 1 ? 122 : 127), y + (i > 1 ? 24 : 34)); cv.line(p[0], p[1], q[0], q[1], Math.max(2, 9 * k), '#ff3b30'); });
+        U.mid.u_lids.forEach((o, i) => { if (o) rect(894, i ? 442 : 136, 132, i ? 52 : 92, 24, '#c8352c'); });
         if (page === 'tpms') [[700, 215], [1220, 215], [700, 395], [1220, 395]].forEach((q, i) => rect(q[0] - 85, q[1] - 62, 170, 106, 16, U.mid.u_warn[i] === 2 ? '#4a1518' : U.mid.u_warn[i] === 1 ? '#43320f' : '#18202d'));
         else [207, 387].forEach((y) => [[786, 874], [1046, 1134]].forEach((q) => { const a = P(q[0], y), b = P(q[1], y); cv.line(a[0], a[1], b[0], b[1], Math.max(1, 2 * k), light); }));
     }

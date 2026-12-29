@@ -61,7 +61,7 @@ You need cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer. Photograph t
    **Apex** (choose it for a mode): the rpm box clear of AUTO H and whole under the dash's edge, the eleven lights whole, the lowest row and the
    letters P R N D M above BMW's bottom row, the odometer against BMW's. *Sport rows*: does G-Force show a number? On a short drive in an
    empty place, with a passenger: braking moves the dot down, a right turn moves it right. If a right turn moves it left, *G dot, swap left and right*.
-   **Brackets** (choose it for a mode): the G meter's dot against the way you turn (*G meter mirrored* if it goes the wrong way), AUTO H and the (P) clear of the right side, the
+   **Brackets** (choose it for a mode): the G meter's dot against the way you turn (*G meter mirrored* if it goes the wrong way), an open door in red on the right side of the car (parked), AUTO H and the (P) clear of the right side, the
    phone's map between the brackets.
    **Vista** (choose it for a mode): the right wing's gear and revs clear of the (P), the wings and pills above BMW's bottom row, no line where the
    picture ends. With a map from the phone, photograph all three of *Vista: phone map*: are the phone's own direction cards clear of the wings and

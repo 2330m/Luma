@@ -144,7 +144,9 @@ function build(input) {
     const L = cfg.limit && s.limit && num(s.limit.value) ? s.limit : null;
     U.sign = { u_bright: B1, u_kind: [L ? (L.us ? 1 : 2) : 0] };
     if (L) put('limit', String(L.value), G.SIGN.x + G.SIGN.w / 2, L.us ? G.SIGN.y + 66 : G.SIGN.y + 49, 'center', L.us ? 31 : L.value > 99 ? 25 : 31, '#10151d');
-    put('title', TITLES[page] || '', 961, 40, 'center', 18, '#c9d4e3'); U.dots = { u_bright: B1, u_dot: [St.CENTERS.indexOf(page)] };
+    // what stands open, as the car says it; the car's page and the tires' page show where
+    const open = s.open || [], isOpen = (k) => (open.indexOf(k) >= 0 ? 1 : 0), ajar = open.filter((k) => k.length === 2).length;
+    put('title', ajar ? (ajar > 1 ? 'DOORS OPEN' : 'DOOR OPEN') : isOpen('trunk') ? 'TRUNK OPEN' : isOpen('hood') ? 'HOOD OPEN' : TITLES[page] || '', 961, 40, 'center', 18, open.length ? St.RED : '#c9d4e3'); U.dots = { u_bright: B1, u_dot: [St.CENTERS.indexOf(page)] };
 
     /* the gauges at the sides */
     const Q = cfg.gauges.map((id) => St.gauge(id, s)), lev = (g) => (g.back ? -1 : g.level), span = (g) => (g.at === null ? [0, -1] : [r3(Math.min(g.from, g.at)), r3(Math.max(g.from, g.at))]);
@@ -174,7 +176,7 @@ function build(input) {
     }
 
     /* the center */
-    const m = U.mid = { u_bright: B1, u_page: [page === 'tpms' ? 2 : page === 'media' ? 3 : 1], u_warn: W.map((w, i) => (psi[i] === DASH ? 3 : lv[i])), u_accent: page === 'media' && cover ? Cv.vec(cover.colors.a, 0.66) : light, u_tint: tint ? Cv.vec(tint.a, 0.5).concat(0.42) : [0, 0, 0, 0], u_song: [-1, cover ? 1 : 0, song ? 1 : 0] };
+    const m = U.mid = { u_bright: B1, u_doors: ['FL', 'FR', 'RL', 'RR'].map(isOpen), u_lids: [isOpen('hood'), isOpen('trunk')], u_page: [page === 'tpms' ? 2 : page === 'media' ? 3 : 1], u_warn: W.map((w, i) => (psi[i] === DASH ? 3 : lv[i])), u_accent: page === 'media' && cover ? Cv.vec(cover.colors.a, 0.66) : light, u_tint: tint ? Cv.vec(tint.a, 0.5).concat(0.42) : [0, 0, 0, 0], u_song: [-1, cover ? 1 : 0, song ? 1 : 0] };
     if (page === 'vehicle') St.spare(cfg, s, 4, page).forEach((g, i) => {
         const y = G.CALL.y[i >> 1], al = i % 2 ? 'left' : 'right', x = i % 2 ? G.CALL.right : G.CALL.left;
         pair(g.text, g.unit, x, y, al, 38, 19, lvTone(g.level, TXT)); say('b', g.label, x, y + 25, al, 16, DIM);
