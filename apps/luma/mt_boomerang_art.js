@@ -86,7 +86,7 @@ function body(edrive, tails, rows) {
                         const slot = hi > 0 ? 1 - 0.42 * smooth(0.10, 0.45, v) * [0.905, 0.930, 0.955].reduce((m, h) => Math.max(m, cov(abs(u - h - 0.012 * v) * L - 2.2)), 0) : 1;
                         // carbon: tows of thread over and under each other, each one round
                         const wx = qx / 4, warp = (Math.floor(wx) + row) % 4 < 2, weave = (warp ? 0.018 : -0.016) + 0.030 * (0.5 - (warp ? abs(frac(wx) - 0.5) : across) * 2);
-                        let b = (0.325 * plane * round + 0.192 * sheen * plane) * (1 + weave * 1.8);      // satin while it is empty: the weave comes out with the light
+                        let b = (0.245 * plane * round + 0.150 * sheen * plane) * (1 + weave * 1.8);      // satin while it is empty: the weave comes out with the light
                         if (hi <= 0) b += 0.05 * clamp(1 + hi * L * 0.35); if (lo <= 0) b += 0.05 * clamp(1 + lo * L * 0.35);
                         if (end === 2 && qy > F.foot) b *= 0.62 + 0.5 * clamp((qy - F.foot) / 15);
                         // the tail: the same ribbon, turned: dark in the fold, lighter outward
@@ -155,7 +155,7 @@ function glass(shade) {
         const py = y + 0.5 + R.y, t = py - O[2], xo = O[0] - O[3] * O[4] + O[1] * t + O[3] * root(t * t + O[4] * O[4]), high = 1 - 0.36 * smooth(340, 570, py), wide = 36 + 40 * smooth(330, 480, py), top = clamp((330 - py) / 200);
         for (let x = 0; x < W; x++) {
             const px = x + 0.5 + R.x, o = (y * W + x) * 4; out[o + 3] = 255; if (px >= xo + 8) continue;
-            const d = wingEdge(px, py), m = wingEdge(G.HUB - (G.HUB - px) * G.NARROW, py), near = shade ? 0.10 * clamp((xo + 2 - px) / 10) + 0.90 * smooth(wide * 0.8, wide + 90, xo - px) : clamp((xo + 2 - px) / 10), run = 0.50 * clamp((640 - px) / 160) * near;      // all the way round, as faint everywhere
+            const d = wingEdge(px, py), m = wingEdge(G.HUB - (G.HUB - px) * G.NARROW, py), near = shade ? 0.10 * clamp((xo + 2 - px) / 10) + 0.90 * smooth(wide * 0.8, wide + 90, xo - px) : clamp((xo + 2 - px) / 10), run = 0.40 * clamp((640 - px) / 160) * near;      // all the way round, as faint everywhere
             if (px < xo) {
                 // dark glass, the same up to its edge, a little darker at the foot, with a fine weave that is clearest at the top
                 if (d < 1.5) { const mesh = 0.10 * (px % 4 >= 3 || py % 4 >= 3 ? 1 : 0) * top; out[o] = byte(high * near * (1 - mesh * 2.5) * cov(d)); out[o + 1] = byte(run * cov(abs(d + 1.2) - 0.7)); }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Luma 2.19.2, test bench (2026-12-30)
+
+- **Darker glass and a darker empty boomerang:** measured on two photos of the same night in the same 530e, one of Luma and one of BMW's look; 2.19.1's even glass would have looked grayer than BMW's.
+
 ## Luma 2.19.1, test bench (2026-12-30)
 
 - **Boomerang's wings follow BMW's line more closely,** measured on a sharper photo: fuller at the outer side, tighter corners. The glass is one even dark gray up to its edge, a little darker at the
