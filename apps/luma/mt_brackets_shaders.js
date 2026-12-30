@@ -596,4 +596,4 @@ void main() {
 `;
 }
 
-module.exports = { ground, bracket, left, right, sign, dots, mid, pills };
+module.exports = { slant, SMAX, BOX, ground, bracket, left, right, sign, dots, mid, pills };

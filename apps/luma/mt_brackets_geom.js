@@ -3,7 +3,7 @@
  * mt_brackets_geom.js - the Brackets design's measures, in panel px (1920 x 720): the one source for its shaders, sheets, view and preview.
  * Pure, Node 8. The right side is the left one mirrored at x 960.
  */
-const W = 1920, GROUND = 668;
+const W = 1920, GROUND = require('./mt_config').GROUND;
 /**
  * A bracket: a part of a circle that bulges outward, from the foot (0) to the top (1). half: how far it reaches from the circle's middle to each
  * end, radians. Its bands, by their distance from the middle line: the light, the recess, the chrome; teeth inside, numerals outside.

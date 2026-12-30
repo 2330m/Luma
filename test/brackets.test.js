@@ -163,7 +163,7 @@ module.exports = {
     'layout: clear of BMW\'s bottom row; the map is drawn at the phone\'s own size between the brackets and not under BMW\'s signs'() {
         B.EFFECTS.forEach((e) => { if (e.shader !== 'ground') assert.ok(e.rect.y + e.rect.h <= 615, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
         assert.deepStrictEqual([G.MAP.w, G.MAP.h], [1088, 480]); assert.ok(G.MAP.x + G.MAP.w <= C.CAR.holdWindow.x); S.SHAPES.forEach((k) => { const p = G.PLACES[k]; assert.ok(p.card[0] + p.card[1] < C.CAR.holdWindow.x && p.dial + G.DIAL.r + 12 < C.CAR.holdWindow.x && p.badge < C.CAR.holdWindow.x, k); });
-        const g = build({}).uniforms.bg; assert.deepStrictEqual([g.u_gearWin, g.u_holdWin[0], g.u_parkWin[0]], [[1190, 648, 270, 72], 1768, 1833]); assert.deepStrictEqual(build({}, {}, 'map').hide, ['bg', 'mid', 'signLow', 'sign']);
+        const g = build({}).uniforms.bg; assert.deepStrictEqual([g.u_gearWin, g.u_holdWin[0], g.u_parkWin[0]], [[1190, 655, 270, 65], 1768, 1833]); assert.deepStrictEqual(build({}, {}, 'map').hide, ['bg', 'mid', 'signLow', 'sign']);
         const area = G.EDGES.reduce((a, e) => a + e.w * e.h, 0); assert.strictEqual(area + 640 * 320, 1920 * G.GROUND, 'the strips leave the middle free and do not overlap');
     },
     'pictures and sheets stay inside the service\'s memory; a changed gauge draws one sheet again'() {

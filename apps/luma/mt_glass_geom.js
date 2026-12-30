@@ -37,6 +37,6 @@ const ICONS = ['fuel', 'boost', 'batt', 'epower', 'plug', 'flag', 'leaf', 'adapt
 /** The cover on the song page. */
 const COVER = { x: 838, y: 152, size: 244 };
 /** The design ends above y 615. Under it the ground is black down to BMW's bottom row, so no half dial or sign of BMW's shows. */
-const GROUND = 668, SAFE = 615;
+const GROUND = require('./mt_config').GROUND, SAFE = 615;
 
 module.exports = { W, mx, TOP, BEND, BOT, outerX, BAND, LINE, GLASS, S0, S1, scaleY, TRAY, trayX, ROUND, MID_RECT, DOTS, MAP, RECT_L, RECT_R, CARDS, LX, RX, BADGE, ICONS, ICON, COVER, GROUND, SAFE };

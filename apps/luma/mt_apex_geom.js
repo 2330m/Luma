@@ -3,7 +3,7 @@
  * mt_apex_geom.js - the Apex design's measures, in panel px (1920 x 720): the one source for its shaders, sheets, view and preview.
  * Pure, Node 8.
  */
-const W = 1920, SAFE = 615, GROUND = 668;
+const W = 1920, SAFE = 615, GROUND = require('./mt_config').GROUND;
 /** The tachometer: its upper edge climbs to 2,880 rpm, then runs flat; the band hangs BAR px under it. */
 const TACH = { x0: 210, x1: 1520, top: 132, rise: 198, flat: 0.36, pow: 1.85, bar: 54, max: 8000, red: 6000, cut: 6500 };
 const TACH_RECT = { x: 190, y: 76, w: 1352, h: 320 };

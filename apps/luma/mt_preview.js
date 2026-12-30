@@ -22,6 +22,9 @@ const Vs = require('./mt_vista');
 const Bg = require('./mt_brackets_geom');
 const Br = require('./mt_brackets');
 const Bt = require('./mt_brackets_state');
+const Mg = require('./mt_boomerang_geom');
+const Mr = require('./mt_boomerang');
+const Ms = require('./mt_boomerang_state');
 
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
 const hex = (c) => '#' + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
@@ -205,6 +208,37 @@ function drawBrackets(cv, x0, y0, k, m) {
     Br.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Br.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 
+/** Boomerang: both brackets with their fill and needle, the widgets, the corners, every text. */
+function drawBoomerang(cv, x0, y0, k, m) {
+    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, cfg = Ms.shownOf(m.get), F0 = Mg.FORGED, white = '#f4f7fb', dim = '#97a3b5';
+    const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
+    const rect = (x, y, w, h, r, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, c); };
+    const line = (pts, w, c, X) => cv.polyline(pts.map((q) => P(X ? X(q[0]) : q[0], q[1])), Math.max(1, w * k), c), needle = Ms.NEEDLES[cfg.needle][1], fill = Ms.FILLS[cfg.fill][1], sides = [(x) => x, (x) => Mg.W - x];
+    cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e'); cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#000000');
+    sides.forEach((X, i) => {
+        const u = i ? U.brkR : U.brkL, v = u.u_val[0], revs = u.u_revs[0] > 0, y = (t) => F0.foot - t * Mg.LEN, edge = (n, a, z, dx) => { const p = [], N = Math.max(2, Math.ceil((z - a) * 16)); for (let j = 0; j <= N; j++) { const h = y(a + (z - a) * j / N); p.push([Mg.forgedX(F0[n], h) + (dx || 0), h]); } return p; };
+        const band = (a, z, c) => { const o = edge('spine', a, z, 12), q = edge('inner', a, z); for (let j = 0; j + 1 < Math.min(o.length, q.length); j++) cv.quad([o[j], q[j], q[j + 1], o[j + 1]].map((e) => P(X(e[0]), e[1])), c); };
+        line([[560, 47], [350, 72], [284, 95], [128, 230], [84, 296], [90, 366], [180, 520], [250, 575], [470, 575]], 2, '#4a515c', X); band(0, 1, '#14171c'); if (v > 0) { band(0, v, fill); const h = y(v); line([[Mg.forgedX(F0.spine, h) + 8, h], [Mg.forgedX(F0.inner, h), h]], 7, needle, X); }
+        line(edge('outer', 0, 1), 2, '#8b95a3', X); line(edge('inner', 0, 1), 2, '#c9d1dc', X); line(edge('spine', 0, 1), 5, '#c9d1dc', X); if (cfg.foot) line(edge('spine', 0, 0.09, 10), 7, '#ff3b30', X);
+        if (revs) { const S = Mg.REV; line(edge('spine', S.shift / S.max, S.red / S.max, 10), 7, '#ffc21a', X); line(edge('spine', S.red / S.max, 1, 10), 7, '#d8322a', X); }
+        for (let j = 0; j <= Mg.STEPS; j++) { const h = y(j / Mg.STEPS), x = Mg.forgedX(F0.spine, h); line([[x, h], [x + (j % 2 ? 22 : 32), h]], 3, '#ffffff', X); }
+        Mg.NUMBERS.forEach((q, j) => text(String(revs ? j * 2 : j * 40), X(q[0]), q[1], 28, white, 'center'));
+        // the corner
+        const g = Bt.gauge(cfg.corners[i], {}), w = i ? U.cornR : U.cornL, pts = [[150, 540], [112, 538], [88, 520], [62, 480], [40, 440], [33, 418], [43, 394]], n = Math.max(0, w.u_val[0]) * 6, a = pts[Math.floor(n)], z = pts[Math.min(6, Math.floor(n) + 1)], f0 = n - Math.floor(n), at = [a[0] + (z[0] - a[0]) * f0, a[1] + (z[1] - a[1]) * f0];
+        line(pts, 3, '#e4e9f0', X); if (n > 0.05) line(pts.slice(0, Math.floor(n) + 1).concat([at]), 8, w.u_level[0] > 1.5 ? Bt.RED : w.u_level[0] > 0.5 ? Bt.AMBER : fill, (x) => X(x + 9)); if (w.u_val[0] >= 0) line([at, [at[0] + 30, at[1] - 8]], 6, needle, X);
+        Mg.BEZEL.words.forEach((q, j) => text(g.scale[j], X(q[0]), q[1], 21, white, 'center')); text(g.label, X(196), 520, 15, dim, 'center');
+        // the widget
+        const q = i ? U.wingR : U.wingL, kind = q.u_kind[0], c = Mg.WING.c[i], l = c - Mg.BAR.w / 2;
+        if (kind === 1) (i ? cfg.r : cfg.l).forEach((id, j) => { const s = Bt.gauge(id, {}), h = Mg.BAR.y[j], p = q.u_bars.slice(j * 2, j * 2 + 2); text(s.label, l, h - 14, 17, dim, 'left'); text(s.unit.trim(), l + Mg.BAR.w, h - 14, 18, white, 'right'); rect(l, h - 1, Mg.BAR.w, 3, 1, '#85827f'); if (p[1] > p[0]) rect(l + Mg.BAR.w * p[0], h - 2, Mg.BAR.w * (p[1] - p[0]), 5, 1, '#ffffff'); if (q.u_at[j] >= 0) rect(l + Mg.BAR.w * q.u_at[j] - 2, h - 8, 4, 16, 1, needle); s.scale.forEach((t, e) => text(t, l + Mg.BAR.w * e / 2, h + 26, 16, white, 'center')); });
+        if (kind === 2) { text('psi · °F', c, 214, 18, white, 'center'); rect(c - 9, Mg.CROSS.y - 23, 18, 46, 7, '#a7a29c'); q.u_mark.forEach((v2, j) => rect(c + (j % 2 ? 9 : -13), Mg.CROSS.y + (j > 1 ? 6 : -16), 4, 10, 1, ['#43d13a', Bt.AMBER, Bt.RED, '#5b5957'][v2])); }
+        if (kind === 3) { const D = Mg.DIAL, p = P(c, D.y); cv.circle(p[0], p[1], D.r * k, '#8f8c88'); cv.circle(p[0], p[1], Math.max(1, D.r * k - 1), '#050608'); if (q.u_mark[2]) { const e = P(c + q.u_mark[0], D.y + q.u_mark[1]); cv.circle(e[0], e[1], Math.max(1.5, 6 * k), needle); } }
+        if (kind === 5) { rect(c - 50, Mg.THUMB.y, 100, 100, 9, '#2a323f'); if (q.u_song[1] >= 0) { rect(c - 100, Mg.LINE.y - 1, 200, 3, 1, '#4b5058'); rect(c - 100, Mg.LINE.y - 1, 200 * q.u_song[1], 3, 1, '#ffffff'); } }
+        if (kind === 6) text('Live phone map', c, 330, 24, '#7dd3fc', 'center');
+    });
+    line([[845, Mg.MID.line], [1075, Mg.MID.line]], 2, '#aab3c0'); if (U.sign.u_kind[0]) rect(Mg.PLATE.x, Mg.PLATE.y, Mg.SIGN.w, Mg.SIGN.h, 8, '#eef1f5'); if (U.bg.u_tab[0]) rect(960 - Mg.TAB.w / 2, 0, Mg.TAB.w, Mg.TAB.h, 12, '#141821');
+    Mr.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Mr.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
+}
+
 /** Horizon: its two panels with their values, the foot line, and where the phone's map is. Its own code draws it on the cluster; this is a likeness. */
 function drawHorizon(cv, x0, y0, k, m) {
     const P = (x, y) => [x0 + x * k, y0 + y * k], t = m.t, us = (key) => m.get(key) !== 'metric', tone = m.accent, KM = 1.609344, DASH = '-';
@@ -235,6 +269,7 @@ function draw(cv, x0, y0, k, m) {
     if (m.horizon) { drawHorizon(cv, x0, y0, k, m); return; }
     if (m.vista) { drawVista(cv, x0, y0, k, m); return; }
     if (m.brackets) { drawBrackets(cv, x0, y0, k, m); return; }
+    if (m.boomerang) { drawBoomerang(cv, x0, y0, k, m); return; }
     if (m.apex) { drawApex(cv, x0, y0, k, m); return; }
     const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;
     cv.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 14, '#0a0b0e');

@@ -176,7 +176,7 @@ module.exports = {
         assert.ok(G.RECT_L.y + G.RECT_L.h <= G.SAFE && G.MID_RECT.y + G.MID_RECT.h <= G.SAFE);
         // the painted right wing leaves AUTO H and the (P) alone
         const px = Gl.painted().right, R = G.RECT_R; [H, P].forEach((w) => { for (let y = w.y; y < w.y + w.h; y++) for (let x = w.x; x < Math.min(w.x + w.w, R.x + R.w); x++) assert.ok(px[((y - R.y) * R.w + x - R.x) * 4 + 3] < 26, 'over BMW\'s sign at ' + x + ', ' + y); });
-        assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 648, 270, 72]);
+        assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 655, 270, 65]);
         const s = G.MAP.src; assert.ok(Math.abs(s.w / s.h - G.MAP.w / G.MAP.h) < 0.01); assert.ok(s.x >= 0 && s.x + s.w <= 1088 && s.h <= 480);
     },
     'center: its corners moved in stay inside it, and the cards keep clear of it and of the frame'() {

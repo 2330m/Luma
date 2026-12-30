@@ -94,15 +94,19 @@ const RENDERER = {
 
 /**
  * What Glass Wing, Apex and Vista leave open at the bottom: BMW's gear letter and, left of it, the driving mode in up to two lines ("COMFORT /
- * BATTERY C."). Its upper line begins at y 657 (530e photo, December 2026), above the strip itself.
+ * BATTERY C."). Its upper line begins at y 657 (530e photos, December 2026), above the strip itself; and over that, from y 648 to 653, runs a
+ * bright line of BMW's cluster, which must stay covered: a piece of it stood over the driving mode.
  */
+const STRIP_TOP = 655;
+/** Where the designs' ground ends: BMW's letters in the strip begin at y 665.7. */
+const GROUND = 666;
 function stripWindow(get) {
     const x = get('gearWindowX'), g = CAR.gearWindow, at = typeof x === 'number' && isFinite(x) && x > 0 ? x : g.x;
-    return [at - 190, 648, 190 + g.w, 72];
+    return [at - 190, STRIP_TOP, 190 + g.w, 720 - STRIP_TOP];
 }
 
 /** The phone's map, pictures a second at most. While a page of Luma shows it: the setting mapRate. A phone sends 15 to 21 of them, so a limit of 15
  *  drops one here and there, and the map stutters. While none does (it may be on the head-up display): the least the service takes. */
 const MAP_FPS = 15, MAP_RATES = [30, 20, 15], MAP_WIDE_FPS = 20;      // MAP_WIDE_FPS: at most, for Horizon's picture, twice as large
 
-module.exports = { MAP_FPS, MAP_RATES, MAP_WIDE_FPS, stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };
+module.exports = { MAP_FPS, MAP_RATES, MAP_WIDE_FPS, STRIP_TOP, GROUND, stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };

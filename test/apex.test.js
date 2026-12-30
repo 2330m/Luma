@@ -114,7 +114,7 @@ module.exports = {
         const H = C.CAR.holdWindow, P = C.CAR.parkWindow, hood = (x) => { const h = C.CAR.hood; for (let i = 1; i < h.length; i++) if (x <= h[i][0]) return h[i - 1][1] + (h[i][1] - h[i - 1][1]) * (x - h[i - 1][0]) / (h[i][0] - h[i - 1][0]); return 0; };
         assert.ok(G.BOX.x + G.BOX.w < H.x && G.ROWS.x1 < P.x); assert.ok(G.BOX.y > hood(G.BOX.x + G.BOX.w), 'the rpm box under the dash\'s edge'); assert.ok(G.LEDS.y - G.LEDS.r > hood(G.LEDS.x + 10 * G.LEDS.step));
         [H, P].forEach((w) => Ap.EFFECTS.slice(1).forEach((e) => { const r = e.rect; assert.ok(r.x + r.w <= w.x || r.y + r.h <= w.y || r.x >= w.x + w.w || r.y >= w.y + w.h, e.name + ' over BMW\'s sign'); }));
-        const s = G.MAP.src; assert.ok(Math.abs(s.w / s.h - G.MAP.w / G.MAP.h) < 0.01 && s.x + s.w <= 1088 && s.h <= 480); assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 648, 270, 72]);
+        const s = G.MAP.src; assert.ok(Math.abs(s.w / s.h - G.MAP.w / G.MAP.h) < 0.01 && s.x + s.w <= 1088 && s.h <= 480); assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 655, 270, 65]);
     },
     'speed page: the average use takes the speed\'s old place, the gear stays in its corner; the gear page has it once'() {
         const a = build({}, {}, 'speed').texts, b = build({}, {}, 'map').texts, c = build({}, {}, 'gear').texts;

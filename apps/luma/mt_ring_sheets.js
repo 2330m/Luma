@@ -109,4 +109,4 @@ function side(name, get) {
 }
 const left = (get) => side('left', get), right = (get) => side('right', get);
 
-module.exports = { iconY, dial, left, right, cap };
+module.exports = { ICON, SIZE, iconY, dial, left, right, cap };

@@ -1,7 +1,7 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for BMW iDrive 7 with six designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Brackets: speed and revs on two heavy brackets with teeth that light up, between them the car, the phone's map, the song or the tires, and four gauges of your choice. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "description": "A digital cluster for BMW iDrive 7 with seven designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Brackets: speed and revs on two heavy brackets with teeth that light up, between them the car, the phone's map, the song or the tires, and four gauges of your choice. Boomerang, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
   "version": "2.11.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
@@ -10,7 +10,7 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit sechs Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Glass Wing: Tempo und Gang auf zwei Glasflügeln mit vier wählbaren Karten, dazwischen Karte, Reifen, Fahrt oder Musik. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Brackets: Tempo und Drehzahl auf zwei kräftigen Bögen mit leuchtenden Zähnen, dazwischen Auto, Karte, Musik oder Reifen, dazu vier wählbare Anzeigen. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit sieben Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Glass Wing: Tempo und Gang auf zwei Glasflügeln mit vier wählbaren Karten, dazwischen Karte, Reifen, Fahrt oder Musik. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Brackets: Tempo und Drehzahl auf zwei kräftigen Bögen mit leuchtenden Zähnen, dazwischen Auto, Karte, Musik oder Reifen, dazu vier wählbare Anzeigen. Boomerang, das schlichte: zwei Klammern, die sich mit der Drehzahl füllen, Gang und Geschwindigkeit dazwischen, je Seite eine Anzeige Ihrer Wahl und in jeder unteren Ecke ein Instrument. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
     }
   },
   "signals": {
@@ -229,6 +229,10 @@
           "Brackets"
         ],
         [
+          "boomerang",
+          "Boomerang"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -271,6 +275,10 @@
           "Brackets"
         ],
         [
+          "boomerang",
+          "Boomerang"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -305,6 +313,10 @@
         [
           "brackets",
           "Brackets"
+        ],
+        [
+          "boomerang",
+          "Boomerang"
         ],
         [
           "meridian",
@@ -343,6 +355,10 @@
           "Brackets"
         ],
         [
+          "boomerang",
+          "Boomerang"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -377,6 +393,10 @@
         [
           "brackets",
           "Brackets"
+        ],
+        [
+          "boomerang",
+          "Boomerang"
         ],
         [
           "meridian",
@@ -415,6 +435,10 @@
           "Brackets"
         ],
         [
+          "boomerang",
+          "Boomerang"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -449,6 +473,10 @@
         [
           "brackets",
           "Brackets"
+        ],
+        [
+          "boomerang",
+          "Boomerang"
         ],
         [
           "meridian",
@@ -487,6 +515,10 @@
           "Brackets"
         ],
         [
+          "boomerang",
+          "Boomerang"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -521,6 +553,10 @@
         [
           "brackets",
           "Brackets"
+        ],
+        [
+          "boomerang",
+          "Boomerang"
         ],
         [
           "meridian",
@@ -2222,7 +2258,7 @@
         ],
         [
           "boom",
-          "Boomerang"
+          "Bent"
         ],
         [
           "arc",
@@ -2527,6 +2563,406 @@
       "label": "Brackets: song page in the cover's colors",
       "type": "bool",
       "default": true
+    },
+    {
+      "key": "bmrL",
+      "label": "Boomerang: left widget",
+      "type": "choice",
+      "default": "scales",
+      "options": [
+        [
+          "scales",
+          "Two scales"
+        ],
+        [
+          "tires",
+          "Tires"
+        ],
+        [
+          "g",
+          "G meter"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "values",
+          "Four more values"
+        ],
+        [
+          "media",
+          "Song"
+        ],
+        [
+          "map",
+          "Phone map"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "bmrL1",
+      "label": "Boomerang: left, upper scale",
+      "type": "choice",
+      "default": "coolant",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "E-Power"
+        ]
+      ]
+    },
+    {
+      "key": "bmrL2",
+      "label": "Boomerang: left, lower scale",
+      "type": "choice",
+      "default": "boost",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "E-Power"
+        ]
+      ]
+    },
+    {
+      "key": "bmrR",
+      "label": "Boomerang: right widget",
+      "type": "choice",
+      "default": "tires",
+      "options": [
+        [
+          "scales",
+          "Two scales"
+        ],
+        [
+          "tires",
+          "Tires"
+        ],
+        [
+          "g",
+          "G meter"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "values",
+          "Four more values"
+        ],
+        [
+          "media",
+          "Song"
+        ],
+        [
+          "map",
+          "Phone map"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "bmrR1",
+      "label": "Boomerang: right, upper scale",
+      "type": "choice",
+      "default": "battery",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "E-Power"
+        ]
+      ]
+    },
+    {
+      "key": "bmrR2",
+      "label": "Boomerang: right, lower scale",
+      "type": "choice",
+      "default": "power",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "E-Power"
+        ]
+      ]
+    },
+    {
+      "key": "bmrCornerL",
+      "label": "Boomerang: left corner",
+      "type": "choice",
+      "default": "fuel",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ]
+      ]
+    },
+    {
+      "key": "bmrCornerR",
+      "label": "Boomerang: right corner",
+      "type": "choice",
+      "default": "oil",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ]
+      ]
+    },
+    {
+      "key": "bmrArc",
+      "label": "Boomerang: left bracket",
+      "type": "choice",
+      "default": "revs",
+      "options": [
+        [
+          "revs",
+          "Revs"
+        ],
+        [
+          "speed",
+          "Speed"
+        ]
+      ]
+    },
+    {
+      "key": "bmrBig",
+      "label": "Boomerang: large in the middle",
+      "type": "choice",
+      "default": "gear",
+      "options": [
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "speed",
+          "Speed"
+        ]
+      ]
+    },
+    {
+      "key": "bmrFill",
+      "label": "Boomerang: fill color",
+      "type": "choice",
+      "default": "white",
+      "options": [
+        [
+          "white",
+          "White"
+        ],
+        [
+          "blue",
+          "Blue"
+        ],
+        [
+          "amber",
+          "Amber"
+        ],
+        [
+          "red",
+          "Red"
+        ],
+        [
+          "green",
+          "Green"
+        ],
+        [
+          "violet",
+          "Violet"
+        ]
+      ]
+    },
+    {
+      "key": "bmrNeedle",
+      "label": "Boomerang: needle color",
+      "type": "choice",
+      "default": "red",
+      "options": [
+        [
+          "red",
+          "Red"
+        ],
+        [
+          "white",
+          "White"
+        ],
+        [
+          "amber",
+          "Amber"
+        ],
+        [
+          "blue",
+          "Blue"
+        ]
+      ]
+    },
+    {
+      "key": "bmrFoot",
+      "label": "Boomerang: red at the foot",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bmrNumbers",
+      "label": "Boomerang: figures beside the scales",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "bmrLimit",
+      "label": "Boomerang: speed limit",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bmrExtras",
+      "label": "Boomerang: top and foot",
+      "type": "choice",
+      "default": "mode",
+      "options": [
+        [
+          "both",
+          "Mode, range, clock"
+        ],
+        [
+          "mode",
+          "Driving mode only"
+        ],
+        [
+          "rail",
+          "Range and clock only"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "bmrFlipG",
+      "label": "Boomerang: G meter mirrored",
+      "type": "bool",
+      "default": false
     },
     {
       "key": "merAccent",

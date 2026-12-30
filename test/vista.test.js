@@ -121,7 +121,7 @@ module.exports = {
         const H = C.CAR.holdWindow, W = C.CAR.parkWindow;
         [H, W].forEach((w) => Vi.EFFECTS.filter((e) => e.shader !== 'ground').forEach((e) => { const r = e.rect; assert.ok(r.x + r.w <= w.x || r.y + r.h <= w.y || r.x >= w.x + w.w || r.y >= w.y + w.h, e.name + ' over BMW\'s sign'); }));
         Vi.EFFECTS.filter((e) => e.shader !== 'ground').forEach((e) => assert.ok(e.rect.y + e.rect.h <= G.SAFE, e.name)); assert.ok(G.HEAD.y - 60 > W.y + W.h, 'gear and revs under the (P)'); assert.ok(G.TURN.x > 600 && G.TURN.x + G.TURN.w < 1300 && G.DOTS.y - 8 > 5, 'under the dash\'s edge');
-        assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 648, 270, 72]);
+        assert.deepStrictEqual(build({}).uniforms.bg.u_gearWin, [1190, 655, 270, 65]);
         // Horizon leaves both of BMW's signs open as well, wherever the car has them
         const back = require(path.join(__dirname, A, 'mer_shaders')).BACK; [H, W].forEach((w) => assert.ok(back.fs ? back.fs.indexOf(w.x.toFixed(1)) > 0 : String(back).indexOf(w.x.toFixed(1)) > 0, 'Horizon, ' + w.x));
     },

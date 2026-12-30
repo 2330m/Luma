@@ -322,13 +322,15 @@
             ctx.fillStyle = '#e8eaee'; ctx.font = '30px sans-serif'; ctx.fillText('5.9 l/100 km', 1280, 500);
             ctx.fillStyle = '#9aa1ac'; ctx.font = '22px sans-serif'; ctx.fillText('47 km/h avg', 1280, 540);
         }
-        // the bottom strip, with BMW's gear letter at about x 1380-1460
-        ctx.fillStyle = '#05070b'; ctx.fillRect(0, 660, W, 60);
-        ctx.fillStyle = '#c9ced6'; ctx.font = '26px sans-serif'; ctx.textAlign = 'left';
-        ctx.fillText('12:00', 210, 700); ctx.fillText('+4.5°C', 380, 700);
-        ctx.textAlign = 'right'; ctx.fillText('640 km', 1340, 700);
-        ctx.textAlign = 'center'; ctx.font = '700 30px sans-serif';
-        ctx.fillStyle = '#fff'; ctx.fillText(d.stage === 'P' ? 'P' : d.stage === 'D' && d.gear ? 'D' + d.gear : d.stage || 'P', 1420, 702);
+        // the bottom strip as a 2020 530e has it (measured on a photo, December 2026): letters from y 666 to 697; the driving mode and the gear at
+        // x 1221-1403, over them a line of BMW's cluster from y 648 to 653, which no theme may leave a piece of
+        ctx.fillStyle = '#05070b'; ctx.fillRect(0, 642, W, 78);
+        ctx.fillStyle = '#f2f3f5'; ctx.font = '500 40px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('126 mi', 190, 697); ctx.fillText('5:26 pm', 384, 697); ctx.fillText('Harbor Ave', 870, 697); ctx.fillText('+51 °F', 1550, 695); ctx.fillText('--- mi', 1730, 695);
+        ctx.fillStyle = '#c9ced6'; ctx.font = '700 30px sans-serif'; ctx.fillText('COMFORT', 1212, 699);
+        ctx.textAlign = 'center'; ctx.font = '700 40px sans-serif';
+        ctx.fillStyle = '#fff'; ctx.fillText(d.stage === 'P' ? 'P' : d.stage === 'D' && d.gear ? 'D' + d.gear : d.stage || 'P', 1410, 695);
+        ctx.fillStyle = '#f4f4f4'; ctx.fillRect(1170, 648, 520, 5);
         // BMW's bottom line and, over it and the strip's top, the recognized speed-limit sign
         ctx.strokeStyle = '#e6e8ec'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(245, 645); ctx.lineTo(725, 645); ctx.lineTo(751, 617); ctx.stroke();
         if (!car || car.sign !== false) {

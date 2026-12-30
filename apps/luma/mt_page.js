@@ -22,14 +22,14 @@ const COL = {
     card0: '#14161b', card1: '#0c0d11', edge: '#23262e', accent: '#f0a024', accentHi: '#ffc56b', red: '#ff3b30', green: '#4cd38a',
     pill: '#1d2027', pillOn: '#3a2a10',
 };
-const RAIL = { x: 16, y: 50, w: 244, h: 37, gap: 3 };
+const RAIL = { x: 16, y: 50, w: 244, h: 34, gap: 2 };
 const CX = 284, CR = 1584;
 const TABS = [
-    ['home', 'Home'], ['modes', 'Driving modes'], ['ring', 'Ring'], ['glass', 'Glass Wing'], ['apex', 'Apex'], ['vista', 'Vista'], ['brackets', 'Brackets'], ['meridian', 'Horizon'], ['display', 'Display'],
+    ['home', 'Home'], ['modes', 'Driving modes'], ['ring', 'Ring'], ['glass', 'Glass Wing'], ['apex', 'Apex'], ['vista', 'Vista'], ['brackets', 'Brackets'], ['boomerang', 'Boomerang'], ['meridian', 'Horizon'], ['display', 'Display'],
     ['diag', 'Diagnostics'], ['about', 'About'],
 ];
 /** The designs whose tab, demo and miniature go by their own name. */
-const PAGED = ['glass', 'apex', 'vista', 'brackets'];
+const PAGED = ['glass', 'apex', 'vista', 'brackets', 'boomerang'];
 /** Every page's rows are the same height and distance apart; a design's page has them in two columns, its picture and buttons right of them. */
 const ROW = { y: 88, h: 40, pitch: 45, w: 372 }, SIDE = { x: CX + 790, w: 166, h: 44, gap: 6 };
 const RING_KEYS = ['ringLT', 'ringLB', 'ringRT', 'ringRB', 'ringWell', 'ringOutside', 'ringDial', 'ringNeedle', 'ringBezel', 'ringClock', 'ringElectric', 'powertrain'];
@@ -39,6 +39,7 @@ const GLASS_KEYS = ['glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', '
 const APEX_KEYS = ['apexR1', 'apexR2', 'apexR3', 'apexR4', 'apexR5', 'apexR6', 'apexR7', 'apexCenter', 'apexColor', 'apexSport', 'apexMode', 'apexCover', 'apexFlipG', 'powertrain'];
 const VISTA_KEYS = ['vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaColor', 'vistaMap', 'vistaSharp', 'vistaTurn', 'vistaInset', 'vistaSport', 'vistaLimit', 'vistaCover', 'powertrain'];
 const BRACKETS_KEYS = ['brkCenter', 'brkShape', 'brkColor', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkLowL', 'brkLowR', 'brkDial', 'brkTrackL', 'brkTrackR', 'brkFlipG', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', 'powertrain'];
+const BOOMERANG_KEYS = require('./mt_boomerang_state').KEYS.concat('powertrain');
 const MODE_KEYS = ['oneTheme', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback'];
 const MERIDIAN_KEYS = ['merAccent', 'merMap', 'merTurns', 'merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric',
     'merCold', 'merSum', 'merWelcome', 'merMessages', 'powertrain'];
@@ -141,6 +142,7 @@ class Page {
         if (id === 'apex') return st.design === 'apex' && st.showing ? 'On' : '';
         if (id === 'vista') return st.design === 'vista' && st.showing ? 'On' : '';
         if (id === 'brackets') return st.design === 'brackets' && st.showing ? 'On' : '';
+        if (id === 'boomerang') return st.design === 'boomerang' && st.showing ? 'On' : '';
         if (id === 'meridian') return st.design === 'meridian' && st.showing ? 'On' : '';
         if (id === 'diag') return st.errors ? st.errors + ' err' : (st.renderer && st.renderer.link === 'ready' ? 'OK' : '');
         if (id === 'about') return this.version();
@@ -196,7 +198,7 @@ class Page {
         if (second) cv.text(second, CX, bottom - 10, 14, COL.faint, { literal: true });
     }
     /**
-     * A design's page, the same for all five: title, settings, its live picture, up to six buttons under it, two lines at the foot.
+     * A design's page, the same for all six: title, settings, its live picture, up to six buttons under it, two lines at the foot.
      * buttons: [[text, run, key, kind], ...]; run may return a message to flash
      */
     design(cv, bottom, o) {
@@ -316,6 +318,10 @@ class Page {
     bracketsTab(cv, bottom, st) {
         this.design(cv, bottom, { id: 'brackets', keys: BRACKETS_KEYS, foot: 'The BC button steps the center: the car, the phone\'s map if there is one, song, tires, track.',
             buttons: [this.demoButton(st, 'brackets'), ['Next page', () => this.eng.nextPage(), 'bpage', '']] });
+    }
+    boomerangTab(cv, bottom, st) {
+        this.design(cv, bottom, { id: 'boomerang', keys: BOOMERANG_KEYS, foot: 'The BC button changes the right widget, each in turn; what stands at the left is passed over. The same widget never stands at both sides.',
+            buttons: [this.demoButton(st, 'boomerang'), ['Next widget', () => this.eng.nextPage(), 'wpage', '']] });
     }
     vistaTab(cv, bottom, st) {
         this.design(cv, bottom, { id: 'vista', keys: VISTA_KEYS, foot: 'The BC button steps the center: the phone\'s map if there is one, song, tires, trip, clean view.',

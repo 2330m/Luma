@@ -3,7 +3,7 @@
  * mt_vista_geom.js - the Vista design's measures, in panel px (1920 x 720): the one source for its shaders, sheets, view and preview.
  * Pure, Node 8.
  */
-const W = 1920, SAFE = 615, GROUND = 668;
+const W = 1920, SAFE = 615, GROUND = require('./mt_config').GROUND;
 /** A wing: open to the outside, its inner side slanted. The right one is the left one mirrored. e: a point of the slanted edge, n: the way out of it. */
 const WING = { top: 378, bot: 598, e: [549, 416], n: [0.9322, 0.3619], r: 30, rb: 26, line: 480 };
 const RECT_L = { x: 0, y: 364, w: 584, h: 250 }, RECT_R = { x: 1336, y: 320, w: 584, h: 294 };

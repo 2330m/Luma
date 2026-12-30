@@ -352,7 +352,7 @@ class ClusterOut extends EventEmitter {
             });
         });
         const hide = (view.hide || []).join(); if (hide !== this.hidden.toString()) { this._stay(view.hide || []); this.hidden = view.hide || []; this._visibility(); n++; }
-        if (this.staying) { if (this._there()) { this.staying = null; this._visibility(); n++; } else this.held = true; }
+        if (this.staying) { if (this._there()) { this.staying = null; this._visibility(); n++; } }
         // a picture that came with the view (the song's cover); 0: none, the one there is not drawn
         Object.keys(view.pictures || {}).forEach((k) => {
             const p = view.pictures[k];
@@ -370,7 +370,7 @@ class ClusterOut extends EventEmitter {
             this.cr.set(this.refs[layer], { x: view.move[layer] });
             n++;
         });
-        const T = view.texts, FACES = this.theme.FACES, now = this.now(); this.held = false;
+        const T = view.texts, FACES = this.theme.FACES, now = this.now(); this.held = !!this.staying;
         this.theme.TEXTS.forEach((spec) => {
             const want = T[spec.name];
             const ref = this.refs[spec.name];
@@ -464,9 +464,9 @@ class ClusterOut extends EventEmitter {
                 keys: '0:1 ' + (holdMs || T.watchdogHoldMs) + ':1 ' + ((holdMs || T.watchdogHoldMs) + T.watchdogFadeMs) + ':0' });
             // text layers cannot follow the shared value: each one's colour gets a fade of its own, re-armed every second
             // (speed, gear and rpm often, the rest seldom: an iDrive 7 keeps every animation replaced, and once they are many makes all of them anew)
-            const now = this.now(), all = soon || !this.restArmAt || now - this.restArmAt >= T.restArmMs || now < this.restArmAt;
+            const now = this.now(), all = soon || holdMs || !this.restArmAt || now - this.restArmAt >= T.restArmMs || now < this.restArmAt;
             if (all || now - (this.textArmAt || 0) >= T.textArmMs) {
-                this.textArmAt = now; if (all) this.restArmAt = now;
+                this.textArmAt = now; if (all) this.restArmAt = soon ? 0 : now;      // a short fade is renewed with the next arm, or the lettering that seldom changes went dark for seconds
                 this.theme.TEXTS.forEach((t) => { if ((all || LIVE_TEXTS.indexOf(t.name) >= 0) && this.sent[t.name] && this.sent[t.name].text) this._armText(t.name, soon); });
             }
         } else {

@@ -17,7 +17,7 @@ function load() {
     try { return { Page: require(path.join(A, 'mt_page')).Page, Engine: require(path.join(A, 'mt_engine')).Engine, Pv: require(path.join(A, 'mt_preview')), Recorder: require(path.join(ROOT, 'kit', 'runtime', 'record')).Recorder, themes: require(path.join(ROOT, 'kit', 'runtime', 'themes')) }; } finally { Module._resolveFilename = real; }
 }
 const { Page, Engine, Pv, Recorder, themes } = load(), IF = 'de.bmw.infotainment.';
-const TABS = ['home', 'modes', 'ring', 'glass', 'apex', 'vista', 'brackets', 'meridian', 'display', 'diag', 'about'];
+const TABS = ['home', 'modes', 'ring', 'glass', 'apex', 'vista', 'brackets', 'boomerang', 'meridian', 'display', 'diag', 'about'];
 
 function rig(over, values) {
     const v = {}, errors = []; app.settings.forEach((s) => { v[s.key] = s.default; }); Object.assign(v, over);
@@ -35,12 +35,12 @@ function rig(over, values) {
 
 module.exports = {
     'every page draws on the car\'s canvas, whatever design the driving mode has, with values and with none'() {
-        ['mtrack', 'glass', 'apex', 'vista', 'brackets', 'meridian', 'factory'].forEach((d) => [true, false].forEach((values) => ['auto', 'hybrid', 'petrol'].forEach((powertrain) => {
+        ['mtrack', 'glass', 'apex', 'vista', 'brackets', 'boomerang', 'meridian', 'factory'].forEach((d) => [true, false].forEach((values) => ['auto', 'hybrid', 'petrol'].forEach((powertrain) => {
             const r = rig({ modeSport: d, modeFallback: d, powertrain }, values);
             TABS.forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], d); assert.strictEqual(r.eng.guard.count(), 0); r.end();
         })));
         const o = {}; app.settings.forEach((s) => { o[s.key] = s; });
-        ['glassCenter', 'apexCenter', 'vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'brkCenter', 'brkTrackL', 'brkTrackR', 'brkShape', 'brkBar1', 'brkCornerL', 'brkLowL', 'brkDial', 'brkColor', 'ringDial', 'glassColorL', 'merAccent'].forEach((k) => o[k].options.forEach((x) => { const r = rig({ [k]: x[0] }); ['ring', 'glass', 'apex', 'vista', 'brackets', 'meridian'].forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], k + ' ' + x[0]); r.end(); }));
+        ['glassCenter', 'apexCenter', 'vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'brkCenter', 'brkTrackL', 'brkTrackR', 'brkShape', 'brkBar1', 'brkCornerL', 'brkLowL', 'brkDial', 'brkColor', 'bmrL', 'bmrR', 'bmrArc', 'bmrCornerR', 'bmrL1', 'ringDial', 'glassColorL', 'merAccent'].forEach((k) => o[k].options.forEach((x) => { const r = rig({ [k]: x[0] }); ['ring', 'glass', 'apex', 'vista', 'brackets', 'boomerang', 'meridian'].forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], k + ' ' + x[0]); r.end(); }));
     },
     'a fault on the centre screen never takes the design off the cluster: the rest of the page is there, and Luma goes on'() {
         const r = rig({ modeSport: 'glass' }); r.run(10); assert.strictEqual(r.eng.decision.show, true); const draw = Pv.draw; Pv.draw = () => { throw new Error('cv.nothing is not a function'); };
@@ -49,7 +49,7 @@ module.exports = {
     },
     'the designs\' pages have one shape: rows, picture and first button in the same places, everything over the foot'() {
         const r = rig({ modeSport: 'glass' }), at = {};
-        ['ring', 'glass', 'apex', 'vista', 'brackets', 'meridian'].forEach((tab) => {
+        ['ring', 'glass', 'apex', 'vista', 'brackets', 'boomerang', 'meridian'].forEach((tab) => {
             r.draw(tab); const rows = Object.keys(r.spots).filter((k) => k.indexOf('set:') === 0).map((k) => r.spots[k].slice(0, 4));
             const h = rows.length > 16 ? 36 : 40, pitch = rows.length > 16 ? 40 : 45; assert.deepStrictEqual(rows[0], [284, 88, 372, h], tab); rows.forEach((q) => { assert.deepStrictEqual([q[2], q[3], (q[1] - 88) % pitch], [372, h, 0]); assert.ok(q[0] === 284 || q[0] === 672); assert.ok(q[1] + q[3] < 460, tab + ' runs into the foot'); });
             const b = r.spots['btn:pdemo']; if (tab !== 'meridian') { at[b.slice(0, 4).join()] = 1; } assert.ok(r.spots['set:powertrain'], tab);
@@ -61,11 +61,11 @@ module.exports = {
         app.settings.forEach((s) => assert.ok(seen[s.key], s.key)); r.end();
     },
     'art sheets are a multiple of four pixels wide: any other width arrives slanted on the car\'s cluster'() {
-        ['ring', 'glass', 'apex', 'vista', 'brackets'].forEach((n) => { const T = require(path.join(A, 'mt_' + n)); T.EFFECTS.filter((e) => e.sheet).forEach((e) => assert.strictEqual(T.sheetSize(e).w % 4, 0, n + ' ' + e.sheet)); Object.keys(T.FACES).forEach((k) => assert.strictEqual(T.FACES[k].w % 4, 0)); });
+        ['ring', 'glass', 'apex', 'vista', 'brackets', 'boomerang'].forEach((n) => { const T = require(path.join(A, 'mt_' + n)); T.EFFECTS.filter((e) => e.sheet).forEach((e) => assert.strictEqual(T.sheetSize(e).w % 4, 0, n + ' ' + e.sheet)); Object.keys(T.FACES).forEach((k) => assert.strictEqual(T.FACES[k].w % 4, 0)); });
     },
     'BMW\'s driving mode and gear letter at the bottom stay whole: nothing of ours from 648 down between x 1190 and 1460'() {
-        const C = require(path.join(A, 'mt_config')); assert.deepStrictEqual(C.stripWindow(() => undefined), [1190, 648, 270, 72]); assert.deepStrictEqual(C.stripWindow(() => 1400), [1210, 648, 270, 72]);
-        ['glass', 'apex', 'vista', 'brackets'].forEach((n) => require(path.join(A, 'mt_' + n)).EFFECTS.forEach((e) => { if (e.shader !== 'ground') assert.ok(e.rect.y + e.rect.h <= 648 || e.rect.x >= 1460 || e.rect.x + e.rect.w <= 1190, n + ' ' + e.name); }));
+        const C = require(path.join(A, 'mt_config')); assert.deepStrictEqual(C.stripWindow(() => undefined), [1190, 655, 270, 65]); assert.deepStrictEqual(C.stripWindow(() => 1400), [1210, 655, 270, 65]);
+        ['glass', 'apex', 'vista', 'brackets', 'boomerang'].forEach((n) => require(path.join(A, 'mt_' + n)).EFFECTS.forEach((e) => { if (e.shader !== 'ground') assert.ok(e.rect.y + e.rect.h <= 648 || e.rect.x >= 1460 || e.rect.x + e.rect.w <= 1190, n + ' ' + e.name); }));
         assert.strictEqual(app.settings.filter((s) => s.key === 'blackLevel')[0].default, 0, 'black is black');
     },
 };
