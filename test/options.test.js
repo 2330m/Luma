@@ -39,7 +39,7 @@ const SHARED = ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindo
 const NEEDS = {
     apexCenter: { map: true }, vistaCenter: { map: true }, apexCover: { apexCenter: 'media' }, apexFlipG: { apexR1: 'gforce' }, vistaCover: { vistaCenter: 'media' }, vistaMap: { vistaCenter: 'map', map: true }, vistaTurn: { vistaCenter: 'map', map: true }, vistaSharp: { vistaCenter: 'map', map: true },
     bmrL: { map: true }, bmrR: { map: true }, bmrL1: { bmrL: 'scales' }, bmrL2: { bmrL: 'scales' }, bmrFlipG: { bmrR: 'g' },
-    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, ringGreen: { rpm: 5800 }, bmrShift: { rpm: 5800 },
+    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, ringGreen: { rpm: 5800 }, bmrShift: { rpm: 5800 }, bmrGRange: { bmrR: 'g' },
 };
 
 module.exports = {
@@ -66,7 +66,7 @@ module.exports = {
         assert.deepStrictEqual(cycle({ modeComfort: 'mtrack' }, (e) => e.ring.panel.shown, 3), ['map', 'off', 'trip']);
         [['mtrack', 'ringLT'], ['apex', 'apexR1'], ['vista', 'vistaLeft'], ['boomerang', 'bmrL']].forEach((x) => { const all = byKey[x[1]].options.map((o) => o[0]).filter((q) => q !== 'none').sort(); assert.deepStrictEqual(cycle({ modeComfort: x[0], bcMode: 'left' }, (e) => e.get(x[1]), all.length), all, x[1]); });
         // Boomerang's widgets that are switched off are passed over, at the right and at the left; with one left it stays, with none nothing breaks
-        const off = { bmrOnG: false, bmrOnSetup: false, bmrOnValues: false, bmrOnMap: false }; assert.deepStrictEqual(cycle(Object.assign({ modeComfort: 'boomerang' }, off), (e) => e.boomerang.shown, 9), ['media', 'scales', 'tires', 'trip']); assert.deepStrictEqual(cycle(Object.assign({ modeComfort: 'boomerang', bcMode: 'left' }, off), (e) => e.get('bmrL'), 9), ['media', 'scales', 'tires', 'trip']);
+        const off = { bmrOnG: false, bmrOnSetup: false, bmrOnCell: false, bmrOnValues: false, bmrOnMap: false }; assert.deepStrictEqual(cycle(Object.assign({ modeComfort: 'boomerang' }, off), (e) => e.boomerang.shown, 9), ['media', 'scales', 'tires', 'trip']); assert.deepStrictEqual(cycle(Object.assign({ modeComfort: 'boomerang', bcMode: 'left' }, off), (e) => e.get('bmrL'), 9), ['media', 'scales', 'tires', 'trip']);
         const most = Object.assign({ modeComfort: 'boomerang', bmrOnTires: false, bmrOnTrip: false, bmrOnMedia: false }, off); assert.deepStrictEqual(cycle(most, (e) => e.boomerang.shown, 4), ['scales']); ['mtrack', 'left', 'both'].forEach((bcMode) => assert.deepStrictEqual(cycle(Object.assign({}, most, { bmrOnScales: false, bcMode }), (e) => e.boomerang.shown, 4), ['none']));
         assert.strictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'both' }, (e) => e.get('bmrL') + ' ' + e.boomerang.shown, 4).length, 4);
         assert.deepStrictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'theme' }, (e) => e.design, 6), ['apex', 'boomerang', 'mtrack', 'vista']); assert.deepStrictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'off' }, (e) => e.boomerang.shown, 4), ['scales']);

@@ -6,7 +6,7 @@
  *   const F = require('./mt_fonts');
  *   F.ring                       Inter SemiBold, tabular figures: { name, size, line, ascent, capHeight, sdf, w, h, glyphs, kerning, pixels() }
  *   F.bold, F.regular            Apex's and Vista's: Inter Bold and Regular
- *   F.wide, F.narrow, F.narrowlight   Boomerang's: Saira ExtraBold at its widest, Barlow Semi Condensed Bold and Medium
+ *   F.wide, F.narrow, F.narrowlight   Boomerang's: Saira ExtraBold at its widest, Archivo, narrow, bold and regular
  *   F.width(face, str, capPx, spacing)        the string's width in px when its capitals are capPx tall
  *   F.textBox(face, capPx, baseline)          { size, top }: a text layer's size (line height) and rect top
  *   F.glyphTable(face) / F.kerningTable(face) the strings for cluster-render's `font` op

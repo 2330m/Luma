@@ -71,7 +71,7 @@ function ahead(theme, get) {
     return (theme.next ? theme.next(get) : []).map((n) => () => sheetData(theme, n[0], theme.artKeys[n[0]](n[1]), n[1]));
 }
 /** The texts that must not stand still on the cluster if Luma hangs. */
-const LIVE_TEXTS = ['speed', 'gear', 'rpm'];
+const LIVE_TEXTS = ['speed', 'gear', 'gearNo', 'rpm'];
 
 const NUMBER = /^[-–+]?\s?\d[\d.,]*(\s?[a-zA-Z%°]{1,4})?$/;      // '2,150', '8.4 psi', '–18 %'
 
@@ -436,7 +436,7 @@ class ClusterOut extends EventEmitter {
 
     /** Whether a number that runs waits a moment before it is written again: the same place, size and colour, only other digits. */
     _waits(name, sent, want, text, now) {
-        if (name === 'speed' || name === 'gear' || !sent.text || !NUMBER.test(text) || !NUMBER.test(sent.text) || !sameNums(sent.color, want.color)) return false;
+        if (name === 'speed' || name === 'gear' || name === 'gearNo' || !sent.text || !NUMBER.test(text) || !NUMBER.test(sent.text) || !sameNums(sent.color, want.color)) return false;
         if ((typeof want.y === 'number' && want.y !== sent.y) || (typeof want.size === 'number' && Math.abs(want.size - sent.size) > 0.01)) return false;
         const gone = now - sent.at; return gone >= 0 && gone < (/^rpm/.test(name) ? C.TIMING.rpmTextMs : C.TIMING.valueTextMs);
     }

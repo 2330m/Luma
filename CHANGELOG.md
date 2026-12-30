@@ -1,5 +1,19 @@
 # Changelog
 
+## Luma 2.17.0, test bench (2026-12-30)
+
+- **Every widget of Boomerang but the map as BMW draws it,** after photos of BMW's own: thin bars with a deeper lit part that hangs from them, the G meter's four arcs and broad inner ones, the
+  wheel, the turbocharger, the drive setup with only the chosen step lit. The lettering is Archivo now, narrow, which is near to BMW's (BMW's own is not free to use).
+- **A battery bar,** BMW's single line: the electric power now, the average use as a mark on the bar, a thin part that fills blue while braking charges the battery, its charge and its range. A
+  petrol car does not have it.
+- **The gear as BMW writes it: 6D,** the number small before the letter; or the number only in S and M; or D6 as before (*Layout > Gear number*).
+- **The G meter up to 1.2 g** (*Gauges > G meter up to*), or 0.6 g as before. **Two bars at the right instead of three** (*Gauges > Bars at the right*).
+- The line at the foot of Boomerang's page says what the BC button changes now, and where to choose it.
+- **Less work while driving:** a sensor's last digits no longer make a new picture that looks like the one before. In a simulated drive with jittering sensors Boomerang makes 40 to 75 % fewer of
+  them, and the app needs 9 to 40 % less time a tick, depending on the widgets.
+- Fixed: a test of the map feed that failed on a busy computer.
+- Not in a car yet.
+
 ## Luma 2.16.1, test bench (2026-12-30)
 
 - **No white mark on Boomerang's redline wire any more** (it stood at the 6,500 rpm fuel cut): on the wire it looked like a fault. The shift lights flash just before it.

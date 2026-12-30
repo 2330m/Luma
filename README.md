@@ -104,7 +104,7 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 
 Two brackets filled with the revs, the gear over the speed, one widget at each side, a gauge in each lower corner, and nothing else. The BC button changes the right widget, or what *Settings > BC button* says. Its page has all
 of it to choose: the widgets, the scales, the corners, the colors, revs or speed on the left bracket, gear or speed large. What BMW's own strip shows already (range, clock, outside
-temperature) is off, and comes with *Range and clock at the foot*. Its widgets: scales, tires, G meter, trip computer, vehicle setup, four values, song, and the phone's map. Each has a switch: one that is off shows nowhere, and the BC button passes it over.
+temperature) is off, and comes with *Range and clock at the foot*. Its widgets: scales, tires, G meter, trip computer, vehicle setup, battery bar, four values, song, and the phone's map. Each has a switch: one that is off shows nowhere, and the BC button passes it over.
 
 *Colors* has the fill, the wings, the needle, the light on the floor, the shadows and the tails.
 

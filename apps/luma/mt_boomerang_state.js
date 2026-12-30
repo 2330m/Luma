@@ -10,8 +10,10 @@ const Bt = require('./mt_gauges');
 const Ax = require('./mt_apex_state');
 const Gs = require('./mt_shared');
 const Power = require('./mt_power');
+const Fm = require('./mt_format');
+const Vs = require('./mt_vista_state');
 
-const WIDGETS = ['scales', 'tires', 'g', 'trip', 'setup', 'values', 'media', 'map', 'none'];
+const WIDGETS = ['scales', 'tires', 'g', 'trip', 'setup', 'cell', 'values', 'media', 'map', 'none'];
 const GAUGES = Bt.GAUGES.concat('mpg'), CORNERS = Bt.CORNERS, TOPS = ['emblem', 'luma', 'drive', 'range', 'clock', 'mode', 'none'], ARCS = ['revs', 'speed', 'edrive'], BIG = ['gear', 'speed'];
 const FILLS = { white: ['White', '#a2a5ab', '#f1f2f5'], blue: ['Blue', '#2f7fd6', '#8fd0ff'], amber: ['Amber', '#c9781a', '#ffd48a'], red: ['Red', '#b5262b', '#ff9a94'], green: ['Green', '#1f9a68', '#9df5cf'], violet: ['Violet', '#7049d0', '#d3c3ff'] };
 const NEEDLES = { red: ['Red', '#e81c1f'], white: ['White', '#ffffff'], amber: ['Amber', '#ffb02e'], blue: ['Blue', '#38bdf8'] };
@@ -22,8 +24,8 @@ const FLOORS = { match: 'Same as the boomerang', white: 'White', none: 'Off' };
 /** How much of BMW's own strip at the foot stays: all; without the street and the driving mode; without the electric range as well. */
 const STRIPS = { all: 'Everything', clean: 'No street, no mode', least: 'Fuel, clock, gear, outside' };
 /** The switch of each widget: off, it stands nowhere, and the BC button passes it over. */
-const SWITCH = { scales: 'bmrOnScales', tires: 'bmrOnTires', g: 'bmrOnG', trip: 'bmrOnTrip', setup: 'bmrOnSetup', values: 'bmrOnValues', media: 'bmrOnMedia', map: 'bmrOnMap' };
-const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrTop', 'bmrRail', 'bmrFlipG', 'bmrWing', 'bmrFloor', 'bmrTails', 'bmrBars', 'bmrShade', 'bmrShift', 'bmrPure', 'bmrStrip'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
+const SWITCH = { scales: 'bmrOnScales', tires: 'bmrOnTires', g: 'bmrOnG', trip: 'bmrOnTrip', setup: 'bmrOnSetup', cell: 'bmrOnCell', values: 'bmrOnValues', media: 'bmrOnMedia', map: 'bmrOnMap' };
+const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrTop', 'bmrRail', 'bmrFlipG', 'bmrWing', 'bmrFloor', 'bmrTails', 'bmrBars', 'bmrShade', 'bmrShift', 'bmrPure', 'bmrStrip', 'bmrGear', 'bmrGRange', 'bmrCount'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
 const READS = KEYS.concat('_petrol', '_bmrLast');
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -33,10 +35,10 @@ function gauge(id, s) {
     const v = s.tripMpg, on = typeof v === 'number' && isFinite(v); return { label: 'AVERAGE', text: Ax.show(v, '', 1), unit: ' mpg', at: on ? Math.max(0, Math.min(1, 1 - v / 50)) : null, from: 0, scale: ['50', '25', '0'], level: 0 };
 }
 const zoneOf = (id) => (id === 'mpg' ? [0, 2] : Bt.zoneOf(id));
-/** The widgets that are switched on, in the BC button's order. */
-const enabled = (get) => WIDGETS.filter((w) => w !== 'none' && get(SWITCH[w]) !== false);
+/** The widgets that are switched on, in the BC button's order. A petrol car has no battery to show. */
+const enabled = (get) => WIDGETS.filter((w) => w !== 'none' && get(SWITCH[w]) !== false && !(w === 'cell' && get('_petrol') === true));
 /** What stands at a side when its own widget cannot: the first one there is that the other side has not (scales may stand at both). */
-const REST = { left: ['tires', 'trip', 'scales', 'setup', 'values', 'media', 'g'], right: ['scales', 'tires', 'trip', 'setup', 'values', 'media', 'g'] };
+const REST = { left: ['tires', 'trip', 'scales', 'setup', 'cell', 'values', 'media', 'g'], right: ['scales', 'tires', 'trip', 'setup', 'cell', 'values', 'media', 'g'] };
 const instead = (side, use, other) => REST[side].filter((w) => use.indexOf(w) >= 0 && (w !== other || w === 'scales'))[0] || 'none';
 /** The first of a list that is not taken. */
 const free = (list, taken) => list.filter((x) => taken.indexOf(x) < 0)[0];
@@ -61,9 +63,9 @@ function make(get, right) {
     const all = petrol ? ['coolant', 'boost', 'oil', 'fuel', 'mpg'] : GAUGES, twice = (i, taken) => { if (taken.indexOf(g[i]) >= 0) g[i] = free(all, taken.concat(g[4], g[5])) || free(all, taken) || g[i]; };
     twice(1, [g[0]]); twice(2, left === 'scales' ? [g[0], g[1]] : []); twice(3, (left === 'scales' ? [g[0], g[1]] : []).concat(g[2]));
     // the right side has room for a third scale: a value that nothing else shows, if there is one
-    const more = r === 'scales' ? free((petrol ? ['mpg', 'oil', 'coolant', 'boost', 'fuel'] : ['battery', 'mpg', 'oil', 'power', 'coolant', 'boost', 'fuel']), [g[2], g[3], g[4], g[5]].concat(left === 'scales' ? [g[0], g[1]] : [])) : undefined;
+    const more = r === 'scales' && get('bmrCount') !== 'two' ? free((petrol ? ['mpg', 'oil', 'coolant', 'boost', 'fuel'] : ['battery', 'mpg', 'oil', 'power', 'coolant', 'boost', 'fuel']), [g[2], g[3], g[4], g[5]].concat(left === 'scales' ? [g[0], g[1]] : [])) : undefined;
     return { left, right: r, l: [g[0], g[1]], r: more ? [g[2], g[3], more] : [g[2], g[3]], corners: [g[4], g[5]], arc: petrol && get('bmrArc') === 'edrive' ? 'revs' : pick(ARCS, 'bmrArc', 'revs'), big: pick(BIG, 'bmrBig', 'gear'), fill: key(FILLS, 'bmrFill', 'white'), needle: key(NEEDLES, 'bmrNeedle', 'red'),
-        foot: get('bmrFoot') !== false, numbers: get('bmrNumbers') === true, limit: get('bmrLimit') !== false, top: pick(TOPS, 'bmrTop', 'emblem'), rail: get('bmrRail') === true, flip: get('bmrFlipG') === true, petrol, use, wing: key(WINGS, 'bmrWing', 'grey'), floor: key(FLOORS, 'bmrFloor', 'match'), tails: get('bmrTails') !== false, bars: get('bmrBars') !== false, shade: get('bmrShade') !== false, shift: get('bmrShift') !== false, pure: get('bmrPure') === true, strip: key(STRIPS, 'bmrStrip', 'all') };
+        foot: get('bmrFoot') !== false, numbers: get('bmrNumbers') === true, limit: get('bmrLimit') !== false, top: pick(TOPS, 'bmrTop', 'emblem'), rail: get('bmrRail') === true, flip: get('bmrFlipG') === true, petrol, use, wing: key(WINGS, 'bmrWing', 'grey'), floor: key(FLOORS, 'bmrFloor', 'match'), tails: get('bmrTails') !== false, bars: get('bmrBars') !== false, shade: get('bmrShade') !== false, shift: get('bmrShift') !== false, pure: get('bmrPure') === true, strip: key(STRIPS, 'bmrStrip', 'all'), gear: pick(['one', 'sport', 'small'], 'bmrGear', 'small'), gFull: get('bmrGRange') === '1.2' ? 1.2 : 0.6 };
 }
 /** Which side has the phone's map: 'left', 'right' or null. */
 const mapSide = (cfg) => (cfg.left === 'map' ? 'left' : cfg.right === 'map' ? 'right' : null);
@@ -73,6 +75,18 @@ const wantOf = (get) => configOf(get, get('_bmrR') || null), shownOf = (get) => 
 function shownCfg(cfg, live) {
     const side = mapSide(cfg); if (!side || live) return cfg;
     return Object.assign({}, cfg, { [side]: instead(side, cfg.use, side === 'left' ? cfg.right : cfg.left) });
+}
+/**
+ * The car's values as far as this page can show them: a sensor's last digits run all the time, and each of them made a whole new view that looked like the one
+ * before. What a value is rounded to here is never coarser than what stands on the panel; one that nothing shows only says whether it is there.
+ */
+function seen(t, cfg, limit, cal) {
+    const num = (v) => typeof v === 'number' && isFinite(v), has = (w) => cfg.left === w || cfg.right === w, all = has('values'), scale = (id) => all || cfg.corners.indexOf(id) >= 0 || (cfg.left === 'scales' && cfg.l.indexOf(id) >= 0) || (cfg.right === 'scales' && cfg.r.indexOf(id) >= 0);
+    const step = (v, n, on) => (!num(v) ? v : on ? Math.round(v * n) : 0), mph = num(t.speed) ? t.speed / 1.609344 : null;
+    return Object.assign({}, t, { rpm: 0, clock: cfg.rail || cfg.top === 'clock' ? t.clock : null, boost: step(t.boost, 290.075, scale('boost')),      // a twentieth of a psi
+        oil: step(t.oil, 10, true), coolant: step(t.coolant, 10, true), fuelL: step(t.fuelL, 20, true),
+        evPower: step(t.evPower, 2, scale('power') || cfg.top === 'drive' || has('cell')), gLat: step(t.gLat, 250, has('g')), gLon: step(t.gLon, 250, has('g')),
+        speed: cfg.arc === 'speed' || mph === null ? t.speed : Fm.speed(mph, cal) + (Vs.tooFast({ limit, speedMph: mph }) ? '!' : '') });
 }
 /** Four values that nothing else on this page shows. */
 function spare(cfg, s) {
@@ -116,4 +130,4 @@ class Sides {
 
 /** How sharp the driving mode sets the car, 1 to 3 (ECO PRO, COMFORT, SPORT); 0: no mode heard. */
 const levelOf = (slot) => ({ ecopro: 1, comfort: 2, adaptive: 2, sport: 3, sportind: 3, sportplus: 3 }[slot] || 0);
-module.exports = { STRIPS, driveOf, WINGS, FLOORS, levelOf, WIDGETS, SWITCH, enabled, GAUGES, CORNERS, TOPS, ARCS, BIG, FILLS, NEEDLES, KEYS, gauge, zoneOf, configOf, wantOf, shownOf, mapSide, shownCfg, spare, setup, Sides };
+module.exports = { seen, STRIPS, driveOf, WINGS, FLOORS, levelOf, WIDGETS, SWITCH, enabled, GAUGES, CORNERS, TOPS, ARCS, BIG, FILLS, NEEDLES, KEYS, gauge, zoneOf, configOf, wantOf, shownOf, mapSide, shownCfg, spare, setup, Sides };

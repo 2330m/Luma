@@ -38,7 +38,7 @@ const PARTS = {
     ring: [['Gauges', ['ringLT', 'ringRT', 'ringLB', 'ringRB', 'ringWell', 'ringElectric']], ['Look', ['ringDial', 'ringNeedle', 'ringBezel', 'ringOutside', 'ringClock']]],
     apex: [['Rows', Ax.ROW_KEYS], ['Look', ['apexCenter', 'apexColor', 'apexMode', 'apexCover', 'apexSport', 'apexFlipG']]],
     vista: [['Pages', ['vistaCenter', 'vistaTurn', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaLimit']], ['Look', ['vistaColor', 'vistaSport', 'vistaCover', 'vistaInset']], ['Phone map', ['vistaMap', 'vistaSharp']]],
-    boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrNumbers', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrRail']]],
+    boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrRail']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal']], ['BC button', ['bcMode', 'bcPeekSec']],
         ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']]],
@@ -46,6 +46,8 @@ const PARTS = {
 };
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
+    bmrCount: 'The third one is a value that nothing else shows.',
+    bmrGear: 'Small puts the number in front of the letter, as BMW M cars do.', bmrGRange: '0.6 g suits normal driving. 1.2 g is for hard cornering.',
     bmrPure: 'Only the gauges on true black. Wing color and glass shadows are off then.', bmrStrip: 'What stays of BMW\'s text at the bottom. Warning lights always show.',
     bmrShift: 'They light from both ends as the revs climb, red at your redline.',
     bcMode: 'What the BC button on the stalk does while Luma shows.', bcPeekSec: 'How long BMW\'s own page stays, if the button shows it.', powertrain: 'Automatic finds it out from the car\'s signals.',
@@ -56,7 +58,7 @@ const HELP = {
     bmrArc: 'eDrive: blue climbs as the electric motor drives, and drops below 0 as braking charges.',
     bmrNumbers: 'The exact value beside each scale.', bmrTop: 'What stands over the gear.', bmrRail: 'BMW\'s own strip shows range and clock already.', vistaSharp: 'Asks the phone for a larger picture. It can lag.', tankLitres: 'For the fuel gauge.',
 };
-const WIDGET_NAME = { scales: 'Scales', tires: 'Tires', g: 'G meter', trip: 'Trip computer', setup: 'Vehicle setup', values: 'Four values', media: 'Song', map: 'Phone map' };
+const WIDGET_NAME = { scales: 'Scales', tires: 'Tires', g: 'G meter', trip: 'Trip computer', setup: 'Vehicle setup', cell: 'Battery bar', values: 'Four values', media: 'Song', map: 'Phone map' };
 
 // the kit's own chrome (header tabs, the settings list) in Luma's amber
 Object.assign(themes.THEMES.m_tricolour, { sel: COL.accent, selText: '#ffffff', accent2: COL.accentHi, bg: COL.bg });
@@ -332,7 +334,7 @@ class Page {
         if (id === 'meridian') ((st && st.meridian) || [['Now', 'no driving mode uses it', 1]]).forEach((r, i) => {
             cv.text(r[0], px, by + 8 + i * 24, 15, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, r[1], 15, 1920 * k - 118), px + 118, by + 8 + i * 24, 15, [COL.green, COL.text, COL.accentHi][r[2]], { literal: true });
         });
-        const foot = { mtrack: 'The BC button opens the side panel: the phone\'s map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button steps through the widgets that are on.' : 'The BC button steps through the pages in the center.');
+        const foot = { mtrack: 'The BC button opens the side panel: the phone\'s map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button ' + ({ left: 'changes the left widget', both: 'changes the right and the left widget in turn', theme: 'changes the theme', peek: 'shows BMW\'s own page', off: 'does nothing here' }[this.get('bcMode')] || 'changes the right widget') + '. Choose under Settings > BC button.' : 'The BC button steps through the pages in the center.');
         cv.text(foot, CX, bottom - 12, 16, COL.faint, { literal: true });
     }
     /** Boomerang's widgets in one table: a switch for each, and which side it stands at. */
@@ -351,7 +353,9 @@ class Page {
                 cv.target(bx, y + 11, 74, 40, this.g('side', () => { this.set(s[1], sel ? 'none' : id); }), s[1] + ':' + id, 10);
             });
         });
-        cv.text('Switch off what you do not want. Left and Right put a widget at that side; tap again for nothing there.', x0, TOP + 4 * 72 + 22, 16, COL.dim, { literal: true });
+// beside the last one, or under them all
+        const n = Object.keys(Bm.SWITCH).length, odd = n % 2 === 1, tx = x0 + (odd ? c + 26 : 0), ty = TOP + (odd ? (n >> 1) : n / 2) * 72 + (odd ? 27 : 22);
+        ['Left and Right put a widget at that side.', 'Tap again for nothing there.'].forEach((q, k) => cv.text(q, tx, ty + k * 24, 16, COL.dim, { literal: true }));
     }
     modesTab(cv, bottom, st) {
         this.title(cv, CX, 84, 'Which theme in which driving mode');

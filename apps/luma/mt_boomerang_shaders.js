@@ -232,17 +232,16 @@ void main() {
     vec4 acc = vec4(0.0);
     if (u_kind < 0.5) { gl_FragColor = acc; return; }
     if (u_kind < 1.5) {
-        // as BMW draws them: one slanted bar, white up to the value, cut at every mark; a red pointer that stands proud of it, red where it is too much
-        float one = step((u_rows.x + u_rows.y) * 0.5, p.y), two = step(1.0, u_rows.z) * step((u_rows.y + u_rows.z) * 0.5, p.y), y = p.y - mix(mix(u_rows.x, u_rows.y, one), u_rows.z, two), x = p.x - y * 0.8 + ${f(b.w / 2)};
-        if (abs(y) < 22.0) {
+        // as BMW draws them: a thin slanted bar with its hot end red, and up to the value a deeper one that hangs from it and brightens towards its end; a red tip while there is next to nothing
+        float one = step((u_rows.x + u_rows.y) * 0.5, p.y), two = step(1.0, u_rows.z) * step((u_rows.y + u_rows.z) * 0.5, p.y), y = p.y - mix(mix(u_rows.x, u_rows.y, one), u_rows.z, two), x = p.x - (y + 7.0) * 0.75 + ${f(b.w / 2)};
+        if (abs(y) < 16.0) {
             vec2 e = two > 0.5 ? u_third.xy : one > 0.5 ? u_bars.zw : u_bars.xy, a = two > 0.5 ? u_third.zw : one > 0.5 ? vec2(u_at.y, u_hotAt.y) : vec2(u_at.x, u_hotAt.x);
-            float l = two > 0.5 ? u_level.z : one > 0.5 ? u_level.y : u_level.x, k = max(-x, x - ${f(b.w)}) * 0.78, t = x * ${f(4 / b.w)}, i = floor(t + 0.5), g = abs(t - i) * ${f(b.w / 4)} * 0.78, red = step(a.y * ${f(b.w)}, x);
-            vec3 hot = ${rgb('#e8262e')};
-            acc = over(acc, mix(${rgb('#9d9fc4')}, hot, red), cov(max(abs(y) - 4.2, k)));
-            if (e.y >= 0.0) acc = over(acc, l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : l < -0.5 ? ${rgb('#34e39a')} : vec3(1.0), cov(max(abs(y) - 4.2, max(k, max(e.x * ${f(b.w)} - x, x - e.y * ${f(b.w)}) * 0.78))));
-            if (i > 0.5 && i < 3.5) acc = over(acc, ${rgb('#07080c')}, 0.9 * cov(max(g - 0.9, abs(y) - 4.4)));
-            if (i > -0.5 && i < 4.5) acc = over(acc, mix(${rgb('#c3c5e0')}, hot, red), cov(max(g - 0.9, abs(y - 7.5) - 3.0)));
-            if (a.x >= 0.0) acc = over(acc, u_needle, cov(max(abs(x - a.x * ${f(b.w)}) * 0.78 - 2.6, abs(y + 3.5) - 9.0)));
+            float l = two > 0.5 ? u_level.z : one > 0.5 ? u_level.y : u_level.x, k = max(-x, x - ${f(b.w)}) * 0.80, m = abs(x - ${f(b.w / 2)}), end_ = min(abs(x - 4.0), min(abs(x - ${f(b.w - 1)}), m)), span = e.y - e.x;
+            acc = over(acc, mix(${rgb('#b9b7c4')}, ${rgb('#e0202c')}, step(a.y * ${f(b.w)}, x)), cov(max(abs(y + 4.2) - 2.8, k)));
+            acc = over(acc, ${rgb('#c9c8d2')}, cov(max(end_ - 1.0, abs(y - 3.2) - 2.0)));
+            if (e.y >= 0.0 && span > 0.03) acc = over(acc, (l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : l < -0.5 ? ${rgb('#34e39a')} : vec3(1.0)) * mix(0.60, 1.0, clamp((x - e.x * ${f(b.w)}) / (span * ${f(b.w)}), 0.0, 1.0)), cov(max(abs(y + 0.8) - 6.2, max(k, max(e.x * ${f(b.w)} - x, x - e.y * ${f(b.w)}) * 0.80))));
+            else if (a.x >= 0.0) acc = over(acc, ${rgb('#f02434')}, cov(max(abs(y + 1.6) - 5.4, abs(x - clamp(a.x * ${f(b.w)}, 7.0, ${f(b.w - 7)})) * 0.80 - 5.5)));
+            acc = over(acc, vec3(0.02), 0.75 * cov(max(m * 0.80 - 0.7, abs(y + 4.2) - 3.0)));
         }
     } else if (u_kind < 2.5) {
         // a cross of hairlines, and in its middle a small car: each wheel green, amber, red, or grey without a value
@@ -251,15 +250,16 @@ void main() {
         acc = over(acc, l > 2.5 ? ${rgb('#5b5957')} : l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#f2ae2e')} : ${rgb('#4fae5b')}, cov(box(w, vec2(1.7, 4.6), 1.0)));
         acc = over(acc, mix(${rgb('#5a5c62')}, ${rgb('#b9bbc1')}, 1.0 - abs(c.x) * 0.10), cov(k)); acc = over(acc, ${rgb('#0d0e11')}, cov(max(box(c - vec2(0.0, 3.0), vec2(7.0 - 0.09 * abs(c.y - 3.0), 13.5), 4.0), 0.9 - abs(abs(c.y - 3.0) - 7.6)))); acc = over(acc, ${rgb('#8f9197')}, cov(box(c - vec2(0.0, 3.0), vec2(5.0, 6.4), 1.6)));
     } else if (u_kind < 3.5) {
-        // two rings, 0.6 and 0.4 g, the inner one with a broad arc at each side; a cross through both, and the dot
-        vec2 q = p - vec2(0.0, ${f(D.y)}), a = abs(q); float r = length(q), ang = atan(a.y, a.x);
-        if (r < ${f(D.r + 18)}) {
-            float ray = abs(fract(atan(q.y, q.x) * ${f(6 / Math.PI)} + 0.5) - 0.5) * r * ${f(Math.PI / 6)}, label = step(q.y, 0.0) * step(a.x, 26.0);
-            acc = over(acc, ${rgb('#c9cbd6')}, 0.90 * cov(abs(r - ${f(D.r)}) - 0.9) * cov(1.6 - ray));
-            acc = over(acc, ${rgb('#c9cbd6')}, 0.70 * cov(abs(r - ${f(D.r * 2 / 3)}) - 0.8) * step(0.72, ang));
-            acc = over(acc, ${rgb('#8d90a8')}, 0.85 * cov(max(abs(r - ${f(D.r * 2 / 3)}) - 4.2, max((ang - 0.70) * r, 3.0 - a.y))));
-            acc = over(acc, ${rgb('#c9cbd6')}, 0.75 * cov(max(min(a.x, a.y) - 0.8, r - ${f(D.r + 14)})) * (1.0 - label * step(${f(D.r * 2 / 3 - 4)}, a.y)));
-            if (u_mark.z > 0.5) { float k = length(q - u_mark.xy); acc = over(acc, u_needle, 0.5 * exp(-max(k - 7.0, 0.0) * max(k - 7.0, 0.0) * 0.03)); acc = over(acc, u_needle, cov(k - 7.5)); }
+        // two rings, after BMW's: the outer one in four long arcs, open for its number; in the inner one a broad arc over and under the line at each side; a cross that stands out, and the dot
+        vec2 q = p - vec2(0.0, ${f(D.y)}), a = abs(q); float r = length(q), t = atan(a.x, -q.y), I = ${f(D.r * 0.64)};
+        if (r < ${f(D.r + 34)}) {
+            float side = abs(t - 1.5708), broad = max(max(abs(r - I) - 4.4, 3.4 - a.y), (side - 0.72) * r);
+            acc = over(acc, ${rgb('#a9aab6')}, cov(max(abs(r - ${f(D.r)}) - 1.0, max((0.27 - t) * r, 4.0 - min(abs(t - 0.70), abs(t - 2.44)) * r))));
+            acc = over(acc, ${rgb('#a9aab6')}, cov(max(abs(r - I) - 1.0, max((0.42 - t) * r, 4.0 - (side - 0.72) * r))));
+            acc = over(acc, ${rgb('#74757f')}, cov(broad));
+            float words = step(q.y, 0.0) * step(a.x, 3.0) * max(cov(abs(-q.y - ${f(D.r)}) - 11.0), cov(abs(-q.y - I) - 11.0));
+            acc = over(acc, ${rgb('#a9aab6')}, cov(max(min(a.x, a.y) - 0.7, r - ${f(D.r + 30)})) * (1.0 - words));
+            if (u_mark.z > 0.5) { float k = length(q - u_mark.xy); acc = over(acc, u_needle, 0.30 * exp(-max(k - 7.0, 0.0) * max(k - 7.0, 0.0) * 0.06)); acc = over(acc, mix(u_needle, vec3(1.0, 0.45, 0.25), 0.25), cov(k - 7.5)); }
         }
     } else if (u_kind < 4.5) {
         // a hairline between two rows
@@ -269,22 +269,33 @@ void main() {
         vec2 t = p - vec2(0.0, ${f(H.y + H.size / 2)}); float k = box(t, vec2(${f(H.size / 2)}), 9.0);
         if (k < 1.0) acc = over(acc, u_song.x > 0.5 ? texture2D(u_thumb, t / ${f(H.size)} + 0.5).rgb : mix(${rgb('#2a323f')}, ${rgb('#141b27')}, t.y / ${f(H.size)} + 0.5), cov(k));
 if (u_song.y >= 0.0) { float y = p.y - ${f(N.y)}, x = p.x + ${f(N.w / 2)}, w = max(-x, x - ${f(N.w)}); acc = over(acc, x < u_song.y * ${f(N.w)} ? u_needle : u_needle * 0.32, cov(max(abs(y + 6.0) - 4.0, w))); acc = over(acc, vec3(0.96), cov(max(abs(y) - 1.2, w))); acc = over(acc, vec3(0.96), cov(max(min(abs(x), abs(x - ${f(N.w)})) - 1.0, abs(y - 3.0) - 3.0))); }
+    } else if (u_kind > 7.5) {
+        // BMW's single line: the body stands still on the sheet's place, from grey to white, cut at every mark, pointed at its end; the average is a white mark that stands proud of it; the thin part fills blue while braking charges
+        float y = p.y - ${f(G.CELL.y)}, x = p.x - y * ${f(G.CELL.lean)}, g = (x - ${f(G.CELL.zero)}) * ${f(4 / (G.CELL.x1 - G.CELL.zero))};
+        if (abs(y) < 16.0) {
+            float body = max(max(abs(y) - 6.0, ${f(G.CELL.zero)} - x), x - ${f(G.CELL.x1 + 15)} + abs(y) * 0.9 + max(y, 0.0) * 0.45), m = abs(x - u_at.x);
+            acc = over(acc, mix(${rgb('#6f6c86')}, vec3(1.0), clamp(g * 0.36, 0.0, 1.0)), cov(body));
+            acc = over(acc, vec3(0.02), 0.9 * cov(max(max(abs(abs(fract(g + 0.5) - 0.5) * ${f((G.CELL.x1 - G.CELL.zero) / 4)}) - 0.8, 0.5 - g), body)));
+            if (u_at.x > -900.0) { acc = over(acc, vec3(0.02), 0.9 * cov(max(m - 5.6, body))); acc = over(acc, vec3(1.0), cov(max(m - 4.2, max(-10.0 - y, y - 6.0)))); }
+            acc = over(acc, ${rgb('#a5a2bd')}, cov(max(abs(y + 3.6) - 2.4, max(${f(G.CELL.x0)} - x, x - ${f(G.CELL.zero - 3)}))));
+            acc = over(acc, ${rgb('#58c4e6')}, u_mark.x * cov(max(max(abs(y + 1.0) - 5.0, x - ${f(G.CELL.zero - 3)}), u_at.y - x)));
+        }
     } else if (u_kind > 6.5) {
         // the drive: under every word its steps, slanted, red as far as they go
         float k = floor((p.y - ${f(G.SETUP.y[0] - 30)}) / 60.0), y = p.y - ${f(G.SETUP.y[0] + 15)} - k * 60.0, x = p.x - ${f(G.SETUP.x0)} + y * 1.1, i = floor(x / ${f(G.SETUP.step)});
         if (k > -0.5 && k < 3.5 && x > 0.0) {
             float n = k < 0.5 ? u_mark.x : k < 1.5 ? u_mark.y : k < 2.5 ? u_mark.z : u_mark.w, of = k < 1.5 ? 3.0 : 2.0;
-            if (i < of) acc = over(acc, i < n - 0.5 ? ${rgb('#c9241f')} : ${rgb('#74767e')}, cov(max(abs(y) - 3.4, max(x - i * ${f(G.SETUP.step)} - ${f(G.SETUP.step - 5)}, 0.5 - x + i * ${f(G.SETUP.step)}) * 0.67)));
+            if (i < of) acc = over(acc, abs(i - n + 1.0) < 0.5 ? ${rgb('#e8202a')} : ${rgb('#96959f')}, cov(max(abs(y) - 3.6, max(x - i * ${f(G.SETUP.step)} - ${f(G.SETUP.step - 5)}, 0.5 - x + i * ${f(G.SETUP.step)}) * 0.67)));
         }
     } else if (u_mark.x > 0.5) {
         vec2 q = p - vec2(${f(-T.w / 2)}, ${f(T.y)});
         acc = over(acc, ${rgb('#070a10')}, 0.92 * cov(box(q - ${v2(T.w / 2, T.h / 2)}, ${v2(T.w / 2, T.h / 2)}, 5.0)));
         if (dot(u_mark.yz, u_mark.yz) > 0.5 && q.x < 48.0) acc = over(acc, ${rgb('#e2e8f0')}, cov(arrow(q - vec2(25.0, 33.0), u_mark.yz)));
     }
-    if (u_kind < 4.5 || u_kind > 6.5) acc = over(acc, ${rgb('#f2f4f8')}, texture2D(u_sheet, v_uv).r);
+    if (u_kind < 4.5 || u_kind > 6.5) acc = over(acc, u_kind > 7.5 && u_mark.x > 0.5 && p.y > ${f(G.CELL.icon[1] - 8)} && p.x < ${f(G.CELL.icon[0] + 42)} ? ${rgb('#6fd0ee')} : ${rgb('#f2f4f8')}, texture2D(u_sheet, v_uv).r);
     ${OUT}
 }
-`;
+`.replace(/ *\/\/ [^\n]*/g, '');
 }
 
 /** The song's cover, large, like a shadow on the wing's glass: darkened, its colours half gone, fading towards the bracket, the edge and the foot. */

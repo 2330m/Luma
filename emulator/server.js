@@ -156,6 +156,7 @@ function sendSlow() {
     const d = raw(), t = Car.sim.at(simNow());
     if (!Car.lost.temps) feed(IF.CDS, 'statusEngineTemperature', { temperatureEngineDrive: Math.round(d.coolant + 48), temperatureEngineOilDrive: Math.round(d.oil + 48) });
     if (!Car.lost.gear) feed(IF.VI, 'statusGearboxDrive', { statusActualGearDrive: d.gear > 0 ? 'G' + d.gear : 'N_OR_P', statusActualStageDrive: d.stage });
+    if (!Car.lost.gear && Car.scenario === 'manual' && Car.manual.program !== undefined) feed(IF.MD, 'dataDisplayGearbox', { displayProgramGearbox: Car.manual.program });
     // DataPowerTrain2: the engaged gear, as the G21's gearbox reports it: N at a standstill in D. By name, as the
     // binding may give it (N, R, P, _1.._9: D1..D9); the decoder's numbers are covered by test/logic.test.js
     if (!Car.lost.gear) feed(IF.VI, 'DataPowerTrain2', { statusGearSelectionDrive: d.stage === 'R' ? 'R' : d.stage === 'P' ? 'P' : d.stage === 'D' && d.gear > 0 ? '_' + Math.min(9, d.gear) : 'N' });

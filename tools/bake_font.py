@@ -10,7 +10,7 @@ atlas per face. The table uses cluster-render's font format (PROTOCOL.md "Text")
 digit shader both read it.
 
 Source faces: Inter SemiBold, Bold and Regular (with their tabular figures), SIL Open Font License 1.1 (tools/fonts-src/). For Boomerang:
-Saira ExtraBold at its widest, Barlow Semi Condensed Bold and Medium, both under the same license. The
+Saira ExtraBold at its widest, Archivo at 84 % of its width, bold and regular (near to the lettering in BMW's own widgets), both under the same license. The
 atlases are renderings for this app only: the font files themselves are not modified or redistributed under
 the reserved name.
 
@@ -37,8 +37,8 @@ FACES = {
     'regular': {'file': 'Inter-Regular.otf', 'size': 60, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
     # Boomerang: wide figures for its scales, the gear and the speed; narrow ones for its widgets, and their units
     'wide': {'file': 'Saira-Variable.ttf', 'axes': [800, 125], 'size': 88, 'sdf': 8, 'atlas': (1024, 1024), 'chars': ' 0123456789/.,-–ABCDEFGHIJKLMNOPQRSTUVWXYZ'},
-    'narrow': {'file': 'BarlowSemiCondensed-Bold.ttf', 'size': 72, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
-    'narrowlight': {'file': 'BarlowSemiCondensed-Medium.ttf', 'size': 60, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
+    'narrow': {'file': 'Archivo-Variable.ttf', 'axes': [690, 84], 'size': 72, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
+    'narrowlight': {'file': 'Archivo-Variable.ttf', 'axes': [430, 84], 'size': 64, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
 }
 SS = 4   # supersampling of the source raster before the distance transform
 
