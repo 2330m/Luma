@@ -45,7 +45,7 @@ const { Signals } = Sg;
 const { ClusterOut, prepare } = require('./mt_cluster');
 const { MeridianCore, MeridianOut, lettering } = require('./mt_meridian');
 const { RingState, Slide, badge: ringBadge } = require('./mt_ring_state');
-const { MapFeed } = require('./mt_map');
+const { MapFeed, MapWatch } = require('./mt_map');
 
 /** The designs with pages in the center: their theme, their map's place (e: the engine), the setting with the page they open on. */
 const PAGED = { glass: { theme: Glass, map: () => GlassGeom.MAP, first: 'glassCenter' }, apex: { theme: Apex, map: () => ApexGeom.MAP, first: 'apexCenter' },
@@ -91,6 +91,7 @@ class Engine extends EventEmitter {
         this.vistaGet.right = 'temps';
         this.wide = false;                     // the phone's map comes in its large size (Vista)
         this.map = new MapFeed({ log: this.log, path: o.mapSocket });
+        this.mapWatch = new MapWatch({ log: this.log });
         this.out = null;
         this.sig = null;
         this.timer = null;
@@ -483,6 +484,8 @@ class Engine extends EventEmitter {
             const Out = this.design === 'meridian' ? this.MeridianClass : this.OutClass;
             this.out = new Out({ log: this.log, now: this.now, socket: this.socketPath || undefined, core: this.mer, guard: this.guard.guard,
                 theme: PAGED[this.design] ? PAGED[this.design].theme : undefined });
+            if (this.out.on) { const own = this.out; own.on('account', (text) => { if (own === this.out) this.mapWatch.report(text, this.now()); }); }
+            this.mapWatch.reset(); this.mapGood = false;
             this.out.start();
         }
         if (this.out && this.out.meridian) this.out.setShown(d.show, d.show ? '' : Gd.REASONS[d.reason] || d.reason);
@@ -559,7 +562,7 @@ class Engine extends EventEmitter {
         const rpm = num(t.rpm) ? this.spring.step(t.rpm, dt) : null;
         const dn = this.get('nightDim') || 'auto';
         const night = dn === 'on' || (dn === 'auto' && t.dayNight === 'night');
-        const live = !!(this.out && this.out.mapLive), glow = this.ring.glow.update(rpm, now, this.get('ringGreen') !== false);
+        const live = this._mapLive(now), glow = this.ring.glow.update(rpm, now, this.get('ringGreen') !== false);
         if (this.design === 'glass') {
             this.glass.update(now, this._first('glass'), this._mapPlaying(), live, !!t.tyreP);
             const lent = this._lent(now), m = lent && lent.media;
@@ -653,10 +656,10 @@ class Engine extends EventEmitter {
     /** Whether the map has been in its place for a moment: a hole is never opened onto a place that it has not reached, where BMW's gauges would show. */
     _brkSettled(now) {
         const slot = this._brkSlot();
-        if (slot !== this.brkSlot || !this._mapPlaying() || !(this.out && this.out.mapLive) || now < this.brkSlotAt) { this.brkSlot = slot; this.brkSlotAt = now; }
+        if (slot !== this.brkSlot || !this._mapPlaying() || !this.mapGood || now < this.brkSlotAt) { this.brkSlot = slot; this.brkSlotAt = now; }
         return now - this.brkSlotAt >= GlassState.MAP_SETTLE_MS;
     }
-    _wingLive(now) { return this.design === 'brackets' && this._brkSettled(now) && this._brkSlot() !== BracketsGeom.MAP && this._mapPlaying() && !!(this.out && this.out.mapLive); }
+    _wingLive(now) { return this.design === 'brackets' && this._brkSettled(now) && this._brkSlot() !== BracketsGeom.MAP && this._mapPlaying() && !!this.mapGood; }
     /** The track page's shift marks go dark in turn, under three times a second, from just below the cut on. */
     _shiftFlash(rpm, now) { return this.brackets.shown === 'track' && num(rpm) && rpm >= BracketsGeom.REV.cut - 100 && Math.floor(now / 200) % 2 === 1; }
     /** Whether a g meter is on the cluster now: only then are its values asked for, many times a second. */
@@ -677,6 +680,15 @@ class Engine extends EventEmitter {
     _ringView(now, t, rpm, night, panel, glow) {
         return Ring.build({ t, rpm, glow, panel, badge: ringBadge(t), lap: this.ring.lap.text(now), lapRunning: this.ring.lap.running,
             demo: !!this.demo, night, get: this.get });
+    }
+
+    /** Whether the phone's map is drawn in its window, and moves (MapWatch). Its account is asked for only while a page shows it. */
+    _mapLive(now) {
+        const out = this.out, w = this.mapWatch, held = !!(out && out.mapLive);
+        const good = w.update(now, { live: held && out.shown !== false, kmh: this.tele.get('speed') });
+        if (held && out.ask && (this.mapAskAt === undefined || now - this.mapAskAt >= w.askMs() || now < this.mapAskAt)) { this.mapAskAt = now; out.ask(); }
+        if (held && out.hostAgain && w.again(now)) { this.log.info('phone map asked for anew'); out.hostAgain(); }
+        return (this.mapGood = held && good);
     }
 
     /** Whether the page that shows, or did a moment ago, has the phone's map: else it need not be drawn. */

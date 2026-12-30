@@ -1,6 +1,6 @@
 'use strict';
 /* From Meridian 0.1.15 by Drake1804 (https://github.com/Drake1804/meridian-cluster, commit 612cbd4). Changed for Luma on
- * 2026-12-25: the file name and its require() paths; on 2026-12-26: the veil is drawn only while the map's window is open under it, and the accent can be another color than copper. Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
+ * 2026-12-25: the file name and its require() paths; on 2026-12-26: the veil is drawn only while the map's window is open under it, and the accent can be another color than copper; on 2026-12-29: a map that stands still or is gone closes its window (look(), MapWatch). Its license, and those of the parts it carries: MERIDIAN-NOTICE. */
 /* theme.js - Meridian on the cluster: its layers, their places (pixels of the 1920 x 720 cluster) and how they change.
  *
  * The drawing service (cluster-render) keeps the layers and plays every movement by itself; this file only tells it what
@@ -22,6 +22,7 @@ const jpeg = require('./mer_jpeg');
 const behind = require('./mer_backdrop');
 const light = require('./mer_light');
 const S = require('./mer_shaders');
+const { MapWatch } = require('./mt_map');
 
 const LEAN = Math.tan(20 * Math.PI / 180);
 const MAP = [144, 0].concat(FULL);                           // the map's window, as large as the phone's picture in its full size
@@ -84,6 +85,7 @@ class Theme {
     this.accent = this.o.accent ? of(this.o.accent) : C.copper; this.hosted = ''; this.openAt = -1e9; this.spot = MAP; this.mapper = { at: 0, there: true }; this.map = null; this.mapAt = -1e9; this.message = false; this.messageAt = 0; this.hole = false;
     this.last = { n: null, fast: false, three: false, over: false, rpm: 0, near: 0, fill: -1, dx: 0 }; this.V = null; this.e = new Fade(0); this.open = false; this.up = new Fade(0); this.loud = false; this.beat = false;
     this.play = null; this.warm = null; this.states = new Map(); this.there = 0; this.onAt = 0; this.left = false; this.gearAt = 0; this.kept = null; this.cut = false;      // cut: BMW has taken the screen back in the middle of the welcome. play: the light, { name: 'in' or 'out', at: when it began, 0 while it waits }
+    this.watch = new MapWatch({ log: o.log }); this.moves = true;
     const cr = this.cr = new ClusterRender(o.app, o.socket);
     cr.on('ready', () => {
       this.ready = true; this.dark = false; this.readyAt = mono(); this.rival = null; this.askedAt = -1e9; this.missing = ['texts', 'values', 'cuts', 'curves', 'hostLayers', 'hostLayout'].filter((k) => !cr[k]).join(', ');
@@ -101,7 +103,7 @@ class Theme {
     cr.on('refused', (op, ref, why) => { this.refused++; if (this.refused < 30) this.log.warn('theme: refused ' + op + ' ' + ref + ': ' + why); });
     cr.on('layer', (ref, state, why) => { this.states.set(ref, state); if (state === 'error') this.log.warn('theme: layer ' + ref + ': ' + why); });
     cr.on('status', (text) => {
-      this.mapper = { at: mono(), there: MAPPER.test(text) };
+      this.watch.report(text, mono()); this.mapper = { at: mono(), there: MAPPER.test(text) };
       const t = (GUARD.exec(text) || [''])[0]; if (t !== this.trouble) this.log.info('theme: ' + (t || 'loss guard: nothing any more')); this.trouble = t;
       const r = rivalOf(text, o.app); if (r !== (this.rival || '')) this.log.info(r ? 'theme: ' + r + ' is on the cluster too' : 'theme: ' + this.rival + ' has left the cluster'); this.rival = r;
     });
@@ -109,7 +111,7 @@ class Theme {
   }
   /* asks the service who else draws: often while another theme is there, somebody has just got in, the start is fresh or the map is in doubt, seldom later */
   ask(now, doubt, soon) {
-    if (!this.ready || now - this.askedAt < (this.rival || this.rival === null || soon ? 1500 : doubt ? 3000 : now - this.readyAt < 180000 ? 4000 : 15000)) return;
+    if (!this.ready || now - this.askedAt < (this.rival || this.rival === null || soon ? 1500 : doubt ? 2000 : now - this.readyAt < 180000 ? 4000 : 15000)) return;
     this.askedAt = now; this.cr.status();
   }
   /* for how many ms the cluster has been lit. -1: it is dark, or the service has not given its account since */
@@ -512,6 +514,11 @@ class Theme {
     this.fade(this.G.flake, !cold || this.last.over || V.off ? 0 : 1, this.last.over ? 180 : 600);
   }
 
+  /* whether the picture in the window is really drawn, and moves while the car does (mt_map.js, MapWatch). kmh: the car's speed */
+  look(now, kmh) {
+    this.moves = this.watch.update(now, { live: this.live && this.shown, kmh });
+    if (this.live && this.hosted && this.watch.again(now)) { this.log.info('theme: map asked for anew'); this.hosted = ''; this.cr.unhost('map'); this.live = false; this.window(true); }
+  }
   /* the phone's map under our own layers. It is always asked for in the full size, the layout of cluster-map-layouts.json;
    * what comes is phonemap.js's business */
   window(on) {

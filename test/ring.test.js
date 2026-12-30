@@ -205,6 +205,22 @@ module.exports = {
         });
     },
 
+    'phone map: a picture that stands still while the car moves, or whose layer is gone, closes the window; it opens with the next pictures'() {
+        const { MapWatch } = require(A + 'mt_map'), said = [], w = new MapWatch({ log: { info: (s) => said.push(s) } }); let t = 1000;
+        const line = (state, sent) => 'cluster-render 0.11.6\nlayer 3 effect of oap_luma on panel, content z 0: shown\nlayer 7 video of waze-on-cluster on panel, content z 0: ' + state + '\n  ' + sent + ' sent, 5 unchanged, 0 within threshold\nlayer 9 video of waze-on-cluster on hud, content z 0: shown\n  99 sent\n';
+        const go = (n, kmh, state, sent, live) => { let ok; for (let i = 0; i < n; i++) { t += 1000; w.report(typeof sent === 'function' ? line(state, sent(i)) : line(state, sent), t); ok = w.update(t, { live: live !== false, kmh }); } return ok; };
+        assert.strictEqual(w.update(t, { live: true, kmh: 60 }), true); assert.strictEqual(go(20, 60, 'shown', (i) => 100 + i * 15), true);
+        assert.strictEqual(go(60, 0, 'shown', 385), true, 'a map may stand still while the car does'); assert.strictEqual(go(5, 60, 'shown', 385), true); assert.strictEqual(go(3, 60, 'shown', 385), false); assert.strictEqual(w.why, 'stuck');
+        assert.strictEqual(w.again(t), false); t += 2000; assert.strictEqual(w.again(t), true); assert.strictEqual(w.again(t + 5000), false); assert.strictEqual(w.again(t + 23000), true, 'seldom');
+        assert.strictEqual(go(5, 60, 'shown', 1), false, 'the old picture sent once more is not a map that moves'); assert.strictEqual(go(2, 60, 'shown', (i) => 20 + i * 15), true);
+        assert.strictEqual(go(1, 0, 'stalled - no frame', 60), true); assert.strictEqual(go(1, 0, 'stalled - no frame', 60), false); assert.strictEqual(w.why, 'gone'); assert.strictEqual(w.askMs(), 1000); assert.strictEqual(go(1, 0, 'shown', 1), true);
+        assert.ok(said.length === 4);
+        // an old service, or one that lists nothing of the map: believed as before; a window that is not ours says nothing
+        const o = new MapWatch({}); o.update(0, { live: true, kmh: 90 }); for (let i = 1; i < 40; i++) { o.report('emulated: 51 layers', i * 1000); assert.strictEqual(o.update(i * 1000, { live: true, kmh: 90 }), true); }
+        const h = new MapWatch({}); h.report(line('stalled', 1), 1); h.report(line('stalled', 1), 2); assert.strictEqual(h.update(3, { live: false, kmh: 90 }), true);
+        const c = new MapWatch({}); c.update(0, { live: true }); c.report('layer 7 video of waze-on-cluster on panel, content z 0: shown\n  drawn by the target\'s composite; 42 sent, 1 unchanged\n', 1); assert.strictEqual(c.sent, 42);
+    },
+
     /* ---------------- the hybrid's values ---------------- */
     'hybrid values: decoded, and nothing made up from invalid ones'() {
         const e = (p, m) => D.hvEnergy({ energyDischargeHighVoltageStoragePresentDynamic: p, energyDischargeHighVoltageStorageMaximalDynamic: m });

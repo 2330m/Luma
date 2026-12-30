@@ -304,6 +304,7 @@ function control(m) {
     else if (a === 'g') { Car.g = m.value; lastFast.g = undefined; }
     else if (a === 'song') { Car.song = m.value; sendSlow(); if (m.value && m.value.cover !== undefined) cover(m.value.cover); }
     else if (a === 'map') { Car.map = !!m.value; mapClients.forEach((s) => s.write(mapLine())); }
+    else if (a === 'mapFault') cr.mapFault = m.value || '';      // 'stuck': the picture stands still; 'gone': its layer is taken off, while the phone's connection stands
     else if (a === 'noSign') Car.sign = !m.value;       // BMW recognizes no speed limit: no sign under the panel
     else if (a === 'lose') {
         Car.lost[m.value] = !!m.on;

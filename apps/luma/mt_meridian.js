@@ -81,7 +81,7 @@ class MeridianCore {
         this.feed = new Feed({ signals: o.signals, log: o.log, cruise, metric: () => this.model.metric(),
             onSpeed: draw('speed', (t) => { if (t.shown) t.speed(this.model.speed()); }), onRpm: draw('revs', (t) => { if (t.shown) this.out.revs(); }) });
         this.media = new Media({ signals: o.signals, log: o.log, dir: COVERS, onCover: draw('cover', (t, picture, song) => t.cover(picture, song.radio)) });
-        this.map = new PhoneMap({ log: o.log, live: () => (this.out && this.out.theme ? !!this.out.theme.live : !!(o.mapLive && o.mapLive())), drawn: () => (this.out && this.out.theme ? this.out.theme.mapper : { at: 0, there: true }) });
+        this.map = new PhoneMap({ log: o.log, live: () => (this.out && this.out.theme ? !!this.out.theme.live && this.out.theme.moves : !!(o.mapLive && o.mapLive())), drawn: () => (this.out && this.out.theme ? this.out.theme.mapper : { at: 0, there: true }) });
         this.model = new Model({ feed: this.feed, media: this.media, set, offset: () => { const n = offsetOf(o.clock()); if (n !== null) this.offset = n; return this.offset; }, map: () => this.map.now(), electric: () => (o.electric ? o.electric() : null),
             nav: { phone: () => this.phone, next: () => (this.turns ? this.turns.view('route').show : null) } });
         this.began = new Start({ log: o.log, app: BORN, unit: UNIT });
@@ -166,7 +166,7 @@ class MeridianOut {
 
     tick() {
         const theme = this.theme, K = this.core, feed = K.feed, model = K.model, now = mono(); if (!theme) return;
-        feed.tick(); K.media.tick(); K.map.read(now); theme.ask(now, K.map.quiet(now), feed.came || theme.play !== null);
+        feed.tick(); K.media.tick(); K.map.read(now); theme.look(now, feed.car.kmh); theme.ask(now, theme.live || !theme.moves || K.map.quiet(now), feed.came || theme.play !== null);
         const no = theme.quarantine ? 'the cluster renderer has paused it' : !theme.ready ? 'no cluster renderer' : theme.missing ? 'the cluster renderer is too old: update it in the Store' : theme.rival ? theme.rival + ' is on the cluster: stop it in its own app'
             : theme.rival === null && now - theme.readyAt < 1500 ? 'asking who else is on the cluster' : !this.allowed ? this.held || 'held back' : model.why(theme.shown && !theme.dark, theme.lit(now), theme.shown ? '' : theme.trouble);
         if (no !== this.why) { this.why = no; this.log.info(no ? 'Horizon: hidden, ' + no : 'Horizon: shown'); }

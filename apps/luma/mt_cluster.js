@@ -178,6 +178,7 @@ class ClusterOut extends EventEmitter {
             const live = this.mapHeld && this.mapSeen;
             if (live !== this.mapLive) { this.mapLive = live; this.log.info('map slot ' + (live ? 'live' : 'waiting' + (ev && ev.reason ? ': ' + ev.reason : ''))); this.emit('change'); }
         });
+        cr.on('status', (text) => this.emit('account', text));
         cr.on('quarantine', (reason) => { this.quarantine = reason || ''; this.emit('change'); });
         cr.on('budget', (cap, max, reason) => { this.budget = { cap, max, reason }; });
         cr.on('refused', (op, ref, reason) => {
@@ -469,6 +470,11 @@ class ClusterOut extends EventEmitter {
                 slot.whole ? {} : { src_x: slot.src.x, src_y: slot.src.y, src_w: slot.src.w, src_h: slot.src.h }));
         } else this.cr.unhost('map');
     }
+
+    /** Asks the service for its account of all layers: the event `account` follows. */
+    ask() { if (this.cr && this.link === 'ready' && typeof this.cr.status === 'function') this.cr.status(); }
+    /** The same slot asked for anew: Maps on cluster then makes its layer again, from its newest picture. */
+    hostAgain() { const slot = this.hosted, seen = this.mapSeen; if (!slot) return; this.hostMap(null); this.hostMap(slot, seen); }
 
     /** The calibration pattern on its own, over the whole panel (made on first use). */
     testPattern(on) {

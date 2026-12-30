@@ -159,6 +159,12 @@ class FakeClusterRender extends EventEmitter {
         this.clients.forEach((c) => c.assets.forEach((a) => { n += a.bytes * 2; }));
         return n;
     }
+    /** The hosted map's layer as cluster-render lists it. mapFault 'stuck': no picture is written any more; 'gone': its layer is stalled. */
+    _mapAccount(c) {
+        if (!c.host || c.host.hidden) return '';
+        const now = Date.now(); if (!this.mapFault) this.mapSent = (this.mapSent || 0) + Math.max(1, Math.round((now - (this.mapSentAt || now)) / 66)); this.mapSentAt = now;
+        return '\nlayer 900 video of waze-on-cluster on panel, content z 0: ' + (this.mapFault === 'gone' ? 'stalled - no frame' : 'shown') + '\n  ' + (this.mapSent || 0) + ' sent, 0 unchanged, 0 within threshold\n';
+    }
     _layerCount() { let n = 0; this.clients.forEach((c) => { n += c.layers.size; }); return n; }
     _assetCount() { let n = 0; this.clients.forEach((c) => { n += c.assets.size; }); return n; }
     /** Whether a ref is taken by anything of the client's (layers, assets, fonts and values share one space). */
@@ -333,7 +339,7 @@ class FakeClusterRender extends EventEmitter {
                 break;
             case 'unhost': c.host = null; break;
             case 'status':
-                this._send(c, { ev: 'status', text: 'emulated cluster-render: panel ' + this.panel.state + ', ' + this._layerCount() + ' layers, ' + Math.round(this._pixelUse() / 1024) + ' KB pixel memory' });
+                this._send(c, { ev: 'status', text: 'emulated cluster-render: panel ' + this.panel.state + ', ' + this._layerCount() + ' layers, ' + Math.round(this._pixelUse() / 1024) + ' KB pixel memory' + this._mapAccount(c) });
                 break;
             default:
                 this._refuse(c, m, 'unknown op');

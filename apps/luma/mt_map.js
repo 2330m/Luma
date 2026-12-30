@@ -67,4 +67,60 @@ class MapFeed {
     }
 }
 
-module.exports = { MapFeed, SOCK };
+/**
+ * Whether the map in our window is really there, and moves. Maps on cluster says "shown" as long as the phone's connection stands, and
+ * cluster-render's `hosting` says only that the window is ours. When the phone's stream stops, the last picture stands still for up to a
+ * minute; then its layer is taken off, both still say yes, and an open window shows BMW's map. What the picture does stands only in
+ * cluster-render's own account of its layers (the `status` text):
+ *
+ *   layer 7 video of waze-on-cluster on panel, content z 0: shown
+ *     1234 sent, 56 unchanged, ...                                      sent: pictures written to the cluster
+ *
+ *   w.report(text, now)               such an account
+ *   w.update(now, { live, kmh })      true: the window may be open. live: it is ours, and seen
+ *   w.askMs()                         how soon to ask again
+ *   w.again(now)                      once each AGAIN_MS while it is gone or stuck: ask for the map anew
+ *
+ * gone: twice in a row its layer is not drawn. stuck: the car moves, and for STUCK_MS no picture was written. Standing still a map may
+ * well be still. It is good again with its next pictures. A service whose account has no such line is believed as before.
+ */
+const STUCK_MS = 6000, AGAIN_MS = 20000, MOVING_KMH = 15;
+const LAYER = /^layer \d+ video of waze-on-cluster\S* on panel\b[^\n]*: (\w+)[^\n]*(?:\n +(?:[^\n;]*; )?(\d+) sent)?/m, LAYERS = /^layer \d+ /m;
+class MapWatch {
+    constructor(o) { this.log = o && o.log; this.known = false; this.reset(); }
+    reset() { this.since = null; this.movingAt = null; this.sent = null; this.sentAt = null; this.misses = 0; this.reports = 0; this.why = ''; this.badSent = null; this.moved = 0; this.askedAt = null; }
+    report(text, now) {
+        if (this.since === null) return;
+        const m = LAYER.exec(String(text)), drawn = !!m && (m[1] === 'shown' || m[1] === 'suspended' || m[1] === 'waiting');
+        if (!m && !(this.known && LAYERS.test(String(text)))) return;        // an account of another kind
+        if (m) this.known = true;
+        this.reports++;
+        this.misses = drawn ? 0 : this.misses + 1;
+        const sent = m && m[2] !== undefined ? Number(m[2]) : null;
+        if (sent !== null && sent !== this.sent) { this.sent = sent; this.sentAt = now; }
+        // the window asked for anew brings the old picture once more: a map that stood still has to move twice
+        if (this.why && drawn && sent !== this.badSent) { this.badSent = sent; if (++this.moved >= (this.why === 'stuck' ? 2 : 1)) this._say('', now); }
+    }
+    update(now, s) {
+        if (!s.live) { if (this.since !== null && !this.why) this.reset(); return !this.why; }
+        if (this.since === null || now < this.since) { this.reset(); this.since = this.sentAt = now; }
+        const moves = typeof s.kmh === 'number' && s.kmh >= MOVING_KMH;
+        if (!moves) this.movingAt = null; else if (this.movingAt === null) this.movingAt = now;
+        if (!this.why) {
+            if (this.misses >= 2) this._say('gone', now);
+            else if (moves && this.known && this.sent !== null && this.reports >= 3 && now - Math.max(this.sentAt, this.movingAt) >= STUCK_MS) this._say('stuck', now);
+        }
+        return !this.why;
+    }
+    _say(why, now) {
+        if (why === this.why) return;
+        if (this.log) this.log.info('phone map ' + (why === 'stuck' ? 'stands still while the car moves: its window closes' : why === 'gone' ? 'no longer drawn: its window closes' : 'moves again'));
+        this.why = why; this.moved = 0; this.badSent = this.sent; this.askedAt = why ? now : null; if (!why) { this.misses = 0; this.sentAt = now; }
+        this.count = (this.count || 0) + (why ? 1 : 0);
+    }
+    /** 1 s while something is wrong or may be, else 2 s. */
+    askMs() { return this.why || this.misses ? 1000 : 2000; }
+    again(now) { if (!this.why || this.askedAt === null || now - this.askedAt < 1500) return false; this.askedAt = now + AGAIN_MS; return true; }
+}
+
+module.exports = { MapFeed, MapWatch, SOCK, STUCK_MS, AGAIN_MS };
