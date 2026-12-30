@@ -157,4 +157,12 @@ module.exports = {
         [0, 1380, 1400].forEach((x) => { const w = build({}, {}, { bmrStrip: 'least', gearWindowX: x }), at = w.move.stripMid, end = at + C.STRIP_MID.w; assert.ok(end >= 1358 && end <= (x || 1380) - 10 && at > C.CAR.belt[2], 'between the driving mode and the gear'); });
         assert.ok(C.STRIP_END.x > 1695 && C.STRIP_END.x + C.STRIP_END.w === 1920 && C.STRIP_MID.y === C.STRIP_TOP);
     },
+    'what can be drawn ahead stays drawn ahead: a bracket\'s, a wing\'s and a corner\'s shader read their pictures and work out no shape themselves'() {
+        // new looks belong into mt_boomerang_art.js. These limits are what the shaders are now, with a little room: one that has to grow needs a reason, and new timings (emulator/perf.js)
+        const src = B.shaders(), most = { bracket: [5200, 1], ground: [1450, 1], corner: [2700, 2], shift: [3000, 0], floor: [1650, 0] };
+        Object.keys(most).forEach((k) => { assert.ok(src[k].length <= most[k][0], k + ' ' + src[k].length); assert.strictEqual((src[k].match(/texture2D\(/g) || []).length, most[k][1], k); });
+        ['bracket', 'ground', 'corner'].forEach((k) => assert.ok(!/smax|inversesqrt|wingEdge|atan/.test(src[k]), k + ' works out a shape'));
+        // colours, the redline and the needle's place draw nothing again; see also the test of what stands still
+        const key = (o) => B.artKey(get(o)) + B.paintKey(get(o)); [{ redline: 5250 }, { bmrFill: 'blue' }, { bmrWing: 'red' }, { bmrPure: true }, { bmrStrip: 'least' }, { bmrShift: false }].forEach((o) => assert.strictEqual(key(o), key({}), JSON.stringify(o)));
+    },
 };

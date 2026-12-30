@@ -1,5 +1,14 @@
 # Changelog
 
+## Luma 2.16.0, test bench (2026-12-30)
+
+- **The redline on Boomerang is a wire,** after a photo of BMW's: round and glossy, yellow, then red, in the place of the thin silver line, with a dark gap to the rail. The eDrive gauge's blue and
+  grey are the same wire.
+- **More of it is drawn ahead:** the wire's shape is in the bracket's picture as well, so the shader no longer works out any of the bracket's curves. A test keeps it so: new looks belong into the
+  pictures, not into what is drawn in every frame.
+  In the simulator, four rounds in turn: 2.12.2 draws a frame in 20.7 ms, this version in 15.6 ms, with the shift lights lit in 16.0.
+- Not in a car yet.
+
 ## Luma 2.15.1, test bench (2026-12-30)
 
 - **Boomerang's silver rail is one unbroken bar.** It was made of plates that stepped outward at each tick, which looked like it jumped. The ticks now grow out of it with a rounded root.

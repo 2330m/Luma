@@ -6,7 +6,7 @@
 const G = require('./mt_boomerang_geom');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 const { ARROW } = require('./mt_apex_shaders');
-const { SHEEN } = require('./mt_boomerang_art');
+const { SHEEN, WIRE } = require('./mt_boomerang_art');
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')';
 /** How far a point is outside of a wing's edge. */
@@ -82,19 +82,34 @@ uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut
 uniform float u_from;    // where the fill begins: 0 the foot; above it the eDrive gauge, which grows up and down from there
 uniform vec2 u_revs;     // 1: it shows the revs, with shift marks; how bright those are (they flash near the cut)
 uniform sampler2D u_sheet;
+// a round wire: lit along its middle, dark at its sides, white where it catches the light
+vec3 wire(vec3 c, float d, float r) { float h = sqrt(max(1.0 - d * d / (r * r), 0.0)); return c * (0.30 + 0.80 * h) + 0.42 * smoothstep(0.90, 1.0, h); }
 vec3 metal(float v) { return mix(vec3(0.873, 0.885, 1.0), vec3(0.975, 0.985, 1.0), smoothstep(0.35, 0.80, v)); }
 void main() {
     vec4 t = texture2D(u_sheet, v_uv);
     if (t.b < 0.002) { gl_FragColor = vec4(0.0); return; }
     vec2 q = vec2(960.0 - abs(u_rect.x + v_uv.x * u_rect.z - 960.0), u_rect.y + v_uv.y * u_rect.w);
-    float a = min(t.b * 2.00787, 1.0), side = max(t.b * 1.99219 - 0.99219, 0.0), face = min(t.a + side, 1.0);
+    float a = min(t.b * 2.00787, 1.0), d = (1.0 - max(t.b * 1.99219 - 0.99219, 0.0)) * ${f(WIRE)};      // d: from the middle of the line along the groove
     float u = (${f(F.foot)} - q.y) / ${L}, past = (u - u_val) * ${L};
     float on = u_val < 0.0 ? 0.0 : cov(u_from <= 0.0 ? past : max((u - max(u_val, u_from)) * ${L}, (min(u_val, u_from) - u) * ${L}));
+    // what lies along the groove: the redline's wire, yellow, then red, cut where one becomes the other; the eDrive gauge's, blue where the motor drives, grey where it charges; else a thin silver line
+    bool shift = u_revs.x > 0.5 && u > u_zone.x && u < 1.0, both = u_from > 0.0 && u > 0.0 && u < 1.0; float R = shift || both ? 3.3 : 1.9, end_ = 9.0; vec3 along = mix(vec3(0.80, 0.81, 0.84), u_line, on);
+    if (shift) {
+        float h = step(u_zone.y, u), lit = u_val < 0.0 ? 0.0 : step(mix(u_zone.x, u_zone.y, h), u_val + 0.0001) * u_revs.y;
+        end_ = min(h > 0.5 ? (u - u_zone.y) * ${L} - 0.9 : min(u - u_zone.x, u_zone.y - u) * ${L} - 0.9, (1.0 - u) * ${L});
+        along = (h > 0.5 ? ${rgb('#f0232c')} : ${rgb('#f7bd1e')}) * mix(0.78, 1.06, lit);
+        if (abs(u - u_zone.z) * ${L} < 1.6) along = vec3(1.0);      // where the fuel is cut
+    } else if (both) {
+        float drive = step(u_from, u), used = drive > 0.5 ? step(u, u_val) : step(u_val, u) * step(0.0, u_val);
+        end_ = abs(u - u_from) * ${L} - 1.4; along = (drive > 0.5 ? ${rgb('#3f97ee')} : ${rgb('#a9b4c4')}) * mix(0.42, 1.0, used);
+    }
+    float line = length(vec2(d, max(R - end_, 0.0))) - R, on_ = cov(line) * step(d, ${f(WIRE - 0.05)}), face = max(t.a, on_);
     // empty: a cool grey, white where it is light
     vec3 c = t.r * metal(t.r);
     c = mix(c, ${RED}, u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0) * 0.40 * face);
     // filled: its colour, brightest under the needle
-    c = mix(c, t.g * mix(mix(metal(t.g), u_line, side), u_fill * (0.58 + 0.42 / (1.0 + abs(past) * 0.010)), t.a), on);
+    c = mix(c, t.g * mix(metal(t.g), u_fill * (0.58 + 0.42 / (1.0 + abs(past) * 0.010)), t.a), on);
+    if (d < ${f(WIRE - 0.05)}) { c *= 1.0 - 0.55 * smoothstep(2.4, -0.5, line); c = mix(c, wire(along, d, R + 0.4), on_); }
     if (u_val >= 0.0) {
         // the needle, and the light it throws up the face
         float glow = clamp(1.0 - past / 58.0, 0.0, 1.0) * (1.0 - on);
@@ -103,28 +118,6 @@ void main() {
         c *= 1.0 - 0.60 * face * smoothstep(-15.0, -4.0, past) * step(past, 0.0);
         float n = (past - 2.0) / 6.2, r = sqrt(max(1.0 - n * n, 0.0)), k = max(1.0 - abs(n - 0.42) * 3.2, 0.0);
         c = mix(c, u_needle * (0.34 + 0.44 * r + 0.34 * clamp(n + 0.35, 0.0, 1.0)) + (0.16 * k + 0.44 * k * k) * mix(u_needle, vec3(1.0), 0.62), cov(abs(past - 2.0) - 6.2) * face);
-    }
-    bool shift = u_revs.x > 0.5 && u > u_zone.x && u < 1.0;
-    if ((shift || u_from > 0.0) && t.r < 0.9 && face < 0.5) {
-        // how far inside of the white edge this is; the ticks lie over the marks
-        ${slant('s', F.spine)}
-        float lean = ${f(F.spine[1])} + ${f(F.spine[3])} * ts / rs;
-        float s = (q.x - xs) * inversesqrt(1.0 + lean * lean), free = 1.0 - smoothstep(0.10, 0.90, t.r);
-        if (s > 3.0 && s < 14.0) {
-            float st = u_from <= 0.0 ? ${f(1 / G.STEPS)} : u < u_from ? u_from * 0.5 : (1.0 - u_from) * 0.25, tick = abs(fract((u - u_from) / st + 0.5) - 0.5) * st * ${L}, dim = 1.0 - 0.55 * cov(tick - 3.9);
-            if (shift) {
-                // the shift marks: yellow before the redline, red from there on, cut at every step; bright as they are reached. A white line where the fuel is cut
-                float h = step(u_zone.y, u), k = (u - u_zone.x) * ${L}, len = (u_zone.y - u_zone.x) * ${L}, lit = u_val < 0.0 ? 0.0 : step(mix(u_zone.x, u_zone.y, h), u_val + 0.0001) * u_revs.y;
-                vec3 m = h > 0.5 ? ${rgb('#f0232c')} : ${rgb('#f2b21c')};
-                float cut = h > 0.5 ? 2.0 - (u - u_zone.y) * ${L} : max(1.8 - abs(k - len * 0.5), k - len + 1.4);
-                c = mix(c, mix(m * 0.80, m, lit) * (0.86 + 0.20 * clamp((10.0 - s) * 0.2, 0.0, 1.0)) * dim, cov(max(abs(s - 8.8) - 3.6, cut)) * free);
-                c = mix(c, vec3(1.0), cov(max(abs(u - u_zone.z) * ${L} - 1.3, abs(s - 8.8) - 5.0)) * free);
-            } else if (u_from > 0.0) {
-                // the eDrive gauge's two ranges: blue where the motor drives, grey where it charges; bright as far as they are used
-                float drive = step(u_from, u), used = drive > 0.5 ? step(u, u_val) : step(u_val, u) * step(0.0, u_val);
-                c = mix(c, (drive > 0.5 ? ${rgb('#3f97ee')} : ${rgb('#a9b4c4')}) * mix(0.42, 1.0, used) * dim, cov(max(abs(s - 8.8) - 2.6, max(2.2 - abs(u - u_from) * ${L}, -u * ${L}))) * free);
-            }
-        }
     }
     // the tails have a little of the fill's colour
     if (q.x > 690.0 && (q.y < 108.0 || q.y > 512.0)) c = mix(c, u_fill * (0.35 + t.r), 0.40 * smoothstep(690.0, 716.0, q.x) * (1.0 - smoothstep(0.60, 0.80, t.r)));

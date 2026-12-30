@@ -5,7 +5,7 @@
  * add only what moves: the fill, the needle, the shift marks. Colours chosen in the settings stay uniforms, so a new one draws nothing again.
  * Pure, Node 8. All pictures are RGBA, a pixel of them a pixel of the panel; the left side is worked out, the right one is its mirror.
  *
- *   bracket(right, { edrive, tails, shade }, words)   R: how light it is empty; G: filled; B: 0..127 how opaque, 128..255 the fill's side line; A: how much of G has the fill's colour
+ *   bracket(right, { edrive, tails, shade }, words)   R: how light it is empty; G: filled; B: 0..127 how opaque, 128..255 how near the middle of the line along the groove, 5 px round it (solid there); A: how much of G has the fill's colour
  *   glass(shade)                                      a wing. R: the glass; G: its edge. With the map in it: B: its edge, A: how opaque
  *   corner(right, zone, words)                        a corner gauge without a value, in its colours
  *   scale()                                           where its value goes. R: the fill, G: its bright line, B: how far inside of the edge, (e - 5) / 16; A: the grey sheen under it
@@ -43,6 +43,8 @@ function beside(P, x, y) {
     }
     return [side * root(best), at];
 }
+/** How far from its middle the line's own field reaches, px. */
+const WIRE = 5;
 const bodies = {};      // two at most: they are large, and only wanted again when a look changes
 /** rows: only so many more of them, so that a head unit has room between two pieces. One bracket without its numbers: per pixel its light empty and filled, the part of that in the fill's colour, all times its opacity; that; the side line; and how far inside the inner edge it is. */
 function body(edrive, tails, rows) {
@@ -68,7 +70,7 @@ function body(edrive, tails, rows) {
                     const o = beside(end === 1 ? ENDS.top : ENDS.foot, qx, qy), r = beside(end === 1 ? ENDS.topIn : ENDS.footIn, qx, qy); run = Math.max(o[1], 0);
                     if (end === 1) { s = o[0]; i = r[0]; w = smooth(690, 730, qx); } else { s = -o[0]; i = -r[0]; fold = ((qx - CREASE[0]) * (CREASE[3] - CREASE[1]) - (qy - CREASE[1]) * (CREASE[2] - CREASE[0])) / 31.2; w = cov(-fold); }
                 }
-                const out = clamp((qx - 694) / 66), groove = end ? 14 - (end === 1 ? 11 : 12.4) * smooth(0, end === 1 ? 62 : 60, run) : w ? 1.6 : 14, bare = end ? smooth(0, 24, run) : w ? 1 : 0;
+                const out = clamp((qx - 694) / 66), groove = end ? 14 - (end === 1 ? 11 : 12.4) * smooth(end === 1 ? 12 : 0, end === 1 ? 66 : 60, run) : w ? 1.6 : 14, bare = end ? smooth(0, 24, run) : w ? 1 : 0;
                 if (s > -6 && i < 12 && qy < F.y1 + 2 && (tails || w < 1)) {
                     const q = Math.max(-s, i, ends), v = clamp((s - groove) / Math.max(s - groove - i, 1)), face = cov(groove - 1 - s) * cov(q + 1), lies = w < 1 && qy < F.foot + 1 && u < 1 ? 1 : 0;
                     if (q < 1.5) {
@@ -92,7 +94,8 @@ function body(edrive, tails, rows) {
                         b = Math.max(b, 0) * slot; over(b, b, face);
                         // filled: a satin light on the same shape, bright along both sides
                         const lit = (0.20 + 0.72 * round + 0.16 * sheen) * (0.48 + 0.60 * plane) * slot * (1 + weave * 5.5), m = 0.92 * face * lies; f = f * (1 - m) + lit * m; k = k * (1 - m) + lit * m;
-                        const side = cov(Math.max(abs(s - groove - 0.7) - 1.7, q)) * (1 - bare); f = f * (1 - side * lies) + side * lies; k *= 1 - side * lies; l = side * lies; e = e * (1 - side) + side * (0.66 + 0.22 * bend); if (!lies) f = e;
+                        // the line along the groove, or the wire of the redline: only how near its middle is, so that the shader can make either of it
+                        l = !lies ? 0 : end === 1 ? clamp(1 - abs(n * c - 14.7) / WIRE) : clamp(1 - abs(s - groove - 0.7) / WIRE) * (1 - bare);      // straight on up to the 8, where the rail bends already if (!lies) f = e;
                         // the line at 0, across the face
                         if (w < 1 && qy > F.foot - 3) over(0.80, 0.80, 0.9 * cov(abs(qy - F.foot) - 0.7) * face);
                         // the inner edge: a bevel, bright on its lip
@@ -103,7 +106,7 @@ function body(edrive, tails, rows) {
                     // the ticks: blades that grow out of the rail, broad there and fine at their tip, lit from above, each over its own shadow
                     if (s > 1 && w < 0.5) {
                         const t = clamp((s - 3) / (reach - 3)), half = mix(2.9, 1.3, t) + 2.6 * clamp((8 - s) / 5) * clamp((8 - s) / 5), far = Math.max(s - reach, 0), h = root(far * far + ty * ty) - half, drop = root(far * far + (ty + 2.6) * (ty + 2.6)) - half;
-                        if (drop < 3 || h < 1) { over(0, 0, 0.62 * smooth(2.6, -1, drop)); const c = mix(0.62, 1, clamp(0.55 + ty / (half * 1.6))); over(c, c, cov(h)); }
+                        if (drop < 3 || h < 1) { const line = l; over(0, 0, 0.62 * smooth(2.6, -1, drop)); l = line; const c = mix(0.62, 1, clamp(0.55 + ty / (half * 1.6))); over(c, c, cov(h)); }
                     }
                     // the silver rail that holds it: a rounded bar of metal. Its outer side falls away, its crest catches the light, its inner side is dark
                     // One bar from tip to tip, that thins out along the foot and into the blade over the 8
@@ -133,7 +136,7 @@ function bracket(right, look, words) {
             const sx = right ? W - 1 - x : x, p = (y * W + sx) * 6, o = (y * W + x) * 4, qx = sx + 0.5 + R.x; let e = src[p], f = src[p + 1], k = src[p + 2], a = src[p + 3], l = src[p + 4];
             const over = (c, m) => { const r = 1 - m; e = e * r + c * m; f = f * r + c * m; k *= r; l *= r; a = a * r + m; };
             // the numbers, and the shadow they throw to the right and down
-            if (look.shade && (a > 0.02 || qy > 572)) { const m = (ink(x - 2, y - 3) + ink(x - 3, y - 3) + ink(x - 2, y - 4) + ink(x - 3, y - 4)) / 1020; if (m > 0) over(0, 0.60 * m); }
+            if (look.shade && (a > 0.02 || qy > 572)) { const m = (ink(x - 2, y - 3) + ink(x - 3, y - 3) + ink(x - 2, y - 4) + ink(x - 3, y - 4)) / 1020; const line = l; if (m > 0) over(0, 0.60 * m); l = line; }
             if (T[y * W + x]) over(0.984, (qx < 610 ? 0.7 : 1) * T[y * W + x] / 255);
             if (a < 0.003) continue;
             out[o] = byte(e / a); out[o + 1] = byte(f / a); out[o + 2] = l > 0.004 && a > 0.99 ? 127 + Math.round(clamp(l) * 128) : Math.round(clamp(a) * 127); out[o + 3] = f > 0.001 ? byte(k / f) : 0;
@@ -227,4 +230,4 @@ function scale() {
 }
 /** The large ones in pieces, each short. looks: the brackets' [edrive, tails]. */
 const steps = (shade, looks) => [() => glass(shade), scale].concat([].concat.apply([], looks.map((l) => [0, 1, 2, 3, 4, 5, 6, 7].map(() => () => body(l[0], l[1], 71)))));
-module.exports = { steps, bracket, body, glass, corner, scale, SHEEN };
+module.exports = { WIRE, steps, bracket, body, glass, corner, scale, SHEEN };
