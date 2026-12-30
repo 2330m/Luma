@@ -159,6 +159,14 @@ module.exports = {
         a.run(C.TIMING.showHoldMs + 200, 52);
         assert.strictEqual(a.eng.decision.show, true, 'an inactive entry does not block');
     },
+    'Check Control: Luma is back soon after a short message has gone, and at once after BMW gives the panel back; the longer wait can be chosen'() {
+        const T = C.TIMING, r = rig(); r.show(); r.feed(CCM, 'basicList', [{ ccmId: 7, activeState: 'INAKTIV' }]);
+        r.feed(CCM, 'basicList', [{ ccmId: 9, activeState: 'AKTIV' }]); r.run(1000, 52); assert.strictEqual(r.eng.decision.reason, 'cc');
+        r.feed(CCM, 'basicList', [{ ccmId: 9, activeState: 'INAKTIV' }]); r.run(T.ccLeastMs - 1500, 52); assert.strictEqual(r.eng.decision.show, false, 'at least a few seconds');
+        r.run(500 + T.quickHoldMs + 400, 52); assert.strictEqual(r.eng.decision.show, true);
+        const l = rig({ ccGuard: 'long' }); l.show(); l.feed(CCM, 'basicList', [{ ccmId: 7, activeState: 'INAKTIV' }]); l.feed(CCM, 'basicList', [{ ccmId: 9, activeState: 'AKTIV' }]);
+        l.run(T.ccLongMs - 500, 52); assert.strictEqual(l.eng.decision.reason, 'cc'); l.run(500 + T.showHoldMs + 200, 52); assert.strictEqual(l.eng.decision.show, true);
+    },
     'newCCMessage: the same message read again (the provider came back) is not new'() {
         const r = rig();
         r.show();

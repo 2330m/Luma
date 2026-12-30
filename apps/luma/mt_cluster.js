@@ -120,6 +120,7 @@ class ClusterOut extends EventEmitter {
         this.sheetKeys = {};
         this.sheetKey = '';      // the art this connection's sheets hold (a new one's are empty)
         this.textAnims = {};
+        this.bare = {};          // lettering whose fade was ended for a new colour: since when
         this.textArmAt = this.restArmAt = 0;
         this.retired = false;
         this.hidden = [];        // layers with nothing to draw in this view: they cost nothing then
@@ -393,9 +394,10 @@ class ClusterOut extends EventEmitter {
             if (sent.text !== text) sent.at = now;
             if (sent.text !== text) { this.cr.setText(ref, text); sent.text = text; n++; }
             if (!sameNums(sent.color, want.color)) {
+                // a 530e went on showing the colour of a fade that was only replaced (a low tire's figure stayed gray): the fade is ended first, and a new one comes with the next arm
+                if (this.textAnims[spec.name]) { this.cr.stop(ref, this.textAnims[spec.name]); this.textAnims[spec.name] = 0; this.bare[spec.name] = now; n++; }
                 this.cr.textStyle(ref, { color: want.color.map((c) => Math.round(c * 1000) / 1000) });
                 sent.color = want.color.slice(); n++;
-                if (this.textAnims[spec.name]) { this._armText(spec.name); n++; }   // the fade carries the colour
             }
             if (typeof want.x === 'number' && sent.x !== want.x) {
                 const w = spec.rect.w, x = spec.align === 'right' ? want.x - w : spec.align === 'center' ? want.x - w / 2 : want.x;
@@ -499,6 +501,7 @@ class ClusterOut extends EventEmitter {
             // text layers cannot follow the shared value: each one's colour gets a fade of its own, re-armed every second
             // (speed, gear and rpm often, the rest seldom: an iDrive 7 keeps every animation replaced, and once they are many makes all of them anew)
             const now = this.now(), all = soon || holdMs || !this.restArmAt || now - this.restArmAt >= T.restArmMs || now < this.restArmAt;
+            Object.keys(this.bare).forEach((name) => { if (all || now - this.bare[name] >= T.bareMs || now < this.bare[name]) { delete this.bare[name]; if (!all && this.sent[name] && this.sent[name].text) this._armText(name); } });
             if (all || now - (this.textArmAt || 0) >= T.textArmMs) {
                 this.textArmAt = now; if (all) this.restArmAt = soon ? 0 : now;      // a short fade is renewed with the next arm, or the lettering that seldom changes went dark for seconds
                 this.theme.TEXTS.forEach((t) => { if ((all || LIVE_TEXTS.indexOf(t.name) >= 0) && this.sent[t.name] && this.sent[t.name].text) this._armText(t.name, soon); });
@@ -506,7 +509,7 @@ class ClusterOut extends EventEmitter {
         } else {
             if (this.aliveAnim) { this.cr.stop(this.alive, this.aliveAnim); this.aliveAnim = 0; }
             Object.keys(this.textAnims).forEach((name) => { if (this.textAnims[name]) this.cr.stop(this.refs[name], this.textAnims[name]); });
-            this.textAnims = {};
+            this.textAnims = {}; this.bare = {};
             this.textArmAt = this.restArmAt = 0;
         }
     }

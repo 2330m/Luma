@@ -122,8 +122,8 @@ function wingSheet(i, get) {
     }
     if (kind === 'tires') {
         // a wheel, and what the figures are
-        const wx = c - 51, wy = 249; s.ring(wx, wy, 14.6, 4.2); s.disc(wx, wy, 3.4); for (let a = 0; a < 5; a++) [-0.17, 0.17].forEach((t) => s.line(wx, wy, wx + 13 * Math.cos(a * Math.PI / 2.5 - 1.571 + t), wy + 13 * Math.sin(a * Math.PI / 2.5 - 1.571 + t), 2));
-        words(s, 'r', 'psi', c - 30, 258, 31, 'left'); words(s, 'r', '°F', c - 13, 288, 29, 'center');
+        const wx = c - 51, wy = 249; s.ring(wx, wy, 13.8, 3.2); s.disc(wx, wy, 3.4); for (let a = 0; a < 5; a++) [-0.17, 0.17].forEach((t) => s.line(wx, wy, wx + 13 * Math.cos(a * Math.PI / 2.5 - 1.571 + t), wy + 13 * Math.sin(a * Math.PI / 2.5 - 1.571 + t), 2));
+        words(s, 'r', 'psi', c - 31, 257, 29, 'left'); words(s, 'r', '°F', c - 13, 287, 27, 'center');
     }
     return s;
 }
@@ -226,19 +226,19 @@ function build(input) {
         if (kind === 'scales') {
             const q = ids.map((id) => St.gauge(id, s)), span = (g) => (g.at === null ? [0, -1] : [r3(Math.min(g.from, g.at)), r3(Math.max(g.from, g.at))]);
             const at = q.map((g) => (g.at === null ? -1 : r3(g.at))), hot = ids.map((id) => { const z = St.zoneOf(id)[1]; return z === null ? 2 : r3(z); }), Y = barY(ids);
-            u.u_bars = span(q[0]).concat(span(q[1])); u.u_at = at.slice(0, 2); u.u_level = q.map((g) => (g.back ? -1 : g.level)).concat(0).slice(0, 3); u.u_hotAt = hot.slice(0, 2); u.u_rows = [Y[0], Y[1], q[2] ? Y[2] : 0]; if (q[2]) u.u_third = span(q[2]).concat(at[2], hot[2]);
+            u.u_bars = span(q[0]).concat(span(q[1])); u.u_at = at.slice(0, 2); u.u_level = q.map((g) => (g.back ? -1 : g.level)).concat(0).slice(0, 3); u.u_hotAt = hot.slice(0, 2); u.u_rows = [Y[0], Y[1], q[2] ? Y[2] : 0]; u.u_mark = ids.map((id) => (id === 'battery' || id === 'power' ? 1 : 0)).concat(0, 0).slice(0, 4); if (q[2]) u.u_third = span(q[2]).concat(at[2], hot[2]);
             // the figure itself if it is wanted; a dash, always, when the car sends none
             q.forEach((g, k) => { if (cfg.numbers || g.at === null || ids[k] === 'mpg') put(N('b' + k), g.text, c + G.BAR.w / 2 - 5 - width('r', unitOf(ids[k]), 25), Y[k] - 17, 'right', 28, dim(g.text, tone(g.level, TXT))); });
         } else if (kind === 'tires') {
             const W = Vs.wheels(s); u.u_mark = W.map((w) => (w && num(w.psi) ? Ax.tireLevel(w) : 3));
-            W.forEach((w, k) => { const t = Ax.show(w && w.psi, ''), x = c + (k % 2 ? 1 : -1) * G.CROSS.dx, y = G.CROSS.dy[k >> 1]; put(N('b' + k), t, x, y, 'center', 37, dim(t, tone(Ax.tireLevel(w), TXT))); const deg = Ax.show(w && w.temp, ''); put(N('b' + (k + 4)), deg, x, y + G.CROSS.under, 'center', 37, dim(deg, TXT)); });
+            W.forEach((w, k) => { const t = Ax.show(w && w.psi, ''), x = c + (k % 2 ? 1 : -1) * G.CROSS.dx, y = G.CROSS.dy[k >> 1]; put(N('b' + k), t, x, y, 'center', 33, dim(t, tone(Ax.tireLevel(w), TXT))); const deg = Ax.show(w && w.temp, ''); put(N('b' + (k + 4)), deg, x, y + G.CROSS.under, 'center', 33, dim(deg, TXT)); });
         } else if (kind === 'g') {
             const D = G.DIAL, on = num(s.gLat) && num(s.gLon), g = on ? Math.sqrt(s.gLat * s.gLat + s.gLon * s.gLon) : 0, k = D.r / cfg.gFull * Math.min(1, cfg.gFull / Math.max(g, 0.001)), lat = cfg.flip ? -s.gLat : s.gLat;
             if (on) u.u_mark = [Math.round(lat * k * 2) / 2, Math.round(-s.gLon * k * 2) / 2, 1, 0]; else put(N('b0'), DASH, c, D.y + 9, 'center', 30, DIM);
         } else if (kind === 'trip') {
-            const T = G.TRIP; [[Ax.show(s.odoMi, ''), T.total], [Vs.miles(s.tripMi), T.y[0]], [Ax.show(s.tripAvgMph, ''), T.y[1]], [Ax.show(s.tripMpg, '', 1), T.y[2]]].forEach((q, n) => put(N('b' + n), q[0], c + T.unit - 9, q[1], 'right', 29, dim(q[0], TXT)));
+            const T = G.TRIP; [[Ax.show(s.odoMi, ''), T.total], [Vs.miles(s.tripMi), T.y[0]], [Ax.show(s.tripAvgMph, ''), T.y[1]], [Ax.show(s.tripMpg, '', 1), T.y[2]]].forEach((q, n) => put(N('b' + n), q[0], c + T.unit - 9, q[1], 'right', 27, dim(q[0], TXT)));
         } else if (kind === 'setup') {
-            const rows = St.setup(s); u.u_mark = rows.map((q) => q[1]); rows.forEach((q, n) => put(N('b' + n), q[0], c + G.SETUP.x0, G.SETUP.y[n], 'left', 30, dim(q[0], q[0] === 'TIRE LOW' ? Bt.AMBER : TXT), 210));
+            const rows = St.setup(s); u.u_mark = rows.map((q) => q[1]); rows.forEach((q, n) => put(N('b' + n), q[0], c + G.SETUP.x0, G.SETUP.y[n], 'left', 28, dim(q[0], q[0] === 'TIRE LOW' ? Bt.AMBER : TXT), 210));
         } else if (kind === 'cell') {
             // as BMW's: a live figure (the electric power: the car sends no live use), the average over its mark on the bar; under it the battery's charge and how far it goes
             const B = G.CELL, p = s.ePowerPct, on = num(p), left = c + B.x0, use = s.tripMpg, known = num(use), at = known ? Math.round((B.zero + (B.x1 - B.zero) * clamp(use / B.full, 0, 1.06)) * 2) / 2 : -999, unit = '#a9a8bb';
@@ -257,8 +257,8 @@ function build(input) {
         } else if (kind === 'map') {
             // the next turn over it, as the phone says it. Without a route only the map
             const n = s.turn, dist = n && n.dist ? String(n.dist) : '', road = n && n.road ? String(n.road) : ''; if (!dist && !road) return u;
-            const way = Ax.arrowOf(n.icon), a = way === null ? 0 : way * Math.PI / 180, x = c - G.TURN.w / 2 + (way === null ? 16 : 52), room = G.TURN.w - (way === null ? 28 : 62);
-            if (dist) put(N('b0'), dist, x, G.TURN.y + (road ? 31 : 42), 'left', 24, TXT, room); if (road) put(N('r0'), road, x, G.TURN.y + (dist ? 55 : 42), 'left', dist ? 18 : 22, dist ? DIM : TXT, room);
+            const way = Ax.arrowOf(n.icon), a = way === null ? 0 : way * Math.PI / 180, x = c + G.TURN.x[i] + (way === null ? 16 : 58), room = G.TURN.w - (way === null ? 30 : 70);
+            if (dist) put(N('b0'), dist, x, G.TURN.y + (road ? 32 : 44), 'left', 31, TXT, room); if (road) put(N('r0'), road, x, G.TURN.y + (dist ? 56 : 42), 'left', 23, dist ? '#c9ced8' : TXT, room);
             u.u_mark = way === null ? [1, 0, 0, 0] : [1, r3(Math.cos(a)), Math.abs(way) === 180 ? (way < 0 ? -0.001 : 0.001) : r3(Math.sin(a)), 0];
         }
         return u;

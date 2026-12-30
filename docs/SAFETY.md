@@ -34,7 +34,7 @@ the conditions all hold again, it waits 1 s before showing.
 | cluster-render is not available | no service, or one without text layers (cluster-render < 0.9.0; Horizon needs 0.10.0) | no |
 | The cluster refused part of the theme | an effect layer or asset in `error` (a shader the KOMBI did not compile, memory full) | no |
 | BMW display restored | Home → BMW display now, until Resume or the next driving-mode change | it is the switch |
-| A Check Control message | each new message (`newCCMessage`, or an entry of `basicList` that becomes active: `activeState` AKTIV) gives way for 15 s; setting *While any is active* gives way as long as any entry is active (until the car reports it INAKTIV) | strict option only |
+| A Check Control message | each new message (`newCCMessage`, or an entry of `basicList` that becomes active: `activeState` AKTIV) gives way for 7 s (15 s if chosen), or until it has gone again but at least 4 s; setting *While any is active* gives way as long as any entry is active (until the car reports it INAKTIV) | strict option only |
 | Waiting for the Check Control signal | at start, until the Check Control list has come (at most 10 s, or 1.5 s after its interface subscribed) | no |
 | The cluster is showing a warning / BMW is using the cluster panel | the panel is locked, or parked behind BMW's content; Luma then waits 10 s before asking again | no |
 | No current vehicle speed | no valid `statusCarSpeed2` for 1 s (0.5 to 3 s; no saved value can go outside these bounds), or once the car marks it invalid for 0.5 s | the time only |

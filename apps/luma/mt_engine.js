@@ -112,7 +112,7 @@ class Engine extends EventEmitter {
         this.ccSeen = false;
         this.ccIds = null;         // ccmId -> true while active (null until the first list)
         this.ccMsgKey = undefined; // the last newCCMessage value (a re-read of the same one is not new)
-        this.heldUntil = null;
+        this.heldUntil = null; this.heldAt = null; this.ccNewId = null; this.ccGoneAt = null;
         this.lastMode = undefined;
         M.moveOn(this.settings); PAIRS.forEach((p) => p.keys.forEach((k) => { this.were[k] = this.settings.get(k); }));
         this.started = 0;
@@ -281,15 +281,15 @@ class Engine extends EventEmitter {
                     const first = this.ccIds === null;
                     if (first || !e.length) this.ccIds = {};
                     e.forEach((x) => {
-                        if (!x.active) { delete this.ccIds[x.id]; return; }
-                        if (!first && !this.ccIds[x.id]) this.ccNewAt = now;
+                        if (!x.active) { if (this.ccIds[x.id] && x.id === this.ccNewId) this.ccGoneAt = now; delete this.ccIds[x.id]; return; }
+                        if (!first && !this.ccIds[x.id]) { this.ccNewAt = now; this.ccNewId = x.id; this.ccGoneAt = null; }
                         this.ccIds[x.id] = true;
                     });
                     n = Object.keys(this.ccIds).length;
                 } else {
                     // a list of another shape: its length, a rise is a new message
                     n = D.ccCount(v);
-                    if (num(n) && num(this.ccPrev) && n > this.ccPrev) this.ccNewAt = now;
+                    if (num(n) && num(this.ccPrev) && n > this.ccPrev) { this.ccNewAt = now; this.ccGoneAt = null; }
                 }
                 t.set('ccCount', n);
                 if (num(n)) this.ccPrev = n;
@@ -300,7 +300,7 @@ class Engine extends EventEmitter {
                 this.ccSeen = true;
                 let key;
                 try { key = JSON.stringify(v === undefined ? null : v); } catch (x) { key = String(v); }
-                if (key !== this.ccMsgKey) { this.ccNewAt = now; this.log.info('new Check Control message: Luma gives way'); }
+                if (key !== this.ccMsgKey) { this.ccNewAt = now; this.ccNewId = this.ccGoneAt = null; this.log.info('new Check Control message: Luma gives way'); }
                 this.ccMsgKey = key;
                 break;
             }
@@ -343,7 +343,7 @@ class Engine extends EventEmitter {
         // only while a design of Luma's shows: with BMW's cluster up, the button is only BMW's
         if (mode !== 'peek' && mode !== 'off' && !this.decision.show) return;
         if (mode === 'theme') { this._nextTheme(); return; }
-        if (mode === 'both') { this.bcSide = this.bcSide === 'left' ? 'mtrack' : 'left'; mode = this.bcSide; if (!LEFT[this.design]) mode = 'mtrack'; }
+        if (mode === 'both') { this.bcSide = this.bcSide === 'left' ? 'mtrack' : 'left'; mode = this.bcSide; if (!LEFT[this.design]) mode = 'mtrack'; if (this.design === 'boomerang') mode = 'mtrack'; }      // there the button keeps to one side
         if (mode === 'left' && LEFT[this.design]) { this._nextLeft(); return; }
         if (mode === 'mtrack' || mode === 'left') {
             if (this.design === 'mtrack') this.log.info('BC button: Ring panel ' + this.ring.panel.press(this._mapPlaying()));
@@ -358,9 +358,9 @@ class Engine extends EventEmitter {
 
     /** The BC button at a design's left widget: every choice of its setting in turn, until the setting itself is changed or another design comes. */
     _nextLeft() {
-        const L = LEFT[this.design](this), key = L[0], gone = this.petrol() ? ['batt', 'battery', 'epower', 'power', 'evrange', 'hybrid'] : [], list = L[1].filter((x) => x !== 'none' && gone.indexOf(x) < 0 && (x !== 'map' || (this._mapPlaying() && !this.mapWatch.why)));
+        const L = LEFT[this.design](this), key = L[0], gone = this.petrol() ? ['batt', 'battery', 'epower', 'power', 'evrange', 'hybrid'] : [], list = L[1].filter((x) => x !== 'none' && gone.indexOf(x) < 0 && (x !== 'map' || (this._mapPlaying() && !this.mapWatch.why)) && !(this.design === 'boomerang' && x === this.boomerang.shown));      // what the right shows is passed over
         if (!list.length) return;
-        const next = list[(list.indexOf(this.get(key)) + 1) % list.length]; this.over[key] = next; if (key === 'bmrL') this.boomerang.last = 'L';
+        const next = list[(list.indexOf(this.get(key)) + 1) % list.length]; this.over[key] = next;
         this.log.info('BC button: ' + M.THEME_LABEL[this.design] + ' left ' + next);
     }
     /** The BC button at the designs: the next one, until the driving mode changes or a display is chosen in the settings. */
@@ -450,10 +450,12 @@ class Engine extends EventEmitter {
         }
         const mer = this.design === 'meridian';
         const ccRule = get('ccGuard') === 'active' ? 'active' : 'new';
-        const ccRecent = num(this.ccNewAt) && now - this.ccNewAt >= 0 && now - this.ccNewAt < T.ccHoldMs;
+        // a message that has gone again needs the cluster no longer, but every one is there for a few seconds
+        const ccFor = get('ccGuard') === 'long' ? T.ccLongMs : T.ccHoldMs, ccAge = num(this.ccNewAt) ? now - this.ccNewAt : -1, ccOver = num(this.ccGoneAt) && now - this.ccGoneAt >= T.ccGoneMs && ccAge >= T.ccLeastMs;
+        const ccRecent = ccAge >= 0 && ccAge < ccFor && !ccOver;
         const ccActive = ccRecent || (ccRule === 'active' && num(t.get('ccCount')) && t.get('ccCount') > 0);
         const o = this.out ? this.out.state() : { link: 'off', target: 'idle' };
-        if ((o.target === 'waiting' || o.target === 'parked') && this.out && this.out.shown) this.heldUntil = now + T.heldBackoffMs;
+        if ((o.target === 'waiting' || o.target === 'parked') && this.out && this.out.shown) { this.heldUntil = now + (num(this.heldAt) && now >= this.heldAt && now - this.heldAt < T.heldAgainMs ? T.heldBackoffMs : T.heldShortMs); this.heldAt = now; }      // taken again and again: a longer wait
         // the Check Control list is awaited until it comes, or a moment after its interface subscribed, or ccWaitMs
         if (this.ccSubAt === undefined && this.sig) {
             const st = this.sig.status()[Sg.CC_IFACE];

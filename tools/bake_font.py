@@ -39,8 +39,8 @@ FACES = {
     'regular': {'file': 'Inter-Regular.otf', 'size': 60, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
     # Boomerang: wide figures for its scales, the gear and the speed; narrow ones for its widgets, and their units
     'wide': {'file': 'luma_wide.py', 'size': 88, 'sdf': 8, 'atlas': (1024, 1024), 'chars': luma_wide.CHARS},
-    'narrow': {'file': 'Archivo-Variable.ttf', 'axes': [690, 84], 'size': 72, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
-    'narrowlight': {'file': 'Archivo-Variable.ttf', 'axes': [430, 84], 'size': 64, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
+    'narrow': {'file': 'Archivo-Variable.ttf', 'axes': [580, 82], 'size': 72, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
+    'narrowlight': {'file': 'Archivo-Variable.ttf', 'axes': [390, 82], 'size': 64, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
 }
 SS = 4   # supersampling of the source raster before the distance transform
 

@@ -133,10 +133,12 @@ class Sides {
     cfg() { return configOf(this.get, this.at); }
     /** What the right side really shows: a map that is not there has given its place away. */
     get shown() { return shownCfg(this.cfg(), this.live, this.waiting).right; }
-    /** The BC button: the next widget at the right, every one in turn, also the one that stands at the left (which gives way); only a map nobody sends is passed over. */
+    /** What the left side really shows. */
+    get shownLeft() { return shownCfg(this.cfg(), this.live, this.waiting).left; }
+    /** The BC button: the next widget at the right, every one in turn but the one that the left shows, so that the left never changes with it; a map nobody sends is passed over too. */
     press(playing) {
-        const c = this.cfg(), L = c.use.filter((w) => w !== 'map' || playing); if (!L.length) return c.right;
-        this.last = 'R'; this.at = L[(L.indexOf(c.right) + 1) % L.length]; return this.at;
+        const c = this.cfg(), left = this.shownLeft, L = c.use.filter((w) => w !== left && (w !== 'map' || playing)); if (!L.length) return c.right;
+        this.at = L[(L.indexOf(c.right) + 1) % L.length]; return this.at;
     }
     wantsMap(first, playing) { return mapSide(this.cfg()) !== null && !!playing; }
 }

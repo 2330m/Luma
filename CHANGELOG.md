@@ -1,5 +1,17 @@
 # Changelog
 
+## Luma 2.19.0, test bench (2026-12-30)
+
+- **The BC button keeps to one side of Boomerang:** the right one, or the left one if that is chosen. What the other side shows is passed over, so nothing changes there and nothing flickers.
+- **Luma is back sooner after BMW had the cluster:** after a new message 7 seconds instead of 15 (*Safety > Check Control messages* has the longer one), and once the message has gone again, but never
+  before 4; after a menu of BMW's 2.5 seconds instead of 10, unless it takes the panel again at once. Then the design comes in 0.4 seconds instead of 1.
+- **The next turn over the phone's map** stands inside the wing, larger: the distance over the street, a larger arrow.
+- **Battery and electric power have a blue icon** in the scales and the battery bar. *Over the gear* has *Blank* for its empty choice (it was called *Nothing*).
+- **A number that turns red or amber does so in the car too:** in a 530e a low tire's figure stayed gray and *TIRE LOW* white, because lettering that already stood there kept its first color. Its fade
+  is now ended before a new color is sent, in every design. The simulator never showed the fault, so the car has to confirm it.
+- **Boomerang's wings have BMW's outline,** measured on a photo: steeper sides, the lower corners further out, a thin faint line all the way round.
+- **Lighter lettering in Boomerang:** the wide figures, and all widgets' numbers and words, have thinner strokes; tires, trip and drive setup are a little smaller.
+
 ## Luma 2.18.0, test bench (2026-12-30)
 
 - **The phone's map that is not there yet:** its wing says *Phone map, waiting for the phone* over bands of light in the boomerang's color, for two minutes; then another widget takes the place until

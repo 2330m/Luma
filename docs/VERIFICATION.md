@@ -26,7 +26,7 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 | Text layers (distance-field fonts) | laid out as the service does, drawn in WebGL | the service's own SDF text shader on the KOMBI |
 | Geometry: 1920 × 720, hood line, BMW gear window, seat-belt light | every layer checked against the X3 measurements; test pattern | **this car's real visible area** (photograph the test pattern) and where BMW's gear letter really sits |
 | Telltales above the theme | stand-in drawing only | that BMW's warning lights show over Luma |
-| Check Control pop-ups | Luma hides at once on a new message (15 s); `basicList` entries `{ ccmId, activeState }` as BMW's own apps read them | the signal (`CheckControlMaster.basicList`, `KombiInterface_2.newCCMessage`) on this car |
+| Check Control pop-ups | Luma hides at once on a new message (7 s; 15 s if chosen); `basicList` entries `{ ccmId, activeState }` as BMW's own apps read them | the signal (`CheckControlMaster.basicList`, `KombiInterface_2.newCCMessage`) on this car |
 | KOMBI warning lock, BMW taking the panel | Luma hides and backs off | the target states the real service reports |
 | Speed / rpm loss | released within 1 s / 1.5 s, at once when marked invalid; getters polled (the emulator sends them only on change) | the car's notification rate and getters |
 | Driving modes (FES) | ECO PRO, COMFORT, SPORT, SPORT INDIVIDUAL, SPORT+, ADAPTIVE mapped; defaults as specified | the values this car sends for each mode |

@@ -51,13 +51,13 @@ const HELP = {
     bmrGear: 'Small puts the number in front of the letter, as BMW M cars do.', bmrGRange: '0.6 g suits normal driving. 1.2 g is for hard cornering.',
     bmrPure: 'Only the gauges on true black. Wing color and glass shadows are off then.', bmrStrip: 'What stays of BMW\'s text at the bottom. Warning lights always show.',
     bmrShift: 'They light from both ends as the revs climb, red at your redline.',
-    bcMode: 'What the BC button on the stalk does while Luma shows.', bcPeekSec: 'How long BMW\'s own page stays, if the button shows it.', powertrain: 'Automatic finds it out from the car\'s signals.',
+    bcMode: 'What the BC button on the stalk does while Luma shows. In Boomerang it keeps to one side, and passes over what the other one shows.', bcPeekSec: 'How long BMW\'s own page stays, if the button shows it.', powertrain: 'Automatic finds it out from the car\'s signals.',
     redline: 'The red zone starts here in every theme. A yellow band comes 500 rpm before it.', mapRate: 'Smooth is best. Choose less if the gauges lag while a map shows.', speedCal: 'Adds a little, to match the speed BMW shows.',
     gearWindowX: 'Move this until BMW\'s gear letter at the bottom is whole.', blackLevel: 'Zero is true black.', preload: 'Themes change faster. Uses a little more memory.', watchdog: 'Takes the theme away if Luma ever hangs.',
     ccGuard: 'When Luma gives the cluster back to BMW for a warning.', speedTimeout: 'Luma leaves when the car\'s speed is missing for this long.', oneTheme: 'The same theme in every driving mode.', merMapSize: 'Full width sends twice as much to the cluster and can lag.',
     bmrFill: 'The boomerang itself, as far as it is filled. Its shadow takes the same color.', bmrFloor: 'The light on the floor under the foot.',
     bmrArc: 'eDrive: blue climbs as the electric motor drives, and drops below 0 as braking charges.',
-    bmrNumbers: 'The exact value beside each scale.', bmrTop: 'What stands over the gear.', bmrRail: 'BMW\'s own strip shows range and clock already.', vistaSharp: 'Asks the phone for a larger picture. It can lag.', tankLitres: 'For the fuel gauge.',
+    bmrNumbers: 'The exact value beside each scale.', bmrTop: 'What stands over the gear. Blank leaves the place empty.', bmrRail: 'BMW\'s own strip shows range and clock already.', vistaSharp: 'Asks the phone for a larger picture. It can lag.', tankLitres: 'For the fuel gauge.',
 };
 const WIDGET_NAME = { scales: 'Scales', tires: 'Tires', g: 'G meter', trip: 'Trip computer', setup: 'Vehicle setup', cell: 'Battery bar', values: 'Four values', media: 'Song', map: 'Phone map' };
 
@@ -335,7 +335,7 @@ class Page {
         if (id === 'meridian') ((st && st.meridian) || [['Now', 'no driving mode uses it', 1]]).forEach((r, i) => {
             cv.text(r[0], px, by + 8 + i * 24, 15, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, r[1], 15, 1920 * k - 118), px + 118, by + 8 + i * 24, 15, [COL.green, COL.text, COL.accentHi][r[2]], { literal: true });
         });
-        const foot = { mtrack: 'The BC button opens the side panel: the phone\'s map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button ' + ({ left: 'changes the left widget', both: 'changes the right and the left widget in turn', theme: 'changes the theme', peek: 'shows BMW\'s own page', off: 'does nothing here' }[this.get('bcMode')] || 'changes the right widget') + '. Choose under Settings > BC button.' : 'The BC button steps through the pages in the center.');
+        const foot = { mtrack: 'The BC button opens the side panel: the phone\'s map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button ' + ({ left: 'changes the left widget', both: 'changes the right widget', theme: 'changes the theme', peek: 'shows BMW\'s own page', off: 'does nothing here' }[this.get('bcMode')] || 'changes the right widget') + '. Choose under Settings > BC button.' : 'The BC button steps through the pages in the center.');
         cv.text(foot, CX, bottom - 12, 16, COL.faint, { literal: true });
     }
     /** Boomerang's widgets in one table: a switch for each, and which side it stands at. */

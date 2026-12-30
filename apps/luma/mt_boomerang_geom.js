@@ -12,12 +12,12 @@ const FORGED = { outer: [513.98, -0.1925, 313.2, 0.6904, 69.9], spine: [518.5, -
 const REV = { max: 8000, step: 1000 }, SPEED = { max: 160, step: 20 }, STEPS = 8;
 const RECT_L = { x: 488, y: 66, w: 304, h: 564 }, RECT_R = { x: W - 792, y: 66, w: 304, h: 564 };
 /** The scale's five numbers, from the foot up: where each stands (its middle, its baseline), their size; and the words under the right one. */
-const NUMBERS = [[701, 612], [665, 495], [636, 357], [669, 226], [726, 117]], NUMBER = 41.5, UNDER = [543, 571];
+const NUMBERS = [[701, 612], [665, 495], [636, 357], [669, 226], [731, 117]], NUMBER = 41.5, UNDER = [543, 571];
 /** A widget's box; c: its middle. */
-const WING = { w: 320, y: 156, h: 336, c: [338, 1582] };
+const WING = { w: 320, y: 156, h: 336, c: [352, 1568] };
 const wing = (i) => ({ x: WING.c[i] - WING.w / 2, y: WING.y, w: WING.w, h: WING.h });
 /** Scales: three, or two; tires: the cross and its two rows, each a pressure over a temperature. */
-const BAR = { w: 194, three: [245, 346, 447], two: [266, 376] }, DIAL = { y: 340, r: 98 }, CROSS = { y: 371, dx: 60, dy: [323, 417], under: 34 }, THUMB = { size: 116, px: 240, y: 178 }, LINE = { y: 386, w: 230 }, TURN = { y: 168, w: 172, h: 66 };
+const BAR = { w: 194, three: [245, 346, 447], two: [266, 376] }, DIAL = { y: 340, r: 98 }, CROSS = { y: 371, dx: 60, dy: [323, 417], under: 34 }, THUMB = { size: 116, px: 240, y: 178 }, LINE = { y: 386, w: 230 }, TURN = { x: [-80, -142], y: 194, w: 222, h: 68 };
 /** This trip: its left end, where its units begin (from the middle), and its lines. */
 const TRIP = { x0: -124, unit: 56, total: 258, line: 278, head: 314, y: [352, 392, 432] };
 /** The drive's four rows: where the words and the steps begin, their baselines, a step's width. */
@@ -54,7 +54,7 @@ const FILL = 20.5, NUMS = { short: [[159, 621], [117, 566], [72, 480]], long: [[
 /** The gauge was measured at another size: from there onto the panel. */
 const SCALE = 1.15, toPanel = (p) => [5 + (p[0] - 12) * SCALE, 439 + (p[1] - 396) * SCALE];
 const CORNER = { x: 0, y: 426, w: 232, h: 228, icon: [28, 602], unit: [21, 577], value: [214, 516] }, CORNER_R = { x: W - 232, y: 426, w: 232, h: 228 };
-const SIGN = { x: 398, y: 62, w: 60, h: 76 }, PLATE = { x: 308, y: 474 }, SIGN_RECT = { x: 300, y: 466, w: 76, h: 92 };
+const SIGN = { x: 398, y: 62, w: 60, h: 76 }, PLATE = { x: 322, y: 474 }, SIGN_RECT = { x: 314, y: 466, w: 76, h: 92 };
 const MID = { big: [388, 139], line: 410, low: [511, 85], half: 250, dash: 188, unit: [1208, 470] }, MODE = 176, RAIL = { y: 570, left: 268, right: 1652 };
 /**
  * The phone's map across a whole wing, pixel for pixel, from behind the bracket to the wing's tip. With the map the wing is drawn a little narrower

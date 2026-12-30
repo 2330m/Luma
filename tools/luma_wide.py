@@ -4,7 +4,9 @@ bars, tops and feet with a slight bow. Every glyph is made of plain shapes in un
     python3 tools/luma_wide.py out.png     # a specimen
 """
 import sys
+import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 K = 8                         # px a unit
 S, B = 33, 20                 # a stem's and a bar's thickness
@@ -35,8 +37,26 @@ class Pen:
         self.poly(corner(tl, x0, T, 1, 1) + along(T, tl, tr) + corner(tr, x1, T, -1, 1)[::-1] + corner(br, x1, F, -1, -1) + along(F, bl, br)[::-1] + corner(bl, x0, F, 1, -1)[::-1])
 
 
+THIN = (2.6, 1.3)             # what every stem and bar gives away at each side, so that the shapes above come out lighter
+
+
 def glyph(c):
-    """(its picture in K px a unit, its width)"""
+    """A glyph's picture, lighter by THIN and as large as it was."""
+    if c in DONE: return DONE[c]
+    p = shape(c)
+    if p and c not in '.,':
+        w, h = p.im.size; dx, dy = int(THIN[0] * K), int(THIN[1] * K)
+        a = ndimage.grey_erosion(np.pad(np.asarray(p.im), 4), size=(2 * dy + 1, 2 * dx + 1))[4 + dy:4 + h - dy, 4 + dx:4 + w - dx]
+        p.im = Image.fromarray(a).resize((w, h), Image.LANCZOS)
+    DONE[c] = p
+    return p
+
+
+DONE = {}
+
+
+def shape(c):
+    """Its picture in K px a unit"""
     h = lambda p, x0, y0, x1, y1: p.box(x0, y0, x1, y1, 1.6, 0)
     if c == '0':
         p = Pen(124); p.body(0, 0, 124, 100); h(p, 37, B, 87, 100 - B); return p
@@ -68,7 +88,7 @@ def glyph(c):
         if c == 'R': p.poly([(52, 66), (94, 62), (128, 100), (84, 100)])
         return p
     if c == 'D':
-        p = Pen(130); p.body(0, 0, 130, 100, '0110', r=12); h(p, 35, B, 94, 100 - B); return p
+        p = Pen(130); p.body(0, 0, 130, 100, '0110', r=34); p.box(35, B, 96, 100 - B, 1.6, 0); p.poly([(96, B), (96, B + 13), (82, B)]); p.poly([(96, 100 - B), (96, 87 - B), (82, 100 - B)]); return p
     if c == 'N':
         p = Pen(132); p.box(0, 0, 34, 100); p.box(98, 0, 132, 100); p.poly([(0, 0), (42, 0), (132, 100), (90, 100)]); return p
     if c == 'M':

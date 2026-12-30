@@ -82,7 +82,7 @@ function blocker(s, now) {
 }
 
 class Supervisor {
-    constructor(holdMs) { this.holdMs = num(holdMs) ? holdMs : C.TIMING.showHoldMs; this.since = null; this.reason = 'starting'; this.shown = false; this.swapAt = null; this.gapAt = null; }
+    constructor(holdMs) { this.holdMs = num(holdMs) ? holdMs : C.TIMING.showHoldMs; this.since = null; this.reason = 'starting'; this.shown = false; this.swapAt = null; this.gapAt = null; this.gave = false; }
     /**
      * Another design takes over from the one that shows: every condition has just held for it, so the new one waits only until its
      * layers have had a moment (swapHoldMs). It counts for nothing but the new connection: any other reason to leave, or
@@ -96,14 +96,16 @@ class Supervisor {
         if (b) {
             // a gap in speed or rpm, and nothing else: the way back is short
             if (b !== 'nospeed' && b !== 'norpm') this.gapAt = null; else if (this.shown) this.gapAt = now;
+            // after a message or a menu of BMW's the way back is short too, however long that stood
+            this.gave = b === 'cc' || b === 'held' ? this.gave || this.shown : false;
             this.since = null; this.shown = false; this.reason = b;
             return { show: false, reason: b, close: !!CLOSE[b] };
         }
         if (this.shown) { this.reason = ''; return { show: true, reason: '', close: false }; }
         if (this.since === null || now < this.since) this.since = now;
         const quick = this.gapAt !== null && now >= this.gapAt && this.since - this.gapAt <= C.TIMING.quickWithinMs;
-        if (now - this.since >= Math.min(this.holdMs, this.swapAt !== null ? C.TIMING.swapHoldMs : quick ? C.TIMING.quickHoldMs : this.holdMs)) {
-            this.gapAt = null; this.shown = true; this.swapAt = null; this.reason = ''; return { show: true, reason: '', close: false }; }
+        if (now - this.since >= Math.min(this.holdMs, this.swapAt !== null ? C.TIMING.swapHoldMs : quick || this.gave ? C.TIMING.quickHoldMs : this.holdMs)) {
+            this.gapAt = null; this.gave = false; this.shown = true; this.swapAt = null; this.reason = ''; return { show: true, reason: '', close: false }; }
         this.reason = 'hold';
         return { show: false, reason: 'hold', close: false };
     }

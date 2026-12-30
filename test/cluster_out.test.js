@@ -110,6 +110,23 @@ module.exports = {
         out.setShown(false);
         assert.ok(c.sent.some((x) => x[0] === 'stop'), 'stopped when hidden: the value is its own 1 again');
     },
+    'lettering that gets another colour: its fade is ended, the colour sent, and a new fade with that colour comes soon after'() {
+        let t = 5000;
+        const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });
+        out.start();
+        const c = MockClient.last;
+        c.texts = true; c.values = true; c.emit('ready');
+        out.apply(ringView({ speed: 50, rpm: 2000, oil: 90, coolant: 90, stage: 'D', gear: 3, clock: { h: 7, m: 5 } }));
+        out.setShown(true); out.watchdog(true);
+        const v = ringView({ speed: 50, rpm: 2000, oil: 90, coolant: 90, stage: 'D', gear: 3, clock: { h: 7, m: 5 } }); const name = V.TEXTS.filter((q) => out.sent[q.name] && out.sent[q.name].text)[0].name; v.texts[name].color = [1, 0.2, 0.1, 1];
+        const ref = out.refs[name], mine = (op) => c.sent.filter((x) => x[0] === op && x[1] === ref);
+        c.sent = []; t += 100; out.apply(v);
+        assert.strictEqual(mine('stop').length, 1); assert.deepStrictEqual(mine('textStyle').map((x) => x[2].color), [[1, 0.2, 0.1, 1]]); assert.strictEqual(mine('animate').length, 0);
+        const order = c.sent.filter((x) => x[1] === ref).map((x) => x[0]); assert.ok(order.indexOf('stop') < order.indexOf('textStyle'), order.join());
+        c.sent = []; t += 300; out.watchdog(true); assert.strictEqual(mine('animate').length, 0);
+        t += 300; out.watchdog(true); const a = mine('animate'); assert.strictEqual(a.length, 1); assert.ok(/^0:1,0\.2,0\.1,1 /.test(a[0][2].keys), a[0][2].keys);
+        c.sent = []; t += 300; out.watchdog(true); assert.strictEqual(mine('animate').length, 0, 'once');
+    },
     'the watchdog fades text layers too: armed with their colours, re-armed every 1.5 s, stopped when hidden'() {
         let t = 5000;
         const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });

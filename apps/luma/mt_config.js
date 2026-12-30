@@ -61,10 +61,11 @@ const TIMING = {
     pollAfterMs: 200,         // ask the car for speed / rpm when no notification came for this long
     tyrePollMs: 10000,        // and for the tyres this often
     pollBackoffMs: 600,
-    ccHoldMs: 15000,         // a new Check Control message: Luma gives way this long
+    ccHoldMs: 7000, ccLongMs: 15000,       // a new Check Control message: Luma gives way this long (the longer one if it is chosen)
+    ccLeastMs: 4000, ccGoneMs: 500,        // ... or until it has gone again, but at least this long
     ccWaitMs: 10000,         // at start, wait at most this long for the Check Control list
     ccReadMs: 1500,          // ... or this long after its interface subscribed (an empty list may never come)
-    heldBackoffMs: 10000,    // BMW took the panel: ask again after this
+    heldShortMs: 2500, heldBackoffMs: 10000, heldAgainMs: 20000,    // BMW took the panel: ask again after this; after the longer time if it took it twice within so long
     artStepMs: 25, artHoldMs: 2500,        // still art drawn while the design shows: one piece a tick, and the fade is held off this long meanwhile
     stripMs: 25000,          // after the start: BMW's own messages in the strip ("Service due in ...") before a cleaner one covers its middle
     groundMs: 500,           // one ground waits at most this long for the next one
@@ -72,7 +73,7 @@ const TIMING = {
     refusedMs: 1500,         // a layer refused: a new connection after this long, then three times as long, a minute at most
     rpmTextMs: 100, valueTextMs: 250,      // a number that runs is written again at most this often (speed and gear at once; bars and needles as they come): every write goes before the map's pictures
     watchdogArmMs: 300, watchdogHoldMs: 900, watchdogFadeMs: 40,
-    textArmMs: 1500, textHoldMs: 2500, restArmMs: 7000, restHoldMs: 9000,
+    textArmMs: 1500, textHoldMs: 2500, restArmMs: 7000, restHoldMs: 9000, bareMs: 400,     // bareMs: lettering with a new colour goes this long without a fade
     mapKeepMs: 12000,        // the phone's map goes on being drawn this long after its page was left: back at once   // text layers (their u_color) fade too, re-armed less often
     prepareMs: 8000, prepareStepMs: 500, prepareMostMs: 150,     // the other designs' still art, drawn ahead while the car stands
     killPollMs: 1000,

@@ -10,7 +10,7 @@ const { SHEEN, WIRE } = require('./mt_boomerang_art');
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')';
 /** How far a point is outside of a wing's edge. */
-const EDGE = `float wingEdge(vec2 p) { float x = p.x; return smax(smax((133.9 - 0.122 * (x - 350.0) - p.y) * 0.9926, (206.0 - x) * 0.716 + (221.9 - p.y) * 0.698, 62.9), smax((180.0 - x) * 0.8324 + (p.y - 474.5) * 0.5542, p.y - 578.9, 47.7), 91.0); }\n`;
+const EDGE = `float wingEdge(vec2 p) { float x = p.x; return smax(smax((134.5 - 0.089 * (x - 350.0) - p.y) * 0.9961, (227.2 - x) * 0.604 + (222.0 - p.y) * 0.797, 58.6), smax((162.7 - x) * 0.9281 + (p.y - 474.0) * 0.3722, p.y - 581.0, 60.0), 82.8); }\n`;
 const RED = rgb('#ee2a2c'), TICK = rgb('#d6d3ce');
 
 const BOX = 'float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, vec2(0.0))) + min(max(a.x, a.y), 0.0) - r; }\n';
@@ -288,11 +288,11 @@ if (u_song.y >= 0.0) { float y = p.y - ${f(N.y)}, x = p.x + ${f(N.w / 2)}, w = m
             if (i < of) acc = over(acc, abs(i - n + 1.0) < 0.5 ? ${rgb('#e8202a')} : ${rgb('#96959f')}, cov(max(abs(y) - 3.6, max(x - i * ${f(G.SETUP.step)} - ${f(G.SETUP.step - 5)}, 0.5 - x + i * ${f(G.SETUP.step)}) * 0.67)));
         }
     } else if (u_mark.x > 0.5) {
-        vec2 q = p - vec2(${f(-T.w / 2)}, ${f(T.y)});
-        acc = over(acc, ${rgb('#070a10')}, 0.92 * cov(box(q - ${v2(T.w / 2, T.h / 2)}, ${v2(T.w / 2, T.h / 2)}, 5.0)));
-        if (dot(u_mark.yz, u_mark.yz) > 0.5 && q.x < 48.0) acc = over(acc, ${rgb('#e2e8f0')}, cov(arrow(q - vec2(25.0, 33.0), u_mark.yz)));
+        vec2 q = p - vec2(u_rect.x > 960.0 ? ${f(T.x[1])} : ${f(T.x[0])}, ${f(T.y)});
+        acc = over(acc, ${rgb('#08090d')}, 0.86 * cov(box(q - ${v2(T.w / 2, T.h / 2)}, ${v2(T.w / 2, T.h / 2)}, 12.0)));
+        if (dot(u_mark.yz, u_mark.yz) > 0.5 && q.x < 56.0) acc = over(acc, vec3(1.0), cov(arrow((q - vec2(30.0, 34.0)) * 0.70, u_mark.yz) * 1.42));
     }
-    if (u_kind < 4.5 || u_kind > 6.5) acc = over(acc, u_kind > 7.5 && u_mark.x > 0.5 && p.y > ${f(G.CELL.icon[1] - 8)} && p.x < ${f(G.CELL.icon[0] + 42)} ? ${rgb('#6fd0ee')} : ${rgb('#f2f4f8')}, texture2D(u_sheet, v_uv).r);
+    if (u_kind < 4.5 || u_kind > 6.5) acc = over(acc, (u_kind < 1.5 && p.x < -54.0 && dot(step(abs(vec3(p.y + 28.0) - u_rows), vec3(22.0)), u_mark.xyz) > 0.5) || u_kind > 7.5 && p.y > ${f(G.CELL.icon[1] - 8)} && p.x < ${f(G.CELL.icon[0] + 42)} ? ${rgb('#6fd0ee')} : ${rgb('#f2f4f8')}, texture2D(u_sheet, v_uv).r);
     ${OUT}
 }
 `.replace(/ *\/\/ [^\n]*/g, '');

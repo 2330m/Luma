@@ -373,14 +373,14 @@ module.exports = {
         assert.strictEqual(r.eng.decision.show, false); assert.strictEqual(r.eng.out.shown, false);
         done(r);
     },
-    'engine: a new Check Control message hides the Ring at once, and the map with it, for its 15 s'() {
+    'engine: a new Check Control message hides the Ring at once, and the map with it, for its 7 s'() {
         const r = rig();
         r.eng.map.playing = true; r.eng.ring.panel.press(true); r.run(1000);
         assert.strictEqual(r.eng.out.slot, G.MAP); assert.strictEqual(r.eng.ring.panel.shown, 'map');
         r.feed(IF.CCM, 'basicList', [{ ccId: 77, ccID: 77, id: 77 }]); r.run(100);
         assert.strictEqual(r.eng.decision.reason, 'cc'); assert.strictEqual(r.eng.out.shown, false); assert.strictEqual(r.eng.out.slot, null);
-        r.run(14000); assert.strictEqual(r.eng.out.shown, false, 'still BMW\'s after 14 s');
-        r.run(4000); assert.strictEqual(r.eng.out.shown, true);
+        r.run(6000); assert.strictEqual(r.eng.out.shown, false, 'still BMW\'s after 6 s');
+        r.run(2500); assert.strictEqual(r.eng.out.shown, true);
         done(r);
     },
     'engine: the map ends, or this cluster-render cannot host one: Tires / This Trip'() {
