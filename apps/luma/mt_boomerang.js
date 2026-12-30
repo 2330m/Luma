@@ -46,6 +46,7 @@ const EFFECTS = [
     { name: 'wingR', shader: 'wing', rect: WINGS[1], z: 10, sheet: 'wingR', pictures: { u_thumb: 'thumb' } },
     { name: 'cornL', shader: 'corner', rect: G.CORNER, z: 10, sheet: 'cornL', rgba: true, pictures: { u_scale: 'scale' } },
     { name: 'cornR', shader: 'corner', rect: G.CORNER_R, z: 10, sheet: 'cornR', rgba: true, pictures: { u_scale: 'scale' } },
+    { name: 'shift', shader: 'shift', rect: { x: G.SHIFT.x, y: G.SHIFT.y, w: G.SHIFT.w, h: G.SHIFT.h }, z: 34 },
     { name: 'sign', shader: 'sign', rect: G.SIGN_RECT, z: 11, sheet: 'sign' },
 ];
 /** What the brackets share, and its first value (mt_cluster.js). */
@@ -181,7 +182,7 @@ function build(input) {
     const gw = put('gear', gear, 960, ge[0], 'center', ge[1], dim(gear, TXT)), level = cfg.bars ? St.levelOf(s.slot) : 0, size = first ? 1 : M.low[1] / M.big[1];
     U.emblem = { u_bright: B1, u_fill: fill }; U.bars = { u_bright: B1, u_at: [ge[0], r3(size), level] };
     /* the floor under the brackets, in their colour; the wings' glass */
-    const tint = (b) => (cfg.floor === 'white' || (cfg.fill === 'white' && b.u_fill === fill) ? vec('#9a97b4') : b.u_fill.map((v) => r3(Math.min(1, v * 1.25)))), lies = [cfg.floor === 'none' ? 0 : 1, cfg.tails ? 1 : 0];
+    const tint = (b) => (cfg.floor === 'white' || (cfg.fill === 'white' && b.u_fill === fill) ? vec('#9a97b4') : b.u_fill.map((v) => r3(Math.min(1, v * 1.25)))), lies = [cfg.floor === 'none' ? 0 : 1];
     U.floorL = { u_bright: B1, u_glow: tint(U.brkL), u_on: lies }; U.floorR = { u_bright: B1, u_glow: tint(U.brkR), u_on: lies };
     // with the bracket's shadow on it the glass is lit: only then is a shadow seen
     const W = St.WINGS[cfg.wing], glass = (b) => { const g = pane(b); return cfg.shade ? { u_wing: g.u_wing.map((v) => r3(Math.min(v * 1.9, 0.45))), u_rim: g.u_rim } : g; }, pane = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
@@ -248,9 +249,11 @@ function build(input) {
     }
 
     // what has nothing to draw is taken off, not drawn empty
-    U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; if (!cover || cfg.left !== 'media') hide.push('shadeL'); if (!cover || cfg.right !== 'media') hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign'); if (!level) hide.push('bars'); if (cfg.top !== 'emblem') hide.push('emblem'); if (!lies[0] && !lies[1]) hide.push('floorL', 'floorR');
+    U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; if (!cover || cfg.left !== 'media') hide.push('shadeL'); if (!cover || cfg.right !== 'media') hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign'); if (!level) hide.push('bars'); if (cfg.top !== 'emblem') hide.push('emblem'); if (!lies[0]) hide.push('floorL', 'floorR');
+    // the shift lights are taken off far under the redline: revs climb over what is left of the way in more than one view's time
+    U.shift = { u_bright: B1, u_base: base.u_base, u_val: revs.u_val, u_zone: revs.u_zone, u_revs: revs.u_revs }; const lights = cfg.shift && rpm !== null && rpm > Rl.of(get).red - G.SHIFT.from - 1500; if (!lights) hide.push('shift');
     // both brackets follow one value: one message moves them, in the same frame
-    return { uniforms: U, texts: X, bright, hide, move: { bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: both ? ['brkL', 'brkR'] : ['brkR'], name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
+    return { uniforms: U, texts: X, bright, hide, move: { bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'tires' || k === 'g' || k === 'trip' || k === 'values' || k === 'setup' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];
@@ -260,9 +263,9 @@ const artKeys = { brkL: bracketKey(false), brkR: bracketKey(true), wingL: wingKe
  * made, compared or sent again (`base`, `only`: mt_cluster.js, apply()).
  */
 function withRevs(base, rpm, flash, power) {
-    const U = base.uniforms, both = base.shared.revs.to.length > 1, val = [num(rpm) ? r4(clamp(Math.max(0, Math.round(rpm / 10) * 10) / G.REV.max, 0, 1)) : -1], edrive = base.shared.power.to.length > 0 && power !== undefined, p = edrive ? [powerAt(power)] : base.shared.power.v;
+    const U = base.uniforms, both = base.shared.revs.to.indexOf('brkL') >= 0, val = [num(rpm) ? r4(clamp(Math.max(0, Math.round(rpm / 10) * 10) / G.REV.max, 0, 1)) : -1], edrive = base.shared.power.to.length > 0 && power !== undefined, p = edrive ? [powerAt(power)] : base.shared.power.v;
     const R = Object.assign({}, U.brkR, { u_val: val, u_revs: [1, flash ? 0.25 : 1] }), L = both ? R : edrive ? Object.assign({}, U.brkL, { u_val: p }) : U.brkL;
-    return Object.assign({}, base, { base, only: both || edrive ? ['brkL', 'brkR'] : ['brkR'], uniforms: Object.assign({}, U, { brkR: R, brkL: L }), shared: { revs: Object.assign({}, base.shared.revs, { v: val }), power: Object.assign({}, base.shared.power, { v: p }) } });
+    return Object.assign({}, base, { base, only: (both || edrive ? ['brkL', 'brkR'] : ['brkR']).concat('shift'), uniforms: Object.assign({}, U, { brkR: R, brkL: L, shift: Object.assign({}, U.shift, { u_val: val, u_revs: R.u_revs }) }), shared: { revs: Object.assign({}, base.shared.revs, { v: val }), power: Object.assign({}, base.shared.power, { v: p }) } });
 }
 
 /** The sheets of the widgets that are switched on, as they would be at each side: [sheet, the settings with it there]. */
@@ -275,7 +278,7 @@ module.exports = {
     KEEP: 9, next,
     id: 'boomerang', withRevs, SHARED, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
     get FACES() { return { b: F.narrow, r: F.narrowlight, w: F.wide }; },
-    shaders: () => ({ flat: SH.flat(), edge: SH.edge(), middle: SH.middle(), floor: SH.floor(), emblem: SH.emblem(), bars: SH.bars(), ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
+    shaders: () => ({ shift: SH.shift(), flat: SH.flat(), edge: SH.edge(), middle: SH.middle(), floor: SH.floor(), emblem: SH.emblem(), bars: SH.bars(), ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
     sheetSize: (e) => e.rect,
     painted: (get) => ({ glass: Art.glass(shaded(get)), scale: Art.scale() }), paintSteps: (get) => Art.steps(shaded(get), [false, true].map((right) => { const l = bracketLook(right, get); return [l.edrive, l.tails]; })), paintKey: (get) => (shaded(get) ? 'shade' : 'plain'),
     art: { brkL: (get) => bracketSheet(false, get), brkR: (get) => bracketSheet(true, get), wingL: (get) => wingSheet(0, get), wingR: (get) => wingSheet(1, get), cornL: (get) => cornerSheet(false, get), cornR: (get) => cornerSheet(true, get), sign: () => signSheet() },

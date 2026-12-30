@@ -99,14 +99,17 @@ void main() {
         // the needle, and the light it throws up the face
         float glow = clamp(1.0 - past / 58.0, 0.0, 1.0) * (1.0 - on);
         c = mix(c, u_needle * 0.8, 0.34 * glow * glow * step(0.0, past) * step(u_from, u_val) * face * min(0.30 + 0.73 * t.g, 1.0));
-        c = mix(c, u_needle * mix(0.82, 1.04, clamp(0.5 + (past - 2.0) * 0.10, 0.0, 1.0)), cov(abs(past - 2.0) - 5.2) * face);
+        // a round bar that stands off the face: its shadow under it, a lit crest, a dark belly, a thin rim
+        c *= 1.0 - 0.60 * face * smoothstep(-15.0, -4.0, past) * step(past, 0.0);
+        float n = (past - 2.0) / 6.2, r = sqrt(max(1.0 - n * n, 0.0)), k = max(1.0 - abs(n - 0.42) * 3.2, 0.0);
+        c = mix(c, u_needle * (0.34 + 0.44 * r + 0.34 * clamp(n + 0.35, 0.0, 1.0)) + (0.16 * k + 0.44 * k * k) * mix(u_needle, vec3(1.0), 0.62), cov(abs(past - 2.0) - 6.2) * face);
     }
     bool shift = u_revs.x > 0.5 && u > u_zone.x && u < 1.0;
     if ((shift || u_from > 0.0) && t.r < 0.9 && face < 0.5) {
         // how far inside of the white edge this is; the ticks lie over the marks
         ${slant('s', F.spine)}
-        float up = max(${f(F.top + 6)} - q.y, 0.0) / 26.0, lean = ${f(F.spine[1])} + ${f(F.spine[3])} * ts / rs - up * 5.4;
-        float s = (q.x - xs - 78.0 * up * up) * inversesqrt(1.0 + lean * lean), free = 1.0 - smoothstep(0.10, 0.90, t.r);
+        float lean = ${f(F.spine[1])} + ${f(F.spine[3])} * ts / rs;
+        float s = (q.x - xs) * inversesqrt(1.0 + lean * lean), free = 1.0 - smoothstep(0.10, 0.90, t.r);
         if (s > 3.0 && s < 14.0) {
             float st = u_from <= 0.0 ? ${f(1 / G.STEPS)} : u < u_from ? u_from * 0.5 : (1.0 - u_from) * 0.25, tick = abs(fract((u - u_from) / st + 0.5) - 0.5) * st * ${L}, dim = 1.0 - 0.55 * cov(tick - 3.9);
             if (shift) {
@@ -123,39 +126,63 @@ void main() {
             }
         }
     }
-    // the tail at the top has a little of the fill's colour
-    if (q.y < 100.0 && a < 0.9) c = mix(c, u_fill, 0.25 * smoothstep(690.0, 716.0, q.x) * (1.0 - smoothstep(0.86, 0.96, t.r)));
+    // the tails have a little of the fill's colour
+    if (q.x > 690.0 && (q.y < 108.0 || q.y > 512.0)) c = mix(c, u_fill * (0.35 + t.r), 0.40 * smoothstep(690.0, 716.0, q.x) * (1.0 - smoothstep(0.60, 0.80, t.r)));
     gl_FragColor = vec4(c * u_bright, a * u_alive);
 }
 `;
 }
 
 /**
- * The floor under a bracket: a pool of its light, in its own colour; its two legs mirrored in it, running out; and the tail at the foot, a blade of glass that
- * runs up and inward behind the 0.
+ * The floor under a bracket: a pool of its light, in its own colour; and its two legs mirrored in it, running out.
  */
 function floor() {
     return HEAD + `
 uniform vec3 u_glow;
-uniform vec2 u_on;       // the pool with the legs, the tail
+uniform float u_on;      // the pool with the legs
 float seg(vec2 p, vec2 a, vec2 b) { vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)); }
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y);
     vec4 acc = vec4(0.0);
-    if (u_on.x > 0.0 && q.y > 578.0) {
+    if (u_on > 0.0 && q.y > 578.0) {
         vec2 e = (q - vec2(642.0, 617.0)) / vec2(152.0, 33.0), c = (q - vec2(646.0, 616.0)) / vec2(92.0, 15.0);
         float g = max(1.0 - dot(e, e), 0.0), k = max(1.0 - dot(c, c), 0.0);
-        acc = over(acc, u_glow, u_on.x * (0.40 * g * g + 0.30 * k * k));
+        acc = over(acc, u_glow, u_on * (0.40 * g * g + 0.30 * k * k));
         float leg = min(min(seg(q, vec2(640.0, 627.0), vec2(614.0, 652.0)), seg(q, vec2(676.0, 627.0), vec2(664.0, 652.0))), seg(q, vec2(640.0, 627.0), vec2(676.0, 627.0)));
-        acc = over(acc, mix(u_glow, vec3(1.0), 0.35), u_on.x * 0.62 * cov(leg - 0.8) * clamp((650.0 - q.y) / 22.0, 0.0, 1.0));
+        acc = over(acc, mix(u_glow, vec3(1.0), 0.35), u_on * 0.62 * cov(leg - 0.8) * clamp((650.0 - q.y) / 22.0, 0.0, 1.0));
     }
-    if (u_on.y > 0.0 && q.x > 676.0 && q.y < 604.0) {
-        float up = 580.0 - (q.x - 687.0) * 0.674, dn = 596.0 - (q.x - 704.0) * 0.755, t = clamp((q.x - 684.0) / 78.0, 0.0, 1.0), d = max(up - q.y, q.y - dn);
-        acc = over(acc, mix(${rgb('#a9a9ba')}, u_glow, 0.45), cov(max(d, 551.0 - q.y)) * mix(0.16, 0.52, t));
-        acc = over(acc, vec3(1.0), 0.55 * t * cov(max(max(d, 551.0 - q.y), min(552.4 - q.y, dn - 1.4 - q.y) * 0.0 + 1.0 - step(q.y, 552.4))));
-        // a last streak of it beyond, all but gone
-        acc = over(acc, u_glow, 0.13 * cov(max(max(up - 9.0 - q.y, q.y - dn - 5.0), q.y - 551.0)) * clamp((798.0 - q.x) / 50.0, 0.0, 1.0) * clamp((q.y - 512.0) / 24.0, 0.0, 1.0));
-    }
+    ${OUT}
+}
+`;
+}
+
+/**
+ * Shift lights over the gear, after BMW's: slanted slats that light from both ends towards the middle as the revs near the redline, yellow, and red in the
+ * middle from the redline on; near the fuel cut they flash. They lie over what else stands there, only while they are lit.
+ */
+function shift() {
+    const S = G.SHIFT, R = f(G.REV.max);
+    return HEAD + `
+uniform float u_val;     // the revs, 0..1; below 0: no value
+uniform vec3 u_zone;     // where the red begins: its second (mt_redline.js)
+uniform vec2 u_revs;     // its second: how bright they are, when they flash
+uniform vec3 u_base;
+void main() {
+    float over_ = (u_val - u_zone.y) * ${R};      // rpm past the redline
+    if (u_val < 0.0 || over_ < ${f(-S.from)}) { gl_FragColor = vec4(0.0); return; }
+    vec2 p = u_rect.xy + v_uv * u_rect.zw; float y = p.y - ${f(S.top)}, x = ${f(S.half)} - abs(p.x - 960.0) - (${f(S.tall)} - y) * 0.50, i = floor(x / ${f(S.step)});
+    // the slats: 0 at the outer end; the last one is the red middle
+    float red = step(${f(S.slats)}, i), slim = step(i, ${f(S.slats)}), at = ${f(S.step)} * i, d = max(max(-y, y - ${f(S.tall)}), max(-x, slim > 0.5 ? max(at + 1.2 - x, x - at - ${f(S.step - 1.2)}) : at + 1.2 - x) * 0.894);
+    if (i > ${f(S.slats)}) d = max(max(-y, y - ${f(S.tall)}), (${f((S.slats + 1) * S.step + 1.2)} - x) * 0.894);
+    float lit = red > 0.5 ? step(0.0, over_) : step(${f(-S.from)} + min(i, ${f(S.slats - 1)}) * ${f(S.from / S.slats)}, over_);
+    vec3 c = red > 0.5 ? ${rgb('#f0202c')} : ${rgb('#ffd21f')};
+    // each is a lamp under glass: a light core, a bright upper edge
+    float h = y / ${f(S.tall)}, core = 0.80 + 0.28 * (1.0 - abs(h - 0.42) * 1.7), edge_ = cov(abs(d + 1.4) - 0.7) * step(h, 0.5);
+    vec4 acc = vec4(u_base, clamp(min(min(p.x - u_rect.x, u_rect.x + u_rect.z - p.x) / 26.0, min(p.y - u_rect.y, u_rect.y + u_rect.w - p.y) / 14.0), 0.0, 1.0)); acc.rgb *= acc.a;
+    // their light round them, as far in as they are lit
+    vec2 o = max(vec2(-x * 0.894, abs(y - ${f(S.tall / 2)}) - ${f(S.tall / 2)}), 0.0); float full = step(0.0, over_), front = mix(${f(S.slats * S.step)} * clamp((over_ + ${f(S.from)}) / ${f(S.from)}, 0.0, 1.0) + 12.0, 999.0, full);
+    acc.rgb += mix(${rgb('#c79a10')}, ${rgb('#c4141e')}, full * smoothstep(${f(S.slats * S.step - 30)}, ${f(S.slats * S.step + 20)}, x)) * 0.34 * exp(-dot(o, o) * 0.014) * smoothstep(front + 16.0, front - 14.0, x) * u_revs.y * acc.a;
+    acc = over(acc, mix(c * 0.11, c * core + edge_ * 0.25, lit * mix(0.12, 1.0, step(0.9, u_revs.y))), cov(d));
     ${OUT}
 }
 `;
@@ -337,4 +364,4 @@ void main() {
 `;
 }
 
-module.exports = { emblem, floor, bars, flat, edge, middle, ground, bracket, wing, shade, corner, sign };
+module.exports = { shift, emblem, floor, bars, flat, edge, middle, ground, bracket, wing, shade, corner, sign };

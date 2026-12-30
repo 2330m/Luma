@@ -1,5 +1,15 @@
 # Changelog
 
+## Luma 2.14.0, test bench (2026-12-29)
+
+- **Boomerang's ribbon folds into its tails** in one piece, after a close photo of BMW's: over the 8 the rail runs out into a thin blade; at the foot it goes round the heel, along under the 0
+  and up again behind it, with the ribbon turned over a sharp fold.
+- **Carbon that fills up:** the weave is a real twill, in the empty part and in the fill's color, and shows in the needle's light as well.
+- **The needle is a round bar** with a lit crest and a shadow on the face.
+- **Shift lights over the gear:** seven yellow slats from each end, from 1,400 rpm under the redline that is set, a red middle from the redline on; they flash near the fuel cut. They take the
+  place over the gear only while they are lit (*Layout > Shift lights over the gear*).
+- Not in a car yet.
+
 ## Luma 2.13.0, test bench (2026-12-29)
 
 - **Boomerang draws faster:** what stands still (the brackets' carbon, folds, ticks and edges, the wings' glass, the corner gauges' lines and words) is worked out once in the app and sent as

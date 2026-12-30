@@ -108,6 +108,10 @@ temperature) is off, and comes with *Range and clock at the foot*. Its widgets: 
 
 *Colors* has the fill, the wings, the needle, the light on the floor, the shadows and the tails.
 
+![Shift lights](screenshots/67-boomerang-shift.png)
+
+Near the redline, shift lights come up over the gear: from both ends to the middle, yellow, then red, and they flash before the fuel cut. *Layout > Shift lights over the gear* turns them off.
+
 ![In red](screenshots/66-boomerang-red.png)
 
 For a plug-in hybrid the left bracket can be BMW's eDrive gauge (*Layout > Left bracket*): blue climbs with the electric motor's power and goes down while braking charges the battery.

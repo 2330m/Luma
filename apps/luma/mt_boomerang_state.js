@@ -21,7 +21,7 @@ const WINGS = { grey: ['Grey', '#23242d', '#aab2be'], black: ['Black', '#000000'
 const FLOORS = { match: 'Same as the boomerang', white: 'White', none: 'Off' };
 /** The switch of each widget: off, it stands nowhere, and the BC button passes it over. */
 const SWITCH = { scales: 'bmrOnScales', tires: 'bmrOnTires', g: 'bmrOnG', trip: 'bmrOnTrip', setup: 'bmrOnSetup', values: 'bmrOnValues', media: 'bmrOnMedia', map: 'bmrOnMap' };
-const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrTop', 'bmrRail', 'bmrFlipG', 'bmrWing', 'bmrFloor', 'bmrTails', 'bmrBars', 'bmrShade'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
+const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrTop', 'bmrRail', 'bmrFlipG', 'bmrWing', 'bmrFloor', 'bmrTails', 'bmrBars', 'bmrShade', 'bmrShift'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
 const READS = KEYS.concat('_petrol', '_bmrLast');
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -61,7 +61,7 @@ function make(get, right) {
     // the right side has room for a third scale: a value that nothing else shows, if there is one
     const more = r === 'scales' ? free((petrol ? ['mpg', 'oil', 'coolant', 'boost', 'fuel'] : ['battery', 'mpg', 'oil', 'power', 'coolant', 'boost', 'fuel']), [g[2], g[3], g[4], g[5]].concat(left === 'scales' ? [g[0], g[1]] : [])) : undefined;
     return { left, right: r, l: [g[0], g[1]], r: more ? [g[2], g[3], more] : [g[2], g[3]], corners: [g[4], g[5]], arc: petrol && get('bmrArc') === 'edrive' ? 'revs' : pick(ARCS, 'bmrArc', 'revs'), big: pick(BIG, 'bmrBig', 'gear'), fill: key(FILLS, 'bmrFill', 'white'), needle: key(NEEDLES, 'bmrNeedle', 'red'),
-        foot: get('bmrFoot') !== false, numbers: get('bmrNumbers') === true, limit: get('bmrLimit') !== false, top: pick(TOPS, 'bmrTop', 'emblem'), rail: get('bmrRail') === true, flip: get('bmrFlipG') === true, petrol, use, wing: key(WINGS, 'bmrWing', 'grey'), floor: key(FLOORS, 'bmrFloor', 'match'), tails: get('bmrTails') !== false, bars: get('bmrBars') !== false, shade: get('bmrShade') !== false };
+        foot: get('bmrFoot') !== false, numbers: get('bmrNumbers') === true, limit: get('bmrLimit') !== false, top: pick(TOPS, 'bmrTop', 'emblem'), rail: get('bmrRail') === true, flip: get('bmrFlipG') === true, petrol, use, wing: key(WINGS, 'bmrWing', 'grey'), floor: key(FLOORS, 'bmrFloor', 'match'), tails: get('bmrTails') !== false, bars: get('bmrBars') !== false, shade: get('bmrShade') !== false, shift: get('bmrShift') !== false };
 }
 /** Which side has the phone's map: 'left', 'right' or null. */
 const mapSide = (cfg) => (cfg.left === 'map' ? 'left' : cfg.right === 'map' ? 'right' : null);

@@ -39,7 +39,7 @@ const SHARED = ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindo
 const NEEDS = {
     apexCenter: { map: true }, vistaCenter: { map: true }, apexCover: { apexCenter: 'media' }, apexFlipG: { apexR1: 'gforce' }, vistaCover: { vistaCenter: 'media' }, vistaMap: { vistaCenter: 'map', map: true }, vistaTurn: { vistaCenter: 'map', map: true }, vistaSharp: { vistaCenter: 'map', map: true },
     bmrL: { map: true }, bmrR: { map: true }, bmrL1: { bmrL: 'scales' }, bmrL2: { bmrL: 'scales' }, bmrFlipG: { bmrR: 'g' },
-    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, ringGreen: { rpm: 5800 },
+    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, ringGreen: { rpm: 5800 }, bmrShift: { rpm: 5800 },
 };
 
 module.exports = {

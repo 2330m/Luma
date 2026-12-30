@@ -96,6 +96,7 @@ const SCENARIOS = [
     ['apex-to-ring', apex(cruise, {}, [{ action: 'mode', value: 2 }, wait(3000)]), R(), null, 'SPORT to SPORT+: Apex goes, the Ring comes'],
     // the phone's map stands still, or its layer is gone, while its connection stays: never BMW's map in the window, in any design; and back when it moves
     ['boom', boom({ rpm: 5200, speed: 116, gear: 4, coolant: 95, oil: 101, fuelL: 24 }, { power: 60 }, [{ action: 'tyreLow', value: true }, wait(11000)]), W('scales'), '83-boomerang.png', 'Boomerang: two scales, the tires, a gauge in each corner'],
+    ['boom-shift', boom({ rpm: 6200, speed: 74, gear: 3, oil: 104 }, { power: 80 }, [wait(1500)]), W('scales'), '67-boomerang-shift.png', 'The shift lights: from both ends to the middle, red from the redline on'],
     ['boom-g', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, { power: 24 }, [set('bmrL', 'trip'), set('bmrR', 'g'), { action: 'g', value: [0.35, 0.22] }, wait(2500)]), W('g'), '84-boomerang-g.png', 'This trip, and the G meter'],
     ['boom-song', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, { power: 24 }, [set('bmrL', 'media'), set('bmrR', 'values'), COVERED(3), wait(4500)]), W('values'), '85-boomerang-song.png', 'The song, and four values that nothing else shows'],
     ['boom-setup', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, { power: 24 }, [set('bmrL', 'scales'), set('bmrR', 'setup'), wait(2500)]), W('setup'), '97-boomerang-setup.png', 'The drive as a list, and two scales'],
