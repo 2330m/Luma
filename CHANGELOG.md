@@ -4,11 +4,23 @@
 
 On the branch `test-bench` only.
 
-- **The phone's map no longer freezes and then turns into BMW's map,** in all six designs. When the phone's pictures stop while its connection stands, Maps on cluster keeps the last
+- **The phone's map no longer freezes and then turns into BMW's map,** in every design. When the phone's pictures stop while its connection stands, Maps on cluster keeps the last
   picture for up to a minute, then takes it off, and still says that there is a map: Luma's window stayed open, onto BMW's own. Luma now asks the cluster renderer what it really draws. A map
   that stands still for 6 s while the car moves, or that is no longer drawn, closes its window: another page shows, the map is asked for anew, and it comes back once it moves.
 - **A smoother phone map.** Luma held it to 15 pictures a second; a phone sends 15 to 21, so some were dropped unevenly. While a page shows it, it now gets up to 30 (Horizon's large picture 20).
   *Display > Phone map: how smooth* goes back to 20 or 15 if the gauges lag.
+- **Boomerang, a seventh, simple design:** two carbon brackets that fill with the revs, the gear over the speed between them, one widget at each side and a gauge in each lower corner. It has
+  its own page of settings: at each side two scales of your choice, the tires, the G meter, this trip, four more values, the song, the phone's map with the next turn, or nothing, never the same
+  at both; the two corners; revs or speed on the left bracket; gear or speed large; the fill's and the needle's color; figures beside the scales; the red foot, the speed limit, and what stands
+  at the top and the foot. The BC button changes the right widget. 8 layers and few, short shaders: the lightest of the designs drawn by Luma itself.
+- **A redline of your own** (*Display > Redline*, 4,500 to 6,750 rpm, 6,000 as before): the red, the shift lights, the figures' colors, Ring's glows and the flash all move with it, in every
+  design, and **a yellow line stands in the 500 rpm before it** in every design. The white line at 6,500 stays where the engine cuts its fuel, as long as it lies over the red.
+- **BMW's strip at the bottom:** a piece of a bright line of BMW's cluster stood over the driving mode and the gear (seen on a photo of a 530e); Luma's window there now begins under it, in
+  every design. The black over the strip ends 2 px higher, where BMW's letters begin.
+- **One theme for every mode** (*Driving modes*, the first row).
+- **A changed theme is always taken:** a part that the cluster refuses is made anew on a new connection, not only after a restart; a driving mode that is missing for a moment changes nothing.
+- **No BMW cluster between two widgets:** changed art is drawn a piece at a time while the safety fade is held off, and one ground stays until the next is there.
+- **The BC button gives every page its turn,** also when one of them (a map nobody sends) could not come.
 - **Less sent to the cluster:** running digits are written ten times a second at most, needles, speed and gear at once as before; the safety fade is renewed every 0.3 s instead of 0.2 s.
 - **Values that stop coming** (oil, coolant, boost, tires, fuel) are asked for, and become a dash if a car that answers such questions stays silent.
 - **Brackets, the track page with the forged shape:** a grey fill with a white line and a red needle, a little brighter from 4,500 to 6,000 revs, and the same on the two corner gauges; slim slanted

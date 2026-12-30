@@ -59,7 +59,7 @@ const sheet = (r) => new Sheet(r.w, r.h, r.x, r.y);
 const words = (s, k, str, x, y, px, al) => s.text(face(k), str, x, y, cap(k, px), { align: al || 'left', spacing: 0 });
 /** Ring's icons, smaller; and one it has not: a bolt, for the electric power. */
 function icon(s, id, x, y, k) {
-    if (id === 'power') { s.fill([[x + 13, y], [x + 3, y + 12], [x + 9.5, y + 12], [x + 7, y + 22], [x + 18, y + 9], [x + 11, y + 9]]); return; }
+    if (id === 'power') { s.fill([[x + 12, y], [x + 3, y + 13], [x + 11, y + 13]]); s.fill([[x + 8, y + 22], [x + 17, y + 9], [x + 9, y + 9]]); return; }
     const at = (p) => [x + p[0] * k, y + p[1] * k], pen = { poly: (p, w) => s.poly(p.map(at), w * k * 1.12), fill: (p) => s.fill(p.map(at)), disc: (cx, cy, r) => s.disc(x + cx * k, y + cy * k, r * k), ring: (cx, cy, r, w) => s.ring(x + cx * k, y + cy * k, r * k, w * k * 1.12) };
     ICON[id === 'battery' ? 'batt' : id](pen, 0, 0);
 }

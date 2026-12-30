@@ -42,6 +42,8 @@
 | `mt_apex.js`, `mt_apex_state.js`, `mt_apex_geom.js`, `mt_apex_shaders.js` | Apex: its layers and sheets, what its rows and pages say, its measures and shaders. It borrows the Glass Wing's signals, pages (`Pages`), badge and cover colors |
 | `mt_vista.js`, `mt_vista_state.js`, `mt_vista_geom.js`, `mt_vista_shaders.js`, `mt_vista_art.js` | Vista: its layers, sheets and the painted dusk; its choices, pages and warnings; its measures and the map's places; its shaders; the car from above (baked by `tools/bake_vista.js` from `tools/vista/car.svg`). It borrows Apex's signals and the Glass Wing's pages, badge and cover colors |
 | `mt_brackets.js`, `mt_brackets_state.js`, `mt_brackets_geom.js`, `mt_brackets_shaders.js` | Brackets: its layers and sheets; its choices, gauges and what goes where so that nothing shows twice; its measures; its shaders. It borrows Vista's signals and car |
+| `mt_boomerang.js`, `mt_boomerang_state.js`, `mt_boomerang_geom.js`, `mt_boomerang_shaders.js` | Boomerang: its layers and sheets; its choices, the BC button's steps; its measures; its shaders |
+| `mt_redline.js` | the redline setting: where the yellow line, the red and the fuel cut's mark are, for every design |
 | `mt_power.js` | plug-in hybrid or petrol: the choice, and which gauge takes an electric one's place |
 | `mt_map.js` | whether the app Maps on cluster has a phone map (its local socket, read-only) |
 | `mt_smooth.js` | the needle's spring |

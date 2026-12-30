@@ -95,7 +95,7 @@ const REVS = make('revs', LEAN + OVER + EASE + SOFT + 'uniform float u_rpm, u_li
   '  vec4 o = vec4(0.0);\n' +
   '  if (b >= 0.0 && b < 14.0) {\n' +
   '    float c = clamp((l - 2.0) * N + 0.5, 0.0, 1.0) * clamp((26.5 - l) * N + 0.5, 0.0, 1.0) * step(0.0, q.y) * step(q.y, 58.0);\n' +
-  '    bool hot = (b + 0.5) * 0.5 > REDLINE;\n' +
+  '    bool hot = s > REDLINE * 57.0;\n' +
   '    vec4 k = hot ? mix(vec4(0.9216, 0.1882, 0.1490, 0.95), vec4(0.5882, 0.0863, 0.0706, 0.85), t) : mix(vec4(0.7843, 0.8431, 0.9216, 0.17), vec4(0.6275, 0.7059, 0.8235, 0.07), t);\n' +
   '    over(o, k.rgb, k.a * c);\n' +
   '    if (!hot) {\n' +

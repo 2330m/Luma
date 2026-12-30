@@ -174,7 +174,7 @@ void main() {
     }
     if (z > 0.01) acc = over(acc, ${rgb('#cfeaff')}, cov(max(abs(k - z) * u - 1.5, abs(o - 2.5) - 14.5)));
     vec3 ink = ${rgb('#a3aebc')};
-    if (o > 14.0 && k > red - 0.03) ink = ${rgb('#e2766f')};
+    if (o > 14.0 && k > red - 0.015) ink = ${rgb('#e2766f')};
     else if (o > 14.0 && k < z - 0.03 && u_ev.z > 0.5 && k < z * 0.485) ink = ${rgb('#7dd3fc')};
     else if (o > 14.0 && k < z - 0.03 && u_ev.z < -0.5 && k > z * 0.53) ink = ${rgb('#5eead4')};
     acc = over(acc, ink, texture2D(u_sheet, v_uv).r);

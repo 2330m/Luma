@@ -2,7 +2,7 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with six designs, Ring, Glass Wing, Apex, Vista, Brackets and Horizon, chosen per driving mode.</b><br>
+<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with seven designs, Ring, Glass Wing, Apex, Vista, Brackets, Boomerang and Horizon, chosen per driving mode.</b><br>
 An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a US 530e. Built on <a href="https://github.com/markwwd/BMW-Apps">M Track</a> by markwwd and <a href="https://github.com/Drake1804/meridian-cluster">Meridian</a> by Drake1804.</p>
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
@@ -17,7 +17,8 @@ Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on th
 - **Glass Wing**, speed and gear on two smoked-glass wings, the phone's map between them. Choose it for any mode: no mode has it by default.
 - **Apex**, a tachometer that climbs and then runs across the whole cluster, with seven rows of your choice. For any mode; by default none.
 - **Vista**, the phone's map, the song, the tires or the dusk over the whole width, between two wings of glass. For any mode; by default none.
-- **Brackets**, speed and revs on two heavy brackets of carbon and silver, light or as boomerangs, the car or the phone's map between them. For any mode; by default none.
+- **Brackets**, speed and revs on two heavy brackets of carbon and silver or lighter, the car or the phone's map between them. For any mode; by default none.
+- **Boomerang**, the simple one: two brackets that fill with the revs, gear and speed between them, a widget of your choice at each side. For any mode; by default none.
 - **Horizon**, the phone's map across the screen. Default in COMFORT, SPORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
 ## Ring
@@ -161,6 +162,18 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 |---|---|
 | ![Round](screenshots/77-brackets-round.png) | ![Boomerang](screenshots/78-brackets-boomerang.png) |
 
+## Boomerang
+
+![Boomerang: two scales, the tires, a gauge in each corner](screenshots/83-boomerang.png)
+
+Two brackets filled with the revs, the gear over the speed, one widget at each side, a gauge in each lower corner, and nothing else. The BC button changes the right widget. Its page has all
+of it to choose: the widgets, the scales, the corners, the colors, revs or speed on the left bracket, gear or speed large. What BMW's own strip shows already (range, clock, outside
+temperature) is off, and comes with *Boomerang: top and foot*.
+
+## The redline
+
+*Display > Redline* moves the red in every design, with the shift lights and the warnings, and a yellow line in the 500 rpm before it. 6,000 is the default (a 530e's B48 cuts its fuel at 6,500).
+
 ## Horizon
 
 ![Horizon inside Luma: route, no route, before the phone connects, over the limit with cruise control, a call, a cold engine](screenshots/horizon-states.png)
@@ -182,7 +195,7 @@ Horizon is based on [Meridian](https://github.com/Drake1804/meridian-cluster) by
 
 ## Plug-in hybrid or petrol
 
-*Hybrid or petrol* (on every design's page and under *Display*) counts for all six designs. **Automatic** shows the petrol variant until the car sends a
+*Hybrid or petrol* (on every design's page and under *Display*) counts for all seven designs. **Automatic** shows the petrol variant until the car sends a
 battery charge, an electric range or electric power that is not zero, and the hybrid one from then on, also after the next start. Or choose one yourself.
 
 | | Plug-in hybrid | Petrol |
@@ -202,7 +215,7 @@ The gauges, cards and rows you chose stay saved: switch back and they are there 
 
 ## Driving modes
 
-Each mode chooses Ring, Glass Wing, Apex, Vista, Brackets, Horizon or BMW's cluster:
+Each mode chooses Ring, Glass Wing, Apex, Vista, Brackets, Boomerang, Horizon or BMW's cluster:
 
 | ECO PRO | COMFORT | SPORT | SPORT INDIVIDUAL | SPORT+ | ADAPTIVE |
 |---|---|---|---|---|---|
@@ -223,10 +236,10 @@ not send and never invents values. It is read-only: no coding, no diagnostics, n
 
 <p align="center"><img src="screenshots/centre/home.png" width="100%" alt="Luma Home on the centre screen"></p>
 
-Home, Driving modes, Ring preview (a live miniature, the slide panel and the lap timer), Ring, Glass Wing, Apex, Vista, Brackets, Horizon, Display, Diagnostics
+Home, Driving modes, Ring preview (a live miniature, the slide panel and the lap timer), Ring, Glass Wing, Apex, Vista, Brackets, Boomerang, Horizon, Display, Diagnostics
 (the decision and its reason, renderer state, every signal, a test pattern and a watchdog test for the car),
 and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's
-All settings list). Parked only: **Play demo** (a simulated drive in the Ring, the Glass Wing, Apex, Vista or Brackets, marked DEMO) and the **test pattern**.
+All settings list). Parked only: **Play demo** (a simulated drive in the Ring, the Glass Wing, Apex, Vista, Brackets or Boomerang, marked DEMO) and the **test pattern**.
 
 | Driving modes | Ring | Vista | Display |
 |---|---|---|---|

@@ -54,7 +54,8 @@ class Sides {
     constructor(get) { this.get = get; this.at = null; this.live = false; }
     reset() { this.at = null; this.live = false; }
     cfg() { return configOf(this.get, this.at); }
-    get shown() { return this.cfg().right; }
+    /** What the right side really shows: a map that is not there has given its place away. */
+    get shown() { return shownCfg(this.cfg(), this.live).right; }
     /** The BC button: the next widget at the right, each in turn; what stands at the left is passed over, a map nobody sends too. */
     press(playing) {
         const c = this.cfg(), L = WIDGETS.filter((w) => w !== 'none' && (w === 'scales' || w !== c.left) && (w !== 'map' || playing));
