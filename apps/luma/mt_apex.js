@@ -7,6 +7,7 @@
  *   input = { signals (mt_apex_state signalsOf), page, rows (seven ids), demo, night, get, phase (the power flow's dashes, px) }
  */
 const C = require('./mt_config');
+const Rl = require('./mt_redline');
 const F = require('./mt_fonts');
 const Fm = require('./mt_format');
 const G = require('./mt_apex_geom');
@@ -55,14 +56,14 @@ for (let i = 0; i < 8; i++) POOL.r.push(layer('r' + i, 'r', 21, 64, 600));
 for (let i = 0; i < 12; i++) POOL.row.push(layer('row' + i, 'b', 23, 48, 320));
 
 /* ---------------- the sheets: numerals, ticks, labels ---------------- */
-function tachSheet() {
-    const r = G.TACH_RECT, s = new Sheet(r.w, r.h, r.x, r.y), T = G.TACH;
+function tachSheet(get) {
+    const Z = Rl.of(get || (() => undefined)), r = G.TACH_RECT, s = new Sheet(r.w, r.h, r.x, r.y), T = G.TACH;
     for (let n = 1; n <= 8; n++) {
-        const q = G.tachNormal(n / 8), red = n * 1000 >= T.red;
+        const q = G.tachNormal(n / 8), red = n * 1000 >= Z.red;
         s.text(F.bold, String(n), q.x, q.y - 16, cap('b', 28), { align: 'center' });
         s.line(q.x, q.y + 1, q.ex, q.ey - 1, 2, red ? 0.75 : 0.45);
     }
-    const cut = G.tachPoint(T.cut / T.max); s.line(cut[0], cut[1] + 1.5, cut[0], cut[1] + T.bar - 1.5, 3);
+    const cut = G.tachPoint((Z.cut || 0) / T.max); if (Z.cut !== null) s.line(cut[0], cut[1] + 1.5, cut[0], cut[1] + T.bar - 1.5, 3);
     s.text(F.bold, 'x1000 RPM', T.x1, 212, cap('b', 17), { align: 'right' });
     return s;
 }
@@ -80,7 +81,7 @@ function rowsSheet(rows) {
 const rowsIn = (get) => (get && get.rows ? get.rows : St.rowsOf(get || (() => undefined)));
 
 /** Every setting build() reads: see mt_engine.js. */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'apexColor', 'apexCover', 'apexMode', 'apexFlipG'];
+const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'apexColor', 'apexCover', 'apexMode', 'apexFlipG'];
 const numeric = (s) => /^[-+–\d.,:%°\sFmipsgG]+$/.test(s);
 
 function build(input) {
@@ -112,10 +113,10 @@ function build(input) {
         u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
 
     /* the revs */
-    const rpm = num(s.rpm) ? Math.max(0, s.rpm) : null, T = G.TACH, shown = rpm === null ? null : Math.round(rpm / 10) * 10, hot = shown !== null && shown >= T.red;
-    const n = G.tachNormal(clamp((rpm || 0) / T.max, 0.005, 0.995)), glow = shown === null || shown < 4200 ? col.glow : shown < 5600 ? (col === St.COLORS.amber ? '#f97316' : col.glow) : '#ff3b36';
-    U.tach = { u_bright: [bright], u_blade: [Math.round(n.x * 10) / 10, Math.round(n.y * 10) / 10, r3(n.c), r3(n.s)], u_len: [Math.round(n.len * 10) / 10, rpm === null ? 0 : 1], u_s0: vec(col.scale[0]), u_s1: vec(col.scale[1]), u_s2: vec(col.scale[2]), u_glow: vec(glow) };
-    U.leds = { u_bright: [bright], u_lit: [rpm === null || rpm < G.LEDS.from ? 0 : Math.min(G.LEDS.n, 1 + Math.floor((rpm - G.LEDS.from) / G.LEDS.per))] };
+    const rpm = num(s.rpm) ? Math.max(0, s.rpm) : null, T = G.TACH, Z = Rl.of(get), shown = rpm === null ? null : Math.round(rpm / 10) * 10, hot = shown !== null && shown >= Z.red;
+    const n = G.tachNormal(clamp((rpm || 0) / T.max, 0.005, 0.995)), glow = shown === null || shown < Z.red - 1800 ? col.glow : shown < Z.red - 400 ? (col === St.COLORS.amber ? '#f97316' : col.glow) : '#ff3b36';
+    U.tach = { u_bright: [bright], u_blade: [Math.round(n.x * 10) / 10, Math.round(n.y * 10) / 10, r3(n.c), r3(n.s)], u_len: [Math.round(n.len * 10) / 10, rpm === null ? 0 : 1], u_s0: vec(col.scale[0]), u_s1: vec(col.scale[1]), u_s2: vec(col.scale[2]), u_glow: vec(glow), u_zone: [Z.warn, Z.red, Z.cut === null ? 99999 : Z.cut].map((v) => (v === 99999 ? 3000 : r3(G.tachPoint(v / T.max)[0]))) };
+    U.leds = { u_bright: [bright], u_lit: [rpm === null || rpm < Z.red - 1500 ? 0 : Math.min(G.LEDS.n, 1 + Math.floor((rpm - Z.red + 1500) / G.LEDS.per))] };
     U.box = { u_bright: [bright], u_hot: [hot ? 1 : 0] };
     const B = G.BOX; put('rpm', St.show(shown, ''), B.x + B.w - 18, B.y + 57, 'right', 50, shown === null ? St.GRAY : hot ? '#ffb4ae' : St.OK); put('rpmUnit', 'RPM', B.x + B.w - 18, B.y + 85, 'right', 20, hot ? St.RED : St.GRAY);
 
@@ -196,6 +197,6 @@ module.exports = {
     painted: () => ({}), paintKey: () => 'none',
     art: { tach: tachSheet, left: leftSheet, rows: (get) => rowsSheet(rowsIn(get)) },
     /** Only the rows' labels ever change; the other sheets are drawn once. */
-    artKey: (get) => rowsIn(get).join(),
-    artKeys: { tach: () => 'once', left: () => 'once', rows: (get) => rowsIn(get).join() },
+    artKey: (get) => rowsIn(get).concat(Rl.of(get).red).join(),
+    artKeys: { tach: (get) => String(Rl.of(get).red), left: () => 'once', rows: (get) => rowsIn(get).join() },
 };

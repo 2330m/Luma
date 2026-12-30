@@ -10,6 +10,7 @@
  * changes with the page, so the text layers are a small pool: a layer gets its place and size with its string.
  */
 const C = require('./mt_config');
+const Rl = require('./mt_redline');
 const F = require('./mt_fonts');
 const Fm = require('./mt_format');
 const G = require('./mt_glass_geom');
@@ -66,7 +67,7 @@ function art(side, get) {
         const y = G.scaleY(i / (majors * minor)), x = G.outerX(y) + B, big = i % minor === 0, half = i % (minor / 2) === 0, w = big ? 4 : half ? 2 : 1.4;
         s.line(X(x + 1 + w / 2), y, X(x + (big ? 25 : half ? 17 : 12) - w / 2), y, w, big ? 1 : half ? 0.78 : 0.5);
     }
-    if (side > 0) { const y = G.scaleY(6.5 / 8), x = G.outerX(y) + B; s.line(X(x + 1.5), y, X(x + 32.5), y, 3); }      // 6,500: the fuel cut
+    const cut = Rl.of(get || (() => undefined)).cut; if (side > 0 && cut !== null) { const y = G.scaleY(cut / 8000), x = G.outerX(y) + B; s.line(X(x + 1.5), y, X(x + 32.5), y, 3); }      // the fuel cut
     if (side > 0) G.ICONS.forEach((id, i) => s.picture(icons, i * G.ICON, G.ICON, G.ICON, r.x + STRIP + i * G.ICON, r.y + STRIP));
     (side < 0 ? [cfg.leftTop, cfg.leftBottom] : [cfg.rightTop, cfg.rightBottom]).forEach((id, i) => {
         const c = G.CARDS[i], at = G.ICONS.indexOf(id);
@@ -94,7 +95,7 @@ function cells(str, px, baseline, x) {
     return out.slice(0, 3);
 }
 /** Every setting build() and the state read: see mt_engine.js. */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub', 'glassColorL', 'glassColorR', 'glassCover', 'glassBadge'];
+const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub', 'glassColorL', 'glassColorR', 'glassCover', 'glassBadge'];
 const WHITE = '#ffffff', GRAY = '#c2cbd9', DIM = '#6f7d92', AMBER = '#ffa51e', LOW = [WHITE, AMBER, '#ff5a50'];      // a tire's figure, by its level
 const has = (s) => /\d/.test(s);
 /** A value's pieces: numbers bold, units after them, the dots between. px, unit: their sizes. */
@@ -197,21 +198,22 @@ function build(input) {
         // a value the car does not send has no bar at all: an empty one would read as zero
         const accent = (c) => vec(c.kind === 'media_compact' ? Cv.rgb(colors.a, 0.6) : plain(c.accent, col.left.info)).concat(c.idle || c.value === St.DASH ? 0 : KIND[c.kind] || 0);
         const light = side < 0 ? [[64, 168, 255], [24, 126, 255], [14, 88, 232]] : [[255, 62, 56], [246, 24, 36], [196, 10, 28]], where = side < 0 ? 'left' : 'right';
-        return { u_rect: win(rect), u_bright: [bright], u_side: [side], u_halo: [-1, -1], u_near: own(light[0], where), u_body: own(light[1], where), u_end: own(light[2], where), u_val: [val], u_c0: accent(pair[0]), u_c1: accent(pair[1]),
+        return { u_rect: win(rect), u_bright: [bright], u_side: [side, side > 0 && Rl.of(get).red !== Rl.DEFAULT ? 1 : 0], u_halo: [-1, -1], u_near: own(light[0], where), u_body: own(light[1], where), u_end: own(light[2], where), u_val: [val], u_c0: accent(pair[0]), u_c1: accent(pair[1]),
             u_ratio: pair.map((c) => r3(c.kind === 'media_compact' ? c.progress : c.kind === 'bi_bar' ? 0.5 + c.ratio / 2 : c.ratio || 0)),
-            u_dst: flat('dst', 100), u_src: flat('src', 1e5), u_aa: [r3(edge)], u_badge: [0, 0, 0, 0], u_back: [0, 0, 0, 0], u_icon: [-1, 0] };
+            u_dst: flat('dst', 100), u_src: flat('src', 1e5), u_badge: [0, 0, 0, 0], u_back: [0, 0, 0, 0], u_icon: [-1, 0, r3(edge)] };
     };
     const frac = (v, max) => (num(v) ? r3(clamp(v / max, 0, 1)) : -1);
     U.wingL = wing(-1, G.RECT_L, frac(sig.speedMph, St.THRESHOLDS.MAX_SPEED_MPH), spd, G.LX);
     U.wingR = wing(1, G.RECT_R, frac(sig.rpm, St.THRESHOLDS.MAX_RPM), st.gear, G.RX);
     // green before the red zone; at the fuel cut red that stays, with a bright middle that beats (Glow's halo runs from 0.48 to 0.80)
+    const Z = Rl.of(get), at = (v) => { const y = G.scaleY(v / 8000); return [r3(G.outerX(y) + G.BAND[0]), r3(y)]; }; U.wingR.u_zone = at(Z.red).concat(at(Z.warn));
     U.wingR.u_halo = glow.haloGreen > 0 ? [0.95, -1] : glow.halo > 0 ? [-1, r3(clamp((glow.halo - 0.48) / 0.32, 0, 1))] : [-1, -1];
     // the driving mode the car reports
     const most = badge.icon ? 176 : 200, full = width('b', badge.label, 22), mk = Math.min(1, most / full), lead = badge.icon ? 30 : 0, ww = full * mk, left = G.BADGE.x - (ww + lead) / 2;
     if (get('glassBadge') !== false) {
         line('mode', [[badge.label, 'b', 22 * mk, badge.tone]], left + lead, G.BADGE.y + 22 * mk * 0.36, 'left');
         U.wingR.u_badge = vec(badge.tone).concat(Math.round(Math.max(120, ww + lead + 40) / 2)); U.wingR.u_back = badge.back.slice(0, 3).map((v) => r3(v / 255)).concat(badge.back[3]);
-        U.wingR.u_icon = [badge.icon ? G.ICONS.indexOf(badge.icon) : -1, Math.round(left + 10 - G.ICON / 2)];
+        U.wingR.u_icon = [badge.icon ? G.ICONS.indexOf(badge.icon) : -1, Math.round(left + 10 - G.ICON / 2), U.wingR.u_icon[2]];
     }
     const rpm = num(sig.rpm) ? String(Math.round(sig.rpm / 10) * 10).replace(/(\d)(\d{3})$/, '$1,$2') : St.DASH;
     line('rpm', [[rpm + ' RPM', 'r', 24, '#c6c0c6']], G.RX, 260, 'center');
@@ -260,5 +262,5 @@ module.exports = {
     /** For the tests: where a card's tires stand. */
     tireBox: (side, i) => ({ x0: tyreX(side, i, 0), x1: tyreX(side, i, 1) + TIRE_W }),
     /** The art depends on the chosen cards: another key draws it again. */
-    artKey: (get) => { const c = St.configOf(get); return [c.leftTop, c.leftBottom, c.rightTop, c.rightBottom].join(); },
+    artKey: (get) => { const c = St.configOf(get); return [c.leftTop, c.leftBottom, c.rightTop, c.rightBottom, Rl.of(get).red].join(); },
 };

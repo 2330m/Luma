@@ -6,6 +6,7 @@
  *   draw(cv, x, y, scale, m)   m: engine.previewModel() ({ view, t, rpm, page, get })
  */
 const C = require('./mt_config');
+const Rl = require('./mt_redline');
 const R = require('./mt_ring_geom');
 const Rg = require('./mt_ring');
 const Lk = require('./mt_ring_looks');
@@ -51,7 +52,7 @@ function drawGlass(cv, x0, y0, k, m) {
         const side = w[0], u = w[1], chosen = Co.of(m.get, side < 0 ? 'left' : 'right'), q = w[2].map((h) => hex(Co.swap([1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255), chosen))), X = (x) => (side < 0 ? x : Gg.W - x), at = (o, y) => P(X(O(y) + o), y), mid = (Gg.BAND[0] + Gg.BAND[1]) / 2, thick = (Gg.BAND[1] - Gg.BAND[0]) * 0.8 * k;
         cv.polyline([P(X(720), Gg.TOP), at(0, Gg.TOP), at(0, Gg.BEND), at(0, Gg.BOT), P(X(728), Gg.BOT)], Math.max(1.5, 5 * k), q[3]);
         cv.polyline([at(mid, Gg.S1), at(mid, Gg.BEND), at(mid, Gg.S0)], thick, q[2]);
-        if (side > 0) cv.polyline([at(mid, Gg.S1), at(mid, Gg.scaleY(0.75))], thick, '#b01820');
+        if (side > 0) { const Z = Rl.zone(m.get, 8000); cv.polyline([at(mid, Gg.S1), at(mid, Gg.BEND < Gg.scaleY(Z[1]) ? Gg.BEND : Gg.scaleY(Z[1])), at(mid, Gg.scaleY(Z[1]))], thick, '#b01820'); cv.line.apply(cv, at(Gg.BAND[0] + 4, Gg.scaleY(Z[1])).concat(at(Gg.BAND[0] + 4, Gg.scaleY(Z[0])), Math.max(1.5, 9 * k), '#ffc21a')); }
         const v = u.u_val[0], y = Gg.scaleY(v);
         if (v >= 0) { cv.polyline(y < Gg.BEND ? [at(mid, Gg.S0), at(mid, Gg.BEND), at(mid, y)] : [at(mid, Gg.S0), at(mid, y)], thick, hex(u.u_body)); const a = at(Gg.BAND[0] - 3, y), b = at(Gg.BAND[1] + 1, y); cv.line(a[0], a[1], b[0], b[1], Math.max(1.5, 5 * k), '#ffffff'); }
         for (let i = 0; i <= w[4]; i++) { const t = Gg.scaleY(i / w[4]); text(String(w[3] * i / w[4]), X(O(t) - 30), t + 9, 27, '#b4bac4', side < 0 ? 'right' : 'left'); }
@@ -80,7 +81,7 @@ function drawApex(cv, x0, y0, k, m) {
     cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
     cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#000000');
     const band = (a, b, c) => { const o = [], n = Math.max(2, Math.ceil((b - a) * 40)); for (let i = 0; i <= n; i++) { const q = Ag.tachNormal(a + (b - a) * i / n); o.push(P((q.x + q.ex) / 2, (q.y + q.ey) / 2)); } cv.polyline(o, Math.max(2, 50 * k), c); };
-    band(0, 0.75, '#161a22'); band(0.75, 1, '#3a0b11');
+    const Z = Rl.zone(m.get, 8000); band(0, Z[1], '#161a22'); band(Z[1], 1, '#3a0b11');
     const v = num(m.rpm) ? Math.max(0, Math.min(1, m.rpm / T.max)) : -1;
     if (v > 0.004) [[0, 0.36, col.scale[0]], [0.36, 0.56, col.scale[1]], [0.56, 0.74, col.scale[2]], [0.74, 1, '#ef4444']].forEach((s) => { if (v > s[0]) band(s[0], Math.min(v, s[1]), s[2]); });
     if (v >= 0) { const q = Ag.tachNormal(v), a = P(q.x, q.y), b = P(q.ex, q.ey); cv.line(a[0], a[1], b[0], b[1], Math.max(1.5, 5 * k), '#ffffff'); }
@@ -116,7 +117,7 @@ function drawVista(cv, x0, y0, k, m) {
     if (U.sign.u_kind[0] > 0) rect(Vg.SIGN.x, Vg.SIGN.y, Vg.SIGN.w, Vg.SIGN.h, 9, '#e6e9f0');
     const bars = U.left.u_bars; if (bars[3]) (bars[2] ? [[Vg.BAR.x[0], Vg.BAR.wide, bars[0], U.left.u_ink0]] : [[Vg.BAR.x[0], Vg.BAR.w, bars[0], U.left.u_ink0], [Vg.BAR.x[1], Vg.BAR.w, bars[1], U.left.u_ink1]]).forEach((b) => { rect(b[0], Vg.BAR.y, b[1], Vg.BAR.h, 5, '#3a414d'); if (b[2] > 0) rect(b[0], Vg.BAR.y, b[1] * b[2], Vg.BAR.h, 5, hex(b[3])); });
     // the arch
-    const arch = (a, b, c, w) => { const o = [], n = Math.max(2, Math.ceil((b - a) * 24)); for (let i = 0; i <= n; i++) { const q = Vg.arcPoint(a + (b - a) * i / n); o.push(P(q[0], q[1])); } cv.polyline(o, Math.max(2, (w || 18) * k), c); }, red = Vg.arcRev(6000, petrol), warm = Vg.arcRev(5000, petrol);
+    const arch = (a, b, c, w) => { const o = [], n = Math.max(2, Math.ceil((b - a) * 24)); for (let i = 0; i <= n; i++) { const q = Vg.arcPoint(a + (b - a) * i / n); o.push(P(q[0], q[1])); } cv.polyline(o, Math.max(2, (w || 18) * k), c); }, Z = Rl.of(m.get), red = Vg.arcRev(Z.red, petrol), warm = Vg.arcRev(Z.warn, petrol);
     arch(0, red, '#4c5664'); arch(red, 1, '#7a2329');
     if (U.arc.u_ev[1] > U.arc.u_ev[0]) arch(U.arc.u_ev[0], U.arc.u_ev[1], U.arc.u_ev[2] > 0 ? '#7dd3fc' : '#5eead4');
     if (U.arc.u_rev[1] > 0) { const v = U.arc.u_rev[0]; [[z, warm, hex(U.arc.u_r1)], [warm, red, '#f59e0b'], [red, 1, '#ef4444']].forEach((s) => { if (v > s[0]) arch(s[0], Math.min(v, s[1]), s[2]); }); const a = Vg.arcPoint(v, 14), b = Vg.arcPoint(v, -14), p = P(a[0], a[1]), q = P(b[0], b[1]); cv.line(p[0], p[1], q[0], q[1], Math.max(1.5, 4 * k), '#ffffff'); }
@@ -139,6 +140,7 @@ function drawVista(cv, x0, y0, k, m) {
 
 /** Brackets: both brackets with their teeth and numerals, the gauges, the dial or the box, the center, the boxes at the foot, every text. */
 function drawBrackets(cv, x0, y0, k, m) {
+    const RED = Rl.of(m.get).red;
     const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, cfg = Bt.configOf(m.get), light = hex(U.left.u_light), deep = hex(U.left.u_deep), page = m.page, boom = cfg.shape === 'boom', soft = cfg.shape !== 'arc', carbon = cfg.shape === 'carbon', curve = cfg.shape === 'curve', forged = cfg.shape === 'forged', track = page === 'track', bare = curve || carbon || forged || cfg.shape === 'plain', pl = Bg.PLACES[cfg.shape];
     const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
     const rect = (x, y, w, h, r, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, c); };
@@ -151,22 +153,22 @@ function drawBrackets(cv, x0, y0, k, m) {
         const v = b[0].u_val[0], S = b[1], X = b[2], at = (u, o) => { const q = Bg.point(u, o, boom); return P(X(q[0]), q[1]); };
         if (forged) {
             const revs = right || U.speedo.u_track[0] > 0, F0 = Bg.FORGED, y = (u) => F0.foot - u * (F0.foot - F0.top), edge = (n, a, z, dx) => { const p = [], N = Math.max(2, Math.ceil((z - a) * 16)); for (let i = 0; i <= N; i++) { const h = y(a + (z - a) * i / N); p.push([Bg.forgedX(F0[n], h) + (dx || 0), h]); } return p; };
-            const lo = 0.0, body = edge('outer', lo, 1), inn = edge('inner', lo, 1), T = revs ? Bg.REV : S, marks = T.max / T.step, red = revs ? T.red / T.max : 2;
+            const lo = 0.0, body = edge('outer', lo, 1), inn = edge('inner', lo, 1), T = revs ? Bg.REV : S, marks = T.max / T.step, red = revs ? RED / T.max : 2;
             for (let i = 0; i + 1 < body.length; i++) cv.quad([body[i], inn[i], inn[i + 1], body[i + 1]].map((q) => P(X(q[0]), q[1])), '#1c2027');
             line(body, 2, '#8b95a3', X); line(inn, 2, '#c9d1dc', X); line(edge('spine', lo, 1), 5, '#aab3c0', X);
             [[0, 0.14, '#ff3b30'], [0.14, 0.3, '#ff7a2c'], [0.3, red < 1 ? red : 1, light], [red, 1, '#ff3b30']].forEach((q) => { const z = Math.min(v, q[1]); if (v > q[0] && z > q[0]) line(edge('spine', q[0], z, 11), 7, !glow && q[1] <= 0.3 ? light : revs && glow && q[2] === light ? '#ff7a2c' : q[2], X); });
-            if (revs) { line(edge('spine', Bg.SHIFT / T.max, red, 11), 7, '#c89a18', X); line(edge('spine', red, 1, 11), 7, '#c8352c', X); }
+            if (revs) { line(edge('spine', (RED - Rl.WARN) / T.max, red, 11), 7, '#c89a18', X); line(edge('spine', red, 1, 11), 7, '#c8352c', X); }
             for (let i = 0; i <= marks; i++) { const h = y(i / marks), x = Bg.forgedX(F0.spine, h); line([[x, h], [x + (i % 2 ? 22 : 32), h]], 3, v >= i / marks ? '#ffffff' : '#aab3c0', X); }
             return;
         }
         const band = (a, z, w, c, o) => { const p = [], n = Math.max(2, Math.ceil((z - a) * 20)); for (let i = 0; i <= n; i++) p.push(at(a + (z - a) * i / n, o || 0)); cv.polyline(p, Math.max(1, w * k), c); };
-        const lw = boom ? 20 : 24; band(0, 1, boom ? 34 : 45, '#8b98ab'); band(0, 1, boom ? 26 : 36, '#05080d'); if (right) band(S.red / S.max, 1, lw, '#5c0c10');
-        const red = right ? S.red / S.max : 1, parts = (glow ? [[0, 0.1, '#ff3b30'], [0.1, 0.26, '#ff7a2c'], [0.26, 0.7, light]] : [[0, 0.7, light]]).concat([[0.7, red, deep], [red, 1, '#ff3b30']]);
+        const lw = boom ? 20 : 24; band(0, 1, boom ? 34 : 45, '#8b98ab'); band(0, 1, boom ? 26 : 36, '#05080d'); if (right) band(RED / S.max, 1, lw, '#5c0c10'); if (right) band((RED - Rl.WARN) / S.max, RED / S.max, 5, '#ffc21a', 9);
+        const red = right ? RED / S.max : 1, parts = (glow ? [[0, 0.1, '#ff3b30'], [0.1, 0.26, '#ff7a2c'], [0.26, 0.7, light]] : [[0, 0.7, light]]).concat([[0.7, red, deep], [red, 1, '#ff3b30']]);
         parts.forEach((s) => { if (v > s[0]) band(s[0], Math.min(v, s[1]), carbon ? 7 : lw, right && carbon && glow && s[0] < red ? '#ff7a2c' : s[2], carbon ? -14 : 0); });
         for (let i = 1; carbon && i < S.teeth; i++) { const u = i / S.teeth, a = at(u, -7), y = at(u - 0.008, 14), z = at(u + 0.008, 14), c = v >= u ? '#f1f5f9' : '#77839a'; cv.line(y[0], y[1], a[0], a[1], Math.max(1, 2.6 * k), c); cv.line(z[0], z[1], a[0], a[1], Math.max(1, 2.6 * k), c); }
         for (let i = 0; !soft && i < S.teeth; i++) { const u = (i + 0.5) / S.teeth, hot = right && i / S.teeth >= red - 0.001, on = v >= u; shape(cv, [at((i + 0.12) / S.teeth, -21), at((i + 0.88) / S.teeth, -39), at((i + 0.88) / S.teeth, -21)], hot ? (on ? '#ff3b30' : '#6a1115') : on ? light : '#3a4452'); }
         for (let i = 1; curve && i < S.teeth; i++) { const u = i / S.teeth, on = v >= u, hot = right && u >= red - 0.001; cv.polyline([at(u - 0.016, -27), at(u, -41), at(u + 0.016, -27)], Math.max(1, 3 * k), hot ? (on ? '#ff3b30' : '#8a1a20') : on ? light : '#8b97a8'); }
-        for (let n = 0; !bare && n <= S.max; n += S.step) { const q = Bg.point(n / S.max, right || boom ? 50 : n >= 100 ? 58 : 53, boom); text(String(right ? n / 1000 : n), X(q[0]), Math.min(604, q[1] + 7), 21, right && n >= S.red ? '#ff3b30' : '#dbe4f0', 'center'); }
+        for (let n = 0; !bare && n <= S.max; n += S.step) { const q = Bg.point(n / S.max, right || boom ? 50 : n >= 100 ? 58 : 53, boom); text(String(right ? n / 1000 : n), X(q[0]), Math.min(604, q[1] + 7), 21, right && n >= RED ? '#ff3b30' : '#dbe4f0', 'center'); }
         if (v >= 0 && !soft) { const a = at(v, 23), z = at(v, -22); cv.line(a[0], a[1], z[0], z[1], Math.max(1.5, 5 * k), '#ffffff'); }
     });
     if (!track) text('MPH', pl.mph[0], pl.mph[1], 20, '#97a3b5', 'center'); if (!track) text('GEAR', pl.gear, pl.gearY[2], 16, '#97a3b5', 'center'); if (U.sign.u_kind[0] > 0) rect(Bg.SIGN.x + U.sign.u_off[0], Bg.SIGN.y + U.sign.u_off[1], Bg.SIGN.w, Bg.SIGN.h, 8, '#eef1f5');
@@ -191,7 +193,7 @@ function drawBrackets(cv, x0, y0, k, m) {
     for (let i = 0; i < Bg.DOTS.n; i++) { const c = P(Bg.DOTS.x + i * Bg.DOTS.step, Bg.DOTS.y); cv.circle(c[0], c[1], Math.max(1.2, 5 * k), i === U.dots.u_dot[0] ? '#ffffff' : '#474747'); }
     if (page === 'map') text('Live phone map', 960, 300, 30, '#7dd3fc', 'center');
     if (track && U.mid.u_rev[0] > -1.5) {
-        const v = U.mid.u_rev[0]; [(x) => x, (x) => Bg.W - x].forEach((X) => { for (let i = 0; i <= 35; i++) { const u = i / 35, on = v >= u - 0.0001, hot = u >= Bg.REV.red / Bg.REV.max - 0.0001; line([Bg.trackPoint(u, -8), Bg.trackPoint(u, i % 5 ? 8 : 14)], 4, hot ? (on ? '#ff3b30' : '#7a1a20') : on ? light : '#7d889a', X); } });
+        const v = U.mid.u_rev[0]; [(x) => x, (x) => Bg.W - x].forEach((X) => { for (let i = 0; i <= 35; i++) { const u = i / 35, on = v >= u - 0.0001, hot = u >= RED / Bg.REV.max - 0.0001; line([Bg.trackPoint(u, -8), Bg.trackPoint(u, i % 5 ? 8 : 14)], 4, hot ? (on ? '#ff3b30' : '#7a1a20') : on ? light : '#7d889a', X); } });
     }
     if (track) {
         line([[840, Bg.TRACK.line], [1080, Bg.TRACK.line]], 2, '#aab3c0', (x) => x);
@@ -220,7 +222,7 @@ function drawBoomerang(cv, x0, y0, k, m) {
         const band = (a, z, c) => { const o = edge('spine', a, z, 12), q = edge('inner', a, z); for (let j = 0; j + 1 < Math.min(o.length, q.length); j++) cv.quad([o[j], q[j], q[j + 1], o[j + 1]].map((e) => P(X(e[0]), e[1])), c); };
         line([[560, 47], [350, 72], [284, 95], [128, 230], [84, 296], [90, 366], [180, 520], [250, 575], [470, 575]], 2, '#4a515c', X); band(0, 1, '#14171c'); if (v > 0) { band(0, v, fill); const h = y(v); line([[Mg.forgedX(F0.spine, h) + 8, h], [Mg.forgedX(F0.inner, h), h]], 7, needle, X); }
         line(edge('outer', 0, 1), 2, '#8b95a3', X); line(edge('inner', 0, 1), 2, '#c9d1dc', X); line(edge('spine', 0, 1), 5, '#c9d1dc', X); if (cfg.foot) line(edge('spine', 0, 0.09, 10), 7, '#ff3b30', X);
-        if (revs) { const S = Mg.REV; line(edge('spine', S.shift / S.max, S.red / S.max, 10), 7, '#ffc21a', X); line(edge('spine', S.red / S.max, 1, 10), 7, '#d8322a', X); }
+        if (revs) { const S = Mg.REV, RED = Rl.of(m.get).red; line(edge('spine', (RED - Rl.WARN) / S.max, RED / S.max, 10), 7, '#ffc21a', X); line(edge('spine', RED / S.max, 1, 10), 7, '#d8322a', X); }
         for (let j = 0; j <= Mg.STEPS; j++) { const h = y(j / Mg.STEPS), x = Mg.forgedX(F0.spine, h); line([[x, h], [x + (j % 2 ? 22 : 32), h]], 3, '#ffffff', X); }
         Mg.NUMBERS.forEach((q, j) => text(String(revs ? j * 2 : j * 40), X(q[0]), q[1], 28, white, 'center'));
         // the corner
@@ -253,8 +255,8 @@ function drawHorizon(cv, x0, y0, k, m) {
     text(num(t.speed) ? String(Math.round(us('merSpeedUnit') ? t.speed / KM : t.speed)) : DASH, 330, 522, 122, '#ffffff', 'right'); text(us('merSpeedUnit') ? 'mph' : 'km/h', 347, 522, 28, '#94a3b8', 'left');
     if (on('merRange')) { text(far(t.rangeKm) + D, 112, 590, 32, '#ffffff', 'left'); bar(112, 604, 166, '#8a93a2'); }
     if (on('merUse')) { const f = t.consumption; text(num(f) && f > 0 ? (us('merFuelUnit') ? (235.215 / f).toFixed(1) + ' mpg' : f.toFixed(1) + ' l') : DASH, 294, 590, 32, '#ffffff', 'left'); bar(294, 604, 154, '#59616e'); }
-    for (let i = 1; i <= 7; i++) text(String(i), 1461 + (i - 1) * 57, 442, 26, i > 5 ? '#d9695f' : '#9aa3b1', 'center');
-    for (let i = 0; i < 14; i++) { const p = P(1412 + i * 29, 458), v = num(t.rpm) ? t.rpm / 500 : 0; cv.fillRect(p[0], p[1], Math.max(1, 25 * k), 54 * k, i >= 12 ? '#c8281e' : i < v ? '#d7dbe2' : '#222832'); }
+    for (let i = 1; i <= 7; i++) text(String(i), 1461 + (i - 1) * 57, 442, 26, i * 1000 >= Rl.of(m.get).red ? '#d9695f' : '#9aa3b1', 'center');
+    for (let i = 0; i < 14; i++) { const p = P(1412 + i * 29, 458), v = num(t.rpm) ? t.rpm / 500 : 0; cv.fillRect(p[0], p[1], Math.max(1, 25 * k), 54 * k, i * 500 >= Rl.of(m.get).red ? '#c8281e' : i * 500 >= Rl.of(m.get).warn ? '#ffc21a' : i < v ? '#d7dbe2' : '#222832'); }
     if (on('merTemps')) { text(deg(t.oil), 1540, 590, 32, '#ffffff', 'left'); text(deg(t.coolant), 1722, 590, 32, '#ffffff', 'left'); text('OIL', 1484, 590, 20, '#94a3b8', 'left'); text('H2O', 1670, 590, 20, '#94a3b8', 'left'); }
     if (on('merOutside')) { text(deg(t.outside), 112, 692, 32, '#ffffff', 'left'); bar(112, 706, 166, '#59616e'); }
     const el = on('merElectric') && (num(t.soc) || num(t.evRangeKm));
@@ -299,15 +301,15 @@ function draw(cv, x0, y0, k, m) {
     // the ring
     const c = P(R.CX + dx, R.CY);
     [[R.OUTER, tinted('#7c858f')], [313, '#11151b'], [302, tinted('#8b949e')], [294, '#06080b'], [290, black ? '#10151c' : '#eef3f8']].forEach((r) => cv.circle(c[0], c[1], r[0] * k, r[1]));
-    cv.polyline(arcPts(243, R.WEDGE.from, R.WEDGE.to, R.CX + dx), 94 * k, '#d91212');
+    cv.polyline(arcPts(243, R.degOf(Rl.of(m.get).red), R.WEDGE.to, R.CX + dx), 94 * k, '#d91212'); cv.polyline(arcPts(283, R.degOf(Rl.of(m.get).warn), R.degOf(Rl.of(m.get).red), R.CX + dx), Math.max(1.5, 10 * k), '#ffc21a');
     cv.circle(c[0], c[1], 196 * k, '#020305');
     const ray = (deg, r0, r1, w, col) => { const a = R.polar(r0, deg), b = R.polar(r1, deg), p = P(a[0] + dx, a[1]), q = P(b[0] + dx, b[1]); cv.line(p[0], p[1], q[0], q[1], w, col); };
     for (let n = 0; n <= 8; n++) {
-        const rpm = n * 1000, d = R.degOf(rpm), p = R.polar(232, d - (rpm === R.RED ? 6 : 0));
-        ray(d, 264, 288, Math.max(1, 5 * k), rpm >= R.RED ? '#6e0808' : ink);
-        text(String(n), p[0] + dx, p[1] + 13, 40, rpm > R.RED ? '#ffffff' : ink, 'center');
+        const rpm = n * 1000, d = R.degOf(rpm), p = R.polar(232, d - (rpm === Rl.of(m.get).red ? 6 : 0));
+        ray(d, 264, 288, Math.max(1, 5 * k), rpm >= Rl.of(m.get).red ? '#6e0808' : ink);
+        text(String(n), p[0] + dx, p[1] + 13, 40, rpm > Rl.of(m.get).red ? '#ffffff' : ink, 'center');
     }
-    ray(R.degOf(R.CUT), 198, 288, Math.max(1, 4.5 * k), '#ffffff');
+    if (Rl.of(m.get).cut) ray(R.degOf(R.CUT), 198, 288, Math.max(1, 4.5 * k), '#ffffff');
     if (num(m.rpm)) ray(R.degOf(m.rpm), 188, 288, Math.max(2, 9 * k), hex(Lk.NEEDLES[look.needle][1]));
     const l0 = P(858 + dx, 334); cv.fillRect(l0[0], l0[1], 204 * k, 1, '#ffffffa0');
     const bd = U.well.u_badge;

@@ -975,6 +975,25 @@
       ]
     },
     {
+      "key": "redline",
+      "label": "Redline",
+      "type": "number",
+      "default": 6000,
+      "steps": [
+        4500,
+        4750,
+        5000,
+        5250,
+        5500,
+        5750,
+        6000,
+        6250,
+        6500,
+        6750
+      ],
+      "unit": "rpm"
+    },
+    {
       "key": "tankLitres",
       "label": "Fuel tank size",
       "type": "number",

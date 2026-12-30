@@ -115,6 +115,9 @@ uniform vec4 u_gearWin;
 uniform vec2 u_needle;   // the needle's direction; 0 0: no rpm
 uniform vec4 u_glow;     // green, red, halo, wedge
 uniform vec3 u_halo;
+uniform vec4 u_zone;     // the directions in which the yellow line and the red zone begin (mt_redline.js)
+uniform vec4 u_wedge;    // the red gradient's middle and half size
+uniform float u_cut;     // 1: the white line where the fuel is cut
 uniform float u_black;   // 1: the dial is black, its marks white
 uniform vec3 u_metal;    // the bezel's tint
 uniform vec3 u_dark;     // the needle: its dark side, body, light side
@@ -152,12 +155,13 @@ void main() {
         if (u_black > 0.5) dial = ${grad([[0.63, '#05070a'], [0.80, '#10151c'], [0.95, '#161c25'], [1, '#0a0d12']], 't')};
         if (u_glow.x > 0.0) dial = mix(dial, ${grad([[0.65, '#22ff66'], [0.82, '#22e85c'], [1, '#0ec245']], 't')}, u_glow.x * ${ramp([[0.65, 0.18], [0.82, 0.72], [1, 0.96]], 't')});
         if (u_glow.y > 0.0) dial = mix(dial, ${grad([[0.84, '#ff1a1a'], [1, '#d40000']], 't')}, u_glow.y * ${ramp([[0.65, 0.18], [0.84, 0.72], [1, 0.92]], 't')});
-        // the red wedge: right of the line at 6,000 rpm and left of the one past 8,000
-        vec2 e1 = ${dirOf(W.from)}, e2 = ${dirOf(W.to)}, e3 = ${dirOf(R.degOf(R.CUT))};
+        // the red wedge: right of the redline and left of the line past 8,000; before it the yellow line, along the dial's edge
+        vec2 e1 = u_zone.zw, e2 = ${dirOf(W.to)}, e3 = ${dirOf(R.degOf(R.CUT))};
         float s1 = e1.x * d.y - e1.y * d.x, s2 = d.x * e2.y - d.y * e2.x;
         float wedge = cov(-min(s1, s2));
+        dial = mix(dial, ${rgb('#ffc21a')}, cov(max(max(s1, u_zone.y * d.x - u_zone.x * d.y), max(r - 288.5, 278.5 - r))));
         if (wedge > 0.0) {
-        float g = length((p - vec2(${f(W.gx)}, ${f(W.gy)})) / vec2(${f(W.gw)}, ${f(W.gh)}));
+        float g = length((p - u_wedge.xy) / u_wedge.zw);
         vec3 red = ${grad([[0.65, '#cc1010'], [0.82, '#f01818'], [1, '#9e0808']], 'g')};
         dial = mix(dial, mix(red, ${rgb('#ff2a2a')}, u_glow.w), wedge);
         }
@@ -166,7 +170,7 @@ void main() {
         vec3 pen = mix(${rgb('#181e26')}, ${rgb('#e8eef5')}, u_black);
         vec3 ink = r > 256.0 ? mix(pen, ${rgb('#6e0808')}, hot) : mix(mix(${rgb('#171c24')}, ${rgb('#f1f5fa')}, u_black), vec3(1.0), step(0.5, wedge));
         dial = mix(dial, ink, art);
-        dial = mix(dial, vec3(1.0), cov(abs(e3.x * d.y - e3.y * d.x) - 2.25) * step(0.0, dot(d, e3)));
+        dial = mix(dial, vec3(1.0), cov(abs(e3.x * d.y - e3.y * d.x) - 2.25) * step(0.0, dot(d, e3)) * u_cut);
         // the recessed well
         if (r < 197.5) {
         float w = r / 196.0;

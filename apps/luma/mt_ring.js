@@ -8,6 +8,7 @@
  *   input = { t, rpm (displayed), glow (Glow.update), panel (Slide.update), lap (text), badge, demo, night, get }
  */
 const C = require('./mt_config');
+const Rl = require('./mt_redline');
 const F = require('./mt_fonts');
 const Fm = require('./mt_format');
 const { tireLevel } = require('./mt_glass_state');
@@ -92,7 +93,7 @@ function gearText(t) {
 }
 
 /** Every setting build() reads: a view is made again only when one of them, or its other inputs, changed (mt_engine.js). */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24'].concat(Lk.SETTINGS);
+const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24'].concat(Lk.SETTINGS);
 
 function build(input) {
     const get = input.get, t = input.t, panel = input.panel, glow = input.glow, b = input.badge;
@@ -121,10 +122,12 @@ function build(input) {
     U.wingL = wing(-1, R.WING_L, look.gauges.slice(0, 2), 1, [0, 0]);
     U.wingR = wing(1, R.WING_R, look.gauges.slice(2), rightA, power ? [r3(clamp(t.evPower / 100, -1, 1)), 1] : [0, 0]);
     const a = num(input.rpm) ? R.degOf(input.rpm) * Math.PI / 180 : null;
+    const Z = Rl.of(get), wedge = R.wedgeOf(Z.red);
     U.ring = {
         u_rect: [R.RECT.x, R.RECT.y, R.RECT.w, R.RECT.h], u_bright: [bright], u_dx: [dx], u_gearWin: gearWin,
         u_needle: a === null ? [0, 0] : [Math.round(Math.sin(a) * 1e4) / 1e4, Math.round(-Math.cos(a) * 1e4) / 1e4],
         u_glow: [r3(glow.green), r3(glow.red), r3(Math.max(glow.halo, glow.haloGreen)), r3(glow.wedge)],
+        u_zone: [Z.warn, Z.red].reduce((l, v) => { const q = R.degOf(v) * Math.PI / 180; return l.concat(Math.round(Math.sin(q) * 1e5) / 1e5, Math.round(-Math.cos(q) * 1e5) / 1e5); }, []), u_wedge: ['gx', 'gy', 'gw', 'gh'].map((k) => r3(wedge[k])), u_cut: [Z.cut === null ? 0 : 1],
         u_halo: glow.haloGreen > 0 ? [0.133, 1, 0.4] : [1, 0.102, 0.102],
         u_black: [look.dial === 'black' ? 1 : 0], u_metal: Lk.BEZELS[look.bezel], u_dark: Lk.NEEDLES[look.needle][0], u_body: Lk.NEEDLES[look.needle][1], u_light: Lk.NEEDLES[look.needle][2],
     };
@@ -185,5 +188,6 @@ module.exports = {
     sheetSize: (e) => (e.sheet === 'dial' ? R.SHEET : e.rect),
     art: { dial: S.dial, left: S.left, right: S.right },
     /** The wings' scales depend on the chosen gauges. */
-    artKey: (get) => Lk.configOf(get).gauges.join(),
+    artKey: (get) => Lk.configOf(get).gauges.concat(Rl.of(get).red).join(),
+    artKeys: { dial: (get) => String(Rl.of(get).red), left: (get) => Lk.configOf(get).gauges.slice(0, 2).join(), right: (get) => Lk.configOf(get).gauges.slice(2).join() },
 };

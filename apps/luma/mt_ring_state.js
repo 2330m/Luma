@@ -73,10 +73,13 @@ class Slide {
  * pulse starts at its brightest, so the glow coming on and the pulse's first rise are not two flashes.
  */
 const GLOW = { green: 5600, red: 6000, cut: 6500, cutOn: 6450, holdMs: 500, margin: 100, pulse: 0.0125 };
+/** The same for another redline (mt_redline.js of()): the green begins 400 under it, the whole ring where the marks flash. */
+const glowAt = (z) => (!z || z.red === GLOW.red ? GLOW : Object.assign({}, GLOW, { green: z.red - 400, red: z.red, cutOn: Math.min(z.flash + 50, Math.max(z.red, GLOW.cutOn)) }));
 class Glow {
     constructor() { this.cutAt = -1e12; this.pulseAt = -1e12; this.greenOn = false; }
     /** -> { green, red, halo, haloGreen, wedge } opacities 0..1. */
-    update(rpm, now, greenEnabled) {
+    update(rpm, now, greenEnabled, redline) {
+        const GLOW = glowAt(redline);
         const out = { green: 0, red: 0, halo: 0, haloGreen: 0, wedge: 0 };
         if (!num(rpm)) { this.greenOn = false; return out; }
         if (rpm >= GLOW.cutOn) {

@@ -7,6 +7,7 @@
  *   input = { signals (mt_vista_state signalsOf), wingMap (the live map is in the track page's wing now), page, cfg (mt_brackets_state configOf), demo, night, get }
  */
 const C = require('./mt_config');
+const Rl = require('./mt_redline');
 const F = require('./mt_fonts');
 const Fm = require('./mt_format');
 const G = require('./mt_brackets_geom');
@@ -98,7 +99,7 @@ let carPic = null;
 const car = () => carPic || (carPic = png.decode(Buffer.from(require('./mt_vista_art').car, 'base64')).data);
 
 /** Every setting build() reads: see mt_engine.js. */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'brkShape', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkDial', 'brkFlipG', 'brkLowL', 'brkLowR', 'brkTrackL', 'brkTrackR', 'brkColor', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', '_petrol'];
+const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'brkShape', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkDial', 'brkFlipG', 'brkLowL', 'brkLowR', 'brkTrackL', 'brkTrackR', 'brkColor', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', '_petrol'];
 const TITLES = { vehicle: 'VEHICLE', map: 'MAP', media: 'MUSIC', tpms: 'TIRES', track: 'TRACK' };
 const numeric = (s) => /^[-+–\d.,:%°/\sFmipsgG]+$/.test(s);
 
@@ -138,8 +139,8 @@ function build(input) {
     U.bg = { u_bright: B1, u_base: [black, black, r3(black * 1.15)], u_gearWin: C.stripWindow(get), u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow), u_map: [page === 'map' ? 1 : wing === 'left' ? 2 : wing === 'right' ? 3 : 0], u_boom: boom, u_wing: [forged ? 1 : 0] };
 
     /* the brackets, and the numbers over them */
-    const calmph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null, hot = rpm !== null && rpm >= G.REV.red, fast = Vs.tooFast(s);
-    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], both = { u_bright: B1, u_light: light, u_deep: deep, u_hot: [cfg.glow ? 1 : 0], u_boom: boom, u_track: [onEdge ? 1 : 0, onEdge && input.flash ? 0.25 : 1], u_look: [cfg.shape === 'arc' ? 0 : 1, forged ? 3 : cfg.shape === 'carbon' ? 2 : cfg.shape === 'curve' ? 1 : 0] };
+    const calmph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null, Z = Rl.of(get), zone = Rl.zone(get, G.REV.max), hot = rpm !== null && rpm >= Z.red, fast = Vs.tooFast(s);
+    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], both = { u_bright: B1, u_zone: zone, u_light: light, u_deep: deep, u_hot: [cfg.glow ? 1 : 0], u_boom: boom, u_track: [onEdge ? 1 : 0, onEdge && input.flash ? 0.25 : 1], u_look: [cfg.shape === 'arc' ? 0 : 1, forged ? 3 : cfg.shape === 'carbon' ? 2 : cfg.shape === 'curve' ? 1 : 0] };
     U.speedo = Object.assign({ u_val: onEdge ? lit(rpm, G.REV.max) : lit(calmph === DASH ? null : s.speedMph, G.SPEED.max) }, both); U.revs = Object.assign({ u_val: lit(rpm, G.REV.max) }, both);
     // the track page has the speed and the gear in its middle
     const wide = put('speed', calmph, track ? 960 : at.speed[0], track ? 424 : at.speed[1], 'center', track ? 92 : at.speed[2], fast ? St.RED : dim(calmph, sport ? tone[0] : TXT));
@@ -204,14 +205,14 @@ function build(input) {
     }
 
     /* the center */
-    const m = U.mid = { u_bright: B1, u_doors: ['FL', 'FR', 'RL', 'RR'].map(isOpen), u_lids: [isOpen('hood'), isOpen('trunk')], u_page: [track ? 4 : page === 'tpms' ? 2 : page === 'media' ? 3 : 1], u_rev: onEdge ? [-2] : track ? lit(rpm, G.REV.max) : [-1], u_tires: [at.tireX], u_warn: W.map((w, i) => (psi[i] === DASH ? 3 : lv[i])), u_accent: page === 'media' && cover ? Cv.vec(cover.colors.a, 0.66) : light, u_tint: tint ? Cv.vec(tint.a, 0.5).concat(0.42) : [0, 0, 0, 0], u_song: [-1, cover ? 1 : 0, song ? 1 : 0] };
+    const m = U.mid = { u_bright: B1, u_zone: zone, u_doors: ['FL', 'FR', 'RL', 'RR'].map(isOpen), u_lids: [isOpen('hood'), isOpen('trunk')], u_page: [track ? 4 : page === 'tpms' ? 2 : page === 'media' ? 3 : 1], u_rev: onEdge ? [-2] : track ? lit(rpm, G.REV.max) : [-1], u_tires: [at.tireX], u_warn: W.map((w, i) => (psi[i] === DASH ? 3 : lv[i])), u_accent: page === 'media' && cover ? Cv.vec(cover.colors.a, 0.66) : light, u_tint: tint ? Cv.vec(tint.a, 0.5).concat(0.42) : [0, 0, 0, 0], u_song: [-1, cover ? 1 : 0, song ? 1 : 0] };
     if (page === 'vehicle') St.spare(cfg, s, 4, page).forEach((g, i) => {
         const y = G.CALL.y[i >> 1], al = i % 2 ? 'left' : 'right', x = i % 2 ? G.CALL.right : G.CALL.left;
         pair(g.text, g.unit, x, y, al, 38, 19, lvTone(g.level, TXT)); say('b', g.label, x, y + 25, al, 16, DIM);
     });
     if (page === 'tpms') ['FRONT LEFT', 'FRONT RIGHT', 'REAR LEFT', 'REAR RIGHT'].forEach((name, i) => { const x = 960 + (i % 2 ? 1 : -1) * at.tireX, y = G.TIRE.y[i >> 1]; pair(psi[i], ' psi', x, y, 'center', 44, 20, wheel(i)[1]); say('b', name, x, y + 28, 'center', 15, lv[i] ? '#ffb4ae' : DIM); });
     if (track) {
-        [0, 2, 4, 6].forEach((v) => { const u = v * 1000 / G.REV.max, h = G.FORGED.foot - u * (G.FORGED.foot - G.FORGED.top), q = onEdge ? [G.forgedX(G.FORGED.inner, h) + 32, h] : G.trackPoint(u, -32); [q[0], G.W - q[0]].forEach((x) => say('b', String(v), x, q[1] + 9, 'center', onEdge ? 29 : 25, v * 1000 >= G.REV.red ? St.RED : '#dbe4f0')); });
+        [0, 2, 4, 6].forEach((v) => { const u = v * 1000 / G.REV.max, h = G.FORGED.foot - u * (G.FORGED.foot - G.FORGED.top), q = onEdge ? [G.forgedX(G.FORGED.inner, h) + 32, h] : G.trackPoint(u, -32); [q[0], G.W - q[0]].forEach((x) => say('b', String(v), x, q[1] + 9, 'center', onEdge ? 29 : 25, v * 1000 >= Z.red ? St.RED : '#dbe4f0')); });
         say('r', 'mph', 960 + wide / 2 + 14, 424, 'left', 24, DIM); say('r', 'RPM × 1000', 960, 506, 'center', 16, DIM);
     }
     if (page === 'media' && !song) say('b', 'No media', 960, 320, 'center', 44, DIM);

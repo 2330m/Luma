@@ -66,6 +66,7 @@ uniform vec3 u_fill;
 uniform vec3 u_line;     // the bright line along the groove
 uniform vec3 u_needle;
 uniform float u_hot;     // 1: red at the foot
+uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut's mark are on the revs' scale, 0..1 (mt_redline.js)
 uniform vec2 u_revs;     // 1: it shows the revs, with shift marks; how bright those are (they flash near the cut)
 uniform sampler2D u_sheet;
 void main() {
@@ -89,21 +90,21 @@ void main() {
             acc = over(acc, body, cov(d));
             acc = over(acc, vec3(0.0), 0.80 * cov(max(abs(s - 9.5) - 6.0, d)));
             acc = over(acc, ${rgb('#66738a')}, 0.75 * cov(max(abs(s - 16.0) - 0.7, d)));
-            // filled up to the value, falling off inward; with revs a little brighter from 4,500 to 6,000
-            acc = over(acc, u_fill, (0.82 + 0.12 * u_revs.x * clamp((u_val - ${at(4500)}) * ${f(R.max / 1500)}, 0.0, 1.0)) * on * step(13.0, s) * exp(-fall * fall * 0.0020) * cov(d));
+            // filled up to the value, falling off inward; with revs a little brighter before the redline
+            acc = over(acc, u_fill, (0.82 + 0.12 * u_revs.x * clamp((u_val - u_zone.y + ${at(1500)}) * ${f(R.max / 1500)}, 0.0, 1.0)) * on * step(13.0, s) * exp(-fall * fall * 0.0020) * cov(d));
             acc = over(acc, u_line, on * cov(max(abs(s - 16.0) - 1.1, d)));
             float foot = u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0);
             acc = over(acc, ${RED}, foot * 0.55 * step(0.0, s) * exp(-fall * fall * 0.0045) * cov(d));
             acc = over(acc, ${RED}, foot * cov(max(abs(s - 9.5) - 3.6, d)));
             acc = over(acc, ${RED}, u_hot * cov(max(abs(q.y - 523.5) - 1.3, max(16.0 - s, d))));
             if (u_val >= 0.0) acc = over(acc, u_needle, clamp(1.9 - (s - 9.0) * 0.036, 0.0, 1.0) * cov(max(abs(past - 2.5) - 3.4, max(9.0 - s, d + 1.5))));
-            // the shift marks lie in the groove: two yellow dashes from ${R.shift} revs, red from ${R.red} on; bright as they are reached. A white line where the fuel is cut
-            if (u_revs.x > 0.5 && u > ${at(R.shift)} && u < 1.0 && s < 17.0) {
-                float h = step(${at(R.red)}, u), k = (u - ${at(R.shift)}) * ${L}, len = ${f((R.red - R.shift) / R.max * G.LEN)}, lit = u_val < 0.0 ? 0.0 : step(mix(${at(R.shift)}, ${at(R.red)}, h), u_val + 0.0001) * u_revs.y;
+            // the shift marks lie in the groove: two yellow dashes before the redline, red from there on; bright as they are reached. A white line where the fuel is cut
+            if (u_revs.x > 0.5 && u > u_zone.x && u < 1.0 && s < 17.0) {
+                float h = step(u_zone.y, u), k = (u - u_zone.x) * ${L}, len = (u_zone.y - u_zone.x) * ${L}, lit = u_val < 0.0 ? 0.0 : step(mix(u_zone.x, u_zone.y, h), u_val + 0.0001) * u_revs.y;
                 vec3 m = h > 0.5 ? ${RED} : ${rgb('#ffc21a')};
-                float cut = h > 0.5 ? 1.5 - (u - ${at(R.red)}) * ${L} : max(1.5 - abs(k - len * 0.5), k - len + 1.0), e = max(max(abs(s - 9.5) - 3.8, cut), d);
+                float cut = h > 0.5 ? 1.5 - (u - u_zone.y) * ${L} : max(1.5 - abs(k - len * 0.5), k - len + 1.0), e = max(max(abs(s - 9.5) - 3.8, cut), d);
                 acc = over(acc, mix(m * 0.72, m, lit), cov(e));
-                acc = over(acc, vec3(1.0), cov(max(abs(u - ${at(R.cut)}) * ${L} - 1.3, max(abs(s - 9.5) - 5.5, d))));
+                acc = over(acc, vec3(1.0), cov(max(abs(u - u_zone.z) * ${L} - 1.3, max(abs(s - 9.5) - 5.5, d))));
             }
             acc = over(acc, mix(${rgb('#5d6673')}, ${rgb('#eef2f7')}, bend), cov(max(abs(i + 1.3) - 1.1, d)));
             acc = over(acc, mix(${rgb('#4a515c')}, ${rgb('#c4ccd7')}, bend), cov(max(abs(o + 0.9) - 0.8, d)));

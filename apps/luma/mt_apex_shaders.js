@@ -55,6 +55,7 @@ uniform vec3 u_s0;       // the scale's colours
 uniform vec3 u_s1;
 uniform vec3 u_s2;
 uniform vec3 u_glow;     // the blade's light
+uniform vec3 u_zone;     // x where the yellow line, the red zone and the fuel cut's mark are (mt_redline.js)
 uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
@@ -66,21 +67,22 @@ void main() {
     // the distance to the band: under 0 inside
     float d = max(max((up - p.y) * cs, (p.y - up - ${f(T.bar)}) * cs), max(${f(T.x0)} + (p.y - ${f(n0.y)}) * ${f(-n0.s / n0.c)} - p.x, p.x - ${f(T.x1)}));
     if (d < 1.5) {
-        float red = step(${f(px(T.red))}, p.x);
+        float red = step(u_zone.y, p.x), x = ${f(T.x0)} + (p.x - ${f(T.x0)}) * ${f(px(T.red) - T.x0)} / (u_zone.y - ${f(T.x0)});      // x: the scale's colours end where the red begins
         acc = vec4(mix(${rgb('#161a22')}, ${rgb('#26070b')}, red), mix(0.88, 1.0, red));
         float lit = u_len.y * cov(q.x);
-        vec3 c = mix(u_s0, u_s1, seg(${f(stop(0))}, ${f(1 / (stop(0.48) - stop(0)))}, p.x));
-        c = mix(c, u_s2, seg(${f(stop(0.48))}, ${f(1 / (stop(0.66) - stop(0.48)))}, p.x));
-        c = mix(c, ${rgb('#ef4444')}, seg(${f(stop(0.66))}, ${f(1 / (stop(0.75) - stop(0.66)))}, p.x));
+        vec3 c = mix(u_s0, u_s1, seg(${f(stop(0))}, ${f(1 / (stop(0.48) - stop(0)))}, x));
+        c = mix(c, u_s2, seg(${f(stop(0.48))}, ${f(1 / (stop(0.66) - stop(0.48)))}, x));
+        c = mix(c, ${rgb('#ef4444')}, seg(${f(stop(0.66))}, ${f(1 / (stop(0.75) - stop(0.66)))}, x));
         acc = over(acc, c, lit);
         vec2 g = vec2(mod(p.x - ${f(T.x0 - 7)}, 14.0) - 7.0, mod(p.y - ${f(T.top - 4.5)}, 9.0) - 4.5);
         acc = over(acc, vec3(0.0), 0.36 * max(clamp(1.2 - abs(g.x), 0.0, 1.0), clamp(1.2 - abs(g.y), 0.0, 1.0)));
         acc = over(acc, u_glow, 0.40 * lit * clamp(1.0 + q.x / 56.0, 0.0, 1.0));
+        acc = over(acc, ${rgb('#ffc21a')}, cov(max(max(u_zone.x - p.x, p.x - u_zone.y), (p.y - up) * cs - 9.0)));
         acc *= cov(d);
         acc = over(acc, vec3(1.0), 0.26 * cov(abs(d + 0.4) - 0.6));
     }
     float s = texture2D(u_sheet, v_uv).r;
-    vec3 ink = p.x > 1390.0 && p.y > 194.0 ? ${rgb('#94a3b8')} : p.x > ${f(px(T.red) - 14)} && abs(p.x - ${f(px(T.cut))}) > 4.0 ? ${rgb('#ff4a43')} : ${rgb('#eef2f8')};
+    vec3 ink = p.x > 1390.0 && p.y > 194.0 ? ${rgb('#94a3b8')} : p.x > u_zone.y - 14.0 && abs(p.x - u_zone.z) > 4.0 ? ${rgb('#ff4a43')} : ${rgb('#eef2f8')};
     acc = over(acc, ink, s);
     if (u_len.y > 0.5 && abs(q.x) < 26.0 && q.y > -26.0 && q.y < u_len.x + 26.0) {
         float over_ = max(max(-q.y - 3.0, q.y - u_len.x - 3.0), 0.0), k = max(abs(q.x) - 4.0, 0.0);
@@ -112,7 +114,7 @@ void main() {
 `;
 }
 
-/** The box round the rpm: red from 6,000. */
+/** The box round the rpm: red from the redline on. */
 function rpmBox() {
     return HEAD + BOX + `
 uniform float u_hot;

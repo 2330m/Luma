@@ -6,7 +6,7 @@
 const B = require('./mt_brackets_geom');
 
 const W = 1920, FORGED = B.FORGED, LEN = FORGED.foot - FORGED.top;
-const REV = { max: 8000, step: 1000, shift: 5500, red: 6000, cut: 6500 }, SPEED = { max: 160, step: 20 }, STEPS = 8;
+const REV = { max: 8000, step: 1000 }, SPEED = { max: 160, step: 20 }, STEPS = 8;
 const RECT_L = { x: 476, y: 66, w: 232, h: 512 }, RECT_R = { x: W - 708, y: 66, w: 232, h: 512 };
 /** The scale's five numbers, from the foot up: where each stands (its middle, its baseline); and the words under the right one. */
 const NUMBERS = [[663, 563], [629, 447], [594, 323], [631, 196], [668, 96]], UNDER = [541, 565];

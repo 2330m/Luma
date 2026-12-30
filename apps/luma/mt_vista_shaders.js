@@ -131,9 +131,10 @@ function arc() {
 uniform float u_zero;    // where the revs begin, 0..1
 uniform vec4 u_ev;       // the electric part that is lit: from, to; its colour: 1 driving, -1 regenerating; 1: a car that has it
 uniform vec2 u_rev;      // where the revs are, 0..1; 1: there are any
-uniform vec3 u_r0;       // their colour at the zero and at 5,000
+uniform vec3 u_r0;       // their colour at the zero and where the yellow begins
 uniform vec3 u_r1;
 uniform vec3 u_tip;
+uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut's mark are, as parts of the revs' scale (mt_redline.js)
 uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
@@ -142,11 +143,12 @@ void main() {
     m = ${f(-A.bow / L)} * (1.0 - 2.0 * k); l = 1.0 / sqrt(1.0 + m * m); o = (${f(A.y)} - ${f(A.bow)} * k * (1.0 - k) - p.y) * l;
     k -= o * m * l / ${f(L)};
     m = ${f(-A.bow / L)} * (1.0 - 2.0 * k); l = 1.0 / sqrt(1.0 + m * m); o = (${f(A.y)} - ${f(A.bow)} * k * (1.0 - k) - p.y) * l;
-    float u = ${f(L)} / l, z = u_zero, part = 1.0 - z, red = z + part * ${f(A.red / A.max)}, warm = z + part * ${f(A.warm / A.max)}, cut = z + part * ${f(A.cut / A.max)};
+    float u = ${f(L)} / l, z = u_zero, part = 1.0 - z, red = z + part * u_zone.y, warm = z + part * u_zone.x, cut = z + part * u_zone.z;
     float ends = max(-k, k - 1.0) * u, band = max(abs(o) - ${f(A.half)}, ends), split = z > 0.01 ? cov(1.2 - abs(k - z) * u) : 1.0;
     vec4 acc = over(vec4(0.0), vec3(1.0), 0.08 * cov(max(abs(o + 13.0) - 2.0, ends)));
     acc = over(acc, k > red ? ${rgb('#7a2329')} : mix(${rgb('#5a6472')}, ${rgb('#414b59')}, clamp(0.5 - o / 18.0, 0.0, 1.0)), (k > red ? 1.0 : 0.75) * cov(band) * split);
     acc = over(acc, k > red ? ${rgb('#d04444')} : vec3(1.0), (k > red ? 1.0 : 0.29) * cov(max(abs(o - 13.8) - 0.8, ends)));
+    acc = over(acc, ${rgb('#ffc21a')}, cov(max(abs(o - 13.8) - 2.2, max(warm - k, k - red) * u)));
     // the electric part
     if (u_ev.y > u_ev.x && k < z + 0.02) {
         float e = max(max(u_ev.x - k, k - u_ev.y) * u, abs(o) - ${f(A.half)}), t = k / max(z, 0.001);

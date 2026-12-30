@@ -7,6 +7,7 @@
  *   input = { signals (mt_vista_state signalsOf), cfg (mt_boomerang_state shownOf), clock, demo, night, flash, get }
  */
 const C = require('./mt_config');
+const Rl = require('./mt_redline');
 const F = require('./mt_fonts');
 const Fm = require('./mt_format');
 const G = require('./mt_boomerang_geom');
@@ -92,7 +93,7 @@ function cornerSheet(right, get) {
 function signSheet() { const s = sheet(G.SIGN_RECT), x = G.PLATE.x + G.SIGN.w / 2, y = G.PLATE.y; words(s, 'b', 'SPEED', x, y + 20, 13, 'center'); words(s, 'b', 'LIMIT', x, y + 34, 13, 'center'); return s; }
 
 /** Every setting build() reads: see mt_engine.js. */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24', '_petrol', '_bmrR', '_bmrLive'].concat(St.KEYS);
+const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24', '_petrol', '_bmrR', '_bmrLive'].concat(St.KEYS);
 const KIND = { none: 0, scales: 1, tires: 2, g: 3, trip: 4, values: 4, media: 5, map: 6 };
 const numeric = (s) => /^[-+–\d.,:%°/\sFmipsgG]+$/.test(s);
 
@@ -124,8 +125,8 @@ function build(input) {
     /* the brackets */
     const mph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null;
     const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], fill = vec(St.FILLS[cfg.fill][1]), line = vec(St.FILLS[cfg.fill][2]), needle = vec(St.NEEDLES[cfg.needle][1]), look = { u_bright: B1, u_fill: fill, u_line: line, u_needle: needle }, foot = { u_hot: [cfg.foot ? 1 : 0] };
-    const revs = Object.assign({ u_val: lit(rpm, G.REV.max), u_revs: [1, input.flash ? 0.25 : 1] }, look, foot);
-    U.brkR = revs; U.brkL = cfg.arc === 'speed' ? Object.assign({ u_val: lit(mph === DASH ? null : s.speedMph, G.SPEED.max), u_revs: [0, 1] }, look, foot) : revs;
+    const revs = Object.assign({ u_val: lit(rpm, G.REV.max), u_zone: Rl.zone(get, G.REV.max), u_revs: [1, input.flash ? 0.25 : 1] }, look, foot);
+    U.brkR = revs; U.brkL = cfg.arc === 'speed' ? Object.assign({ u_val: lit(mph === DASH ? null : s.speedMph, G.SPEED.max), u_zone: revs.u_zone, u_revs: [0, 1] }, look, foot) : revs;
 
     /* the gear and the speed */
     const gear = s.gear || DASH, M = G.MID, first = cfg.big === 'gear', where = (up) => (up ? M.big : M.low), sp = where(!first), ge = where(first);

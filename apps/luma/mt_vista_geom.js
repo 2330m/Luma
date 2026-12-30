@@ -14,7 +14,7 @@ const BAR = { y: 556, h: 11, x: [80, 286], w: 170, parts: 4, wide: 376, widePart
  * The gauge, one gentle arch. For a hybrid the electric power is left of the zero and the revs right of it; a petrol car's revs have all of it.
  * k: 0..1 along it. Points stand square to it: off px over its middle line.
  */
-const ARC = { x0: 1424, x1: 1848, zero: 1594, y: 462, bow: 120, half: 9, max: 7000, red: 6000, warm: 5000, cut: 6500 };
+const ARC = { x0: 1424, x1: 1848, zero: 1594, y: 462, bow: 120, half: 9, max: 7000 };
 const ARC_RECT = { x: 1406, y: 384, w: 464, h: 104 };
 const arcZero = (petrol) => (petrol ? 0 : (ARC.zero - ARC.x0) / (ARC.x1 - ARC.x0));
 const arcSlope = (k) => -ARC.bow * (1 - 2 * k) / (ARC.x1 - ARC.x0);

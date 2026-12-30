@@ -20,6 +20,7 @@ const EventEmitter = require('events');
 const C = require('./mt_config');
 const D = require('./mt_decode');
 const M = require('./mt_modes');
+const Rl = require('./mt_redline');
 const Ring = require('./mt_ring');
 const Geom = require('./mt_ring_geom');
 const Glass = require('./mt_glass');
@@ -362,8 +363,8 @@ class Engine extends EventEmitter {
         if (key === 'powertrain' && this.apex.want === 'power') this.apex.reset();
         if (key === 'glassCenter') this.glass.reset();      // the page chosen now, not the one the button went to before
         if (key === 'oneTheme' || key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) { this._meridian(); this.ready = false; this.steps = null; }
-        // Horizon's accent is in its layers and shaders: made again, at once
-        if (key === 'merAccent' && this.out && this.out.meridian) { this.out.stop(); this.out = null; }
+        // Horizon's accent and the redline are in its layers and shaders: made again, at once
+        if ((key === 'merAccent' || key === 'redline') && this.out && this.out.meridian) { this.out.stop(); this.out = null; }
         if (key === 'bcMode') this.peek.cancel();
         if (key === 'enabled' && this.get('enabled') !== false) { this.guard.reset(); }
         // the watchdog off: the fade already armed must not play out
@@ -593,7 +594,7 @@ class Engine extends EventEmitter {
         const rpm = num(t.rpm) ? this.spring.step(t.rpm, dt) : null;
         const dn = this.get('nightDim') || 'auto';
         const night = dn === 'on' || (dn === 'auto' && t.dayNight === 'night');
-        const live = this._mapLive(now), glow = this.ring.glow.update(rpm, now, this.get('ringGreen') !== false);
+        const live = this._mapLive(now), glow = this.ring.glow.update(rpm, now, this.get('ringGreen') !== false, Rl.of(this.get));
         if (this.design === 'glass') {
             this.glass.update(now, this._first('glass'), this._mapPlaying(), live, !!t.tyreP);
             const lent = this._lent(now), m = lent && lent.media;
@@ -705,7 +706,7 @@ class Engine extends EventEmitter {
     }
     _wingLive(now) { return (this.design === 'brackets' || (this.design === 'boomerang' && BoomerangState.mapSide(BoomerangState.wantOf(this.get)) !== null)) && this._brkSettled(now) && this._brkSlot() !== BracketsGeom.MAP && this._mapPlaying() && !!this.mapGood; }
     /** The shift marks go dark in turn, under three times a second, from just below the cut on. */
-    _shiftFlash(rpm, now) { return (this.design === 'boomerang' || this.brackets.shown === 'track') && num(rpm) && rpm >= BracketsGeom.REV.cut - 100 && Math.floor(now / 200) % 2 === 1; }
+    _shiftFlash(rpm, now) { return (this.design === 'boomerang' || this.brackets.shown === 'track') && num(rpm) && rpm >= Rl.of(this.get).flash && Math.floor(now / 200) % 2 === 1; }
     /** Whether a g meter is on the cluster now: only then are its values asked for, many times a second. */
     _wantsG() {
         if (this.design === 'apex') return this.apexGet.rows.indexOf('gforce') >= 0;

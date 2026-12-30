@@ -8,6 +8,7 @@
  *   input = { signals (mt_vista_state signalsOf), page, cfg (configOf), full (the phone's picture is the large one), demo, night, get }
  */
 const C = require('./mt_config');
+const Rl = require('./mt_redline');
 const F = require('./mt_fonts');
 const Fm = require('./mt_format');
 const G = require('./mt_vista_geom');
@@ -153,7 +154,7 @@ function dusk() {
 const car = () => carPic || (carPic = png.decode(Buffer.from(require('./mt_vista_art').car, 'base64')).data);
 
 /** Every setting build() reads: see mt_engine.js. */
-const SETTINGS = ['brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaMap', 'vistaTurn', 'vistaInset', 'vistaColor', 'vistaSport', 'vistaLimit', 'vistaCover', 'vistaSharp', '_petrol'];
+const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaMap', 'vistaTurn', 'vistaInset', 'vistaColor', 'vistaSport', 'vistaLimit', 'vistaCover', 'vistaSharp', '_petrol'];
 const numeric = (s) => /^[-+–\d.,:%°\sFmipsgG]+$/.test(s);
 
 function build(input) {
@@ -218,10 +219,10 @@ function build(input) {
     const gear = Ax.gearText(s), badge = Gs.resolveBadge(s.mode), names = badge.label.split(' ').length === 2 && width('b', badge.label, 18) > 96 ? badge.label.split(' ') : [badge.label];
     put('gear', gear, G.HEAD.gear, G.HEAD.y, 'left', 60, dim(gear, '#f7f8fb'));
     names.forEach((t, i) => put('mode' + i, t, G.HEAD.mode, G.HEAD.y - (names.length - 1 - i) * 20, 'right', names.length > 1 ? 16 : 18, badge.tone, 112));
-    const rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null, hot = rpm !== null && rpm >= G.ARC.red, rev = Ax.show(rpm, '');
-    put('rpm', rev, G.HEAD.rpm, G.HEAD.y, 'right', 46, hot ? '#ffa39b' : rpm !== null && rpm >= G.ARC.warm ? St.AMBER : dim(rev, tone.light)); put('rpmUnit', 'RPM', G.HEAD.unit, G.HEAD.y, 'right', 22, hot ? St.RED : GRAY);
+    const Z = Rl.of(get), rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null, hot = rpm !== null && rpm >= Z.red, rev = Ax.show(rpm, '');
+    put('rpm', rev, G.HEAD.rpm, G.HEAD.y, 'right', 46, hot ? '#ffa39b' : rpm !== null && rpm >= Z.warn ? St.AMBER : dim(rev, tone.light)); put('rpmUnit', 'RPM', G.HEAD.unit, G.HEAD.y, 'right', 22, hot ? St.RED : GRAY);
     const z = G.arcZero(cfg.petrol), p = !cfg.petrol && num(s.ePowerPct) ? clamp(Math.round(s.ePowerPct), -100, 100) : null, way = p === null || p === 0 ? 0 : p > 0 ? 1 : -1;
-    U.arc = { u_bright: B1, u_zero: [r4(z)], u_ev: way > 0 ? [0, r4(z * p / 100), 1, 1] : way < 0 ? [r4(z * (1 + p / 100)), r4(z), -1, 1] : [0, 0, 0, cfg.petrol ? 0 : 1], u_rev: [rpm === null ? 0 : r4(G.arcRev(rpm, cfg.petrol)), rpm !== null && rpm > 60 ? 1 : 0],
+    U.arc = { u_bright: B1, u_zone: Rl.zone(get, G.ARC.max), u_zero: [r4(z)], u_ev: way > 0 ? [0, r4(z * p / 100), 1, 1] : way < 0 ? [r4(z * (1 + p / 100)), r4(z), -1, 1] : [0, 0, 0, cfg.petrol ? 0 : 1], u_rev: [rpm === null ? 0 : r4(G.arcRev(rpm, cfg.petrol)), rpm !== null && rpm > 60 ? 1 : 0],
         u_r0: vec(sport ? '#3f78c8' : '#b48a5e').map((v, i) => (sport || cfg.color === 'bronze' ? v : r3(vec(tone.edge)[i] * 0.72))), u_r1: vec(tone.edge), u_tip: vec(hot ? St.RED : sport ? '#8db9ff' : cfg.color === 'bronze' ? '#ffc79a' : tone.light) };
     if (!cfg.petrol) { const q = G.arcPoint(z * 0.5, -32); put('power', p === null ? DASH : Math.abs(p) + '%', q[0] + 4, q[1] + 6, 'center', 19, way > 0 ? St.EV : way < 0 ? St.REGEN : LABEL); }
 

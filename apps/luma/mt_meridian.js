@@ -14,6 +14,7 @@
 const os = require('os');
 const path = require('path');
 const C = require('./mt_config');
+const Rl = require('./mt_redline');
 const nav = require('./mer_nav');
 const { Feed } = require('./mer_feed');
 const { Media } = require('./mer_media');
@@ -122,6 +123,7 @@ class MeridianCore {
         }
         return this.loan;
     }
+    redline() { return Rl.of((k) => this.o.settings.get(k)).red; }
     /* the car says that it is switched off (also: nobody is in it) */
     carOff() { return this.feed.isOff(); }
 
@@ -145,7 +147,7 @@ class MeridianOut {
     }
     start() {
         if (this.theme) return;
-        this.theme = new Theme({ app: C.RENDERER.app, socket: this.o.socket || C.RENDERER.socket, atlas: lettering(), log: this.log, accent: this.core.model.accent() });
+        this.theme = new Theme({ app: C.RENDERER.app, socket: this.o.socket || C.RENDERER.socket, atlas: lettering(), log: this.log, accent: this.core.model.accent(), redline: this.core.redline() });
         this.core.out = this; this.core.media.again(); this.connectAt = mono(); this.theme.connect();
         this.timer = setInterval(this.o.guard('meridian tick', () => this.tick()), TICK);
     }

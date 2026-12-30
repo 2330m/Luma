@@ -19,7 +19,7 @@ function tachNormal(t) {
     for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (p[1] + c * m < upper(p[0] - s * m) + TACH.bar) lo = m; else hi = m; }
     return { x: p[0], y: p[1], c, s, len: hi, ex: p[0] - s * hi, ey: p[1] + c * hi };
 }
-/** Eleven shift lights: from FROM rpm one more every STEP, the last at the fuel cut. */
+/** Eleven shift lights: from 1,500 rpm under the redline (FROM, where it is 6,000) one more every PER, the last 500 over it. */
 const LEDS = { x: 740, y: 42, step: 44, r: 8, n: 11, from: 4500, per: 200 }, LEDS_RECT = { x: 712, y: 14, w: 496, h: 56 };
 /** The rpm in figures: left of BMW's AUTO H and under the dash's edge. */
 const BOX = { x: 1540, y: 106, w: 204, h: 98, r: 8 }, BOX_RECT = { x: 1536, y: 102, w: 212, h: 106 };

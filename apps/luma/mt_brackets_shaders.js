@@ -89,6 +89,7 @@ uniform float u_val;     // how far it is lit, 0..1; below 0: no value
 uniform vec3 u_light;    // the colour, and the deep one at the top
 uniform vec3 u_deep;
 uniform float u_hot;     // 1: red and orange at the foot
+uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut's mark are on the revs' scale, 0..1 (mt_redline.js)
 uniform sampler2D u_sheet;
 vec3 lit(float u) {
     vec3 c = mix(u_light, u_deep, clamp((u - 0.34) * 1.515, 0.0, 1.0));
@@ -110,7 +111,7 @@ void main() {
         float o = (xo + 55.0 * up + 58.0 * dn - q.x) * c, s = (q.x - xs - 52.0 * up - 48.0 * dn) * c, i = (q.x - xi - 26.0 * up - 20.0 * dn) * c;
         float u = (${f(G.FORGED.foot)} - q.y) * ${f(1 / (G.FORGED.foot - G.FORGED.top))}, d = max(max(o, i), max(${f(G.FORGED.y0)} - q.y, q.y - ${f(G.FORGED.y1)}));
         if (o > 40.0 || i > 26.0) { gl_FragColor = vec4(0.0); return; }
-        float n = mix(${f(G.SPEED.max / G.SPEED.step)}, ${f(R.max / R.step)}, right), red = mix(9.0, ${f(R.red / R.max)}, right), past = (u - u_val) * ${f(G.FORGED.foot - G.FORGED.top)};
+        float n = mix(${f(G.SPEED.max / G.SPEED.step)}, ${f(R.max / R.step)}, right), red = mix(9.0, u_zone.y, right), past = (u - u_val) * ${f(G.FORGED.foot - G.FORGED.top)};
         float bend = 1.0 / (1.0 + (q.y - 270.0) * (q.y - 270.0) * 0.00012), ends = clamp((q.y - 74.0) * 0.03, 0.0, 1.0) * clamp((529.0 - q.y) * 0.03, 0.0, 1.0), on = u_val < 0.0 ? 0.0 : cov(past), soft = u_val < 0.0 ? 0.0 : clamp(0.5 - past * 0.028, 0.0, 1.0); soft *= soft * (3.0 - 2.0 * soft);
         vec3 fire = u > red ? ${RED} : right > 0.5 && u_hot > 0.5 ? mix(${RED}, ${rgb('#ff7a2c')}, clamp(u * 5.0, 0.0, 1.0)) : lit(max(u, 0.0));
         vec4 acc = vec4(0.0);
@@ -128,22 +129,22 @@ void main() {
             acc = over(acc, fire, lf * step(0.0, s) * 0.62 * exp(-fall * fall * 0.0045) * cov(d));
             if (u_track.x > 0.5) {
                 // the track page: grey up to the revs, falling off inward and a little brighter from 4,500 to 6,000, a white line along the groove, and a red needle
-                acc = over(acc, ${rgb('#a3a8b0')}, (0.80 + 0.12 * clamp((u_val - ${f(4500 / R.max)}) * ${f(R.max / 1500)}, 0.0, 1.0)) * on * step(13.0, s) * exp(-fall * fall * 0.0022) * cov(d));
+                acc = over(acc, ${rgb('#a3a8b0')}, (0.80 + 0.12 * clamp((u_val - u_zone.y + ${f(1500 / R.max)}) * ${f(R.max / 1500)}, 0.0, 1.0)) * on * step(13.0, s) * exp(-fall * fall * 0.0022) * cov(d));
                 acc = over(acc, ${rgb('#e5e7eb')}, on * cov(max(abs(s - 16.0) - 1.1, d)));
                 if (u_val >= 0.0) acc = over(acc, ${rgb('#ff1f12')}, clamp(1.9 - (s - 9.0) * 0.036, 0.0, 1.0) * cov(max(abs(past - 2.5) - 3.4, max(9.0 - s, d + 1.5))));
             }
             vec3 core = mix(fire, vec3(1.0), 0.85 * clamp((past + 12.0) * 0.08, 0.0, 1.0) * on * (1.0 - u_track.x));
-            float zone = right * step(${f(G.SHIFT / R.max)}, u) * step(u, 1.0);
+            float zone = right * step(u_zone.x, u) * step(u, 1.0);
             acc = over(acc, core, l * (1.0 - zone) * cov(max(abs(s - 9.5) - 3.6, d)));
-            // the shift marks lie in the same groove: two yellow dashes from ${G.SHIFT} revs, red from ${R.red} on; bright as they are reached
+            // the shift marks lie in the same groove: two yellow dashes before the redline, red from there on; bright as they are reached
             if (zone > 0.5) {
-                float h = step(red, u), at = (u - ${f(G.SHIFT / R.max)}) * ${f(G.FORGED.foot - G.FORGED.top)}, len = ${f((R.red - G.SHIFT) / R.max * (G.FORGED.foot - G.FORGED.top))}, on2 = u_val < 0.0 ? 0.0 : step(mix(${f(G.SHIFT / R.max)}, red, h), u_val + 0.0001) * u_track.y;
+                float h = step(red, u), at = (u - u_zone.x) * ${f(G.FORGED.foot - G.FORGED.top)}, len = (u_zone.y - u_zone.x) * ${f(G.FORGED.foot - G.FORGED.top)}, on2 = u_val < 0.0 ? 0.0 : step(mix(u_zone.x, red, h), u_val + 0.0001) * u_track.y;
                 vec3 c = h > 0.5 ? ${RED} : ${rgb('#ffc21a')};
                 float cut = h > 0.5 ? 1.5 - (u - red) * ${f(G.FORGED.foot - G.FORGED.top)} : max(1.5 - abs(at - len * 0.5), at - len + 1.0), k = max(max(abs(s - 9.5) - 3.8, cut), d);
                 acc = over(acc, c, 0.60 * on2 * exp(-max(k, 0.0) * max(k, 0.0) * 0.02) * cov(d)); acc = over(acc, mix(c * 0.72, c, on2), cov(k));
             }
             acc = over(acc, ${RED}, u_hot * cov(max(abs(q.y - 523.5) - 1.3, max(16.0 - s, d))));
-            if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - ${f(R.cut / R.max)}) * ${f(G.FORGED.foot - G.FORGED.top)} - 1.3, max(abs(s - 9.5) - 5.5, d))));
+            if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - u_zone.z) * ${f(G.FORGED.foot - G.FORGED.top)} - 1.3, max(abs(s - 9.5) - 5.5, d))));
             acc = over(acc, mix(${rgb('#5d6673')}, ${rgb('#eef2f7')}, bend), cov(max(abs(i + 1.3) - 1.1, d)));
             acc = over(acc, mix(${rgb('#4a515c')}, ${rgb('#c4ccd7')}, bend), cov(max(abs(o + 0.9) - 0.8, d)));
         }
@@ -162,7 +163,7 @@ void main() {
     float len = mix(${f(A.len)}, ${f(G.BOOM.len)}, u_boom), u = u_boom > 0.5 ? at.x / len : atan(-e.y, -e.x) * ${f(0.5 / A.half)} + 0.5;
     float d = u < 0.0 ? length(q - ${v2(G.FOOT[0], G.FOOT[1])}) : u > 1.0 ? length(q - mix(${v2(G.TOP[0], G.TOP[1])}, ${v2(G.BOOM.b[0], G.BOOM.b[1])}, u_boom)) : abs(o);
     vec3 band = mix(vec3(${f(A.fill)}, ${f(A.recess)}, ${f(A.chrome)}), vec3(${f(G.BOOM.fill)}, ${f(G.BOOM.recess)}, ${f(G.BOOM.chrome)}), u_boom);      // the light, the recess, the chrome
-    float n = mix(${f(G.SPEED.teeth)}, ${f(R.teeth)}, right), red = mix(9.0, ${f(R.red / R.max)}, right), past = (u - u_val) * len;
+    float n = mix(${f(G.SPEED.teeth)}, ${f(R.teeth)}, right), red = mix(9.0, u_zone.y, right), past = (u - u_val) * len;
     vec4 acc = over(vec4(0.0), ${RED}, 0.60 * pool);
     // the teeth: each is ${G.SPEED.max / G.SPEED.teeth} mph or ${R.max / R.teeth} revs, and lights up as it is passed
     if (u_look.x < 0.5 && o < -19.0 && u > 0.0 && u < 1.0) {
@@ -177,7 +178,7 @@ void main() {
     if (u_look.y > 1.5) {
         // carbon: a glow at both edges, a silver rim, the weave with notches, and the light as a strip along the inner side
         vec3 side = right > 0.5 ? mix(${RED}, ${rgb('#7d8796')}, clamp(u * 1.5, 0.0, 1.0)) : mix(${RED}, u_light, clamp((u - 0.10) * 4.0, 0.0, 1.0));
-        float k = u * n, i = floor(k + 0.5), y = abs(u - i / n) * ${f(A.len)}, on = step(i / n, u_val), mark = step(0.5, i) * step(i, n - 0.5) * (1.0 - right * step(abs(i / n - ${f(R.cut / R.max)}), 0.01)), away = max(d - 22.0, 0.0);
+        float k = u * n, i = floor(k + 0.5), y = abs(u - i / n) * ${f(A.len)}, on = step(i / n, u_val), mark = step(0.5, i) * step(i, n - 0.5) * (1.0 - right * step(abs(i / n - u_zone.z), 0.01)), away = max(d - 22.0, 0.0);
         if (u_hot < 0.5) side = u_light;
         acc = over(acc, side, 0.55 * exp(-away * away * 0.006) * clamp(1.25 - u, 0.25, 1.0));
         acc = over(acc, mix(mix(mix(${rgb('#94a3b8')}, ${rgb('#f1f5f9')}, clamp(u * 2.0, 0.0, 1.0)), ${rgb('#64748b')}, clamp(u * 2.0 - 1.0, 0.0, 1.0)), ${rgb('#f87171')}, u_hot * clamp(1.0 - u * 6.0, 0.0, 1.0)), cov(d - 22.5));
@@ -188,7 +189,8 @@ void main() {
             if (u > red) body = mix(body, ${rgb('#7a1016')}, 0.62);
             acc = over(acc, body, cov(d - 19.0));
             acc = over(acc, mix(${rgb('#8f9bb0')}, ${rgb('#f8fafc')}, on), mark * cov(max(abs(y - (o + 5.0) * 0.30) - 1.3, abs(o - 5.0) - 10.0)));
-            if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - ${f(R.cut / R.max)}) * len - 1.5, abs(o) - 19.0)));
+            if (right > 0.5) acc = over(acc, ${rgb('#ffc21a')}, cov(max(abs(o - 16.0) - 2.5, max(u_zone.x - u, u - red) * len)));
+            if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - u_zone.z) * len - 1.5, abs(o) - 19.0)));
             if (u > 0.0 && u < 1.0) acc = over(acc, vec3(1.0), 0.10 * cov(abs(o + 13.5) - 4.0));
         }
         if (u_val > 0.003 && u > -0.03 && u < 1.03) {
@@ -221,7 +223,8 @@ void main() {
             acc = over(acc, vec3(1.0), 0.32 * cov(max(abs(o - 6.0 + u_boom) - 2.5 + u_boom, max(past, -u * 600.0))));
             acc = over(acc, vec3(0.0), 0.22 * cov(max(abs(o + 8.0 - u_boom * 2.0) - 3.0 + u_boom, max(past, -u * 600.0))));
         }
-        if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - ${f(R.cut / R.max)}) * len - 1.5, abs(o) - band.y)));
+        if (right > 0.5) acc = over(acc, ${rgb('#ffc21a')}, cov(max(abs(o - band.x + 2.5) - 2.5, max(u_zone.x - u, u - red) * len)));
+        if (right > 0.5) acc = over(acc, vec3(1.0), cov(max(abs(u - u_zone.z) * len - 1.5, abs(o) - band.y)));
         if (u_val >= 0.0 && u_look.x < 0.5) {
             float k = max(abs(past) - 2.4, abs(o - 1.0) - 23.0);
             acc = over(acc, vec3(1.0), 0.35 * exp(-max(k, 0.0) * max(k, 0.0) * 0.03));
@@ -481,6 +484,7 @@ function mid() {
     const K = G.CAR, V = G.COVER, W = G.WAVE, T = G.TIRE, C = G.CALL, A = G.TRACK, R = G.REV;
     return HEAD + BOX + FROST + `
 uniform float u_page;    // 1 the car with its callouts, 2 the tires, 3 the song, 4 the track page
+uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut's mark are on the revs' scale, 0..1 (mt_redline.js)
 uniform float u_rev;     // its revs, 0..1 (-1: no value; -2: the brackets show them)
 uniform float u_tires;   // how far the tires' boxes stand from the middle
 uniform vec4 u_warn;     // a tire: 0 good, 1 amber, 2 red, 3 no value
@@ -500,8 +504,8 @@ void main() {
         vec2 e = vec2(960.0 - abs(p.x - 960.0), p.y) - ${v2(A.x, A.y)};
         float r = length(e), o = r - ${f(A.r)}, u = atan(-e.y, -e.x) * ${f(0.5 / A.half)} + 0.5, n = ${f(R.max / 100)};
         if (abs(o) < 26.0 && u > -0.01 && u < 1.01) {
-            float i = floor(u * n + 0.5), z = abs(u * n - i) * ${f(2 * A.half * 100 / R.max)} * r, big = 1.0 - step(0.5, mod(i, 10.0)), on = step(i / n, u_rev + 0.0001) * step(0.0, u_rev), red = step(${f(R.red / R.max - 0.0001)}, i / n);
-            vec3 c = red > 0.5 ? mix(${rgb('#7a1a20')}, ${RED}, on) : mix(${rgb('#7d889a')}, i / n > ${f(5000 / R.max - 0.0001)} ? ${rgb('#ff8a2c')} : u_accent, on);
+            float i = floor(u * n + 0.5), z = abs(u * n - i) * ${f(2 * A.half * 100 / R.max)} * r, big = 1.0 - step(0.5, mod(i, 10.0)), on = step(i / n, u_rev + 0.0001) * step(0.0, u_rev), red = step(u_zone.y - 0.0001, i / n);
+            vec3 c = red > 0.5 ? mix(${rgb('#7a1a20')}, ${RED}, on) : mix(${rgb('#7d889a')}, i / n > u_zone.x - 0.0001 ? ${rgb('#ffc21a')} : u_accent, max(on, 0.75 * step(u_zone.x - 0.0001, i / n)));
             float k = max(z - mix(1.3, 1.9, big), abs(o - mix(0.0, 3.0, big)) - mix(8.0, 12.0, big));
             acc = over(acc, c, on * 0.35 * exp(-max(k, 0.0) * max(k, 0.0) * 0.03)); acc = over(acc, c, cov(k));
         }

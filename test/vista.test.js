@@ -67,7 +67,7 @@ module.exports = {
         const a = (rpm, p) => build({ evPower: p }, { rpm }).uniforms.arc, z = G.arcZero(false);
         assert.ok(near(a(0, 0).u_rev[0], z, 1e-3) && a(0, 0).u_rev[1] === 0 && near(a(7000, 0).u_rev[0], 1, 1e-3) && near(a(9000, 0).u_rev[0], 1, 1e-3)); assert.ok(near(a(3500, 0).u_rev[0], z + (1 - z) / 2, 1e-3));
         assert.deepStrictEqual(a(0, 100).u_ev.map((x) => Math.round(x * 100) / 100), [0, 0.4, 1, 1]); assert.deepStrictEqual(a(0, -100).u_ev.map((x) => Math.round(x * 100) / 100), [0, 0.4, -1, 1]); assert.ok(near(a(0, -50).u_ev[0], z / 2, 1e-3)); assert.deepStrictEqual(a(0, 0).u_ev, [0, 0, 0, 1]);
-        const t = (rpm) => build({}, { rpm }).texts.rpm.color.slice(0, 3); assert.deepStrictEqual(t(6000), t(6500)); assert.notDeepStrictEqual(t(5990), t(6000)); assert.notDeepStrictEqual(t(4990), t(5000));
+        const t = (rpm) => build({}, { rpm }).texts.rpm.color.slice(0, 3); assert.deepStrictEqual(t(6000), t(6500)); assert.notDeepStrictEqual(t(5990), t(6000)); assert.notDeepStrictEqual(t(5490), t(5500));
         assert.ok(near(G.arcPoint(z)[0], G.ARC.zero, 0.5)); assert.deepStrictEqual([build({ evPower: null }).texts.power.text, build({ evPower: -38 }).texts.power.text], ['–', '38%']);
     },
     'warnings: what no wing shows comes back: hot oil, hot coolant, a flat tire; only the low tire has a color'() {

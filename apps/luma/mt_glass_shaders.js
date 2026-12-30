@@ -169,7 +169,7 @@ void main() {
 
 /** One wing: its painted picture, the light in the channel, the pointer, the shift light, the cards' bars, the big figures, the badge. */
 function wing() {
-    const R = G.RECT_L, a6 = G.outerX(G.scaleY(0.75)) + G.BAND[0], y6 = G.scaleY(0.75), reach = (G.BAND[1] - G.BAND[0]) * 0.767;
+    const R = G.RECT_L, reach = (G.BAND[1] - G.BAND[0]) * 0.767;
     const slope = [(G.outerX(G.BEND) - G.outerX(G.TOP)) / (G.BEND - G.TOP), (G.outerX(G.BOT) - G.outerX(G.BEND)) / (G.BOT - G.BEND)];
     const lean = (k) => 1 / Math.sqrt(1 + k * k), CORNER = 32.8;
     // the glass's outer corner: the middle of its rounding, and the way along both edges from there
@@ -206,7 +206,7 @@ function wing() {
     }`;
     };
     return HEAD + `
-uniform float u_side;    // -1 left, 1 right
+uniform vec2 u_side;     // -1 left, 1 right; 1: the red begins elsewhere than in the painted picture
 uniform vec2 u_halo;     // right: the green shift light, and the red one's bright middle; -1 none
 uniform vec3 u_near;     // the wing's light: at the pointer, under it, at the scale's end
 uniform vec3 u_body;
@@ -217,16 +217,16 @@ uniform vec4 u_c1;
 uniform vec2 u_ratio;
 uniform vec4 u_dst[3];
 uniform vec4 u_src[3];
-uniform float u_aa;
 uniform vec4 u_badge;    // right: its colour, half its width; 0 none
 uniform vec4 u_back;     // its ground, opacity
-uniform vec2 u_icon;     // the icon's number (-1 none), its left edge
+uniform vec4 u_zone;     // where on the frame the red begins, and the yellow line before it (mt_redline.js)
+uniform vec3 u_icon;     // the icon's number (-1 none), its left edge; the big figures' softness
 uniform sampler2D u_base;
 uniform sampler2D u_sheet;
 uniform sampler2D u_atlas;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
-    float R = step(0.0, u_side);
+    float R = step(0.0, u_side.x);
     vec2 m = vec2(mix(p.x, 1920.0 - p.x, R), p.y);
     vec4 b = texture2D(u_base, v_uv);
     vec4 acc = vec4(b.rgb * b.a, b.a);
@@ -235,11 +235,12 @@ void main() {
     // outside the frame's light only the painted numerals; between and beside the cards nothing at all: done
     if (o < -34.0 || (o > 116.0 && b.a < 0.002)) { ${OUT} return; }
     if (o < 100.0) {
-        // over 6,000 the light is red, whatever colour the wing has
-        float zone = R * step(0.0, dot(m - ${v2([a6, y6])}, vec2(0.643, -0.767)));
+        // past the redline the light is red, whatever colour the wing has
+        float past = dot(m - u_zone.xy, vec2(0.643, -0.767)), zone = R * step(0.0, past);
         vec3 hue = mix(u_near, ${rgb8([255, 62, 56])}, zone);
         float in_ = cov(max(${f(G.BAND[0])} - o, o - ${f(G.BAND[1])}) * cs) * cov(max(${f(G.S1 - 5)} - p.y, p.y - ${f(G.S0 + 3)}));
         float yv = mix(${f(G.S0)}, ${f(G.S1)}, u_val), y = p.y - yv, on = step(0.0, u_val);
+        if (R * in_ * u_side.y > 0.0) acc = over(acc, mix(u_body * 0.35, mix(${rgb8([255, 36, 36])}, ${rgb8([132, 15, 22])}, clamp((o - 14.0) / 22.0, 0.0, 1.0)), zone), in_);
         if (in_ > 0.0 && on > 0.5) {
             float t = y / (${f(G.S0 + 4)} - yv);
             vec4 near = vec4(hue, 1.0), far = vec4(mix(u_end, vec3(0.7686, 0.0392, 0.1098), zone), 0.81), mid_ = vec4(mix(u_body, vec3(0.9647, 0.0941, 0.1412), zone), 0.92);
@@ -247,10 +248,12 @@ void main() {
             acc = over(acc, l.rgb, l.a * in_ * cov(-y) * step(0.002, u_val));
             acc = over(acc, hue, 0.62 * in_ * (y < 0.0 ? clamp(1.0 + y / 44.0, 0.0, 1.0) : clamp(1.0 - y / 22.0, 0.0, 1.0)));
         }
-        // the ticks and the 6,500 mark over the light, and 6,000 where the red begins
+        // the yellow line, along the frame up to the redline
+        if (R > 0.5) acc = over(acc, ${rgb('#ffc21a')}, cov(max(past, dot(u_zone.zw - m, vec2(0.643, -0.767)))) * cov(max(${f(G.BAND[0])} - o, o - ${f(G.BAND[0] + 9)}) * cs));
+        // the ticks and the fuel cut's mark over the light, and a line where the red begins
         acc = over(acc, ${rgb('#f2f7ff')}, texture2D(u_sheet, v_uv).r * step(82.0, p.y));
         if (R > 0.5) {
-            vec2 q = m - ${v2([a6 - 5, y6 - 4])}, l = ${v2([reach * 0.767 + 5, reach * 0.643 + 4])};
+            vec2 q = m - u_zone.xy + vec2(5.0, 4.0), l = ${v2([reach * 0.767 + 5, reach * 0.643 + 4])};
             float k = length(q - l * clamp(dot(q, l) / dot(l, l), 0.0, 1.0));
             acc = over(acc, ${rgb('#ff3a34')}, 0.55 * exp(-k * k / 95.0)); acc = over(acc, ${rgb('#ff7a70')}, cov(k - 2.0));
         }
@@ -282,7 +285,7 @@ void main() {
         float g = 0.0;
 ${[0, 1, 2].map((i) => `        { vec2 c = p - u_dst[${i}].xy; if (c.x >= 0.0 && c.y >= 0.0 && c.x < u_dst[${i}].z && c.y < u_dst[${i}].w) g = max(g, texture2D(u_atlas, u_src[${i}].xy + c / u_dst[${i}].zw * u_src[${i}].zw).r); }`).join('\n')}
         acc = over(acc, vec3(0.0), 0.30 * smoothstep(0.30, 0.5, g));
-        acc = over(acc, mix(vec3(1.0), ${rgb('#c9cfd8')}, clamp((p.y - 196.0) / 32.0, 0.0, 1.0)), smoothstep(0.5 - u_aa, 0.5 + u_aa, g));
+        acc = over(acc, mix(vec3(1.0), ${rgb('#c9cfd8')}, clamp((p.y - 196.0) / 32.0, 0.0, 1.0)), smoothstep(0.5 - u_icon.z, 0.5 + u_icon.z, g));
     }
     if (u_badge.a > 0.0) {
         vec2 q = abs(p - ${v2([G.BADGE.x, G.BADGE.y])});

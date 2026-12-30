@@ -7,11 +7,13 @@ const R = require('./mt_ring_geom');
 const { Sheet } = require('./mt_raster');
 const { ring: FACE } = require('./mt_fonts');
 const L = require('./mt_ring_looks');
+const Rl = require('./mt_redline');
 
 /** Capital height of a font size in px (the design gives sizes). */
 const cap = (size) => size * FACE.capHeight / FACE.size;
 
-function dial() {
+function dial(get) {
+    const Z = Rl.of(get || (() => undefined));
     const s = new Sheet(R.SHEET.w, R.SHEET.h, R.SHEET.x, R.SHEET.y);
     // butt-ended ticks: thin quads
     const tick = (deg, r0, r1, w) => {
@@ -19,13 +21,13 @@ function dial() {
         s.fill([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]]);
     };
     for (let rpm = 0; rpm <= R.MAX; rpm += 250) {
-        if (rpm === R.CUT) continue;           // the white fuel-cut line is there
+        if (rpm === Z.cut) continue;           // the white fuel-cut line is there
         const major = rpm % 1000 === 0;
         tick(R.degOf(rpm), major ? 262 : 275, 289, major ? 5.5 : 2);
     }
     for (let n = 0; n <= R.MAX / 1000; n++) {
         // the numeral on the red zone's edge stands a little before it, whole on the white
-        const p = R.polar(232, R.degOf(n * 1000) - (n * 1000 === R.RED ? 6 : 0));
+        const p = R.polar(232, R.degOf(n * 1000) - (n * 1000 === Z.red ? 6 : 0));
         s.text(FACE, String(n), p[0], p[1] + 13, cap(40), { align: 'center' });
     }
     s.text(FACE, '×1000', 1008, 608, cap(18));

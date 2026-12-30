@@ -21,11 +21,11 @@ function polar(r, deg) { const a = deg * Math.PI / 180; return [CX + r * Math.si
 /** The bezel's outer radius: with SLIDE the ring stays left of BMW's gear letter (x 1380, y 656), as it must. */
 const OUTER = 339, SLIDE = 256;
 /** The red wedge: its two edges, and its gradient's centre and half size (the design's: the wedge's own box). */
-const WEDGE = (() => {
-    const from = degOf(RED), to = degOf(MAX) + 12;
+const wedgeOf = (red) => {
+    const from = degOf(red), to = degOf(MAX) + 12;
     const a = polar(290, from), b = polar(290, to), c = polar(196, to);
     return { from, to, gx: (a[0] + b[0]) / 2, gy: (CY - 290 + c[1]) / 2, gw: (b[0] - a[0]) / 2, gh: (c[1] - CY + 290) / 2 };
-})();
+}, WEDGE = wedgeOf(RED);
 const RECT = { x: CX - 380, y: 0, w: 760, h: 720 };
 const SHEET = { x: CX - 290, y: CY - 290, w: 580, h: 580 };
 
@@ -47,4 +47,4 @@ const MAP = { x: 538, y: 160, w: 328, h: 400, r: 16, src: { x: 348, y: 0, w: 392
 const TRIP = { x: 568, y: 188, w: 292 };
 const BADGE = { y: 444.5, h: 27 };
 
-module.exports = { CX, CY, MAX, RED, CUT, STOPS, degOf, polar, OUTER, SLIDE, WEDGE, RECT, SHEET, ARC, WING_L, WING_R, ICONS, POWER, RANGE, MAP, TRIP, BADGE };
+module.exports = { CX, CY, MAX, RED, CUT, STOPS, degOf, polar, OUTER, SLIDE, wedgeOf, WEDGE, RECT, SHEET, ARC, WING_L, WING_R, ICONS, POWER, RANGE, MAP, TRIP, BADGE };
