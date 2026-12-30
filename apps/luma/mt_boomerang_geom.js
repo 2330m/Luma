@@ -64,4 +64,9 @@ const GL = { x: 112, y: 96, w: 548, h: 488 }, FOOT = GL.y + GL.h, BACK = { top: 
     signs: { x: W - GL.x, y: GL.y, w: GL.x, h: GL.h }, foot: { x: 0, y: FOOT, w: W, h: require('./mt_config').GROUND - FOOT }, left: GL, right: { x: W - GL.x - GL.w, y: GL.y, w: GL.w, h: GL.h } };
 const LINE_RECT = { x: 960 - MID.half - 4, y: MID.line - 6, w: MID.half * 2 + 8, h: 12 };
 
-module.exports = { BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };
+/**
+ * The left bracket as BMW's eDrive gauge: from `zero` up to the top the electric motor drives, 0 to 100 %; from it down to the foot braking charges the battery,
+ * 0 to 100 %. at(p): where p (-100..100) stands on the bracket. words: [the word, 0..1 on the bracket, how large].
+ */
+const EDRIVE = { zero: 0.25, at: (p) => (p < 0 ? 0.25 * (1 + p / 100) : 0.25 + 0.75 * p / 100), words: [['0', 0.25, 41], ['50', 0.625, 41], ['100', 1, 36], ['eDRIVE', 0.44, 27], ['CHARGE', 0.09, 27]] };
+module.exports = { EDRIVE, BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };

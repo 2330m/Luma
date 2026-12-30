@@ -94,6 +94,16 @@ module.exports = {
         const own = build({}, {}, { bmrArc: 'speed' }); sent.length = 0; out.apply(own); assert.ok(sent.some((x) => x[0] === 'link' && x[3] === 0) && sent.some((x) => x[0] === 'uniform' && x[1] === out.refs.brkL && x[2] === 'u_val')); sent.length = 0;
         out.apply(B.withRevs(own, 5000, false)); assert.deepStrictEqual(sent.map((x) => x[0]), ['setValue']);
     },
+    'the eDrive gauge: 0 a quarter up the left bracket, driving fills up from it, charging down; no value no needle; nothing of it in a petrol car'() {
+        const E = { bmrArc: 'edrive' }, at = (p, set) => build({ evPower: p }, { rpm: 0 }, Object.assign({}, E, set)).uniforms.brkL; assert.deepStrictEqual([0, 100, -100, 50, -50, 250, -999].map((p) => at(p).u_val[0]), [0.25, 1, 0, 0.625, 0.125, 1, 0]);
+        [null, NaN, 'x', undefined].forEach((p) => assert.strictEqual(at(p).u_val[0], -1)); assert.deepStrictEqual([at(20).u_from, at(20).u_revs, at(20).u_hot], [[0.25], [0, 1], [0]]); assert.notDeepStrictEqual(at(20).u_fill, build({}).uniforms.brkL.u_fill, 'blue by itself'); assert.deepStrictEqual(at(20, { bmrFill: 'red' }).u_fill, build({}, {}, { bmrFill: 'red' }).uniforms.brkL.u_fill);
+        assert.strictEqual(S.configOf(get({ bmrArc: 'edrive', _petrol: true })).arc, 'revs'); assert.deepStrictEqual(build({}, { rpm: 3000 }, E).uniforms.brkR, build({}, { rpm: 3000 }).uniforms.brkR, 'the right one keeps the revs');
+        const base = build({ evPower: 10 }, { rpm: 900 }, E), v = B.withRevs(base, 2000, false, -30).uniforms, w = build({ evPower: -30 }, { rpm: 2000 }, E).uniforms; assert.deepStrictEqual([v.brkL, v.brkR], [w.brkL, w.brkR]);
+        // from one gauge to another: the bracket always follows the right value, never two or none
+        const on = {}; class Client extends EventEmitter { constructor() { super(); this.n = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'set', 'setText', 'setValue', 'textStyle', 'connect', 'close', 'pixels', 'host', 'unhost'].forEach((k) => { this[k] = () => {}; }); this.texts = this.values = true; Client.last = this; } link(ref, name, value) { if (name === 'u_val') on[ref] = value; } }
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client, theme: B }); out.start(); Client.last.emit('ready'); const follows = (set) => { out.apply(build({}, {}, set)); return on[out.refs.brkL] || 0; }, R = out.refs['value:revs'], P = out.refs['value:power'];
+        assert.deepStrictEqual([{}, E, {}, { bmrArc: 'speed' }, E, { bmrArc: 'speed' }, {}, E].map(follows), [R, P, R, 0, P, 0, R, P]);
+    },
     'lettering that seldom changes never goes dark, also after a widget was changed'() {
         let t = 0; const ends = {}, dark = [];
         class Client extends EventEmitter { constructor() { super(); this.n = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'link', 'set', 'setText', 'setValue', 'textStyle', 'connect', 'close', 'pixels', 'host', 'unhost'].forEach((k) => { this[k] = () => {}; }); Client.last = this; } animate(r, o) { ends[r] = t + Number(o.keys.split(' ')[1].split(':')[0]); return 7; } stop(r) { delete ends[r]; } }

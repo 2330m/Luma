@@ -1,5 +1,12 @@
 # Changelog
 
+## Luma 2.12.1, test bench (2026-12-29)
+
+- **Boomerang for a plug-in hybrid** (*Themes > Boomerang > Look > Left bracket > eDrive power*): the left bracket works as BMW's own eDrive gauge. From 0, a quarter of the way up, blue climbs
+  with the electric motor's power and goes down while braking charges the battery, 0 to 100 % each way; the right bracket keeps the engine's revs. The values are the car's own for its eDrive
+  gauge. A petrol car keeps the revs at both sides.
+- Not in a car yet.
+
 ## Luma 2.12.0, test bench (2026-12-29)
 
 - **The app on the center screen is new.** Five sections instead of ten: Home with the theme of the driving mode you are in a tap away, Themes with a picture of each, Driving modes as one table,

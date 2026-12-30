@@ -106,6 +106,10 @@ Two brackets filled with the revs, the gear over the speed, one widget at each s
 of it to choose: the widgets, the scales, the corners, the colors, revs or speed on the left bracket, gear or speed large. What BMW's own strip shows already (range, clock, outside
 temperature) is off, and comes with *Boomerang: top and foot*. Its widgets: scales, tires, G meter, trip computer, vehicle setup, four values, song, and the phone's map. Each has a switch: one that is off shows nowhere, and the BC button passes it over.
 
+For a plug-in hybrid the left bracket can be BMW's eDrive gauge (*Look > Left bracket*): blue climbs with the electric motor's power and goes down while braking charges the battery.
+
+![The eDrive gauge](screenshots/64-boomerang-edrive.png)
+
 ![The song on the whole wing](screenshots/85-boomerang-song.png)
 
 ![The phone's map on the whole wing](screenshots/86-boomerang-map.png)

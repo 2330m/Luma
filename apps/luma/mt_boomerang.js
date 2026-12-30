@@ -47,7 +47,7 @@ const EFFECTS = [
     { name: 'sign', shader: 'sign', rect: G.SIGN_RECT, z: 11, sheet: 'sign' },
 ];
 /** What the brackets share, and its first value (mt_cluster.js). */
-const SHARED = { revs: -1 };
+const SHARED = { revs: -1, power: -1 };
 const PICTURES = { thumb: { w: G.THUMB.px, h: G.THUMB.px } };
 
 /** Text layers: each is written from its left end and gets its place and size with its string. */
@@ -73,6 +73,7 @@ function icon(s, id, x, y, k) {
 const unitOf = (id) => St.gauge(id, {}).unit.trim();
 function bracketSheet(right, get) {
     const s = sheet(right ? G.RECT_R : G.RECT_L), X = (x) => (right ? G.W - x : x), mph = !right && St.shownOf(get).arc === 'speed';
+    if (!right && St.shownOf(get).arc === 'edrive') { G.EDRIVE.words.forEach((q) => { const y = G.FORGED.foot - q[1] * G.LEN + (q[1] === 1 ? 14 : q[2] * 0.36); words(s, /[A-Z]/.test(q[0]) ? 'b' : 'w', q[0], G.forgedX(G.FORGED.inner, Math.min(y, G.FORGED.foot)) + 17, y, q[2]); }); return s; }
     G.NUMBERS.forEach((q, i) => words(s, 'w', String(mph ? i * G.SPEED.max / 4 : i * 2), X(q[0] + (mph && i > 0 ? (i > 2 ? 24 : 12) : 0)), q[1], mph && i > 2 ? 33 : G.NUMBER, 'center'));
     if (right || mph) words(s, 'r', mph ? 'mph' : '1/min x1000', X(G.UNDER[0]), G.UNDER[1], 20, 'center');
     return s;
@@ -130,6 +131,8 @@ const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWind
 const KIND = { none: 0, scales: 1, tires: 2, g: 3, trip: 4, values: 4, media: 5, map: 6, setup: 7 };
 const numeric = (s) => /^[-+–\d.,:%°/\sFmipsgG]+$/.test(s);
 
+/** Where an electric power in % stands on the left bracket; -1: not known. */
+const powerAt = (p) => (num(p) ? r4(G.EDRIVE.at(clamp(p, -100, 100))) : -1);
 function build(input) {
     const get = input.get, s = Bt.bounded(input.signals), cfg = input.cfg || St.shownOf(get);
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) * (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
@@ -161,8 +164,9 @@ function build(input) {
     /* the brackets */
     const mph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null;
     const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], fill = vec(St.FILLS[cfg.fill][1]), line = vec(St.FILLS[cfg.fill][2]), needle = vec(St.NEEDLES[cfg.needle][1]), look = { u_bright: B1, u_fill: fill, u_line: line, u_needle: needle }, foot = { u_hot: [cfg.foot ? 1 : 0] };
-    const revs = Object.assign({ u_val: lit(rpm, G.REV.max), u_zone: Rl.zone(get, G.REV.max), u_revs: [1, input.flash ? 0.25 : 1] }, look, foot), both = cfg.arc !== 'speed';
-    U.brkR = revs; U.brkL = both ? revs : Object.assign({ u_val: lit(mph === DASH ? null : s.speedMph, G.SPEED.max), u_zone: revs.u_zone, u_revs: [0, 1] }, look, foot);
+    const revs = Object.assign({ u_val: lit(rpm, G.REV.max), u_zone: Rl.zone(get, G.REV.max), u_revs: [1, input.flash ? 0.25 : 1], u_from: [0] }, look, foot), both = cfg.arc === 'revs', edrive = cfg.arc === 'edrive', power = [powerAt(s.ePowerPct)];
+    U.brkR = revs; U.brkL = both ? revs : edrive ? Object.assign({ u_val: power, u_zone: revs.u_zone, u_revs: [0, 1], u_from: [G.EDRIVE.zero] }, look, cfg.fill === 'white' ? { u_fill: vec(St.FILLS.blue[1]), u_line: vec(St.FILLS.blue[2]) } : {}, { u_hot: [0] })
+        : Object.assign({ u_from: [0], u_val: lit(mph === DASH ? null : s.speedMph, G.SPEED.max), u_zone: revs.u_zone, u_revs: [0, 1] }, look, foot);
 
     /* the gear and the speed */
     const gear = s.gear || DASH, M = G.MID, first = cfg.big === 'gear', where = (up) => (up ? M.big : M.low), sp = where(!first), ge = where(first);
@@ -231,19 +235,19 @@ function build(input) {
     // what has nothing to draw is taken off, not drawn empty
     U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; if (!cover || cfg.left !== 'media') hide.push('shadeL'); if (!cover || cfg.right !== 'media') hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign');
     // both brackets follow one value: one message moves them, in the same frame
-    return { uniforms: U, texts: X, bright, hide, shared: { revs: { v: revs.u_val, to: both ? ['brkL', 'brkR'] : ['brkR'], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
+    return { uniforms: U, texts: X, bright, hide, shared: { revs: { v: revs.u_val, to: both ? ['brkL', 'brkR'] : ['brkR'], name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'tires' || k === 'g' || k === 'trip' || k === 'values' || k === 'setup' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];
 const artKeys = { brkL: (get) => St.shownOf(get).arc, brkR: () => 'revs', wingL: wingKey(0), wingR: wingKey(1), cornL: corner(0), cornR: corner(1), sign: () => 'once' };
 /**
- * The same view at other revs (rounded to 10; null: not known). They run thirty times a second, and nothing else here comes from them: so nothing else is
+ * The same view at other revs (rounded to 10; null: not known), and with the eDrive gauge at another power (%). They run thirty times a second, and nothing else here comes from them: so nothing else is
  * made, compared or sent again (`base`, `only`: mt_cluster.js, apply()).
  */
-function withRevs(base, rpm, flash) {
-    const U = base.uniforms, both = U.brkL === U.brkR || base.shared.revs.to.length > 1, val = [num(rpm) ? r4(clamp(Math.max(0, Math.round(rpm / 10) * 10) / G.REV.max, 0, 1)) : -1];
-    const R = Object.assign({}, U.brkR, { u_val: val, u_revs: [1, flash ? 0.25 : 1] });
-    return Object.assign({}, base, { base, only: both ? ['brkL', 'brkR'] : ['brkR'], uniforms: Object.assign({}, U, { brkR: R, brkL: both ? R : U.brkL }), shared: { revs: Object.assign({}, base.shared.revs, { v: val }) } });
+function withRevs(base, rpm, flash, power) {
+    const U = base.uniforms, both = base.shared.revs.to.length > 1, val = [num(rpm) ? r4(clamp(Math.max(0, Math.round(rpm / 10) * 10) / G.REV.max, 0, 1)) : -1], edrive = base.shared.power.to.length > 0 && power !== undefined, p = edrive ? [powerAt(power)] : base.shared.power.v;
+    const R = Object.assign({}, U.brkR, { u_val: val, u_revs: [1, flash ? 0.25 : 1] }), L = both ? R : edrive ? Object.assign({}, U.brkL, { u_val: p }) : U.brkL;
+    return Object.assign({}, base, { base, only: both || edrive ? ['brkL', 'brkR'] : ['brkR'], uniforms: Object.assign({}, U, { brkR: R, brkL: L }), shared: { revs: Object.assign({}, base.shared.revs, { v: val }), power: Object.assign({}, base.shared.power, { v: p }) } });
 }
 
 /** The sheets of the widgets that are switched on, as they would be at each side: [sheet, the settings with it there]. */

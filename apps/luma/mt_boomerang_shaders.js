@@ -88,6 +88,7 @@ uniform vec3 u_line;     // the bright lines at the fill's sides
 uniform vec3 u_needle;
 uniform float u_hot;     // 1: red at the foot
 uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut's mark are on the revs' scale, 0..1 (mt_redline.js)
+uniform float u_from;    // where the fill begins: 0 the foot; above it the eDrive gauge, which grows up and down from there
 uniform vec2 u_revs;     // 1: it shows the revs, with shift marks; how bright those are (they flash near the cut)
 uniform sampler2D u_sheet;
 void main() {
@@ -108,7 +109,7 @@ void main() {
     float j = near - 78.0 * up - 52.0 * dn, s = j * c; i = (q.x - xi - 40.0 * up - 20.0 * dn) * c;
     if (s > -6.0 && i < 12.0 && q.y > ${f(F.y0 - 2)} && q.y < ${f(F.y1 + 2)}) {
         float u = (${f(F.foot)} - q.y) * ${f(1 / G.LEN)}, d = max(max(-s, i), max(${f(F.y0)} - q.y, q.y - ${f(F.y1)})), past = (u - u_val) * ${L};
-        float bend = 1.0 / (1.0 + (q.y - ${f(G.BENDS)}) * (q.y - ${f(G.BENDS)}) * 0.00005), on = u_val < 0.0 ? 0.0 : cov(past);
+        float bend = 1.0 / (1.0 + (q.y - ${f(G.BENDS)}) * (q.y - ${f(G.BENDS)}) * 0.00005), on = u_val < 0.0 ? 0.0 : cov(u_from <= 0.0 ? past : max((u - max(u_val, u_from)) * ${L}, (min(u_val, u_from) - u) * ${L}));
         // v: across the face, 0 at the groove, 1 at its inner edge
         float v = clamp((s - 14.0) / max(s - 14.0 - i, 1.0), 0.0, 1.0), face = cov(13.0 - s) * cov(d + 1.0);
         if (d < 1.5) {
@@ -131,7 +132,7 @@ void main() {
             // the needle throws its light up the face
             if (u_val >= 0.0) {
                 float glow = clamp(1.0 - past / 58.0, 0.0, 1.0) * (1.0 - on);
-                acc = over(acc, u_needle * 0.8, 0.34 * glow * glow * face * (0.45 + 0.55 * round_));
+                acc = over(acc, u_needle * 0.8, 0.34 * glow * glow * step(0.0, past) * step(u_from, u_val) * face * (0.45 + 0.55 * round_));
                 float n = max(abs(past - 2.0) - 5.2, max(11.5 - s, d + 1.0));
                 acc = over(acc, u_needle * mix(0.82, 1.04, clamp(0.5 + (past - 2.0) * 0.10, 0.0, 1.0)), cov(n));
             }
@@ -143,12 +144,18 @@ void main() {
                 acc = over(acc, mix(m * 0.80, m, lit) * (0.86 + 0.20 * clamp((10.0 - s) * 0.2, 0.0, 1.0)), cov(e));
                 acc = over(acc, vec3(1.0), cov(max(abs(u - u_zone.z) * ${L} - 1.3, max(abs(s - 8.8) - 5.0, d))));
             }
+            // the eDrive gauge's two ranges, in the groove: blue where the motor drives, grey where it charges; bright as far as they are used
+            if (u_from > 0.0 && s < 14.0) {
+                float up = step(u_from, u), used = up > 0.5 ? step(u, u_val) : step(u_val, u) * step(0.0, u_val), e = max(max(abs(s - 8.8) - 2.6, 2.2 - abs(u - u_from) * ${L}), d);
+                acc = over(acc, (up > 0.5 ? ${rgb('#3f97ee')} : ${rgb('#a9b4c4')}) * mix(0.42, 1.0, used), cov(e));
+            }
             // the inner edge: a bevel, bright on its lip
             acc = over(acc, vec3(0.0), 0.45 * cov(abs(i + 5.0) - 2.2) * face * (1.0 - on));
             acc = over(acc, mix(${rgb('#6f717d')}, ${rgb('#f4f5f8')}, max(bend, 0.8 * on)), cov(max(abs(i + 1.4) - 1.3, d)));
         }
         // the white edge, and its ticks: blunt bars, long and short in turn, each with a thin shadow
-        float m = floor(clamp(u, 0.0, 1.0) * ${f(G.STEPS)} + 0.5), y = (u - m / ${f(G.STEPS)}) * ${L}, reach = m < 0.5 || m > ${f(G.STEPS - 0.5)} ? 16.0 : mix(29.0, 17.0, mod(m, 2.0)), h = length(vec2(max(s - reach, 0.0), y)) - 2.1;
+        float lower = step(u, u_from), st = u_from <= 0.0 ? ${f(1 / G.STEPS)} : lower > 0.5 ? u_from * 0.5 : (1.0 - u_from) * 0.25, o = lower > 0.5 ? 0.0 : u_from, m = floor((clamp(u, 0.0, 1.0) - o) / st + 0.5), y = (u - o - m * st) * ${L};
+        m = o + m * st; m = m < 0.001 ? 0.0 : m > 0.999 ? ${f(G.STEPS)} : mod(floor((m - o) / st + 0.5), 2.0) < 0.5 ? 2.0 : 1.0; float reach = m < 0.5 || m > ${f(G.STEPS - 0.5)} ? 16.0 : mix(29.0, 17.0, mod(m, 2.0)), h = length(vec2(max(s - reach, 0.0), y)) - 2.1;
         if (s > 2.0) { acc = over(acc, vec3(0.0), 0.55 * cov(h - 1.8)); acc = over(acc, ${rgb('#f1f2f5')}, cov(h)); }
         acc = over(acc, mix(${rgb('#d5d8e0')}, vec3(1.0), max(on, bend)), cov(max(abs(s) - 3.2, max(${f(F.y0 + 3.5)} - q.y, q.y - ${f(F.y1 - 2.5)}))));
     }

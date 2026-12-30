@@ -420,12 +420,16 @@ class ClusterOut extends EventEmitter {
         Object.keys(shared).forEach((k) => {
             const f = this.follow[k], w = shared[k]; if (!f || !f.ref) return;
             if (f.v !== w.v[0]) { f.v = w.v[0]; this.cr.setValue(f.ref, w.v); n++; }
+        });
+        // a layer that changes from one value to another: first let go, then taken on
+        [false, true].forEach((on) => Object.keys(shared).forEach((k) => {
+            const f = this.follow[k], w = shared[k]; if (!f || !f.ref) return;
             this.theme.EFFECTS.forEach((e) => {
-                const on = w.to.indexOf(e.name) >= 0; if (on === !!f.on[e.name] || !this.refs[e.name]) return;
+                if ((w.to.indexOf(e.name) >= 0) !== on || on === !!f.on[e.name] || !this.refs[e.name]) return;
                 f.on[e.name] = on; this.cr.link(this.refs[e.name], w.name, on ? f.ref : 0); n++;
                 if (!on && this.sent[e.name]) delete this.sent[e.name][w.name];      // its own number again
             });
-        });
+        }));
         return n;
     }
     _follows(shared, layer, name) { return !!shared && Object.keys(this.follow).some((k) => shared[k] && shared[k].name === name && !!this.follow[k].on[layer]); }

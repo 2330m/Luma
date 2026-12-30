@@ -81,6 +81,7 @@ class Engine extends EventEmitter {
         this.tele = new Telemetry(this.now);
         this.bc = new BcButton();
         this.peek = new Peek();
+        this.drive = new Spring(18);       // the eDrive gauge's needle: the car sends it in whole percents
         this.spring = new Spring(30);      // it moves with the engine and passes no value the car sent
         this.sup = new Gd.Supervisor(T.showHoldMs);
         this.guard = Gd.createErrorGuard({ log: this.log, now: this.now });
@@ -653,11 +654,13 @@ class Engine extends EventEmitter {
         if (this.design === 'boomerang') {
             this.boomerang.live = this._wingLive(now);
             // only what its widgets show: a value that nothing shows makes no new view. The revs come last, by themselves: they run thirty times a second
-            const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w, flash = this._shiftFlash(rpm, now);
-            const base = this._same([Object.assign({}, t, { rpm: 0, clock: cfg.rail ? t.clock : null }), num(rpm), has('setup') && num(rpm) && rpm >= 5, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
+            const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w, flash = this._shiftFlash(rpm, now), edrive = cfg.arc === 'edrive', power = !edrive ? undefined : num(t.evPower) ? Math.round(this.drive.step(t.evPower, dt) * 2) / 2 : (this.drive.reset(null), null);
+            // the electric power moves the bracket by itself too; it makes a new view only where a scale or a figure shows it
+            const told = !edrive || has('values') || (cfg.left === 'scales' && cfg.l.indexOf('power') >= 0) || (cfg.right === 'scales' && cfg.r.indexOf('power') >= 0);
+            const base = this._same([Object.assign({}, t, { rpm: 0, clock: cfg.rail ? t.clock : null, evPower: told ? t.evPower : num(t.evPower) }), num(rpm), has('setup') && num(rpm) && rpm >= 5, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
                 () => this._boomerangView(t, rpm, night, now));
             const r = num(rpm) ? Math.round(rpm / 10) : null, was = this.revView;
-            return was && was.base === base && was.r === r && was.flash === flash ? was.view : (this.revView = { base, r, flash, view: Boomerang.withRevs(base, rpm, flash) }).view;
+            return was && was.base === base && was.r === r && was.flash === flash && was.power === power ? was.view : (this.revView = { base, r, flash, power, view: Boomerang.withRevs(base, rpm, flash, power) }).view;
         }
         const panel = this.ring.panel.update(now, this._mapPlaying(), live);
         return this._same([petrol, t, rpm, night, panel, glow, this.ring.lap.text(now), this.ring.lap.running, !!this.demo, Ring.SETTINGS.map(this.get)],
@@ -785,7 +788,7 @@ class Engine extends EventEmitter {
         if (!this._parked()) return 'The demo plays only while the car is parked';
         if (this.out) this.out.setShown(false);
         this.demo = { design: PAGED[design] ? design : 'mtrack', start: this.now(), sim: new DriveSim({ oilStart: 45, fuelL: num(this.tele.get('fuelL')) ? this.tele.get('fuelL') : 33 }) };
-        this.spring.reset(0);
+        this.spring.reset(0); this.drive.reset(0);
         this.log.info('demo started (parked)');
         this._tick();
         return '';
