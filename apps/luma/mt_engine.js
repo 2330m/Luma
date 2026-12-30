@@ -772,7 +772,7 @@ class Engine extends EventEmitter {
     }
 
     /** The phone map's pictures a second, as chosen. */
-    mapFps() { const n = Number(this.get('mapRate')); return C.MAP_RATES.indexOf(n) >= 0 ? n : C.MAP_RATES[0]; }
+    mapFps() { const n = Number(this.get('mapRate')), v = C.MAP_RATES.indexOf(n) >= 0 ? n : C.MAP_RATES[0]; return this.design === 'vista' && this.wide && this.get('vistaSharp') === true ? Math.min(v, C.MAP_WIDE_FPS) : v; }
     /** Whether the phone's map is drawn in its window, and moves (MapWatch). Its account is asked for only while a page shows it. */
     _mapLive(now) {
         const out = this.out, w = this.mapWatch, held = !!(out && out.mapLive);

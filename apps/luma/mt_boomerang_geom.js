@@ -7,11 +7,11 @@ const B = require('./mt_brackets_geom');
 
 const W = 1920;
 /** The brackets, measured on a photo of BMW's M view beside this design in the same 530e (December 2026): as tall as BMW's, over the strip's letters. */
-const FORGED = { outer: [513.98, -0.1925, 313.2, 0.6904, 69.9], spine: [525.53, -0.172, 323.7, 0.6057, 48], inner: [595.33, -0.0882, 335.6, 0.4468, 44.2], foot: 603, top: 100, y0: 80, y1: 619 }, LEN = FORGED.foot - FORGED.top, BENDS = 340;
+const FORGED = { outer: [513.98, -0.1925, 313.2, 0.6904, 69.9], spine: [518.5, -0.1925, 313.2, 0.6904, 69.9], inner: [600.38, -0.1403, 310.8, 0.4758, 50.3], foot: 603, top: 100, y0: 80, y1: 619 }, LEN = FORGED.foot - FORGED.top, BENDS = 340;
 const REV = { max: 8000, step: 1000 }, SPEED = { max: 160, step: 20 }, STEPS = 8;
 const RECT_L = { x: 488, y: 66, w: 304, h: 564 }, RECT_R = { x: W - 792, y: 66, w: 304, h: 564 };
 /** The scale's five numbers, from the foot up: where each stands (its middle, its baseline), their size; and the words under the right one. */
-const NUMBERS = [[700, 612], [666, 495], [641, 357], [675, 226], [726, 119]], NUMBER = 41, UNDER = [543, 571];
+const NUMBERS = [[701, 612], [665, 495], [636, 357], [669, 226], [726, 117]], NUMBER = 47, UNDER = [543, 571];
 /** A widget's box; c: its middle. */
 const WING = { w: 320, y: 156, h: 336, c: [338, 1582] };
 const wing = (i) => ({ x: WING.c[i] - WING.w / 2, y: WING.y, w: WING.w, h: WING.h });

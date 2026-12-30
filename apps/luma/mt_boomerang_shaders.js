@@ -11,7 +11,7 @@ const { sign, slant, SMAX, BOX } = require('./mt_brackets_shaders');
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')';
 /** How far a point is outside of a wing's edge. */
 const EDGE = `float wingEdge(vec2 p) { float x = p.x; return smax(smax((133.9 - 0.122 * (x - 350.0) - p.y) * 0.9926, (206.0 - x) * 0.716 + (221.9 - p.y) * 0.698, 62.9), smax((180.0 - x) * 0.8324 + (p.y - 474.5) * 0.5542, p.y - 578.9, 47.7), 91.0); }\n`;
-const RED = rgb('#ff3b30'), TICK = rgb('#d6d3ce');
+const RED = rgb('#ee2a2c'), TICK = rgb('#d6d3ce');
 
 /** Everything behind: black, a wing of dark glass at each side, the line in the middle; windows onto BMW's own signs and onto the map. */
 function ground() {
@@ -53,13 +53,17 @@ float mesh = 0.10 * max(step(3.0, mod(p.x, 4.0)), step(3.0, mod(p.y, 4.0))) * cl
 `;
 }
 
-/** One bracket, or its mirror: carbon in a silver frame, filled up to the value, with a needle, a spike at every step, and the shift marks. */
+/**
+ * One bracket, or its mirror, as a solid thing: a white edge, a groove behind it with the shift marks, and a broad face of satin carbon that is lit from
+ * above: dark where it leaves the groove, a sheen along it, folds where it bends, a bright inner edge. It fills up to a red needle that glows on it, and
+ * stands on a floor that mirrors a little of its light.
+ */
 function bracket() {
     const F = G.FORGED, R = G.REV, L = f(G.LEN), at = (v) => f(v / R.max);
     return HEAD + `
 uniform float u_val;     // how far it is filled, 0..1; below 0: no value
 uniform vec3 u_fill;
-uniform vec3 u_line;     // the bright line along the groove
+uniform vec3 u_line;     // the bright lines at the fill's sides
 uniform vec3 u_needle;
 uniform float u_hot;     // 1: red at the foot
 uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut's mark are on the revs' scale, 0..1 (mt_redline.js)
@@ -68,47 +72,61 @@ uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y);
     vec4 acc = vec4(0.0);
+    // the floor: light under the foot
+    if (q.y > 590.0) { vec2 e = (q - vec2(652.0, 621.0)) * vec2(0.0090, 0.075); acc = over(acc, ${rgb('#8f8ca6')}, 0.42 * exp(-dot(e, e) * 1.6)); }
+    // and the arm that runs back from it
+    if (q.y > 540.0 && q.x > 700.0) { float y = q.y - 612.0 + (q.x - 700.0) * 0.72; acc = over(acc, ${rgb('#77758a')}, 0.34 * cov(max(abs(y - 6.0) - 7.0, 712.0 - q.x)) * clamp((786.0 - q.x) / 70.0, 0.0, 1.0)); }
     ${slant('s', F.spine)}
     ${slant('i', F.inner)}
-    ${slant('o', F.outer)}
     // both ends run out to a point inward
     float up = max(${f(F.top + 6)} - q.y, 0.0) / 26.0, dn = max(q.y - ${f(F.foot + 1)}, 0.0) / 16.0, bow = dn * 6.0 - up * 5.4; up *= up; dn *= dn;
     float lean = ${f(F.spine[1])} + ${f(F.spine[3])} * ts / rs + bow, c = inversesqrt(1.0 + lean * lean);
-    float o = (xo + 78.0 * up + 58.0 * dn - q.x) * c, j = q.x - xs - 74.0 * up - 48.0 * dn, s = j * c, i = (q.x - xi - 40.0 * up - 20.0 * dn) * c;
-    if (o < 2.0 && i < 12.0 && q.y > ${f(F.y0 - 2)} && q.y < ${f(F.y1 + 2)}) {
-        float u = (${f(F.foot)} - q.y) * ${f(1 / G.LEN)}, d = max(max(o, i), max(${f(F.y0)} - q.y, q.y - ${f(F.y1)})), past = (u - u_val) * ${L};
-        float bend = 1.0 / (1.0 + (q.y - ${f(G.BENDS)}) * (q.y - ${f(G.BENDS)}) * 0.00009), on = u_val < 0.0 ? 0.0 : cov(past), fall = max(s - 13.0, 0.0);
+    float j = q.x - xs - 78.0 * up - 52.0 * dn, s = j * c, i = (q.x - xi - 40.0 * up - 20.0 * dn) * c;
+    if (s > -6.0 && i < 12.0 && q.y > ${f(F.y0 - 2)} && q.y < ${f(F.y1 + 2)}) {
+        float u = (${f(F.foot)} - q.y) * ${f(1 / G.LEN)}, d = max(max(-s, i), max(${f(F.y0)} - q.y, q.y - ${f(F.y1)})), past = (u - u_val) * ${L};
+        float bend = 1.0 / (1.0 + (q.y - ${f(G.BENDS)}) * (q.y - ${f(G.BENDS)}) * 0.00005), on = u_val < 0.0 ? 0.0 : cov(past);
+        // v: across the face, 0 at the groove, 1 at its inner edge
+        float v = clamp((s - 14.0) / max(s - 14.0 - i, 1.0), 0.0, 1.0), face = cov(13.0 - s) * cov(d + 1.0);
         if (d < 1.5) {
-            // the lip outside of the spine, and the carbon: a twill, lighter at the bend
-            float w = mod(floor(p.x * 0.25) + floor(p.y * 0.34), 4.0);
-            vec3 body = s < 0.0 ? mix(${rgb('#08090c')}, ${rgb('#3a414b')}, bend * clamp(1.0 + s * 0.04, 0.2, 1.0)) : ${rgb('#07090c')} + vec3(0.070, 0.073, 0.079) * step(w, 1.5) * (0.30 + 0.70 * bend);
-            if (s > 19.0 && u > 0.90 && u < 0.99) body = mix(body, ${rgb('#46536e')}, 0.75 * step(fract((q.y + q.x * 0.28) * 0.095), 0.5));
-            acc = over(acc, body, cov(d));
-            acc = over(acc, vec3(0.0), 0.80 * cov(max(abs(s - 9.5) - 6.0, d)));
-            acc = over(acc, ${rgb('#66738a')}, 0.75 * cov(max(abs(s - 16.0) - 0.7, d)));
-            // filled up to the value, falling off inward; with revs a little brighter before the redline
-            acc = over(acc, u_fill, (0.82 + 0.12 * u_revs.x * clamp((u_val - u_zone.y + ${at(1500)}) * ${f(R.max / 1500)}, 0.0, 1.0)) * on * step(13.0, s) * exp(-fall * fall * 0.0020) * cov(d));
-            acc = over(acc, u_line, on * cov(max(abs(s - 16.0) - 1.1, d)));
+            // the body's side: the dark groove
+            acc = over(acc, mix(${rgb('#020204')}, ${rgb('#15161c')}, clamp(s / 13.0, 0.0, 1.0)), cov(d));
+            // the face. Three planes, folded where it bends; each falls away to the groove and catches light along its middle
+            float hi = u - 0.715 - 0.055 * v, lo = u - 0.300 + 0.075 * v, plane = hi > 0.0 ? 0.62 : lo < 0.0 ? 1.12 : 0.88;
+            float round_ = 0.34 + 0.66 * sin(clamp(v * 1.15 + 0.10, 0.0, 1.0) * 2.6), sheen = exp(-(v - 0.40) * (v - 0.40) * 22.0) * (0.35 + 0.65 * bend);
+            // carbon: tows of thread over and under each other, each one round
+            vec2 w = vec2(q.x + q.y * 0.30, q.y) / 3.0; float row = floor(w.y), tow = fract((w.x + row) * 0.25), warp = step(0.5, tow), thread = warp > 0.5 ? abs(fract(tow * 2.0) - 0.5) : abs(fract(w.y) - 0.5);
+            float weave = (warp > 0.5 ? 0.024 : -0.016) + 0.030 * (0.5 - thread * 2.0);
+            vec3 body = ${rgb('#4b4c56')} * plane * round_ + ${rgb('#8f91a3')} * 0.30 * sheen * plane + weave * (0.30 + 0.70 * round_) * 0.85;
+            body += 0.05 * exp(-abs(hi) * ${L} * 0.55) * step(0.0, -hi) + 0.05 * exp(-abs(lo) * ${L} * 0.55) * step(0.0, -lo);
+            acc = over(acc, max(body, 0.0), face);
+            // filled: a satin light on the same shape, white along both sides
+            acc = over(acc, u_fill * (0.20 + 0.72 * round_ + 0.16 * sheen) * (0.76 + 0.24 * plane) * (0.58 + 0.42 * exp(-abs(past) * 0.007)) + weave * 0.35, 0.92 * on * face);
+            acc = over(acc, u_line, on * cov(max(abs(s - 14.5) - 1.3, d)));
             float foot = u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0);
-            acc = over(acc, ${RED}, foot * 0.55 * step(0.0, s) * exp(-fall * fall * 0.0045) * cov(d));
-            acc = over(acc, ${RED}, foot * cov(max(abs(s - 9.5) - 3.6, d)));
-            acc = over(acc, ${RED}, u_hot * cov(max(abs(q.y - ${f(F.y1 - 3)}) - 1.3, max(16.0 - s, d))));
-            if (u_val >= 0.0) acc = over(acc, u_needle, clamp(1.9 - (s - 9.0) * 0.036, 0.0, 1.0) * cov(max(abs(past - 2.5) - 3.4, max(9.0 - s, d + 1.5))));
-            // the shift marks lie in the groove: two yellow dashes before the redline, red from there on; bright as they are reached. A white line where the fuel is cut
-            if (u_revs.x > 0.5 && u > u_zone.x && u < 1.0 && s < 17.0) {
-                float h = step(u_zone.y, u), k = (u - u_zone.x) * ${L}, len = (u_zone.y - u_zone.x) * ${L}, lit = u_val < 0.0 ? 0.0 : step(mix(u_zone.x, u_zone.y, h), u_val + 0.0001) * u_revs.y;
-                vec3 m = h > 0.5 ? ${RED} : ${rgb('#ffc21a')};
-                float cut = h > 0.5 ? 1.5 - (u - u_zone.y) * ${L} : max(1.5 - abs(k - len * 0.5), k - len + 1.0), e = max(max(abs(s - 9.5) - 3.8, cut), d);
-                acc = over(acc, mix(m * 0.72, m, lit), cov(e));
-                acc = over(acc, vec3(1.0), cov(max(abs(u - u_zone.z) * ${L} - 1.3, max(abs(s - 9.5) - 5.5, d))));
+            acc = over(acc, ${RED}, foot * 0.40 * face * (1.0 - on));
+            // the needle throws its light up the face
+            if (u_val >= 0.0) {
+                float glow = clamp(1.0 - past / 58.0, 0.0, 1.0) * (1.0 - on);
+                acc = over(acc, u_needle * 0.8, 0.34 * glow * glow * face * (0.45 + 0.55 * round_));
+                float n = max(abs(past - 2.0) - 5.2, max(11.5 - s, d + 1.0));
+                acc = over(acc, u_needle * mix(0.82, 1.04, clamp(0.5 + (past - 2.0) * 0.10, 0.0, 1.0)), cov(n));
             }
-            acc = over(acc, mix(${rgb('#5d6673')}, ${rgb('#eef2f7')}, bend), cov(max(abs(i + 1.3) - 1.1, d)));
-            acc = over(acc, mix(${rgb('#4a515c')}, ${rgb('#c4ccd7')}, bend), cov(max(abs(o + 0.9) - 0.8, d)));
+            // the shift marks lie in the groove: yellow before the redline, red from there on, cut at every step; bright as they are reached. A white line where the fuel is cut
+            if (u_revs.x > 0.5 && u > u_zone.x && u < 1.0 && s < 14.0) {
+                float h = step(u_zone.y, u), k = (u - u_zone.x) * ${L}, len = (u_zone.y - u_zone.x) * ${L}, lit = u_val < 0.0 ? 0.0 : step(mix(u_zone.x, u_zone.y, h), u_val + 0.0001) * u_revs.y;
+                vec3 m = h > 0.5 ? ${rgb('#f0232c')} : ${rgb('#f2b21c')};
+                float cut = h > 0.5 ? 2.0 - (u - u_zone.y) * ${L} : max(1.8 - abs(k - len * 0.5), k - len + 1.4), e = max(max(abs(s - 8.8) - 3.6, cut), d);
+                acc = over(acc, mix(m * 0.80, m, lit) * (0.86 + 0.20 * clamp((10.0 - s) * 0.2, 0.0, 1.0)), cov(e));
+                acc = over(acc, vec3(1.0), cov(max(abs(u - u_zone.z) * ${L} - 1.3, max(abs(s - 8.8) - 5.0, d))));
+            }
+            // the inner edge: a bevel, bright on its lip
+            acc = over(acc, vec3(0.0), 0.45 * cov(abs(i + 5.0) - 2.2) * face * (1.0 - on));
+            acc = over(acc, mix(${rgb('#6f717d')}, ${rgb('#f4f5f8')}, max(bend, 0.8 * on)), cov(max(abs(i + 1.4) - 1.3, d)));
         }
-        // the spine, and its spikes, long and short in turn
-        float m = floor(clamp(u, 0.0, 1.0) * ${f(G.STEPS)} + 0.5), y = abs(u - m / ${f(G.STEPS)}) * ${L}, reach = m < 0.5 || m > ${f(G.STEPS - 0.5)} ? 19.0 : mix(34.0, 23.0, mod(m, 2.0)), z = j * inversesqrt(1.0 + (lean - bow) * (lean - bow)), h = 3.3 * (1.0 - z / reach);
-        acc = over(acc, mix(${rgb('#98a3b4')}, vec3(1.0), max(on, 0.55 * bend)), cov(max(abs(s) - 2.9 - 1.3 * bend, max(${f(F.y0 + 3.5)} - q.y, q.y - ${f(F.y1 - 2.5)}))));
-        if (z > -3.5 && z < reach && y < 7.0) { acc = over(acc, vec3(0.0), cov(y - h)); acc = over(acc, mix(${rgb('#b9c2cf')}, vec3(1.0), step(m / ${f(G.STEPS)} - 0.001, u_val)), cov(max(abs(y - h) - 1.1, -3.5 - z))); }
+        // the white edge, and its ticks: blunt bars, long and short in turn, each with a thin shadow
+        float m = floor(clamp(u, 0.0, 1.0) * ${f(G.STEPS)} + 0.5), y = (u - m / ${f(G.STEPS)}) * ${L}, reach = m < 0.5 || m > ${f(G.STEPS - 0.5)} ? 16.0 : mix(29.0, 17.0, mod(m, 2.0)), h = length(vec2(max(s - reach, 0.0), y)) - 2.1;
+        if (s > 2.0) { acc = over(acc, vec3(0.0), 0.55 * cov(h - 1.8)); acc = over(acc, ${rgb('#f1f2f5')}, cov(h)); }
+        acc = over(acc, mix(${rgb('#d5d8e0')}, vec3(1.0), max(on, bend)), cov(max(abs(s) - 3.2, max(${f(F.y0 + 3.5)} - q.y, q.y - ${f(F.y1 - 2.5)}))));
     }
     if (i > -14.0 || q.y > ${f(F.y1 + 1)} || q.x < 610.0) acc = over(acc, ${rgb('#f4f7fb')}, (q.x < 610.0 ? 0.7 : 1.0) * texture2D(u_sheet, v_uv).r);
     ${OUT}
@@ -151,10 +169,10 @@ void main() {
         }
     } else if (u_kind < 2.5) {
         // a cross of hairlines, and in its middle a small car: each wheel green, amber, red, or grey without a value
-        vec2 c = (p - vec2(0.0, ${f(G.CROSS.y)})), w = abs(c) - 11.0; float k = box(c, vec2(9.0, 23.0), 6.5), l = c.y < 0.0 ? (c.x < 0.0 ? u_mark.x : u_mark.y) : (c.x < 0.0 ? u_mark.z : u_mark.w);
+        vec2 c = (p - vec2(0.0, ${f(G.CROSS.y)})), w = abs(c) - vec2(10.4, 14.5); float k = box(c, vec2(9.6 - 0.0022 * c.y * c.y, 25.0), 5.5), l = c.y < 0.0 ? (c.x < 0.0 ? u_mark.x : u_mark.y) : (c.x < 0.0 ? u_mark.z : u_mark.w);
         acc = over(acc, vec3(1.0), 0.55 * cov(min(max(abs(c.x) - 0.9, abs(abs(c.y) - 56.0) - 22.0), max(abs(c.y) - 0.9, abs(abs(c.x) - 52.0) - 30.0))));
-        acc = over(acc, l > 2.5 ? ${rgb('#5b5957')} : l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : ${rgb('#43d13a')}, cov(box(w, vec2(2.2, 5.0), 1.5)));
-        acc = over(acc, ${rgb('#a7a29c')}, cov(k)); acc = over(acc, ${rgb('#15171b')}, cov(min(box(c - vec2(0.0, -9.0), vec2(6.0, 3.6), 2.0), box(c - vec2(0.0, 13.0), vec2(5.6, 2.6), 2.0))));
+        acc = over(acc, l > 2.5 ? ${rgb('#5b5957')} : l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#f2ae2e')} : ${rgb('#4fae5b')}, cov(box(w, vec2(1.7, 4.6), 1.0)));
+        acc = over(acc, mix(${rgb('#5a5c62')}, ${rgb('#b9bbc1')}, 1.0 - abs(c.x) * 0.10), cov(k)); acc = over(acc, ${rgb('#0d0e11')}, cov(max(box(c - vec2(0.0, 3.0), vec2(7.0 - 0.09 * abs(c.y - 3.0), 13.5), 4.0), 0.9 - abs(abs(c.y - 3.0) - 7.6)))); acc = over(acc, ${rgb('#8f9197')}, cov(box(c - vec2(0.0, 3.0), vec2(5.0, 6.4), 1.6)));
     } else if (u_kind < 3.5) {
         // two rings, 0.6 and 0.4 g, the inner one with a broad arc at each side; a cross through both, and the dot
         vec2 q = p - vec2(0.0, ${f(D.y)}), a = abs(q); float r = length(q), ang = atan(a.y, a.x);
@@ -239,13 +257,14 @@ void main() {
         float inside = cov(-t.y) * cov(min(z.y + 1.0, q.x - 147.0)) * step(6.0, e) * clamp(1.0 - z.x * 0.021, 0.0, 1.0), away = max(e - 7.0, 0.0), low = step(0.0001, abs(u_zone.x)), top = step(u_zone.y, 1.0);
         vec3 cold = u_zone.x < 0.0 ? ${rgb('#3f9bf0')} : ${rgb('#f0202c')}, warm = ${rgb('#f0202c')};
         // the empty scale: a grey sheen that falls off inward
-        acc = over(acc, ${rgb('#8d8a88')}, 0.62 * inside * exp(-away * away * 0.0011));
+        acc = over(acc, ${rgb('#8b8a90')}, 0.50 * inside * exp(-away * away * 0.0011));
         // the fill, set in from the line: up to the needle, bright along its edge
         float r = -smax(${f(G.FILL)} - e, z.y + 7.5, 12.0), in_ = max(r, 0.0), run = clamp(1.0 - z.x * 0.021, 0.0, 1.0);
         if (u_val >= 0.0) {
             float on = cov(-n.y) * run; vec3 c = u_level > 1.5 ? ${RED} : u_level > 0.5 ? ${rgb('#fbb024')} : u_fill;
-            acc = over(acc, c, mix(0.36, 0.97, clamp(1.0 + n.y / 80.0, 0.0, 1.0)) * on * cov(-r) * exp(-in_ * in_ * 0.0026));      // brightest under the needle
-            acc = over(acc, mix(c, vec3(1.0), 0.8), on * cov(abs(r) - 1.1));
+            float seam = min(abs(fract(-n.y / 27.0) - 0.5) * 27.0, 9.0), lit = mix(0.26, 0.56, clamp(1.0 + n.y / 70.0, 0.0, 1.0));      // a little brighter under the needle
+            acc = over(acc, c, lit * on * cov(-r) * exp(-in_ * in_ * 0.0015) * (1.0 - 0.45 * cov(seam - 0.4)));
+            acc = over(acc, mix(c, vec3(1.0), 0.6), on * cov(abs(r) - 1.3));
         }
         // the three bars: a bright edge and a softer band, gone after some 45 px
         float a = clamp(1.0 - t.x * 0.022, 0.0, 1.0) * cov(-t.x + t.y * 0.8), b = clamp(1.0 - h.x * 0.020, 0.0, 1.0) * cov(-h.x), d = clamp(1.0 - z.x * 0.0195, 0.0, 1.0) * cov(-z.x);

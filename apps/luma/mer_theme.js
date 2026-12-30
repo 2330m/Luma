@@ -17,7 +17,7 @@ const { ClusterRender } = require('./mer_client');
 const { Letters } = require('./mer_letters');
 const { Glide, Fade, inOut, mono, clamp } = require('./mer_motion');
 const { COLORS, mmss } = require('./mer_model');
-const { FULL } = require('./mer_phonemap');
+const { FULL, SMALL } = require('./mer_phonemap');
 const jpeg = require('./mer_jpeg');
 const behind = require('./mer_backdrop');
 const light = require('./mer_light');
@@ -26,8 +26,9 @@ const { MapWatch } = require('./mt_map');
 
 const LEAN = Math.tan(20 * Math.PI / 180);
 const MAP = [144, 0].concat(FULL);                           // the map's window, as large as the phone's picture in its full size
-/* where a picture of that size goes: into the window, in its middle, and never pulled up */
-const spot = (size) => { const k = Math.min(1, MAP[2] / size[0], MAP[3] / size[1]), w = Math.round(size[0] * k), h = Math.round(size[1] * k); return [MAP[0] + Math.round((MAP[2] - w) / 2), MAP[1] + Math.round((MAP[3] - h) / 2), w, h]; };
+/* where a picture of that size goes: into the window, in its middle, and pulled up at most as far as grow says: the phone's own 1088 x 480 at 1.3 fills
+ * the middle, and costs no more to bring there */
+const spot = (size, grow) => { const k = Math.min(grow && size[0] <= SMALL[0] ? grow : 1, MAP[2] / size[0], MAP[3] / size[1]), w = Math.round(size[0] * k), h = Math.round(size[1] * k); return [MAP[0] + Math.round((MAP[2] - w) / 2), MAP[1] + Math.round((MAP[3] - h) / 2), w, h]; };
 /* the map's soft sides: [place, the way in]. At the top the large window follows the cluster's frame, which hangs 112 px into
  * its corners (x 144 and 1776) and ever less towards the middle. There the fade begins 36 px behind the frame, so the map
  * meets it dark, but not black. A smaller window stands free, with black on all four sides */
@@ -82,7 +83,7 @@ class Theme {
     this.rival = null; this.askedAt = -1e9; this.readyAt = 0;   // rival: the name of another theme on the cluster, null until the service has said
     this.ready = false; this.quarantine = ''; this.missing = ''; this.live = false; this.hostWhy = ''; this.refused = 0; this.dark = false; this.panel = ''; this.panels = 0;
     this.litAt = null; this.trouble = '';                       // since when the cluster is lit, and what the service holds against an app after the cluster went dark
-    this.accent = this.o.accent ? of(this.o.accent) : C.copper; this.hosted = ''; this.openAt = -1e9; this.spot = MAP; this.mapper = { at: 0, there: true }; this.map = null; this.mapAt = -1e9; this.message = false; this.messageAt = 0; this.hole = false;
+    this.accent = this.o.accent ? of(this.o.accent) : C.copper; this.hosted = ''; this.openAt = -1e9; this.spot = !this.o.wide || this.o.wide() ? MAP : spot(SMALL, this.grow()); this.mapper = { at: 0, there: true }; this.map = null; this.mapAt = -1e9; this.message = false; this.messageAt = 0; this.hole = false;
     this.last = { n: null, fast: false, three: false, over: false, rpm: 0, near: 0, fill: -1, dx: 0 }; this.V = null; this.e = new Fade(0); this.open = false; this.up = new Fade(0); this.loud = false; this.beat = false;
     this.play = null; this.warm = null; this.states = new Map(); this.there = 0; this.onAt = 0; this.left = false; this.gearAt = 0; this.kept = null; this.cut = false;      // cut: BMW has taken the screen back in the middle of the welcome. play: the light, { name: 'in' or 'out', at: when it began, 0 while it waits }
     this.watch = new MapWatch({ log: o.log }); this.moves = true; this.others = 15;
@@ -226,7 +227,7 @@ class Theme {
     // black behind everything, and the map's window with soft sides
     this.ground = E(G.back, S.BACK, [0, 0, 1920, 720], { klass: 'ambient', exclusive: true, u: { u_hole: [GEAR.x, GEAR.y, GEAR.w, GEAR.h], u_open: [1] } });
     this.veil = E(G.veil, S.VEIL, MAP, { z: 1, on: false });
-    this.shade = sides(MAP).map((s) => E(null, S.SHADE, s[0], { z: 2, plain: true, on: false, u: { u_ax: s[1] } }));
+    this.shade = sides(this.spot).map((s) => E(null, S.SHADE, s[0], { z: 2, plain: true, on: false, u: { u_ax: s[1] } }));
 
     // no map: what plays, large in the middle, and its cover behind it
     this.scene = E(G.scene, S.BACKDROP, MAP, { z: 3, binds: { u_one: this.backs[0], u_two: this.backs[1] }, links: { u_mix: 'mix', u_pause: 'pause' } });
@@ -441,7 +442,7 @@ class Theme {
     if (V.map !== this.map) { if (this.map !== null) this.mapAt = now; this.map = V.map; }
     const moving = now - this.mapAt < 1100, late = moving && !V.map ? 550 : 0;                   // what was there leaves first, then the map comes; and the other way round
     this.fade(G.back, 1, 200); this.fade(G.glass, 1, 0); this.fade(G.main, 1, 500);
-    const to = V.map ? spot(V.size) : this.spot, fits = same(to, this.spot);                     // another size: the window changes behind the veil
+    const to = V.map ? spot(V.size, this.grow()) : this.spot, fits = same(to, this.spot);                     // another size: the window changes behind the veil
     this.fade(G.veil, V.map && fits ? 0 : 1, fits ? 825 : 350, V.map && fits ? 275 : 0); const veiled = G.veil.goal === 1 && !G.veil.busy; this.shade.forEach((l) => this.flag(l, !veiled));
     if (!fits && veiled) { this.spot = to; sides(to).forEach((s, i) => { this.place(this.shade[i], s[0][0], s[0][1], s[0][2], s[0][3]); this.uniform(this.shade[i], 'u_ax', s[1]); }); }
     if (V.window) this.flag(this.veil, true);                                                      // black on black without the map's window: not drawn a moment after it has closed
@@ -515,6 +516,7 @@ class Theme {
     this.fade(this.G.flake, !cold || this.last.over || V.off ? 0 : 1, this.last.over ? 180 : 600);
   }
 
+  grow() { return this.o.grow ? this.o.grow() : 1; }
   /* how many of the map's pictures a second the design leaves it */
   rate(n) { if (n !== this.others) { this.others = n; this.cr.set(this.lamp.ref, { others_fps: n }); } }
   /* whether the picture in the window is really drawn, and moves while the car does (mt_map.js, MapWatch). kmh: the car's speed */
@@ -522,11 +524,12 @@ class Theme {
     this.moves = this.watch.update(now, { live: this.live && this.shown, kmh });
     if (this.live && this.hosted && this.watch.again(now)) { this.log.info('theme: map asked for anew'); this.hosted = ''; this.cr.unhost('map'); this.live = false; this.window(true); }
   }
-  /* the phone's map under our own layers. It is always asked for in the full size, the layout of cluster-map-layouts.json;
+  /* the phone's map under our own layers. It is asked for in the full size, the layout of cluster-map-layouts.json, only when that is chosen: twice as many pixels, and
+   * the cluster renderer's quick way of writing a map is for 1088 x 480 alone;
    * what comes is phonemap.js's business */
   window(on) {
-    const r = this.spot, key = on ? r.join() : ''; if (key === this.hosted) return; this.hosted = key;
-    if (on) this.cr.host('panel', { target: 'map', x: r[0], y: r[1], w: r[2], h: r[3], layout: this.o.app + '/wide', shown: true }); else { this.cr.unhost('map'); this.live = false; }
+    const r = this.spot, wide = !this.o.wide || this.o.wide(), key = on ? r.join() + wide : ''; if (key === this.hosted) return; this.hosted = key;
+    if (on) this.cr.host('panel', { target: 'map', x: r[0], y: r[1], w: r[2], h: r[3], layout: wide ? this.o.app + '/wide' : undefined, shown: true }); else { this.cr.unhost('map'); this.live = false; }
   }
 
   /* song, station or call, in the places that show it */

@@ -166,9 +166,13 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 
 ![Boomerang: two scales, the tires, a gauge in each corner](screenshots/83-boomerang.png)
 
-Two brackets filled with the revs, the gear over the speed, one widget at each side, a gauge in each lower corner, and nothing else. The BC button changes the right widget. Its page has all
+Two brackets filled with the revs, the gear over the speed, one widget at each side, a gauge in each lower corner, and nothing else. The BC button changes the right widget, or what *Display > BC button controls* says. Its page has all
 of it to choose: the widgets, the scales, the corners, the colors, revs or speed on the left bracket, gear or speed large. What BMW's own strip shows already (range, clock, outside
-temperature) is off, and comes with *Boomerang: top and foot*.
+temperature) is off, and comes with *Boomerang: top and foot*. Its widgets: scales, tires, G meter, trip computer, vehicle setup, four values, song, and the phone's map.
+
+![The song on the whole wing](screenshots/85-boomerang-song.png)
+
+![The phone's map on the whole wing](screenshots/86-boomerang-map.png)
 
 ## The redline
 
@@ -185,7 +189,9 @@ cold, range, fuel use, temperatures, the next turn with its lanes, the song with
 volume, and a welcome and goodbye light. Its accent color, what it leaves out, are under *Horizon* on the center screen, its units (US by default) under *Display*.
 The map needs [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps), which the Store installs with Luma.
 
-**Before you drive with Horizon:** set *Fuel tank size* to your car's. Its red zone is fixed at 6,000 rpm. It has run in one
+*Horizon: phone map size* is *Large, smooth*: the phone's own picture, drawn larger. *Full width* asks for one with twice the pixels, which can lag.
+
+**Before you drive with Horizon:** set *Fuel tank size* to your car's. It has run in one
 car so far, an X5 xDrive40i, and inside Luma in none. Luma's own rules stand over it: moving without a current speed or
 engine speed, BMW's gauges come back.
 

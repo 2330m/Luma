@@ -30,7 +30,7 @@ const face = (k) => (k === 'w' ? F.wide : k === 'b' ? F.narrow : F.narrowlight);
 /** Sizes are given for capitals 0.727 as tall, whatever the face: that is `cap`; `fit`: how much larger or smaller the face itself has to be for it. */
 const cap = (k, px) => 0.727 * px, fit = (k) => 0.727 * face(k).size / face(k).capHeight;
 const width = (k, s, px) => F.width(face(k), s, cap(k, px), 0);
-const TXT = '#f4f7fb', DIM = Bt.DIM, DASH = Gs.DASH;
+const TXT = '#eef0f4', DIM = Bt.DIM, DASH = Gs.DASH;
 
 const WINGS = [G.wing(0), G.wing(1)];
 const EFFECTS = [
@@ -101,7 +101,7 @@ function wingSheet(i, get) {
     if (kind === 'tires') {
         // a wheel, and what the figures are
         const wx = c - 50, wy = 271; s.ring(wx, wy, 14, 3); s.disc(wx, wy, 2.6); for (let a = 0; a < 5; a++) s.line(wx, wy, wx + 12 * Math.cos(a * Math.PI / 2.5 - 1.571), wy + 12 * Math.sin(a * Math.PI / 2.5 - 1.571), 2.4);
-        words(s, 'b', 'psi', c + 4, 256, 31, 'center'); words(s, 'b', '°F', c - 10, 289, 30, 'center');
+        words(s, 'r', 'psi', c + 4, 256, 28, 'center'); words(s, 'r', '°F', c - 8, 288, 28, 'center');
     }
     return s;
 }
@@ -172,7 +172,7 @@ function build(input) {
     [['cornL', 'valL'], ['cornR', 'valR']].forEach((n, i) => {
         const id = cfg.corners[i], g = St.gauge(id, s), at = G.CORNER.value;
         const u = g.at === null ? 0 : r3(g.at), tip = G.edgePoint(u, 18.5), m = G.rise(u), l = Math.sqrt(1 + m * m);
-        U[n[0]] = { u_bright: B1, u_val: [g.at === null ? -1 : u], u_at: [r3(tip[0]), r3(tip[1]), r3(1 / l), r3(-m / l)], u_zone: St.zoneOf(id), u_level: [g.level], u_fill: vec(cfg.fill === 'white' ? '#f2f0ec' : St.FILLS[cfg.fill][1]), u_needle: needle, u_hot: vec(cfg.needle === 'red' ? '#ffa62b' : St.FILLS.white[2]) };
+        U[n[0]] = { u_bright: B1, u_val: [g.at === null ? -1 : u], u_at: [r3(tip[0]), r3(tip[1]), r3(1 / l), r3(-m / l)], u_zone: St.zoneOf(id), u_level: [g.level], u_fill: vec(cfg.fill === 'white' ? '#c9c9d0' : St.FILLS[cfg.fill][1]), u_needle: needle, u_hot: vec(cfg.needle === 'red' ? '#ffa62b' : St.FILLS.white[2]) };
         if (cfg.numbers || g.at === null) put(n[1], g.text, i ? G.W - at[0] : at[0], at[1], 'center', 26, dim(g.text, tone(g.level, TXT)));
     });
 

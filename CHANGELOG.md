@@ -1,5 +1,23 @@
 # Changelog
 
+## Luma 2.11.2, test bench (2026-12-29)
+
+- **Boomerang is drawn again on the scale of BMW's own M view,** after photos of the car: larger brackets and corner gauges, a small gear and speed between them, wide figures and narrow lettering
+  as BMW's own look (Saira and Barlow Semi Condensed, both under the Open Font License).
+- **The brackets are solid now:** a white edge, a dark groove behind it with the yellow and red shift marks, and a broad face of carbon with a sheen, folds where it bends and a bright inner
+  edge. It fills with a satin grey up to a full red needle. The arms are as wide as BMW's (they were 10 to 13 % slimmer), the numbers larger and closer.
+- **Quieter, like a factory cluster:** a fine weave instead of a coarse one, blunt ticks instead of spikes, one flat red, see-through satin fills with fine seams in the corner gauges, and a
+  proper car between the tires.
+- **Its widgets** look like BMW's: slanted scales with a red pointer (three on the right), tires with their temperatures, the G meter, the trip computer, and a new one, *Vehicle setup* (driving
+  mode, gear stage, engine and tires; only what the car says). The song's cover lies on the whole wing like a shadow. The phone's map covers the whole wing.
+- **The BC button** reaches every page and every widget in every design, and *Display > BC button controls* chooses what it works on: the center page or right widget, the left widget, both in
+  turn, the theme, a look at BMW's cluster, or nothing.
+- **What you choose is what shows,** in every design. Where two places may not show the same, the other one takes what this one had, instead of the choice being quietly replaced.
+- **Horizon's map is lighter.** It asked the phone for a picture of 1632 x 656, twice the pixels of the phone's own 1088 x 480, and more than the cluster gets smoothly. It now takes the phone's
+  own and draws it larger, at up to 30 pictures a second instead of 20. *Horizon: phone map size* has the sharpest and the full-width picture too.
+- *Diagnostics > Drive signals* lists which signals for damper, steering, brake, torque and power the car offers. Nothing is shown from them yet.
+- Not in a car yet.
+
 ## Luma 2.11.1, test bench (2026-12-29)
 
 - **Boomerang's corner gauges are drawn anew, after two photos of BMW's own:** a double line with notches, a bar at each end and in the middle (red where the tank is nearly empty or the oil too

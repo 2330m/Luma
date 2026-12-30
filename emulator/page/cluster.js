@@ -233,7 +233,13 @@
         // a layer in error is not drawn (a refused shader, a text whose glyphs the renderer refused)
         scene.clients.forEach((c) => c.layers.forEach((l) => { if (l.target === 'panel' && l.visible && !l.error && l.state !== 'error') all.push({ c, l }); }));
         all.sort((a, b) => (CLASS[a.l.klass] - CLASS[b.l.klass]) || (a.l.z - b.l.z) || (a.c.id - b.c.id) || (a.l.order - b.l.order));
+        // the hosted map lies over its host's ambient layers and under the others. The stand-in is on the canvas below, so a hole is made for it
+        const host = car && car.map && (scene.clients.find((c) => c.host && c.host.state === 'live') || {}).host;
+        let cut = !host;
         all.forEach((it) => {
+            if (!cut && (CLASS[it.l.klass] > 0)) {
+                cut = true; gl.enable(gl.SCISSOR_TEST); gl.scissor(host.x, H - host.y - host.h, host.w, host.h); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+            }
             if (it.l.kind === 'effect') {
                 gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
                 drawEffect(it.c.id, it.c, it.l);

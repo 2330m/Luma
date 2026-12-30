@@ -67,7 +67,7 @@ class PhoneMap {
     if (d.at !== this.heard) { this.heard = d.at; this.misses = d.there || d.at <= this.changed ? 0 : this.misses + 1; }
     const there = v !== null && !(claims && this.misses > 1);                                     // stopped for good, and "showing" was its last word
     const p = this.picture;
-    if (!there || !claims || !this.o.live()) { this.size = null; this.from = 0; } else if (same(p.size, FULL)) { this.size = FULL; this.from = 0; } else {
+    if (!there || !claims || !this.o.live()) { this.size = null; this.from = 0; } else if (same(p.size, FULL)) { this.size = FULL; this.from = 0; } else if (this.o.wide && !this.o.wide()) { this.size = p.size; this.from = 0; } else {
       if (!this.from) { this.from = now; this.size = null; }                                     // the phone may still be on its way to the full size
       if (now - this.from > (p.how === 'sizes' ? 4000 : 1500)) this.size = p.size;
     }
@@ -85,7 +85,7 @@ class PhoneMap {
     return 'restart the head unit (Store > Settings), then connect the phone again' + (p.why ? '. CarPlay said: ' + p.why : '');
   }
   /* for the app's page: [words, 0 good or 1 could be better] */
-  words() { return this.from ? ['on the cluster, but small. For the full size: ' + this.why(), 1] : ['on the cluster, in full size', 0]; }
+  words() { return this.from ? ['on the cluster, but small. For the full size: ' + this.why(), 1] : ['on the cluster' + (same(this.size, FULL) ? ', in full size' : ''), 0]; }
 }
 
 module.exports = { PhoneMap, pictureOf, FULL, SMALL };

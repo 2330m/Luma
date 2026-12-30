@@ -2017,6 +2017,26 @@
       "default": true
     },
     {
+      "key": "merMapSize",
+      "label": "Horizon: phone map size",
+      "type": "choice",
+      "default": "large",
+      "options": [
+        [
+          "large",
+          "Large, smooth"
+        ],
+        [
+          "native",
+          "Smaller, sharpest"
+        ],
+        [
+          "full",
+          "Full width (slower)"
+        ]
+      ]
+    },
+    {
       "key": "merTurns",
       "label": "Horizon: turn card",
       "type": "bool",

@@ -41,7 +41,7 @@ const VISTA_KEYS = ['vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'vist
 const BRACKETS_KEYS = ['brkCenter', 'brkShape', 'brkColor', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkLowL', 'brkLowR', 'brkDial', 'brkTrackL', 'brkTrackR', 'brkFlipG', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', 'powertrain'];
 const BOOMERANG_KEYS = require('./mt_boomerang_state').KEYS.concat('powertrain');
 const MODE_KEYS = ['oneTheme', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback'];
-const MERIDIAN_KEYS = ['merAccent', 'merMap', 'merTurns', 'merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric',
+const MERIDIAN_KEYS = ['merAccent', 'merMap', 'merMapSize', 'merTurns', 'merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric',
     'merCold', 'merSum', 'merWelcome', 'merMessages', 'powertrain'];
 /** Horizon's units stand with the display's other settings: so its page has the same shape as every other design's. */
 const UNIT_KEYS = ['merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit'];

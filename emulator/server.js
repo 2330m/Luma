@@ -39,6 +39,16 @@ const NO_CENTRE = flag('--no-centre');
 const NODE = opt('--node', process.execPath);
 const DATA = path.join(ROOT, 'emulator', '.data', APP_ID);
 const CR_SOCK = path.join(os.tmpdir(), 'mt-cr-' + process.pid + '.sock');
+// the two files Maps on cluster says things in, for Horizon: whether a map shows, and how large its picture is
+const MAPS = path.join(os.tmpdir(), 'mt-maps-' + process.pid);
+let mapSaid = '';
+setInterval(() => {
+    let wide = false; cr.clients.forEach((c) => { if (c.host && /\/wide$/.test(c.host.layout)) wide = true; });
+    const now = [Car.map, wide].join(); if (now === mapSaid) return; mapSaid = now;
+    fs.mkdirSync(MAPS, { recursive: true });
+    fs.writeFileSync(path.join(MAPS, 'probe.txt'), 'layouts: session 1 1920x720; active ' + (wide ? APP_ID + '/wide: 1632x656+144+0 made at 1632x656; ' : 'woc/map: 1088x480+416+120 made at 1088x480; '));
+    fs.writeFileSync(path.join(MAPS, 'status.json'), JSON.stringify({ state: Car.map ? 'showing' : 'idle' }));
+}, 400).unref();
 const MAP_SOCK = path.join(os.tmpdir(), 'mt-map-' + process.pid + '.sock');
 const FEED_SOCK = path.join(os.tmpdir(), 'mt-feed-' + process.pid + '.sock');
 
@@ -256,7 +266,7 @@ function startApp() {
         'de.example.driverassistance.SpeedLimitInfo': { fields: { statusSpeedLimit: { getter: 1, notifier: 1 }, statusSpeedLimitUnit: { getter: 1 } } },
         'de.example.driverassistance.CruiseControl': { fields: { statusLimiterActive: { notifier: 1 }, statusSetSpeed: { getter: 1, notifier: 1 }, statusDistance: { getter: 1 } } },
     }, instanceIDs: {} }));
-    const env = Object.assign({}, process.env, { MTRACK_CR_SOCKET: CR_SOCK, MTRACK_EMU_FEED: FEED_SOCK, MTRACK_MAP_SOCKET: MAP_SOCK, MTRACK_SOMEIP_CATALOG: catalog, MERIDIAN_COVERS: COVERS });
+    const env = Object.assign({}, process.env, { MTRACK_CR_SOCKET: CR_SOCK, MTRACK_EMU_FEED: FEED_SOCK, MTRACK_MAP_SOCKET: MAP_SOCK, MTRACK_SOMEIP_CATALOG: catalog, MERIDIAN_COVERS: COVERS, MERIDIAN_MAP_DIR: MAPS });
     if (NO_CENTRE) {
         const b = spawn('python3', [path.join(ROOT, 'kit', 'tools', 'build.py'), APP_ID], { cwd: ROOT });
         b.on('error', (e) => log('could not run python3 to build the app (it needs Python 3): ' + e.message, 'error'));
@@ -382,6 +392,6 @@ server.listen(PORT, '127.0.0.1', () => {
     startApp();
 });
 
-function quit() { try { cr.close(); } catch (e) { /* closing */ } [FEED_SOCK, MAP_SOCK].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* gone */ } }); if (child) child.kill(); process.exit(0); }
+function quit() { try { ['probe.txt', 'status.json'].forEach((f) => fs.unlinkSync(path.join(MAPS, f))); fs.rmdirSync(MAPS); } catch (e) { /* never made */ } try { cr.close(); } catch (e) { /* closing */ } [FEED_SOCK, MAP_SOCK].forEach((f) => { try { fs.unlinkSync(f); } catch (e) { /* gone */ } }); if (child) child.kill(); process.exit(0); }
 process.on('SIGINT', quit);
 process.on('SIGTERM', quit);

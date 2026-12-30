@@ -13,8 +13,8 @@ const Power = require('./mt_power');
 
 const WIDGETS = ['scales', 'tires', 'g', 'trip', 'setup', 'values', 'media', 'map', 'none'];
 const GAUGES = Bt.GAUGES.concat('mpg'), CORNERS = Bt.CORNERS, EXTRAS = ['both', 'mode', 'rail', 'none'], ARCS = ['revs', 'speed'], BIG = ['gear', 'speed'];
-const FILLS = { white: ['White', '#a3a8b0', '#ffffff'], blue: ['Blue', '#2f7fd6', '#8fd0ff'], amber: ['Amber', '#c9781a', '#ffd48a'], red: ['Red', '#b5262b', '#ff9a94'], green: ['Green', '#1f9a68', '#9df5cf'], violet: ['Violet', '#7049d0', '#d3c3ff'] };
-const NEEDLES = { red: ['Red', '#ff1f12'], white: ['White', '#ffffff'], amber: ['Amber', '#ffb02e'], blue: ['Blue', '#38bdf8'] };
+const FILLS = { white: ['White', '#a2a5ab', '#f1f2f5'], blue: ['Blue', '#2f7fd6', '#8fd0ff'], amber: ['Amber', '#c9781a', '#ffd48a'], red: ['Red', '#b5262b', '#ff9a94'], green: ['Green', '#1f9a68', '#9df5cf'], violet: ['Violet', '#7049d0', '#d3c3ff'] };
+const NEEDLES = { red: ['Red', '#e81c1f'], white: ['White', '#ffffff'], amber: ['Amber', '#ffb02e'], blue: ['Blue', '#38bdf8'] };
 const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrExtras', 'bmrFlipG'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 

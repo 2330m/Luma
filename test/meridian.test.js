@@ -130,4 +130,11 @@ module.exports = {
         const hot = view({ merTemps: false }, { oil: 131, water: 119 }); assert.strictEqual(hot.oil.color, 'amber'); assert.strictEqual(hot.water.color, 'red'); assert.strictEqual(view({}, { oil: 129 }).oil.color, ''); assert.strictEqual(view({}, { oil: 140 }).oil.color, 'red', 'the same limits as the other designs');
         assert.ok(view({ merAccent: 'emerald' }).light[1] > 190 && all.light[0] > all.light[1]);
     },
+    'the phone map: its own small picture drawn larger by default, the large one only when it is asked for'() {
+        const { spot, MAP } = require(A + 'mer_theme'), { PhoneMap, FULL } = require(A + 'mer_phonemap');
+        assert.deepStrictEqual(spot([1088, 480], 1.3), [253, 16, 1414, 624]); assert.deepStrictEqual(spot([1088, 480], 1), [416, 88, 1088, 480]); assert.deepStrictEqual(spot(FULL, 1.3), MAP);
+        const size = (get) => reader((k) => (k === 'merMapSize' ? get : undefined))('map_size'); assert.strictEqual(size(undefined), 'large'); assert.strictEqual(size('full'), 'full');
+        const map = (wide) => { const m = new PhoneMap({ log: quiet, live: () => true, drawn: () => ({ at: 0, there: true }), wide: () => wide }); m.said = { state: 'showing' }; m.picture = { size: [1088, 480], how: 'sizes', why: '' }; return m; };
+        assert.deepStrictEqual(map(false).now().size, [1088, 480], 'at once: it is what was asked for'); assert.strictEqual(map(true).now().size, null, 'the large one may still be on its way'); const m = map(false); m.now(); assert.deepStrictEqual(m.words(), ['on the cluster', 0]);
+    },
 };

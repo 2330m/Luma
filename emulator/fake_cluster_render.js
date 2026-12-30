@@ -335,7 +335,7 @@ class FakeClusterRender extends EventEmitter {
                     c.host = null;
                     return this._send(c, { ev: 'error', op: 'host', reason: 'x, y, w, h must lie inside the target', target: m.target, into: m.into });
                 }
-                c.host = { x: m.x, y: m.y, w: m.w, h: m.h, src: [m.src_x, m.src_y, m.src_w, m.src_h], hidden: m.shown === 0 || m.shown === '0', state: '' };
+                c.host = { x: m.x, y: m.y, w: m.w, h: m.h, src: [m.src_x, m.src_y, m.src_w, m.src_h], layout: String(m.layout || ''), hidden: m.shown === 0 || m.shown === '0', state: '' };
                 break;
             case 'unhost': c.host = null; break;
             case 'status':

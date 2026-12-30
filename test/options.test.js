@@ -70,7 +70,7 @@ module.exports = {
         assert.deepStrictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'theme' }, (e) => e.design, 6), ['apex', 'boomerang', 'brackets', 'glass', 'mtrack', 'vista']); assert.deepStrictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'off' }, (e) => e.boomerang.shown, 4), ['scales']);
     },
     'Horizon: every one of its settings reaches it'() {
-        const v = {}, get = reader((k) => v[k]), all = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel', 'speed', 'clock', 'map', 'turns', 'cold', 'messages', 'accent', 'show_limit', 'show_range', 'show_use', 'show_temps', 'show_outside', 'show_mileage', 'show_electric', 'show_song', 'show_sum', 'welcome', 'tank_l'];
+        const v = {}, get = reader((k) => v[k]), all = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel', 'speed', 'clock', 'map', 'map_size', 'turns', 'cold', 'messages', 'accent', 'show_limit', 'show_range', 'show_use', 'show_temps', 'show_outside', 'show_mileage', 'show_electric', 'show_song', 'show_sum', 'welcome', 'tank_l'];
         const state = () => all.map(get).join(); app.settings.forEach((s) => { v[s.key] = s.default; });
         app.settings.filter((s) => /^mer/.test(s.key)).concat(byKey.clock24, byKey.tankLitres).forEach((s) => { const seen = {}, was = v[s.key]; values(s).forEach((x) => { v[s.key] = x; assert.ok(!seen[state()], s.key + ' ' + x); seen[state()] = 1; }); v[s.key] = was; });
     },

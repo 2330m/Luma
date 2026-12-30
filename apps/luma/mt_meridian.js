@@ -50,6 +50,7 @@ function reader(get) {
             case 'speed': return get('merSpeedKind') || 'bmw';
             case 'clock': return get('clock24') === false ? '12h' : '24h';
             case 'map': return onOff(get('merMap'));
+            case 'map_size': return get('merMapSize') || 'large';
             case 'turns': return onOff(get('merTurns'));
             case 'cold': return onOff(get('merCold'));
             case 'messages': return onOff(get('merMessages'));
@@ -82,7 +83,9 @@ class MeridianCore {
         this.feed = new Feed({ signals: o.signals, log: o.log, cruise, metric: () => this.model.metric(),
             onSpeed: draw('speed', (t) => { if (t.shown) t.speed(this.model.speed()); }), onRpm: draw('revs', (t) => { if (t.shown) this.out.revs(); }) });
         this.media = new Media({ signals: o.signals, log: o.log, dir: COVERS, onCover: draw('cover', (t, picture, song) => t.cover(picture, song.radio)) });
-        this.map = new PhoneMap({ log: o.log, live: () => (this.out && this.out.theme ? !!this.out.theme.live && this.out.theme.moves : !!(o.mapLive && o.mapLive())), drawn: () => (this.out && this.out.theme ? this.out.theme.mapper : { at: 0, there: true }) });
+        // the large picture: only if Horizon is to have it, or Vista (its own setting)
+        this.wide = () => (this.out ? set('map_size') === 'full' : o.settings.get('vistaSharp') === true);
+        this.map = new PhoneMap({ log: o.log, wide: () => this.wide(), live: () => (this.out && this.out.theme ? !!this.out.theme.live && this.out.theme.moves : !!(o.mapLive && o.mapLive())), drawn: () => (this.out && this.out.theme ? this.out.theme.mapper : { at: 0, there: true }) });
         this.model = new Model({ feed: this.feed, media: this.media, set, offset: () => { const n = offsetOf(o.clock()); if (n !== null) this.offset = n; return this.offset; }, map: () => this.map.now(), electric: () => (o.electric ? o.electric() : null),
             nav: { phone: () => this.phone, next: () => (this.turns ? this.turns.view('route').show : null) } });
         this.began = new Start({ log: o.log, app: BORN, unit: UNIT });
@@ -147,7 +150,7 @@ class MeridianOut {
     }
     start() {
         if (this.theme) return;
-        this.theme = new Theme({ app: C.RENDERER.app, socket: this.o.socket || C.RENDERER.socket, atlas: lettering(), log: this.log, accent: this.core.model.accent(), redline: this.core.redline() });
+        this.theme = new Theme({ app: C.RENDERER.app, socket: this.o.socket || C.RENDERER.socket, atlas: lettering(), log: this.log, accent: this.core.model.accent(), redline: this.core.redline(), wide: () => this.core.set('map_size') === 'full', grow: () => (this.core.set('map_size') === 'large' ? 1.3 : 1) });
         this.core.out = this; this.core.media.again(); this.connectAt = mono(); this.theme.connect();
         this.timer = setInterval(this.o.guard('meridian tick', () => this.tick()), TICK);
     }
