@@ -1,5 +1,18 @@
 # Changelog
 
+## Luma 2.18.0, test bench (2026-12-30)
+
+- **The phone's map that is not there yet:** its wing says *Phone map, waiting for the phone* over bands of light in the boomerang's color, for two minutes; then another widget takes the place until
+  a phone sends one (*Layout > Until the phone's map is there*). A phone that has gone gives its place away at once, as before.
+- **BMW's message at the start stays whole:** a cleaner strip covers its middle only 25 seconds after the start, as BMW says there that a service is due.
+- **Boomerang less bright and gray, after photos of it beside BMW's look in the same 530e:** the wings are nearly black glass, lit only by the bracket, and their edge fades out instead of framing
+  them, the boomerang's shadow on them is long and soft; the album cover behind a song is darker and keeps its colors; the silver bracket is slimmer with a clear highlight, the light under it softer; the face is smooth and cool while it is empty,
+  the carbon comes out where it fills. The foot of the scale is one short red bar.
+- **New wide figures:** the scales, the gear and the speed stand in lettering drawn for Luma (`tools/luma_wide.py`), broad with square openings. The widgets' numbers, units and icons are smaller.
+- **Manual gear as BMW shows it:** the number alone, large (*4*, not *4M*), unless *Gear* is set to one size.
+- The line between the gear and the speed has slanted ends. All of it is drawn beforehand, like the rest.
+- Seen in the simulator only so far, not in a car.
+
 ## Luma 2.17.1, test bench (2026-12-30)
 
 - **The cleanest strip hides all of BMW's electric range:** a piece of its blue plug stood beside the outside temperature (measured on a photo of a 530e).

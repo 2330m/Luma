@@ -15,7 +15,7 @@ const G = require('./mt_boomerang_geom');
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), cov = (d) => (d > 0.5 ? 0 : d < -0.5 ? 1 : 0.5 - d), mix = (a, b, t) => a + (b - a) * t, frac = (v) => v - Math.floor(v);
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
 const byte = (v) => (v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255));
-const root = Math.sqrt, abs = Math.abs;
+const root = Math.sqrt, abs = Math.abs, hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255);
 
 /* ---------------- the brackets ---------------- */
 /* Both ends of the ribbon: from TOP up and from HEEL down its two edges are paths, that run on into the tails without a break. */
@@ -86,11 +86,11 @@ function body(edrive, tails, rows) {
                         const slot = hi > 0 ? 1 - 0.42 * smooth(0.10, 0.45, v) * [0.905, 0.930, 0.955].reduce((m, h) => Math.max(m, cov(abs(u - h - 0.012 * v) * L - 2.2)), 0) : 1;
                         // carbon: tows of thread over and under each other, each one round
                         const wx = qx / 4, warp = (Math.floor(wx) + row) % 4 < 2, weave = (warp ? 0.018 : -0.016) + 0.030 * (0.5 - (warp ? abs(frac(wx) - 0.5) : across) * 2);
-                        let b = (0.325 * plane * round + 0.192 * sheen * plane) * (1 + weave * 5.5);
+                        let b = (0.325 * plane * round + 0.192 * sheen * plane) * (1 + weave * 1.8);      // satin while it is empty: the weave comes out with the light
                         if (hi <= 0) b += 0.05 * clamp(1 + hi * L * 0.35); if (lo <= 0) b += 0.05 * clamp(1 + lo * L * 0.35);
                         if (end === 2 && qy > F.foot) b *= 0.62 + 0.5 * clamp((qy - F.foot) / 15);
                         // the tail: the same ribbon, turned: dark in the fold, lighter outward
-                        if (w > 0) { const back = end === 1 ? 0.24 + 0.20 * out : 0.06 + 0.40 * smooth(0, 1, out) + 0.10 * Math.exp(-Math.max(s - 3, 0) * 0.25); b = mix(b, back * (1 + weave * 5), w); }
+                        if (w > 0) { const back = end === 1 ? 0.24 + 0.20 * out : 0.06 + 0.40 * smooth(0, 1, out) + 0.10 * Math.exp(-Math.max(s - 3, 0) * 0.25); b = mix(b, back * (1 + weave * 1.8), w); }
                         b = Math.max(b, 0) * slot; over(b, b, face);
                         // filled: a satin light on the same shape, bright along both sides
                         const lit = (0.20 + 0.72 * round + 0.16 * sheen) * (0.48 + 0.60 * plane) * slot * (1 + weave * 5.5), m = 0.92 * face * lies; f = f * (1 - m) + lit * m; k = k * (1 - m) + lit * m;
@@ -110,9 +110,9 @@ function body(edrive, tails, rows) {
                     }
                     // the silver rail that holds it: a rounded bar of metal. Its outer side falls away, its crest catches the light, its inner side is dark
                     // One bar from tip to tip, that thins out along the foot and into the blade over the 8
-                    const foot = end ? smooth(end === 1 ? 6 : 14, end === 1 ? 118 : 44, run) : w ? 1 : 0, z = s - 0.5 * foot, half = mix(4.5, end === 1 ? 0.7 : 1.1, foot);
+                    const foot = end ? smooth(end === 1 ? 6 : 14, end === 1 ? 118 : 44, run) : w ? 1 : 0, z = s - 0.5 * foot, half = mix(3.8, end === 1 ? 0.7 : 1.1, foot);
                     const t = clamp((z + 0.5 + half) / (2 * half)), crest = Math.max(1 - abs(t - 0.40) / 0.24, 0), shine = 0.88 + 0.12 * Math.max(bend, smooth(0.62, 0.95, u)) - 0.10 * smooth(0.45, 0.05, u);
-                    const metal = (t < 0.30 ? mix(0.50, 0.92, t / 0.30) : t < 0.72 ? mix(0.92, 0.84, (t - 0.30) / 0.42) : mix(0.84, 0.34, (t - 0.72) / 0.28)) * shine + 0.22 * smooth(0, 1, crest);
+                    const metal = (t < 0.30 ? mix(0.34, 0.74, t / 0.30) : t < 0.72 ? mix(0.74, 0.62, (t - 0.30) / 0.42) : mix(0.62, 0.22, (t - 0.72) / 0.28)) * shine + 0.30 * smooth(0, 1, crest);
                     const dull = 1 - (end === 1 ? 0.10 : 0.30) * foot, grows = w < 0.5 ? cov(abs(ty) - 4.2) * smooth(0.45, 0.85, t) * (1 - foot) : 0, m0 = mix(metal * dull, mix(0.66, 0.97, clamp(0.55 + ty / 6)), grows);      // where a tick grows out of it its dark side is open
                     over(m0, Math.min(m0 * 1.06, 1), cov(Math.max(abs(z + 0.5) - half, w > 0 && end !== 1 ? 549.5 - qy : -9, tails || end !== 2 ? -9 : i - 0.2)));
                 }
@@ -155,10 +155,10 @@ function glass(shade) {
         const py = y + 0.5 + R.y, t = py - O[2], xo = O[0] - O[3] * O[4] + O[1] * t + O[3] * root(t * t + O[4] * O[4]), high = clamp(1 - abs(py - 345) / 330), wide = 34 + 34 * smooth(20, 230, abs(py - 325)), top = clamp((330 - py) / 200), tall = 0.16 + 0.62 * clamp(abs(py - 380) / 200);
         for (let x = 0; x < W; x++) {
             const px = x + 0.5 + R.x, o = (y * W + x) * 4; out[o + 3] = 255; if (px >= xo + 8) continue;
-            const d = wingEdge(px, py), m = wingEdge(G.HUB - (G.HUB - px) * G.NARROW, py), near = shade ? smooth(wide, wide + 38, xo - px) : clamp((xo + 2 - px) / 10), run = tall * clamp((640 - px) / 160) * near;
+            const d = wingEdge(px, py), m = wingEdge(G.HUB - (G.HUB - px) * G.NARROW, py), near = shade ? 0.10 * clamp((xo + 2 - px) / 10) + 0.90 * smooth(wide * 0.25, wide + 88, xo - px) : clamp((xo + 2 - px) / 10), run = tall * clamp((640 - px) / 160) * near * smooth(150, 350, px), away = 250 - 60 * clamp((330 - py) / 200);      // gone at the outer end: no frame round it
             if (px < xo) {
                 // dark glass, lighter towards the bracket, with a fine weave that is clearest at the top; its edge is all but gone at the outer end
-                if (d < 1.5) { const mesh = 0.10 * (px % 4 >= 3 || py % 4 >= 3 ? 1 : 0) * top; out[o] = byte((0.30 + 0.70 * high) * near * (shade ? mix(0.12, 1, smooth(130, 480, px)) : mix(0.35, 1, clamp((px - 110) / 330))) * (1 - mesh * 2.5) * cov(d)); out[o + 1] = byte(run * cov(abs(d + 1.2) - 1.1)); }
+                if (d < 1.5) { const mesh = 0.10 * (px % 4 >= 3 || py % 4 >= 3 ? 1 : 0) * top; out[o] = byte((0.30 + 0.70 * high) * near * (shade ? smooth(away - 80, 470, px) : smooth(away - 110, 440, px)) * (1 - mesh * 2.5) * cov(d)); out[o + 1] = byte(run * cov(abs(d + 1.2) - 1.1)); }
                 if (m < 1.5) out[o + 2] = byte(run * cov(abs(m + 1.2) - 1.1));
             }
             // the map: all of the wing, up to its edge and to the bracket
@@ -168,8 +168,18 @@ function glass(shade) {
     return (glasses[key] = out);
 }
 
+/** Slanting bands of light in one colour, three tones of it: what lies on the wing while it waits for the phone's map (drawn like a song's cover: large, dim, fading out). */
+function bands(colour) {
+    const n = G.THUMB.px, out = Buffer.alloc(n * n * 4), c = hex(colour), tones = [[66, 104, 1.30], [104, 140, 0.90], [140, 178, 0.52]];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const u = x + (y - n / 2) * 0.55, o = (y * n + x) * 4; let k = 0.10; tones.forEach((t) => { k = mix(k, t[2] * (1.12 - 0.35 * y / n), cov(t[0] - u) * cov(u - t[1])); });
+        for (let i = 0; i < 3; i++) out[o + i] = byte(c[i] * k + Math.max(k - 1.2, 0) * 0.35); out[o + 3] = 255;
+    }
+    return out;
+}
+
 /* ---------------- the corner gauges ---------------- */
-const hex = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255), COLD = hex('#3f9bf0'), HOT = hex('#f0202c'), WHITE = [1, 1, 1], GREY = hex('#77747a'), PALE = hex('#f0eeec'), SHEEN = '#8b8a90', SOFT = hex(SHEEN), WARM = HOT.map((c) => c * 0.86),
+const COLD = hex('#3f9bf0'), HOT = hex('#f0202c'), WHITE = [1, 1, 1], GREY = hex('#77747a'), PALE = hex('#f0eeec'), SHEEN = '#8b8a90', SOFT = hex(SHEEN), WARM = HOT.map((c) => c * 0.86),
     COLDS = [0.92, 0.74].map((k) => COLD.map((c) => c * k)), HOTS = [0.92, 0.74].map((k) => HOT.map((c) => c * k)), TOPLINE = hex('#ff5a3a'), MIDBAR = hex('#8f8c8a'), EDGELINE = hex('#cfc9c4'), REDLINE = hex('#ff3a2e'), REDTICK = hex('#ff4a34');
 const dot = (x, y, p, d) => (x - p[0]) * d[0] + (y - p[1]) * d[1];
 /** Where a point is: how far along the gauge's edge, and how far inside of it. */
@@ -230,4 +240,4 @@ function scale() {
 }
 /** The large ones in pieces, each short. looks: the brackets' [edrive, tails]. */
 const steps = (shade, looks) => [() => glass(shade), scale].concat([].concat.apply([], looks.map((l) => [0, 1, 2, 3, 4, 5, 6, 7].map(() => () => body(l[0], l[1], 71)))));
-module.exports = { WIRE, steps, bracket, body, glass, corner, scale, SHEEN };
+module.exports = { bands, WIRE, steps, bracket, body, glass, corner, scale, SHEEN };

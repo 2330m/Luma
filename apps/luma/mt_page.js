@@ -38,7 +38,7 @@ const PARTS = {
     ring: [['Gauges', ['ringLT', 'ringRT', 'ringLB', 'ringRB', 'ringWell', 'ringElectric']], ['Look', ['ringDial', 'ringNeedle', 'ringBezel', 'ringOutside', 'ringClock']]],
     apex: [['Rows', Ax.ROW_KEYS], ['Look', ['apexCenter', 'apexColor', 'apexMode', 'apexCover', 'apexSport', 'apexFlipG']]],
     vista: [['Pages', ['vistaCenter', 'vistaTurn', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaLimit']], ['Look', ['vistaColor', 'vistaSport', 'vistaCover', 'vistaInset']], ['Phone map', ['vistaMap', 'vistaSharp']]],
-    boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrRail']]],
+    boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrWait', 'bmrRail']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal']], ['BC button', ['bcMode', 'bcPeekSec']],
         ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']]],
@@ -46,6 +46,7 @@ const PARTS = {
 };
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
+    bmrWait: 'For two minutes. Then another widget takes the map\'s place until the phone sends one.',
     bmrCount: 'The third one is a value that nothing else shows.',
     bmrGear: 'Small puts the number in front of the letter, as BMW M cars do.', bmrGRange: '0.6 g suits normal driving. 1.2 g is for hard cornering.',
     bmrPure: 'Only the gauges on true black. Wing color and glass shadows are off then.', bmrStrip: 'What stays of BMW\'s text at the bottom. Warning lights always show.',

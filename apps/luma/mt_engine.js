@@ -74,7 +74,7 @@ class Engine extends EventEmitter {
         this.design = 'mtrack';    // which design this.out draws: 'mtrack' (Ring) | 'apex' (Apex) | 'vista' (Vista) | 'boomerang' (Boomerang) | 'meridian' (Horizon)
         this.mer = null;           // Meridian's reader of the car and the phone, once a mode uses that design
         this.socketPath = o.socket || null;
-        this.get = (k) => (k === '_petrol' ? this.petrol() : k === '_bmrR' ? this.boomerang.at : k === '_bmrLive' ? this.boomerang.live : k === '_bmrLast' ? this.boomerang.last : this.over && this.over[k] !== undefined ? this.over[k] : this.settings.get(k));
+        this.get = (k) => (k === '_petrol' ? this.petrol() : k === '_bmrR' ? this.boomerang.at : k === '_bmrLive' ? this.boomerang.live : k === '_bmrWait' ? this.boomerang.waiting : k === '_bmrLast' ? this.boomerang.last : this.over && this.over[k] !== undefined ? this.over[k] : this.settings.get(k));
         this.over = {};            // what the BC button has put in a setting's place, until it is set or another design comes
         this.themeOver = null;     // the design it has put in the driving mode's place, until the mode changes
         this.were = {};            // the settings that may not be the same twice, as they were
@@ -652,10 +652,10 @@ class Engine extends EventEmitter {
                 () => this._vistaView(t, rpm, night, now));
         }
         if (this.design === 'boomerang') {
-            this.boomerang.live = this._wingLive(now);
+            this.boomerang.live = this._wingLive(now); this.boomerang.await(now); const fresh = this._fresh(now);
             // only what its widgets show: a value that nothing shows makes no new view. The revs come last, by themselves: they run thirty times a second
             const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w, flash = this._shiftFlash(rpm, now), edrive = cfg.arc === 'edrive', power = !edrive ? undefined : num(t.evPower) ? Math.round(this.drive.step(t.evPower, dt) * 2) / 2 : (this.drive.reset(null), null);
-            const base = this._same([BoomerangState.seen(t, cfg, lent && lent.limit, this.get('speedCal')), num(rpm), (has('setup') || cfg.top === 'drive') && num(rpm) && rpm >= 5, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
+            const base = this._same([BoomerangState.seen(t, cfg, lent && lent.limit, this.get('speedCal')), fresh, num(rpm), (has('setup') || cfg.top === 'drive') && num(rpm) && rpm >= 5, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
                 () => this._boomerangView(t, rpm, night, now));
             const r = num(rpm) ? Math.round(rpm / 10) : null, was = this.revView;
             return was && was.base === base && was.r === r && was.flash === flash && was.power === power ? was.view : (this.revView = { base, r, flash, power, view: Boomerang.withRevs(base, rpm, flash, power) }).view;
@@ -708,8 +708,10 @@ class Engine extends EventEmitter {
     _boomerangView(t, rpm, night, now) {
         const lent = this._lent(now);
         return Boomerang.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false }),
-            cfg: BoomerangState.shownOf(this.get), clock: t.clock, demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
+            cfg: BoomerangState.shownOf(this.get), fresh: this._fresh(now), clock: t.clock, demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
     }
+    /** Just after the start BMW's strip may say something in its middle (a service that is due): a cleaner strip waits that long. */
+    _fresh(now) { return now - this.started >= 0 && now - this.started < T.stripMs; }
     /** Where Boomerang has the phone's map: in the wing that is to have it. */
     _wingSlot() { return BoomerangGeom.WING_MAP[BoomerangState.mapSide(BoomerangState.wantOf(this.get)) || 'right']; }
     /** Whether the map has been in its place for a moment: a hole is never opened onto a place that it has not reached, where BMW's gauges would show. */

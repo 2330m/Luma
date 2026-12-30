@@ -12,7 +12,7 @@ const FORGED = { outer: [513.98, -0.1925, 313.2, 0.6904, 69.9], spine: [518.5, -
 const REV = { max: 8000, step: 1000 }, SPEED = { max: 160, step: 20 }, STEPS = 8;
 const RECT_L = { x: 488, y: 66, w: 304, h: 564 }, RECT_R = { x: W - 792, y: 66, w: 304, h: 564 };
 /** The scale's five numbers, from the foot up: where each stands (its middle, its baseline), their size; and the words under the right one. */
-const NUMBERS = [[701, 612], [665, 495], [636, 357], [669, 226], [726, 117]], NUMBER = 47, UNDER = [543, 571];
+const NUMBERS = [[701, 612], [665, 495], [636, 357], [669, 226], [726, 117]], NUMBER = 41.5, UNDER = [543, 571];
 /** A widget's box; c: its middle. */
 const WING = { w: 320, y: 156, h: 336, c: [338, 1582] };
 const wing = (i) => ({ x: WING.c[i] - WING.w / 2, y: WING.y, w: WING.w, h: WING.h });
@@ -73,7 +73,7 @@ const LINE_RECT = { x: 960 - MID.half - 4, y: MID.line - 6, w: MID.half * 2 + 8,
  * The left bracket as BMW's eDrive gauge: from `zero` up to the top the electric motor drives, 0 to 100 %; from it down to the foot braking charges the battery,
  * 0 to 100 %. at(p): where p (-100..100) stands on the bracket. words: [the word, 0..1 on the bracket, how large].
  */
-const EDRIVE = { zero: 0.25, at: (p) => (p < 0 ? 0.25 * (1 + p / 100) : 0.25 + 0.75 * p / 100), words: [['0', 0.25, 41], ['50', 0.625, 41], ['100', 1, 36], ['eDRIVE', 0.44, 27], ['CHARGE', 0.09, 27]] };
+const EDRIVE = { zero: 0.25, at: (p) => (p < 0 ? 0.25 * (1 + p / 100) : 0.25 + 0.75 * p / 100), words: [['0', 0.25, 38], ['50', 0.625, 38], ['100', 1, 33], ['eDRIVE', 0.44, 27], ['CHARGE', 0.09, 27]] };
 /** The floor under a bracket's foot, with what lies on it; and the three bars beside the gear, which move with it (BARS.w, h: their size at the large gear). */
 const FLOOR_L = { x: 488, y: 508, w: 312, h: 140 }, FLOOR_R = { x: W - 800, y: 508, w: 312, h: 140 }, BARS = { x: 1080, y: 280, w: 56, h: 224, size: [50, 47], gap: 17 };
 /** Luma's own emblem over the gear: the two boomerangs, small. */

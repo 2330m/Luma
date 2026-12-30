@@ -66,6 +66,7 @@ const TIMING = {
     ccReadMs: 1500,          // ... or this long after its interface subscribed (an empty list may never come)
     heldBackoffMs: 10000,    // BMW took the panel: ask again after this
     artStepMs: 25, artHoldMs: 2500,        // still art drawn while the design shows: one piece a tick, and the fade is held off this long meanwhile
+    stripMs: 25000,          // after the start: BMW's own messages in the strip ("Service due in ...") before a cleaner one covers its middle
     groundMs: 500,           // one ground waits at most this long for the next one
     lateMs: 400,             // Luma itself was held up this long: what the car said meanwhile is still on its way
     refusedMs: 1500,         // a layer refused: a new connection after this long, then three times as long, a minute at most

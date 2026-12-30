@@ -5,7 +5,7 @@
  * under 100 ms. Node 8, no dependencies.
  *
  *   const s = new Sheet(w, h, ox, oy);    a sheet covering panel px (ox, oy) .. (ox + w, oy + h)
- *   s.text(face, str, x, baseline, capPx, { align, spacing, angle })     panel coordinates; angle: turned about (x, baseline), radians
+ *   s.text(face, str, x, baseline, capPx, { align, spacing, angle, broad, level })     panel coordinates; angle: turned about (x, baseline), radians; broad: how much of its breadth it has (1); level: how strong (1)
  *   s.line(x0, y0, x1, y1, width), s.disc(cx, cy, r), s.ring(cx, cy, r, width), s.poly(points, width)
  *   s.data                                 Buffer of w * h coverage bytes (0..255)
  */
@@ -87,7 +87,7 @@ class Sheet {
     text(face, str, x, baseline, capPx, opts) {
         opts = opts || {};
         const k = capPx / face.capHeight, sp = opts.spacing || 0;
-        const w = F.width(face, str, capPx, sp);
+        const level = opts.level || 1, broad = opts.broad || 1, kx = k * broad, w = F.width(face, str, capPx, sp) * broad;
         let pen = opts.align === 'center' ? x - w / 2 : opts.align === 'right' ? x - w : x;
         const px = face.pixels(), AW = face.w, AH = face.h, top = baseline - face.ascent * k;
         const aa = 0.5 / (face.sdf * 2 * k) * 1.6;     // about one screen pixel of edge, in field units
@@ -97,7 +97,7 @@ class Sheet {
             if (!g) continue;
             const gx = g[0], gy = g[1], gw = g[2], gh = g[3];
             if (gw && gh) {
-                const dx0 = pen + g[4] * k, dy0 = top + g[5] * k, dw = gw * k, dh = gh * k;
+                const dx0 = pen + g[4] * kx, dy0 = top + g[5] * k, dw = gw * kx, dh = gh * k;
                 // turned: the box round the four turned corners
                 const xs = turn ? [0, dw, 0, dw].map((a, i) => x + (dx0 + a - x) * cos - (dy0 + (i > 1 ? dh : 0) - baseline) * sin) : [dx0, dx0 + dw];
                 const ys = turn ? [0, dw, 0, dw].map((a, i) => baseline + (dx0 + a - x) * sin + (dy0 + (i > 1 ? dh : 0) - baseline) * cos) : [dy0, dy0 + dh];
@@ -106,16 +106,16 @@ class Sheet {
                     // the pixel's centre in atlas px, sampled bilinear
                     let sx = xx + 0.5 + this.ox, sy = y + 0.5 + this.oy;
                     if (turn) { const ex = sx - x, ey = sy - baseline; sx = x + ex * cos + ey * sin; sy = baseline - ex * sin + ey * cos; }
-                    const ux = gx + (sx - dx0) / k - 0.5, uy = gy + (sy - dy0) / k - 0.5;
+                    const ux = gx + (sx - dx0) / kx - 0.5, uy = gy + (sy - dy0) / k - 0.5;
                     if (ux < gx - 0.5 || uy < gy - 0.5 || ux > gx + gw - 0.5 || uy > gy + gh - 0.5) continue;
                     const ix = Math.max(0, Math.min(AW - 2, Math.floor(ux))), iy = Math.max(0, Math.min(AH - 2, Math.floor(uy)));
                     const fx = clamp01(ux - ix), fy = clamp01(uy - iy), i0 = iy * AW + ix;
                     const v = ((px[i0] * (1 - fx) + px[i0 + 1] * fx) * (1 - fy) + (px[i0 + AW] * (1 - fx) + px[i0 + AW + 1] * fx) * fy) / 255;
                     const t = clamp01((v - (0.5 - aa)) / (2 * aa));
-                    this.plot(xx, y, t * t * (3 - 2 * t));
+                    this.plot(xx, y, t * t * (3 - 2 * t) * level);
                 }
             }
-            pen += g[6] * k + sp + (n + 1 < cs.length ? (face.kern[cs[n] + ',' + cs[n + 1]] || 0) * k : 0);
+            pen += (g[6] * k + sp) * broad + (n + 1 < cs.length ? (face.kern[cs[n] + ',' + cs[n + 1]] || 0) * kx : 0);
         }
         return w;
     }

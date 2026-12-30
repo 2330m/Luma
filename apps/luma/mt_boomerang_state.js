@@ -23,9 +23,11 @@ const WINGS = { grey: ['Grey', '#23242d', '#aab2be'], black: ['Black', '#000000'
 const FLOORS = { match: 'Same as the boomerang', white: 'White', none: 'Off' };
 /** How much of BMW's own strip at the foot stays: all; without the street and the driving mode; without the electric range as well. */
 const STRIPS = { all: 'Everything', clean: 'No street, no mode', least: 'Fuel, clock, gear, outside' };
+/** How long the map's side waits for a phone, before another widget takes it. */
+const WAIT_MS = 120000;
 /** The switch of each widget: off, it stands nowhere, and the BC button passes it over. */
 const SWITCH = { scales: 'bmrOnScales', tires: 'bmrOnTires', g: 'bmrOnG', trip: 'bmrOnTrip', setup: 'bmrOnSetup', cell: 'bmrOnCell', values: 'bmrOnValues', media: 'bmrOnMedia', map: 'bmrOnMap' };
-const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrTop', 'bmrRail', 'bmrFlipG', 'bmrWing', 'bmrFloor', 'bmrTails', 'bmrBars', 'bmrShade', 'bmrShift', 'bmrPure', 'bmrStrip', 'bmrGear', 'bmrGRange', 'bmrCount'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
+const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrTop', 'bmrRail', 'bmrFlipG', 'bmrWing', 'bmrFloor', 'bmrTails', 'bmrBars', 'bmrShade', 'bmrShift', 'bmrPure', 'bmrStrip', 'bmrGear', 'bmrGRange', 'bmrCount', 'bmrWait'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
 const READS = KEYS.concat('_petrol', '_bmrLast');
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -70,10 +72,11 @@ function make(get, right) {
 /** Which side has the phone's map: 'left', 'right' or null. */
 const mapSide = (cfg) => (cfg.left === 'map' ? 'left' : cfg.right === 'map' ? 'right' : null);
 /** What the settings reader gives beside the settings (mt_engine.js): '_bmrR' the widget the BC button put at the right, '_bmrLive' whether the phone's map is there. */
-const wantOf = (get) => configOf(get, get('_bmrR') || null), shownOf = (get) => shownCfg(wantOf(get), get('_bmrLive') === true);
+const wantOf = (get) => configOf(get, get('_bmrR') || null), shownOf = (get) => shownCfg(wantOf(get), get('_bmrLive') === true, get('_bmrWait') === true);
 /** The choices as they can be shown: a map that is not there leaves its side to something else. */
-function shownCfg(cfg, live) {
+function shownCfg(cfg, live, wait) {
     const side = mapSide(cfg); if (!side || live) return cfg;
+    if (wait) return Object.assign({}, cfg, { [side]: 'wait' });      // the phone may still come: its place says so meanwhile
     return Object.assign({}, cfg, { [side]: instead(side, cfg.use, side === 'left' ? cfg.right : cfg.left) });
 }
 /**
@@ -115,11 +118,21 @@ function driveOf(s) {
 }
 
 class Sides {
-    constructor(get) { this.get = get; this.at = null; this.live = false; this.last = 'R'; }
+    constructor(get) { this.get = get; this.at = null; this.live = false; this.last = 'R'; this.waiting = false; this.since = null; this.had = false; }
     reset() { this.at = null; this.live = false; }
+    /**
+     * Whether the map's side says that it waits for the phone: from when the map is first wanted, WAIT_MS at most, and not after it has been there once (a phone
+     * that has gone gives its place to another widget at once).
+     */
+    await(now) {
+        if (mapSide(this.cfg()) === null) { this.since = null; this.had = false; return (this.waiting = false); }
+        if (this.since === null || now < this.since) this.since = now;
+        if (this.live) this.had = true;
+        return (this.waiting = !this.live && !this.had && this.get('bmrWait') !== 'other' && now - this.since < WAIT_MS);
+    }
     cfg() { return configOf(this.get, this.at); }
     /** What the right side really shows: a map that is not there has given its place away. */
-    get shown() { return shownCfg(this.cfg(), this.live).right; }
+    get shown() { return shownCfg(this.cfg(), this.live, this.waiting).right; }
     /** The BC button: the next widget at the right, every one in turn, also the one that stands at the left (which gives way); only a map nobody sends is passed over. */
     press(playing) {
         const c = this.cfg(), L = c.use.filter((w) => w !== 'map' || playing); if (!L.length) return c.right;
@@ -130,4 +143,4 @@ class Sides {
 
 /** How sharp the driving mode sets the car, 1 to 3 (ECO PRO, COMFORT, SPORT); 0: no mode heard. */
 const levelOf = (slot) => ({ ecopro: 1, comfort: 2, adaptive: 2, sport: 3, sportind: 3, sportplus: 3 }[slot] || 0);
-module.exports = { seen, STRIPS, driveOf, WINGS, FLOORS, levelOf, WIDGETS, SWITCH, enabled, GAUGES, CORNERS, TOPS, ARCS, BIG, FILLS, NEEDLES, KEYS, gauge, zoneOf, configOf, wantOf, shownOf, mapSide, shownCfg, spare, setup, Sides };
+module.exports = { WAIT_MS, seen, STRIPS, driveOf, WINGS, FLOORS, levelOf, WIDGETS, SWITCH, enabled, GAUGES, CORNERS, TOPS, ARCS, BIG, FILLS, NEEDLES, KEYS, gauge, zoneOf, configOf, wantOf, shownOf, mapSide, shownCfg, spare, setup, Sides };

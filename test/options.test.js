@@ -22,7 +22,7 @@ function engine(over, mode, rpm) {
         hostMap(s) { this.slot = s; this.mapLive = !!s; } apply(x) { this.view = x; return 1; } setShown(on) { this.shown = on; } state() { return { link: 'ready', target: 'shown', features: { hostMap: true }, errors: [] }; } }
     let t = 1e6; const quiet = { info() {}, warn() {}, error(m) { throw new Error(m); }, debug() {} };
     const eng = new Engine({ log: quiet, settings: { get: (k) => v[k], set: (k, x) => { v[k] = x; }, onChange() {} }, signals: null, dataDir: os.tmpdir(), now: () => t, Out, mapSocket: '/nonexistent/x' }), S = (k, x) => eng.tele.set(k, x);
-    eng._lent = () => LENT; eng.started = t; eng._signal(IF + 'checkcontrol.CheckControlMaster', 'basicList', []); eng.electric = true; eng.want = v; eng.map.playing = !!over.map;
+    eng._lent = () => LENT; eng.started = t - 30000; eng._signal(IF + 'checkcontrol.CheckControlMaster', 'basicList', []); eng.electric = true; eng.want = v; eng.map.playing = !!over.map;
     eng.sig = { want() {}, poll() {}, stop() {}, status: () => ({}) };
     const run = (n) => { for (let i = 0; i < n; i++) { t += 100;
         const val = { speed: 109.4, rpm: rpm || 2100, stage: 'D', gear: 5, program: null, coolant: 92, oil: 100, fuelL: 20, rangeKm: 502, boost: 1.1, soc: 72, evRangeKm: 30.6, evPower: 62, outside: 7.2, odoKm: 67357, consumption: 5.68, avgSpeed: 66, tripKm: 13.2, tripMin: 12, gLat: 0.3, gLon: 0.2,
@@ -39,7 +39,7 @@ const SHARED = ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindo
 const NEEDS = {
     apexCenter: { map: true }, vistaCenter: { map: true }, apexCover: { apexCenter: 'media' }, apexFlipG: { apexR1: 'gforce' }, vistaCover: { vistaCenter: 'media' }, vistaMap: { vistaCenter: 'map', map: true }, vistaTurn: { vistaCenter: 'map', map: true }, vistaSharp: { vistaCenter: 'map', map: true },
     bmrL: { map: true }, bmrR: { map: true }, bmrL1: { bmrL: 'scales' }, bmrL2: { bmrL: 'scales' }, bmrFlipG: { bmrR: 'g' },
-    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, ringGreen: { rpm: 5800 }, bmrShift: { rpm: 5800 }, bmrGRange: { bmrR: 'g' },
+    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, ringGreen: { rpm: 5800 }, bmrShift: { rpm: 5800 }, bmrGRange: { bmrR: 'g' }, bmrWait: { bmrR: 'map' },
 };
 
 module.exports = {

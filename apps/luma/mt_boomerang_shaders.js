@@ -43,8 +43,8 @@ void main() {
 const middle = () => HEAD + `
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
-    float y = abs(p.y - ${f(G.MID.line)}), e = abs(p.x - 960.0);
-    float k = max(cov(max(y - 1.5, e - ${f(G.MID.dash - 3)})) * 0.95, cov(max(y - 2.8, abs(e - y - ${f((G.MID.half + G.MID.dash) / 2)}) - ${f((G.MID.half - G.MID.dash) / 2 - 2)})));
+    float l = p.y - ${f(G.MID.line)}, y = abs(l), e = abs(p.x - 960.0), s = ${f(G.MID.half)} - e - l * 0.9;      // s: in from the slanted end, which is cut twice
+    float k = max(cov(max(y - 1.5, e - ${f(G.MID.dash - 3)})) * 0.95, cov(max(y - 3.0, max(max(-s, s - ${f(G.MID.half - G.MID.dash - 4)}) * 0.74, 1.1 - 0.74 * min(abs(s - 7.0), abs(s - 14.0))))));
     gl_FragColor = vec4(${rgb('#eef1f5')} * u_bright, k * u_alive);
 }
 `;
@@ -84,7 +84,7 @@ uniform vec2 u_revs;     // 1: it shows the revs, with shift marks; how bright t
 uniform sampler2D u_sheet;
 // a round wire: lit along its middle, dark at its sides, white where it catches the light
 vec3 wire(vec3 c, float d, float r) { float h = sqrt(max(1.0 - d * d / (r * r), 0.0)); return c * (0.30 + 0.80 * h) + 0.42 * smoothstep(0.90, 1.0, h); }
-vec3 metal(float v) { return mix(vec3(0.873, 0.885, 1.0), vec3(0.975, 0.985, 1.0), smoothstep(0.35, 0.80, v)); }
+vec3 metal(float v) { return mix(vec3(0.860, 0.850, 1.0), vec3(0.975, 0.980, 1.0), smoothstep(0.40, 0.80, v)); }
 void main() {
     vec4 t = texture2D(u_sheet, v_uv);
     if (t.b < 0.002) { gl_FragColor = vec4(0.0); return; }
@@ -105,7 +105,7 @@ void main() {
     float line = length(vec2(d, max(R - end_, 0.0))) - R, on_ = cov(line) * step(d, ${f(WIRE - 0.05)}), face = max(t.a, on_);
     // empty: a cool grey, white where it is light
     vec3 c = t.r * metal(t.r);
-    c = mix(c, ${RED}, u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0) * 0.40 * face);
+    c = mix(c, ${RED}, u_hot * cov(abs((u - 0.021) * ${L}) - 6.5) * 0.92 * face * smoothstep(0.02, 0.10, t.r));
     // filled: its colour, brightest under the needle
     c = mix(c, t.g * mix(metal(t.g), u_fill * (0.58 + 0.42 / (1.0 + abs(past) * 0.010)), t.a), on);
     if (d < ${f(WIRE - 0.05)}) { c *= 1.0 - 0.55 * smoothstep(2.4, -0.5, line); c = mix(c, wire(along, d, R + 0.4), on_); }
@@ -139,7 +139,7 @@ void main() {
     if (u_on > 0.0 && q.y > 578.0) {
         vec2 e = (q - vec2(642.0, 617.0)) / vec2(152.0, 33.0), c = (q - vec2(646.0, 616.0)) / vec2(92.0, 15.0);
         float g = max(1.0 - dot(e, e), 0.0), k = max(1.0 - dot(c, c), 0.0);
-        acc = over(acc, u_glow, u_on * (0.40 * g * g + 0.30 * k * k));
+        acc = over(acc, u_glow, u_on * (0.24 * g * g + 0.20 * k * k));
         float leg = min(min(seg(q, vec2(640.0, 627.0), vec2(614.0, 652.0)), seg(q, vec2(676.0, 627.0), vec2(664.0, 652.0))), seg(q, vec2(640.0, 627.0), vec2(676.0, 627.0)));
         acc = over(acc, mix(u_glow, vec3(1.0), 0.35), u_on * 0.62 * cov(leg - 0.8) * clamp((650.0 - q.y) / 22.0, 0.0, 1.0));
     }
@@ -269,7 +269,7 @@ void main() {
         vec2 t = p - vec2(0.0, ${f(H.y + H.size / 2)}); float k = box(t, vec2(${f(H.size / 2)}), 9.0);
         if (k < 1.0) acc = over(acc, u_song.x > 0.5 ? texture2D(u_thumb, t / ${f(H.size)} + 0.5).rgb : mix(${rgb('#2a323f')}, ${rgb('#141b27')}, t.y / ${f(H.size)} + 0.5), cov(k));
 if (u_song.y >= 0.0) { float y = p.y - ${f(N.y)}, x = p.x + ${f(N.w / 2)}, w = max(-x, x - ${f(N.w)}); acc = over(acc, x < u_song.y * ${f(N.w)} ? u_needle : u_needle * 0.32, cov(max(abs(y + 6.0) - 4.0, w))); acc = over(acc, vec3(0.96), cov(max(abs(y) - 1.2, w))); acc = over(acc, vec3(0.96), cov(max(min(abs(x), abs(x - ${f(N.w)})) - 1.0, abs(y - 3.0) - 3.0))); }
-    } else if (u_kind > 7.5) {
+    } else if (u_kind > 7.5 && u_kind < 8.5) {
         // BMW's single line: the body stands still on the sheet's place, from grey to white, cut at every mark, pointed at its end; the average is a white mark that stands proud of it; the thin part fills blue while braking charges
         float y = p.y - ${f(G.CELL.y)}, x = p.x - y * ${f(G.CELL.lean)}, g = (x - ${f(G.CELL.zero)}) * ${f(4 / (G.CELL.x1 - G.CELL.zero))};
         if (abs(y) < 16.0) {
@@ -280,7 +280,7 @@ if (u_song.y >= 0.0) { float y = p.y - ${f(N.y)}, x = p.x + ${f(N.w / 2)}, w = m
             acc = over(acc, ${rgb('#a5a2bd')}, cov(max(abs(y + 3.6) - 2.4, max(${f(G.CELL.x0)} - x, x - ${f(G.CELL.zero - 3)}))));
             acc = over(acc, ${rgb('#58c4e6')}, u_mark.x * cov(max(max(abs(y + 1.0) - 5.0, x - ${f(G.CELL.zero - 3)}), u_at.y - x)));
         }
-    } else if (u_kind > 6.5) {
+    } else if (u_kind > 6.5 && u_kind < 7.5) {
         // the drive: under every word its steps, slanted, red as far as they go
         float k = floor((p.y - ${f(G.SETUP.y[0] - 30)}) / 60.0), y = p.y - ${f(G.SETUP.y[0] + 15)} - k * 60.0, x = p.x - ${f(G.SETUP.x0)} + y * 1.1, i = floor(x / ${f(G.SETUP.step)});
         if (k > -0.5 && k < 3.5 && x > 0.0) {
@@ -306,7 +306,7 @@ void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y);
     float d = wingEdge(q), a = cov(d + 2.0) * clamp((q.x - 118.0) / 90.0, 0.0, 1.0) * clamp((590.0 - q.x) / 260.0, 0.0, 1.0) * clamp((576.0 - p.y) / 110.0, 0.0, 1.0) * clamp((p.y - 100.0) / 70.0, 0.0, 1.0);
     vec3 c = texture2D(u_cover, v_uv).rgb;
-    gl_FragColor = vec4(mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.55) * 0.62 * u_bright, 0.72 * a * (2.0 - a) * u_alive);
+    gl_FragColor = vec4(mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.80) * 0.46 * u_bright, 0.72 * a * (2.0 - a) * u_alive);
 }
 `;
 }

@@ -127,6 +127,7 @@ function drawBoomerang(cv, x0, y0, k, m) {
         if (kind === 3) { const D = Mg.DIAL, p = P(c, D.y); cv.circle(p[0], p[1], D.r * k, '#8f8c88'); cv.circle(p[0], p[1], Math.max(1, D.r * k - 1), '#050608'); if (q.u_mark[2]) { const e = P(c + q.u_mark[0], D.y + q.u_mark[1]); cv.circle(e[0], e[1], Math.max(1.5, 6 * k), needle); } }
         if (kind === 5) { rect(c - 58, Mg.THUMB.y, 116, 116, 9, '#2a323f'); if (q.u_song[1] >= 0) { rect(c - 115, Mg.LINE.y - 1, 230, 3, 1, '#4b5058'); rect(c - 115, Mg.LINE.y - 1, 230 * q.u_song[1], 3, 1, '#ffffff'); } }
         if (kind === 8) { const B = Mg.CELL; rect(c + B.x0, B.y - 6, B.zero - B.x0 - 3, 4, 1, '#a5a2bd'); rect(c + B.zero, B.y - 6, B.x1 + 12 - B.zero, 12, 2, '#d9d8e2'); if (q.u_at[0] > -900) rect(c + q.u_at[0] - 4, B.y - 11, 9, 18, 1, '#ffffff'); }
+        if (kind === 9) { text('Phone map', c, 322, 38, white, 'center'); text('waiting for the phone', c, 358, 26, dim, 'center'); }
         if (kind === 6) text('Live phone map', c, 330, 24, '#7dd3fc', 'center');
     });
     if (cfg.top === 'emblem') [-1, 1].forEach((e) => cv.quad([[960 + e * 28, 150], [960 + e * 40, 167], [960 + e * 27, 188], [960 + e * 18, 188]].map((q) => P(q[0], q[1])), fill));

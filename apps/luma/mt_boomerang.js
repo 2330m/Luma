@@ -66,7 +66,7 @@ layer('range', 'b', 23, 12, 160); layer('clock', 'b', 23, 10, 160); layer('outsi
 
 /* ---------------- the sheets: numerals, units, icons ---------------- */
 const sheet = (r) => new Sheet(r.w, r.h, r.x, r.y);
-const words = (s, k, str, x, y, px, al) => s.text(face(k), str, x, y, cap(k, px), { align: al || 'left', spacing: 0 });
+const words = (s, k, str, x, y, px, al, level) => s.text(face(k), str, x, y, cap(k, px), { align: al || 'left', spacing: 0, level, broad: k === 'w' && str.length > 1 ? 0.8 : 1 });
 /** Ring's icons, smaller; and one it has not: a bolt, for the electric power. */
 function icon(s, id, x, y, k) {
     if (id === 'boost') {
@@ -91,9 +91,9 @@ const barY = (ids) => (ids.length > 2 ? G.BAR.three : G.BAR.two);
 function wingSheet(i, get) {
     const s = sheet(WINGS[i]), cfg = St.shownOf(get), kind = i ? cfg.right : cfg.left, c = G.WING.c[i], x = c - G.BAR.w / 2;
     if (kind === 'scales') { const ids = i ? cfg.r : cfg.l; ids.forEach((id, n) => {
-        const g = St.gauge(id, {}), y = barY(ids)[n], z = SIZE[id === 'battery' ? 'batt' : id] || [20, 24], k = 0.84;
-        icon(s, id, x + 1, y - 15 - (id === 'power' ? 22 : id === 'mpg' ? 26 : z[1] * k), k); words(s, 'r', unitOf(id), x + G.BAR.w + 4, y - 17, 30, 'right');
-        g.scale.forEach((t, j) => words(s, 'b', t, x + 6 + G.BAR.w * j / 2, y + 32, 26, 'center'));
+        const g = St.gauge(id, {}), y = barY(ids)[n], z = SIZE[id === 'battery' ? 'batt' : id] || [20, 24], k = 0.70;
+        if (id === 'oil') MARKS.oil(s, x + 21, y - 28); else icon(s, id, x + 1, y - (id === 'boost' ? 23 : 16) - (id === 'power' ? 22 : id === 'mpg' ? 26 : z[1] * k), k); words(s, 'r', unitOf(id), x + G.BAR.w + 2, y - 17, 25, 'right', 0.75);
+        g.scale.forEach((t, j) => words(s, 'b', t, x + 3 + G.BAR.w * j / 2, y + 28, 22, 'center'));
     }); }
     if (kind === 'g') { const D = G.DIAL, full = St.shownOf(get).gFull; [[1, 1], [2 / 3, 0.64]].forEach((q) => words(s, 'b', (full * q[0]).toFixed(1) + ' g', c, D.y - D.r * q[1] + 6, 20, 'center')); }
     if (kind === 'setup') {
@@ -104,6 +104,7 @@ function wingSheet(i, get) {
         s.poly([[x - 9, Y[2] - 6], [x + 7, Y[2] - 6], [x + 7, Y[2] - 2], [x + 13, Y[2] - 2], [x + 13, Y[2] + 9], [x - 3, Y[2] + 9], [x - 9, Y[2] + 4], [x - 9, Y[2] - 6]], 2.6); s.line(x - 14, Y[2] - 4, x - 14, Y[2] + 5, 2.6); s.line(x - 14, Y[2], x - 9, Y[2], 2.4); s.line(x - 4, Y[2] - 11, x + 5, Y[2] - 11, 2.6); s.line(x, Y[2] - 11, x, Y[2] - 6, 2.4);
         s.ring(x, Y[3], 12.5, 3); s.disc(x, Y[3], 2.6); for (let a = 0; a < 5; a++) s.line(x, Y[3], x + 11 * Math.cos(a * Math.PI / 2.5 - 1.571), Y[3] + 11 * Math.sin(a * Math.PI / 2.5 - 1.571), 2.2);
     }
+    if (kind === 'wait') { words(s, 'b', 'Phone map', c, 322, 41, 'center'); words(s, 'r', 'waiting for the phone', c, 358, 28, 'center'); }
     if (kind === 'cell') {
         // what stands still of the battery bar: a tick at each end of its thin part, the numbers, and a battery with its poles (blue while it charges)
         const B = G.CELL, at = (x, y) => [c + x + (y - B.y) * B.lean, y]; [B.x0, B.zero - 5].forEach((x) => s.fill([[x, B.y - 1], [x + 3, B.y - 1], [x + 3, B.y + 9], [x, B.y + 9]].map((q) => at(q[0], q[1]))));
@@ -135,7 +136,7 @@ const MARKS = {
 const grown = (s, cx, cy, k) => { const at = (p) => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]; return { fill: (p) => s.fill(p.map(at)), poly: (p, w) => s.poly(p.map(at), w * k), line: (a, b, c, d, w) => { const p = at([a, b]), q = at([c, d]); s.line(p[0], p[1], q[0], q[1], w * k); }, disc: (x, y, r) => { const p = at([x, y]); s.disc(p[0], p[1], r * k); } }; };
 function cornerWords(right, get) {
     const s = sheet(right ? G.CORNER_R : G.CORNER), id = St.shownOf(get).corners[right ? 1 : 0], g = St.gauge(id, {}), X = (x) => (right ? G.W - x : x), K = G.CORNER, z = SIZE[id === 'battery' ? 'batt' : id], k = 0.72;
-    G.NUMS[g.scale[1].length > 2 && g.scale[1] !== '1/2' ? 'long' : 'short'].forEach((q, i) => s.text(F.wide, g.scale[i], X(q[0]), q[1], 23, { align: 'center' }));
+    G.NUMS[g.scale[1].length > 2 && g.scale[1] !== '1/2' ? 'long' : 'short'].forEach((q, i) => s.text(F.wide, g.scale[i], X(q[0]), q[1], 23, { align: 'center', spacing: 1.2, broad: g.scale[i].length > 1 ? 0.72 : 0.90 }));
     if (MARKS[id]) MARKS[id](grown(s, X(K.icon[0]), K.icon[1], 1.12), X(K.icon[0]), K.icon[1]); else icon(s, id, X(K.icon[0]) - z[0] * k / 2, K.icon[1] - z[1] * k / 2, k);
     if (id !== 'fuel') words(s, 'b', unitOf(id), X(K.unit[0]), K.unit[1], 27, 'center');
     return s;
@@ -147,8 +148,8 @@ const bracketKey = (right) => (get) => { const l = bracketLook(right, get); retu
 function signSheet() { const s = sheet(G.SIGN_RECT), x = G.PLATE.x + G.SIGN.w / 2, y = G.PLATE.y; words(s, 'b', 'SPEED', x, y + 20, 13, 'center'); words(s, 'b', 'LIMIT', x, y + 34, 13, 'center'); return s; }
 
 /** Every setting build() reads: see mt_engine.js. */
-const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24', '_petrol', '_bmrR', '_bmrLast', '_bmrLive'].concat(St.KEYS);
-const KIND = { none: 0, scales: 1, tires: 2, g: 3, trip: 4, values: 4, media: 5, map: 6, setup: 7, cell: 8 };
+const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24', '_petrol', '_bmrR', '_bmrLast', '_bmrLive', '_bmrWait'].concat(St.KEYS);
+const KIND = { none: 0, scales: 1, tires: 2, g: 3, trip: 4, values: 4, media: 5, map: 6, setup: 7, cell: 8, wait: 9 };
 const numeric = (s) => /^[-+–\d.,:%°/\sFmipsgG]+$/.test(s);
 
 /** Where an electric power in % stands on the left bracket; -1: not known. */
@@ -193,17 +194,17 @@ function build(input) {
 
     /* the gear and the speed */
     const gear = s.gear || DASH, M = G.MID, first = cfg.big === 'gear', where = (up) => (up ? M.big : M.low), sp = where(!first), ge = where(first);
-    // BMW's way: the number small, before the letter, which stays in the middle
-    const one = cfg.gear === 'one' || !/^[A-Z]\d+$/.test(gear), split = !one && (cfg.gear === 'small' || /^[SM]/.test(gear)) ? gear.slice(1) : '';      // 'sport': in D the letter alone, the number in S and M
-    const gw = put('gear', one ? gear : gear.charAt(0), 960, ge[0], 'center', ge[1], dim(gear, TXT)), level = cfg.bars ? St.levelOf(s.slot) : 0, size = first ? 1 : M.low[1] / M.big[1]; if (split) put('gearNo', split, 960 - gw / 2 - 9 * size, ge[0], 'right', ge[1] * 0.62, '#c3c6cf');
+    // BMW's way: the number small, before the letter, which stays in the middle; in manual the number alone, large
+    const shift = cfg.gear !== 'one' && /^M\d+$/.test(gear), one = shift || cfg.gear === 'one' || !/^[A-Z]\d+$/.test(gear), split = !one && (cfg.gear === 'small' || /^S/.test(gear)) ? gear.slice(1) : '';      // 'sport': in D the letter alone, the number in S
+    const gw = put('gear', shift ? gear.slice(1) : one ? gear : gear.charAt(0), 960, ge[0], 'center', ge[1], dim(gear, TXT)), level = cfg.bars ? St.levelOf(s.slot) : 0, size = first ? 1 : M.low[1] / M.big[1]; if (split) put('gearNo', split, 960 - gw / 2 - 9 * size, ge[0], 'right', ge[1] * 0.62, '#c3c6cf');
     U.emblem = { u_bright: B1, u_fill: fill }; U.bars = { u_bright: B1, u_at: [ge[0], r3(size), level] };
     /* the floor under the brackets, in their colour; the wings' glass */
     const tint = (b) => (cfg.floor === 'white' || (cfg.fill === 'white' && b.u_fill === fill) ? vec('#9a97b4') : b.u_fill.map((v) => r3(Math.min(1, v * 1.25)))), lies = [cfg.floor === 'none' ? 0 : 1];
     U.floorL = { u_bright: B1, u_glow: tint(U.brkL), u_on: lies }; U.floorR = { u_bright: B1, u_glow: tint(U.brkR), u_on: lies };
     // with the bracket's shadow on it the glass is lit: only then is a shadow seen
-    const W = St.WINGS[cfg.wing], glass = (b) => { const g = pane(b); return cfg.shade ? { u_wing: g.u_wing.map((v) => r3(Math.min(v * 1.9, 0.45))), u_rim: g.u_rim } : g; }, pane = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
+    const W = St.WINGS[cfg.wing], glass = (b) => { const g = pane(b); return cfg.shade ? { u_wing: g.u_wing.map((v) => r3(Math.min(v * 1.25, 0.34))), u_rim: g.u_rim } : g; }, pane = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
     U.bgL = Object.assign({}, U.bgL, glass(U.brkL)); U.bgR = Object.assign({}, U.bgR, glass(U.brkR));
-    put('speed', mph, 960, sp[0], 'center', sp[1], Vs.tooFast(s) ? Bt.RED : dim(mph, TXT)); put('mph', 'mph', M.unit[0], first ? M.unit[1] : sp[0], 'right', 30, '#d5dbe6');
+    put('speed', mph, 960, sp[0], 'center', sp[1], Vs.tooFast(s) ? Bt.RED : dim(mph, TXT)); put('mph', 'mph', M.unit[0], first ? M.unit[1] : sp[0], 'right', 28, '#a9abb8');
 
     /* the speed limit, as the car reads it */
     const L = cfg.limit && s.limit && num(s.limit.value) ? s.limit : null, off = [G.PLATE.x - G.SIGN.x, G.PLATE.y - G.SIGN.y];
@@ -214,12 +215,12 @@ function build(input) {
     [['cornL', 'valL'], ['cornR', 'valR']].forEach((n, i) => {
         const id = cfg.corners[i], g = St.gauge(id, s), at = G.CORNER.value;
         const u = g.at === null ? 0 : r3(g.at), tip = G.edgePoint(u, 18.5), m = G.rise(u), l = Math.sqrt(1 + m * m);
-        U[n[0]] = { u_bright: B1, u_val: [g.at === null ? -1 : u], u_at: [r3(tip[0]), r3(tip[1]), r3(1 / l), r3(-m / l)], u_level: [g.level], u_fill: vec(cfg.fill === 'white' ? '#c9c9d0' : St.FILLS[cfg.fill][1]), u_needle: needle, u_hot: vec(cfg.needle === 'red' ? '#ffa62b' : St.FILLS.white[2]) };
+        U[n[0]] = { u_bright: B1, u_val: [g.at === null ? -1 : u], u_at: [r3(tip[0]), r3(tip[1]), r3(1 / l), r3(-m / l)], u_level: [g.level], u_fill: vec(cfg.fill === 'white' ? '#c9c9d0' : St.FILLS[cfg.fill][1]), u_needle: needle, u_hot: vec(cfg.needle === 'red' ? '#ff4a3c' : St.FILLS.white[2]) };
         if (cfg.numbers || g.at === null) put(n[1], g.text, i ? G.W - at[0] : at[0], at[1], 'center', 26, dim(g.text, tone(g.level, TXT)));
     });
 
     /* the widgets */
-    const song = s.media && s.media.title ? s.media : null, cover = song && song.cover ? song.cover : null;
+    const song = s.media && s.media.title ? s.media : null, cover = song && song.cover ? song.cover : null, album = !!cover && (cfg.left === 'media' || cfg.right === 'media');
     const widget = (kind, ids, i) => {
         const c = G.WING.c[i], N = (k) => (i ? 'R' : 'L') + k, u = { u_bright: B1, u_kind: [KIND[kind]], u_bars: [0, -1, 0, -1], u_at: [-1, -1], u_hotAt: [2, 2], u_level: [0, 0, 0], u_third: [0, -1, -1, 2], u_rows: [0, 0, 0], u_mark: [0, 0, 0, 0], u_song: [0, -1], u_needle: needle };
         if (kind === 'scales') {
@@ -227,7 +228,7 @@ function build(input) {
             const at = q.map((g) => (g.at === null ? -1 : r3(g.at))), hot = ids.map((id) => { const z = St.zoneOf(id)[1]; return z === null ? 2 : r3(z); }), Y = barY(ids);
             u.u_bars = span(q[0]).concat(span(q[1])); u.u_at = at.slice(0, 2); u.u_level = q.map((g) => (g.back ? -1 : g.level)).concat(0).slice(0, 3); u.u_hotAt = hot.slice(0, 2); u.u_rows = [Y[0], Y[1], q[2] ? Y[2] : 0]; if (q[2]) u.u_third = span(q[2]).concat(at[2], hot[2]);
             // the figure itself if it is wanted; a dash, always, when the car sends none
-            q.forEach((g, k) => { if (cfg.numbers || g.at === null || ids[k] === 'mpg') put(N('b' + k), g.text, c + G.BAR.w / 2 - 6 - width('r', unitOf(ids[k]), 31), Y[k] - 17, 'right', 32, dim(g.text, tone(g.level, TXT))); });
+            q.forEach((g, k) => { if (cfg.numbers || g.at === null || ids[k] === 'mpg') put(N('b' + k), g.text, c + G.BAR.w / 2 - 5 - width('r', unitOf(ids[k]), 25), Y[k] - 17, 'right', 28, dim(g.text, tone(g.level, TXT))); });
         } else if (kind === 'tires') {
             const W = Vs.wheels(s); u.u_mark = W.map((w) => (w && num(w.psi) ? Ax.tireLevel(w) : 3));
             W.forEach((w, k) => { const t = Ax.show(w && w.psi, ''), x = c + (k % 2 ? 1 : -1) * G.CROSS.dx, y = G.CROSS.dy[k >> 1]; put(N('b' + k), t, x, y, 'center', 37, dim(t, tone(Ax.tireLevel(w), TXT))); const deg = Ax.show(w && w.temp, ''); put(N('b' + (k + 4)), deg, x, y + G.CROSS.under, 'center', 37, dim(deg, TXT)); });
@@ -272,15 +273,15 @@ function build(input) {
     }
 
     // what has nothing to draw is taken off, not drawn empty
-    U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; if (!cover || cfg.pure || cfg.left !== 'media') hide.push('shadeL'); if (!cover || cfg.pure || cfg.right !== 'media') hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign'); if (!level) hide.push('bars'); if (cfg.top !== 'emblem') hide.push('emblem'); if (!lies[0]) hide.push('floorL', 'floorR');
+    U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; const large = (w) => (w === 'media' ? cover && !cfg.pure : w === 'wait' && !album); if (!large(cfg.left)) hide.push('shadeL'); if (!large(cfg.right)) hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign'); if (!level) hide.push('bars'); if (cfg.top !== 'emblem') hide.push('emblem'); if (!lies[0]) hide.push('floorL', 'floorR');
     // the shift lights are taken off far under the redline: revs climb over what is left of the way in more than one view's time
     U.shift = { u_bright: B1, u_base: base.u_base, u_val: revs.u_val, u_zone: revs.u_zone, u_revs: revs.u_revs }; const lights = cfg.shift && rpm !== null && rpm > Rl.of(get).red - G.SHIFT.from - 1500; if (!lights) hide.push('shift');
-    if (cfg.strip === 'all') hide.push('stripMid'); if (cfg.strip !== 'least') hide.push('stripEnd');
+    if (cfg.strip === 'all' || input.fresh) hide.push('stripMid'); if (cfg.strip !== 'least') hide.push('stripEnd');
     // both brackets follow one value: one message moves them, in the same frame
-    return { uniforms: U, texts: X, bright, hide, move: { stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
+    return { uniforms: U, texts: X, bright, hide, move: { stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
 }
 
-const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'g' ? k + c.gFull : k === 'tires' || k === 'trip' || k === 'values' || k === 'setup' || k === 'cell' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];
+const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'g' ? k + c.gFull : k === 'tires' || k === 'trip' || k === 'values' || k === 'setup' || k === 'cell' || k === 'wait' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];
 const artKeys = { brkL: bracketKey(false), brkR: bracketKey(true), wingL: wingKey(0), wingR: wingKey(1), cornL: corner(0), cornR: corner(1), sign: () => 'once' };
 /**
  * The same view at other revs (rounded to 10; null: not known), and with the eDrive gauge at another power (%). They run thirty times a second, and nothing else here comes from them: so nothing else is
