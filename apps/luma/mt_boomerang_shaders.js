@@ -78,7 +78,7 @@ uniform vec3 u_fill;
 uniform vec3 u_line;     // the bright lines at the fill's sides
 uniform vec3 u_needle;
 uniform float u_hot;     // 1: red at the foot
-uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut's mark are on the revs' scale, 0..1 (mt_redline.js)
+uniform vec3 u_zone;     // where the yellow line and the red zone begin on the revs' scale, 0..1 (mt_redline.js); the fuel cut, its third, has no mark here
 uniform float u_from;    // where the fill begins: 0 the foot; above it the eDrive gauge, which grows up and down from there
 uniform vec2 u_revs;     // 1: it shows the revs, with shift marks; how bright those are (they flash near the cut)
 uniform sampler2D u_sheet;
@@ -98,7 +98,6 @@ void main() {
         float h = step(u_zone.y, u), lit = u_val < 0.0 ? 0.0 : step(mix(u_zone.x, u_zone.y, h), u_val + 0.0001) * u_revs.y;
         end_ = min(h > 0.5 ? (u - u_zone.y) * ${L} - 0.9 : min(u - u_zone.x, u_zone.y - u) * ${L} - 0.9, (1.0 - u) * ${L});
         along = (h > 0.5 ? ${rgb('#f0232c')} : ${rgb('#f7bd1e')}) * mix(0.78, 1.06, lit);
-        if (abs(u - u_zone.z) * ${L} < 1.6) along = vec3(1.0);      // where the fuel is cut
     } else if (both) {
         float drive = step(u_from, u), used = drive > 0.5 ? step(u, u_val) : step(u_val, u) * step(0.0, u_val);
         end_ = abs(u - u_from) * ${L} - 1.4; along = (drive > 0.5 ? ${rgb('#3f97ee')} : ${rgb('#a9b4c4')}) * mix(0.42, 1.0, used);

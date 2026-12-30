@@ -1,5 +1,9 @@
 # Changelog
 
+## Luma 2.16.1, test bench (2026-12-30)
+
+- **No white mark on Boomerang's redline wire any more** (it stood at the 6,500 rpm fuel cut): on the wire it looked like a fault. The shift lights flash just before it.
+
 ## Luma 2.16.0, test bench (2026-12-30)
 
 - **The redline on Boomerang is a wire,** after a photo of BMW's: round and glossy, yellow, then red, in the place of the thin silver line, with a dark gap to the rail. The eDrive gauge's blue and

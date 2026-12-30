@@ -198,9 +198,11 @@ module.exports = {
         return new Promise((r) => srv.listen(file, r)).then(() => {
             const m = new MapFeed({ path: file, onChange: (v) => seen.push(v), retryMs: 20 });
             m.start();
-            return sleep(80).then(() => { assert.deepStrictEqual(seen, [true]); sock.write('{"ev":"map","shown":0}\n{"ev":"map","shown":1}\n'); return sleep(30); })
-                .then(() => { assert.deepStrictEqual(seen, [true, false, true]); sock.destroy(); return sleep(10); })
-                .then(() => { assert.strictEqual(m.playing, false); return sleep(100); })
+            // waits for what is to come, not for a time a busy computer may miss; 3 s at most
+            const until = (ok, n) => (ok() || n <= 0 ? Promise.resolve() : sleep(10).then(() => until(ok, n - 1)));
+            return until(() => seen.length >= 1, 300).then(() => { assert.deepStrictEqual(seen, [true]); sock.write('{"ev":"map","shown":0}\n{"ev":"map","shown":1}\n'); return until(() => seen.length >= 3, 300); })
+                .then(() => { assert.deepStrictEqual(seen, [true, false, true]); sock.destroy(); return until(() => m.playing === false, 300); })
+                .then(() => { assert.strictEqual(m.playing, false); return until(() => m.playing === true, 300); })
                 .then(() => { assert.strictEqual(m.playing, true, 'connects again'); m.stop(); assert.strictEqual(m.playing, false); srv.close(); });
         });
     },
