@@ -10,7 +10,7 @@ const { SHEEN, WIRE } = require('./mt_boomerang_art');
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')';
 /** How far a point is outside of a wing's edge. */
-const EDGE = `float wingEdge(vec2 p) { float x = p.x; return smax(smax((134.5 - 0.089 * (x - 350.0) - p.y) * 0.9961, (227.2 - x) * 0.604 + (222.0 - p.y) * 0.797, 58.6), smax((162.7 - x) * 0.9281 + (p.y - 474.0) * 0.3722, p.y - 581.0, 60.0), 82.8); }\n`;
+const EDGE = `float wingEdge(vec2 p) { float x = p.x; return smax(smax((134.3 - 0.109 * (x - 350.0) - p.y) * 0.9941, (205.3 - x) * 0.6347 + (222.0 - p.y) * 0.7728, 66.7), smax((148.3 - x) * 0.9161 + (p.y - 474.0) * 0.4009, p.y - 582.8, 50.2), 105.4); }\n`;
 const RED = rgb('#ee2a2c'), TICK = rgb('#d6d3ce');
 
 const BOX = 'float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, vec2(0.0))) + min(max(a.x, a.y), 0.0) - r; }\n';

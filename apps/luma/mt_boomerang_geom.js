@@ -60,12 +60,12 @@ const MID = { big: [388, 139], line: 410, low: [511, 85], half: 250, dash: 188, 
  * The phone's map across a whole wing, pixel for pixel, from behind the bracket to the wing's tip. With the map the wing is drawn a little narrower
  * (NARROW, measured from HUB): its tip, and the map, then end at x 1768, where BMW's own signs begin.
  */
-const HUB = 640, NARROW = 521 / 488, map = (x, id) => ({ x, y: 102, w: 504, h: 480, src: { x: 292, y: 0, w: 504, h: 480 }, id }), WING_MAP = { left: map(152, 'boomerang left'), right: map(W - 656, 'boomerang right') };
+const HUB = 640, NARROW = 528 / 485, map = (x, id) => ({ x, y: 102, w: 504, h: 480, src: { x: 292, y: 0, w: 504, h: 480 }, id }), WING_MAP = { left: map(152, 'boomerang left'), right: map(W - 656, 'boomerang right') };
 /** The song's cover, large, behind the widget. */
 const SHADE = { x: 112, y: 106, w: 480, h: 476 }, SHADE_R = { x: W - 592, y: 106, w: 480, h: 476 };
 
 /** The ground's parts: a wing at each side, the line in the middle, and plain black round them: at the top, between the wings, left, right (BMW's signs) and at the foot (its strip). */
-const GL = { x: 112, y: 96, w: 548, h: 488 }, FOOT = GL.y + GL.h, BACK = { top: { x: 0, y: 0, w: W, h: GL.y }, mid: { x: GL.x + GL.w, y: GL.y, w: W - 2 * (GL.x + GL.w), h: GL.h }, out: { x: 0, y: GL.y, w: GL.x, h: GL.h },
+const GL = { x: 104, y: 96, w: 556, h: 488 }, FOOT = GL.y + GL.h, BACK = { top: { x: 0, y: 0, w: W, h: GL.y }, mid: { x: GL.x + GL.w, y: GL.y, w: W - 2 * (GL.x + GL.w), h: GL.h }, out: { x: 0, y: GL.y, w: GL.x, h: GL.h },
     signs: { x: W - GL.x, y: GL.y, w: GL.x, h: GL.h }, foot: { x: 0, y: FOOT, w: W, h: require('./mt_config').GROUND - FOOT }, left: GL, right: { x: W - GL.x - GL.w, y: GL.y, w: GL.w, h: GL.h } };
 const LINE_RECT = { x: 960 - MID.half - 4, y: MID.line - 6, w: MID.half * 2 + 8, h: 12 };
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.19.1, test bench (2026-12-30)
+
+- **Boomerang's wings follow BMW's line more closely,** measured on a sharper photo: fuller at the outer side, tighter corners. The glass is one even dark gray up to its edge, a little darker at the
+  foot, and falls softly into the bracket's shadow; the outline is equally faint all the way round. The phone's map has the same shape.
+
 ## Luma 2.19.0, test bench (2026-12-30)
 
 - **The BC button keeps to one side of Boomerang:** the right one, or the left one if that is chosen. What the other side shows is passed over, so nothing changes there and nothing flickers.

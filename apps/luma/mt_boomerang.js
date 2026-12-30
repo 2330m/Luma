@@ -202,7 +202,7 @@ function build(input) {
     const tint = (b) => (cfg.floor === 'white' || (cfg.fill === 'white' && b.u_fill === fill) ? vec('#9a97b4') : b.u_fill.map((v) => r3(Math.min(1, v * 1.25)))), lies = [cfg.floor === 'none' ? 0 : 1];
     U.floorL = { u_bright: B1, u_glow: tint(U.brkL), u_on: lies }; U.floorR = { u_bright: B1, u_glow: tint(U.brkR), u_on: lies };
     // with the bracket's shadow on it the glass is lit: only then is a shadow seen
-    const W = St.WINGS[cfg.wing], glass = (b) => { const g = pane(b); return cfg.shade ? { u_wing: g.u_wing.map((v) => r3(Math.min(v * 1.25, 0.34))), u_rim: g.u_rim } : g; }, pane = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
+    const W = St.WINGS[cfg.wing], glass = (b) => { const g = pane(b); return cfg.shade ? { u_wing: g.u_wing.map((v) => r3(Math.min(v * 0.92, 0.30))), u_rim: g.u_rim } : g; }, pane = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
     U.bgL = Object.assign({}, U.bgL, glass(U.brkL)); U.bgR = Object.assign({}, U.bgR, glass(U.brkR));
     put('speed', mph, 960, sp[0], 'center', sp[1], Vs.tooFast(s) ? Bt.RED : dim(mph, TXT)); put('mph', 'mph', M.unit[0], first ? M.unit[1] : sp[0], 'right', 28, '#a9abb8');
 
