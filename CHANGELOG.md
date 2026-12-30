@@ -1,5 +1,12 @@
 # Changelog
 
+## Luma 2.15.0, test bench (2026-12-30)
+
+- **Boomerang in pure black** (*Colors > Pure black, no glass wings*): only the gauges, on true black. Off by default. The phone's map keeps its wing.
+- **A cleaner strip at the foot** (*Layout > BMW's bottom strip*): everything, as before; no street name and no driving mode; or only fuel range, clock, gear and outside temperature. The gear
+  letter stays open, as BMW draws a black box over a theme that covers it; telltales are drawn over the panel and always show.
+- Not in a car yet.
+
 ## Luma 2.14.0, test bench (2026-12-29)
 
 - **Boomerang's ribbon folds into its tails** in one piece, after a close photo of BMW's: over the 8 the rail runs out into a thin blade; at the foot it goes round the heel, along under the 0

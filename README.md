@@ -112,6 +112,10 @@ temperature) is off, and comes with *Range and clock at the foot*. Its widgets: 
 
 Near the redline, shift lights come up over the gear: from both ends to the middle, yellow, then red, and they flash before the fuel cut. *Layout > Shift lights over the gear* turns them off.
 
+![Pure black](screenshots/68-boomerang-pure.png)
+
+*Colors > Pure black* takes the glass wings away. *Layout > BMW's bottom strip* leaves out the street name and the driving mode, or the electric range too. The gear letter stays (BMW draws a black box over a theme that covers it), and so do all warning lights.
+
 ![In red](screenshots/66-boomerang-red.png)
 
 For a plug-in hybrid the left bracket can be BMW's eDrive gauge (*Layout > Left bracket*): blue climbs with the electric motor's power and goes down while braking charges the battery.

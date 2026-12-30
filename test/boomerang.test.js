@@ -71,9 +71,9 @@ module.exports = {
         }));
     },
     'small enough for the cluster: few layers, short shaders without loops, two texture reads at most; clear of BMW\'s own drawing'() {
-        const S0 = B.shaders(); assert.ok(B.EFFECTS.length <= 22 && B.EFFECTS.length + B.TEXTS.length <= 59);
+        const S0 = B.shaders(); assert.ok(B.EFFECTS.length <= 24 && B.EFFECTS.length + B.TEXTS.length <= 61);
         Object.keys(S0).forEach((k) => { const src = S0[k]; assert.ok(!/\b(for|while)\b/.test(src), k); assert.ok(Buffer.byteLength(src) < 9000, k + ' ' + src.length); assert.ok((src.match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok((src.match(/texture2D\(/g) || []).length <= 2, k); assert.ok(!/undefined|NaN/.test(src), k); });
-        B.EFFECTS.forEach((e) => { if (e.z) assert.ok(e.rect.y + e.rect.h <= C.STRIP_TOP, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
+        B.EFFECTS.forEach((e) => { if (e.z && !/^strip/.test(e.name)) assert.ok(e.rect.y + e.rect.h <= C.STRIP_TOP, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
         assert.ok(G.wing(1).x + G.WING.w < C.CAR.holdWindow.x); PAIRS.forEach((p) => { const v = build(FLAT, { media: SONG, turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' }, limit: { value: 65, us: true } }, { bmrL: p[0], bmrR: p[1], bmrNumbers: true, bmrRail: true, bmrTop: 'clock' }); Object.keys(v.texts).forEach((k) => { const t = v.texts[k]; if (!t.text) return; assert.ok(t.y + t.size <= 640, k + ' ' + t.text); if (t.y < 265 && t.y + t.size > 166 && t.x > 960) assert.ok(t.x < 1700, k); }); });
     },
     'what stays the same is not sent again: a new speed is one text, a changed widget one sheet'() {
@@ -150,5 +150,11 @@ module.exports = {
         const on = (rpm, set) => build({}, { rpm }, set).hide.indexOf('shift') < 0, S = G.SHIFT; assert.deepStrictEqual([on(null), on(900), on(5000), on(6400)], [false, false, true, true]); assert.ok(!on(6400, { bmrShift: false }) && on(3500, { redline: 5250 }) && !on(3000));
         const v = build({}, { rpm: 5200 }), w = B.withRevs(v, 6450, true); assert.ok(w.only.indexOf('shift') >= 0); assert.deepStrictEqual([w.uniforms.shift.u_val, w.uniforms.shift.u_revs], [w.uniforms.brkR.u_val, w.uniforms.brkR.u_revs]);
         assert.ok(v.shared.revs.to.indexOf('shift') >= 0 && build({}, { rpm: 5200 }, { bmrArc: 'speed' }).shared.revs.to.indexOf('brkL') < 0); assert.ok(S.x + S.w <= 1204 && S.y > 100 && S.y + S.h < 280, 'between the brackets, over the gear'); assert.ok((S.slats + 1) * S.step < S.half - S.tall * 0.5, 'the red middle is one block');
+    },
+    'pure black has no glass, and a cleaner strip never covers the gear letter, the clock, the range or the outside temperature'() {
+        const v = build({}, {}, { bmrPure: true, blackLevel: 20 }), m = build({}, {}, { bmrPure: true, bmrR: 'map', _bmrLive: true }).uniforms; assert.deepStrictEqual([v.uniforms.bgL.u_map, v.uniforms.bgR.u_map, v.uniforms.bg.u_base], [[-1], [-1], [0, 0, 0]]); assert.deepStrictEqual([m.bgL.u_map, m.bgR.u_map], [[-1], [1]], 'the map keeps its wing');
+        const off = (s) => ['stripMid', 'stripEnd'].map((n) => build({}, {}, { bmrStrip: s }).hide.indexOf(n) >= 0); assert.deepStrictEqual([off(undefined), off('clean'), off('least')], [[true, true], [false, true], [false, false]]);
+        [0, 1380, 1400].forEach((x) => { const w = build({}, {}, { bmrStrip: 'least', gearWindowX: x }), at = w.move.stripMid, end = at + C.STRIP_MID.w; assert.ok(end >= 1358 && end <= (x || 1380) - 10 && at > C.CAR.belt[2], 'between the driving mode and the gear'); });
+        assert.ok(C.STRIP_END.x > 1695 && C.STRIP_END.x + C.STRIP_END.w === 1920 && C.STRIP_MID.y === C.STRIP_TOP);
     },
 };

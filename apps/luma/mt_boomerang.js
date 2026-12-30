@@ -46,6 +46,7 @@ const EFFECTS = [
     { name: 'wingR', shader: 'wing', rect: WINGS[1], z: 10, sheet: 'wingR', pictures: { u_thumb: 'thumb' } },
     { name: 'cornL', shader: 'corner', rect: G.CORNER, z: 10, sheet: 'cornL', rgba: true, pictures: { u_scale: 'scale' } },
     { name: 'cornR', shader: 'corner', rect: G.CORNER_R, z: 10, sheet: 'cornR', rgba: true, pictures: { u_scale: 'scale' } },
+    { name: 'stripMid', shader: 'flat', rect: { x: C.STRIP_MID.x, y: C.STRIP_MID.y, w: C.STRIP_MID.w, h: C.STRIP_MID.h }, z: 1 }, { name: 'stripEnd', shader: 'flat', rect: C.STRIP_END, z: 1 },
     { name: 'shift', shader: 'shift', rect: { x: G.SHIFT.x, y: G.SHIFT.y, w: G.SHIFT.w, h: G.SHIFT.h }, z: 34 },
     { name: 'sign', shader: 'sign', rect: G.SIGN_RECT, z: 11, sheet: 'sign' },
 ];
@@ -143,7 +144,7 @@ const powerAt = (p) => (num(p) ? r4(G.EDRIVE.at(clamp(p, -100, 100))) : -1);
 function build(input) {
     const get = input.get, s = Bt.bounded(input.signals), cfg = input.cfg || St.shownOf(get);
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) * (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
-    const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255, U = {}, X = {}, B1 = [bright];
+    const black = cfg.pure ? 0 : clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255, U = {}, X = {}, B1 = [bright];
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; });
     /** Writes str on a layer. Wider than room: smaller, to 0.8 of its size; words are then cut with an ellipsis, a number never is. Returns its width. */
     const put = (name, str, x, baseline, align, px, color, room) => {
@@ -164,7 +165,8 @@ function build(input) {
     const win = (r) => [r.x, r.y, r.w, r.h], side = St.mapSide(cfg), badge = Gs.resolveBadge(s.mode);
     const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }, signs = { u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
     U.bg = U.bgSigns = Object.assign({ u_gearWin: C.stripWindow(get) }, base, signs); U.bgTop = U.bgMid = U.bgOut = base; U.line = { u_bright: B1 };
-    U.bgL = Object.assign({ u_map: [side === 'left' ? 1 : 0] }, base, signs); U.bgR = Object.assign({ u_map: [side === 'right' ? 1 : 0] }, base, signs);
+    const plain = cfg.pure ? -1 : 0; U.bgL = Object.assign({ u_map: [side === 'left' ? 1 : plain] }, base, signs); U.bgR = Object.assign({ u_map: [side === 'right' ? 1 : plain] }, base, signs);
+    U.stripMid = U.stripEnd = base;
     /* over the gear: what is chosen for the place */
     const h12 = get('clock24') === false, time = Fm.clock(input.clock, !h12), told = { luma: 'LUMA', mode: badge.label === DASH ? '' : badge.label, drive: St.driveOf(s), range: Ax.show(s.fuelRangeMi, ' mi'), clock: time.indexOf('-') < 0 ? time + (h12 ? (input.clock.h < 12 ? ' AM' : ' PM') : '') : DASH }[cfg.top] || '';
     if (told) put('mode', told, 960, G.MODE, 'center', cfg.top === 'luma' ? 24 : 28, told === DASH ? DIM : cfg.top === 'drive' && /ELECTRIC|CHARGING/.test(told) ? '#8fd0ff' : '#e2e8f0', 300);
@@ -249,11 +251,12 @@ function build(input) {
     }
 
     // what has nothing to draw is taken off, not drawn empty
-    U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; if (!cover || cfg.left !== 'media') hide.push('shadeL'); if (!cover || cfg.right !== 'media') hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign'); if (!level) hide.push('bars'); if (cfg.top !== 'emblem') hide.push('emblem'); if (!lies[0]) hide.push('floorL', 'floorR');
+    U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; if (!cover || cfg.pure || cfg.left !== 'media') hide.push('shadeL'); if (!cover || cfg.pure || cfg.right !== 'media') hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign'); if (!level) hide.push('bars'); if (cfg.top !== 'emblem') hide.push('emblem'); if (!lies[0]) hide.push('floorL', 'floorR');
     // the shift lights are taken off far under the redline: revs climb over what is left of the way in more than one view's time
     U.shift = { u_bright: B1, u_base: base.u_base, u_val: revs.u_val, u_zone: revs.u_zone, u_revs: revs.u_revs }; const lights = cfg.shift && rpm !== null && rpm > Rl.of(get).red - G.SHIFT.from - 1500; if (!lights) hide.push('shift');
+    if (cfg.strip === 'all') hide.push('stripMid'); if (cfg.strip !== 'least') hide.push('stripEnd');
     // both brackets follow one value: one message moves them, in the same frame
-    return { uniforms: U, texts: X, bright, hide, move: { bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
+    return { uniforms: U, texts: X, bright, hide, move: { stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'tires' || k === 'g' || k === 'trip' || k === 'values' || k === 'setup' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];

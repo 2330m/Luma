@@ -80,7 +80,7 @@ module.exports = {
     },
     'BMW\'s driving mode and gear letter at the bottom stay whole: nothing of ours from 648 down between x 1190 and 1460'() {
         const C = require(path.join(A, 'mt_config')); assert.deepStrictEqual(C.stripWindow(() => undefined), [1190, 655, 270, 65]); assert.deepStrictEqual(C.stripWindow(() => 1400), [1210, 655, 270, 65]);
-        ['apex', 'vista', 'boomerang'].forEach((n) => require(path.join(A, 'mt_' + n)).EFFECTS.forEach((e) => { if (e.z) assert.ok(e.rect.y + e.rect.h <= 648 || e.rect.x >= 1460 || e.rect.x + e.rect.w <= 1190, n + ' ' + e.name); }));
+        ['apex', 'vista', 'boomerang'].forEach((n) => require(path.join(A, 'mt_' + n)).EFFECTS.forEach((e) => { if (e.z && !/^strip/.test(e.name)) assert.ok(e.rect.y + e.rect.h <= 648 || e.rect.x >= 1460 || e.rect.x + e.rect.w <= 1190, n + ' ' + e.name); }));
         assert.strictEqual(app.settings.filter((s) => s.key === 'blackLevel')[0].default, 0, 'black is black');
     },
 };
