@@ -65,7 +65,8 @@ const TIMING = {
     ccWaitMs: 10000,         // at start, wait at most this long for the Check Control list
     ccReadMs: 1500,          // ... or this long after its interface subscribed (an empty list may never come)
     heldBackoffMs: 10000,    // BMW took the panel: ask again after this
-    watchdogArmMs: 200, watchdogHoldMs: 900, watchdogFadeMs: 40,
+    rpmTextMs: 100, valueTextMs: 250,      // a number that runs is written again at most this often (speed and gear at once; bars and needles as they come): every write goes before the map's pictures
+    watchdogArmMs: 300, watchdogHoldMs: 900, watchdogFadeMs: 40,
     textArmMs: 1500, textHoldMs: 2500, restArmMs: 7000, restHoldMs: 9000,
     mapKeepMs: 12000,        // the phone's map goes on being drawn this long after its page was left: back at once   // text layers (their u_color) fade too, re-armed less often
     prepareMs: 8000, prepareStepMs: 500, prepareMostMs: 150,     // the other designs' still art, drawn ahead while the car stands

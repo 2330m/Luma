@@ -49,7 +49,17 @@ const POLL = {
     tyreP: ['de.bmw.infotainment.vehicle.TPMS', 'statusTyrePressure'],
     tyreT: ['de.bmw.infotainment.vehicle.TPMS', 'statusTyreTemperature'],
     tyreTarget: ['de.bmw.infotainment.vehicle.TPMS', 'statusTargetTyrePressure'],
+    temps: ['de.bmw.infotainment.vehicle.CDS', 'statusEngineTemperature'],      // these three only when the car has said nothing of them for a while: FRESH
+    boost: ['de.bmw.infotainment.drivingexcitement.FES', 'statusSwitchDriveDynamicSport2'],
+    tank: ['de.bmw.infotainment.KombiIF', 'statusRangeTankStatus'],
 };
+
+/**
+ * How long a value may stand without a word from the car (ms), and which ones. Quiet for a third of it, it is asked for. The car tells many
+ * values only when they change, so silence alone means nothing: only a car that has answered such a question before, and then says
+ * nothing for the whole time, has lost the value, and a dash stands in its place. Speed and rpm have rules of their own (mt_guard.js).
+ */
+const FRESH = { boost: { ms: 5000, keys: ['boost'] }, temps: { ms: 30000, keys: ['coolant', 'oil'] }, tyreP: { ms: 60000, keys: ['tyreP'] }, tyreT: { ms: 60000, keys: ['tyreT'] }, tank: { ms: 120000, keys: ['fuelL', 'rangeKm'] } };
 
 class Signals {
     constructor(o) {
@@ -138,4 +148,4 @@ class Signals {
     }
 }
 
-module.exports = { Signals, SUBSCRIPTIONS, LATER, POLL, CC_IFACE };
+module.exports = { Signals, SUBSCRIPTIONS, LATER, POLL, FRESH, CC_IFACE };

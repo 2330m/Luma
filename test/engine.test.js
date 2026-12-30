@@ -273,6 +273,14 @@ module.exports = {
         assert.deepStrictEqual(got.slice(-2), ['note', 'poll']);
         sig.stop();
     },
+    'a value that stops coming: asked for, and a dash only from a car that has answered such a question before'() {
+        const r = rig(), eng = r.eng, asked = [], oil = () => eng._snap(r.now()).oil; eng.sig = { poll: (k) => asked.push(k), want() {}, stop() {}, status: () => ({}) };
+        const hot = (polled) => eng._signal(CDS, 'statusEngineTemperature', { temperatureEngineDrive: 140, temperatureEngineOilDrive: 150 }, polled);
+        r.show(); hot(); r.run(9000, 60, 'D'); assert.ok(asked.indexOf('temps') < 0); r.run(4000, 60, 'D'); assert.ok(asked.indexOf('temps') >= 0, 'quiet for 10 s: asked for');
+        r.run(60000, 60, 'D'); assert.strictEqual(oil(), 102, 'this car never answers: its silence may mean that nothing changed');
+        hot(true); r.run(29000, 60, 'D'); assert.strictEqual(oil(), 102); r.run(2000, 60, 'D'); assert.strictEqual(oil(), null, 'it has answered before: now the value is lost'); assert.ok(eng._snap(r.now()).speed > 50);
+        hot(); r.run(200, 60, 'D'); assert.strictEqual(oil(), 102, 'and back at once'); const n = asked.filter((k) => k === 'temps').length; r.run(30000, 60, 'D'); assert.ok(asked.filter((k) => k === 'temps').length - n <= 3, 'not again and again');
+    },
     'the clock going back does not stretch a BC peek'() {
         const { Peek } = require(A + 'mt_bc');
         const p = new Peek();

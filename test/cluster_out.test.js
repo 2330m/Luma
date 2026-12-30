@@ -56,6 +56,14 @@ module.exports = {
         const n3 = out.apply(view(2100));
         assert.strictEqual(n3, 1, 'a new rpm is one uniform: the needle (' + n3 + ')');
     },
+    'a number that runs is written ten times a second at most, and its last value always; a warning\'s colour and another place at once'() {
+        const B = require(A + 'mt_brackets'), Vs = require(A + 'mt_vista_state'); let t = 0;
+        const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient, theme: B }); out.start(); const c = MockClient.last; c.texts = true; c.emit('ready');
+        const view = (rpm, speed) => B.build({ signals: Vs.signalsOf({ speed: speed || 80, stage: 'D', gear: 4 }, { rpm }), page: 'track', get: () => undefined }), ref = out.refs.rpm, wrote = () => c.sent.filter((x) => (x[0] === 'setText' || x[0] === 'text') && x[1] === ref).length;
+        out.apply(view(2000)); c.sent = []; let v; for (let i = 1; i <= 30; i++) { t += 33; v = view(2000 + i * 50); out.apply(v); } const n = wrote(); assert.ok(n >= 7 && n <= 10, String(n));
+        for (let i = 0; i < 4; i++) { t += 33; out.apply(v); } assert.strictEqual(out.sent.rpm.text, '3,500', 'the same view again still brings the last value');
+        out.apply(view(6100)); assert.strictEqual(out.sent.rpm.text, '6,100', 'red from 6,000: at once');
+    },
     'no service for 10 s: reported down; a service without text layers: unsupported'() {
         let t = 1000;
         const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });

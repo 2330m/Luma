@@ -68,6 +68,8 @@ function prepare(theme, get) {
 /** The texts that must not stand still on the cluster if Luma hangs. */
 const LIVE_TEXTS = ['speed', 'gear', 'rpm', 'rpmr0'];       // rpmr0: Glass Wing's rpm (its speed and gear, as the Ring's, are effects)
 
+const NUMBER = /^[-–+]?\s?\d[\d.,]*(\s?[a-zA-Z%°]{1,4})?$/;      // '2,150', '8.4 psi', '–18 %'
+
 /** What a design's pictures take in the service's memory, once. */
 function bytesOf(t) {
     let n = 0;
@@ -117,6 +119,7 @@ class ClusterOut extends EventEmitter {
         this.retired = false;
         this.hidden = [];        // layers with nothing to draw in this view: they cost nothing then
         this.lastView = null;    // the view last sent
+        this.held = false;       // a number of it still waits to be written
         this.hosted = null;      // the map slot asked for
         this.mapLive = false;    // cluster-render draws the map there now
         this.mapHeld = false;    // it is ours, drawn or kept hidden
@@ -309,7 +312,7 @@ class ClusterOut extends EventEmitter {
 
     /** Sends what changed in view (mt_ring.build(); never changed after it is handed over). Returns the number of messages sent. */
     apply(view) {
-        if (!this.cr || this.retired || view === this.lastView) return 0;
+        if (!this.cr || this.retired || (view === this.lastView && !this.held)) return 0;
         // the renderer has not taken what was sent before: this picture waits, and the next one that goes is the newest, not the oldest
         if (this.shown && this.cr.sock && this.cr.sock.bufferSize > 32768) return 0;
         if (!this.cr) return 0;      // the engine hands out the same view while nothing changes
@@ -347,7 +350,7 @@ class ClusterOut extends EventEmitter {
             this.cr.set(this.refs[layer], { x: view.move[layer] });
             n++;
         });
-        const T = view.texts, FACES = this.theme.FACES;
+        const T = view.texts, FACES = this.theme.FACES, now = this.now(); this.held = false;
         this.theme.TEXTS.forEach((spec) => {
             const want = T[spec.name];
             const ref = this.refs[spec.name];
@@ -355,6 +358,8 @@ class ClusterOut extends EventEmitter {
             const sent = this.sent[spec.name] || (this.sent[spec.name] = {});
             const text = F.covers(FACES[spec.face], want.text) ? want.text : F.fit(FACES[spec.face], want.text);
             const came = !!text && !sent.text;
+            if (sent.text !== text && this._waits(spec.name, sent, want, text, now)) { this.held = true; return; }
+            if (sent.text !== text) sent.at = now;
             if (sent.text !== text) { this.cr.setText(ref, text); sent.text = text; n++; }
             if (!sameNums(sent.color, want.color)) {
                 this.cr.textStyle(ref, { color: want.color.map((c) => Math.round(c * 1000) / 1000) });
@@ -373,6 +378,13 @@ class ClusterOut extends EventEmitter {
             else if (!text && this.textAnims[spec.name]) { this.cr.stop(ref, this.textAnims[spec.name]); this.textAnims[spec.name] = 0; n++; }
         });
         return n;
+    }
+
+    /** Whether a number that runs waits a moment before it is written again: the same place, size and colour, only other digits. */
+    _waits(name, sent, want, text, now) {
+        if (name === 'speed' || name === 'gear' || !sent.text || !NUMBER.test(text) || !NUMBER.test(sent.text) || !sameNums(sent.color, want.color)) return false;
+        if ((typeof want.y === 'number' && want.y !== sent.y) || (typeof want.size === 'number' && Math.abs(want.size - sent.size) > 0.01)) return false;
+        const gone = now - sent.at; return gone >= 0 && gone < (/^rpm/.test(name) ? C.TIMING.rpmTextMs : C.TIMING.valueTextMs);
     }
 
     _visibility() {

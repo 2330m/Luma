@@ -192,6 +192,7 @@ class Engine extends EventEmitter {
     /* ---------------- the car's signals ---------------- */
     _signal(iface, field, v, polled) {
         const t = this.tele, now = this.now();
+        if (polled && this.fresh) Object.keys(Sg.FRESH).forEach((g) => { if (Sg.POLL[g][1] === field) this.fresh.answered[g] = true; });
         switch (field) {
             case 'statusCarSpeed2': t.set('speed', D.speed(v)); break;
             case 'statusEngineSpeed2': t.set('rpm', D.rpm(v)); break;
@@ -472,6 +473,7 @@ class Engine extends EventEmitter {
                 ['tyreP', 'tyreT', 'tyreTarget'].forEach((k) => this.sig.poll(k, now));
             }
         }
+        this._freshen(now);
         const s = this._state(now);
         if (this.design !== 'meridian') this.map.start(); else this.map.stop();     // Horizon asks for its own
         const d = this.decision = this.sup.decide(s, now);
@@ -540,10 +542,21 @@ class Engine extends EventEmitter {
         if (!next || !ok || Date.now() - from > T.prepareMostMs) { this.ready = true; this.steps = null; }
     }
 
+    /** Asks for the values that have not come for a while, and marks the ones that are lost (mt_signals.js, FRESH). */
+    _freshen(now) {
+        const f = this.fresh || (this.fresh = { asked: {}, answered: {}, lost: {} });
+        Object.keys(Sg.FRESH).forEach((g) => {
+            const keys = Sg.FRESH[g].keys, ms = Sg.FRESH[g].ms; let at = null; keys.forEach((k) => { const a = this.tele.validAt(k); if (a !== null && (at === null || a > at)) at = a; });
+            const age = at === null || now < at ? 0 : now - at, asked = f.asked[g];
+            if (this.sig && g.indexOf('tyre') < 0 && age > ms / 3 && (asked === undefined || now - asked >= ms / 3 || now < asked)) { f.asked[g] = now; this.sig.poll(g, now); }
+            f.lost[g] = !!f.answered[g] && age > ms;
+        });
+    }
     /** The car's values now; the clock run on from when the cluster last sent it. */
     _snap(now) {
         const t = this.tele.snapshot(), c = t.clock;
         ['speed', 'rpm'].forEach((k) => { if (t[k] === null && this._goodAt(k, now) !== null) t[k] = this.tele.last[k]; });
+        if (this.fresh) Object.keys(Sg.FRESH).forEach((g) => { if (this.fresh.lost[g]) Sg.FRESH[g].keys.forEach((k) => { t[k] = null; }); });
         if (c && num(c.at)) {
             const ms = ((c.h * 60 + c.m) * 60 + (c.s || 0)) * 1000 + Math.max(0, now - c.at);
             const min = Math.floor(ms / 60000) % 1440;
