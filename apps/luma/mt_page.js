@@ -38,7 +38,7 @@ const PARTS = {
     ring: [['Gauges', ['ringLT', 'ringRT', 'ringLB', 'ringRB', 'ringWell', 'ringElectric']], ['Look', ['ringDial', 'ringNeedle', 'ringBezel', 'ringOutside', 'ringClock']]],
     apex: [['Rows', Ax.ROW_KEYS], ['Look', ['apexCenter', 'apexColor', 'apexMode', 'apexCover', 'apexSport', 'apexFlipG']]],
     vista: [['Pages', ['vistaCenter', 'vistaTurn', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaLimit']], ['Look', ['vistaColor', 'vistaSport', 'vistaCover', 'vistaInset']], ['Phone map', ['vistaMap', 'vistaSharp']]],
-    boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrNumbers', 'bmrFlipG']], ['Look', ['bmrArc', 'bmrFill', 'bmrNeedle', 'bmrBig', 'bmrFoot', 'bmrLimit', 'bmrExtras']]],
+    boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrNumbers', 'bmrFlipG']], ['Colors', ['bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrArc', 'bmrBig', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrRail']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal']], ['BC button', ['bcMode', 'bcPeekSec']],
         ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']]],
@@ -50,8 +50,9 @@ const HELP = {
     redline: 'The red zone starts here in every theme. A yellow band comes 500 rpm before it.', mapRate: 'Smooth is best. Choose less if the gauges lag while a map shows.', speedCal: 'Adds a little, to match the speed BMW shows.',
     gearWindowX: 'Move this until BMW\'s gear letter at the bottom is whole.', blackLevel: 'Zero is true black.', preload: 'Themes change faster. Uses a little more memory.', watchdog: 'Takes the theme away if Luma ever hangs.',
     ccGuard: 'When Luma gives the cluster back to BMW for a warning.', speedTimeout: 'Luma leaves when the car\'s speed is missing for this long.', oneTheme: 'The same theme in every driving mode.', merMapSize: 'Full width sends twice as much to the cluster and can lag.',
+    bmrFill: 'The boomerang itself, as far as it is filled. Its shadow takes the same color.', bmrFloor: 'The light on the floor under the foot.',
     bmrArc: 'eDrive: blue climbs as the electric motor drives, and drops below 0 as braking charges.',
-    bmrNumbers: 'The exact value beside each scale.', bmrExtras: 'BMW\'s own strip shows range and clock already.', vistaSharp: 'Asks the phone for a larger picture. It can lag.', tankLitres: 'For the fuel gauge.',
+    bmrNumbers: 'The exact value beside each scale.', bmrTop: 'What stands over the gear.', bmrRail: 'BMW\'s own strip shows range and clock already.', vistaSharp: 'Asks the phone for a larger picture. It can lag.', tankLitres: 'For the fuel gauge.',
 };
 const WIDGET_NAME = { scales: 'Scales', tires: 'Tires', g: 'G meter', trip: 'Trip computer', setup: 'Vehicle setup', values: 'Four values', media: 'Song', map: 'Phone map' };
 

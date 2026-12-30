@@ -38,6 +38,7 @@ const EFFECTS = [
     { name: 'bg', shader: 'edge', rect: G.BACK.foot, z: 0 }, { name: 'bgSigns', shader: 'edge', rect: G.BACK.signs, z: 0 }, { name: 'bgTop', shader: 'flat', rect: G.BACK.top, z: 0 }, { name: 'bgMid', shader: 'flat', rect: G.BACK.mid, z: 0 },
     { name: 'bgOut', shader: 'flat', rect: G.BACK.out, z: 0 }, { name: 'bgL', shader: 'ground', rect: G.BACK.left, z: 0 }, { name: 'bgR', shader: 'ground', rect: G.BACK.right, z: 0 }, { name: 'line', shader: 'middle', rect: G.LINE_RECT, z: 1 },
     { name: 'shadeL', shader: 'shade', rect: G.SHADE, z: 5, pictures: { u_cover: 'thumb' } }, { name: 'shadeR', shader: 'shade', rect: G.SHADE_R, z: 5, pictures: { u_cover: 'thumb' } },
+    { name: 'floorL', shader: 'floor', rect: G.FLOOR_L, z: 7 }, { name: 'floorR', shader: 'floor', rect: G.FLOOR_R, z: 7 }, { name: 'emblem', shader: 'emblem', rect: G.EMBLEM, z: 9 }, { name: 'bars', shader: 'bars', rect: { x: G.BARS.x, y: G.BARS.y, w: G.BARS.w, h: G.BARS.h }, z: 9 },
     { name: 'brkL', shader: 'bracket', rect: G.RECT_L, z: 8, sheet: 'brkL' },
     { name: 'brkR', shader: 'bracket', rect: G.RECT_R, z: 8, sheet: 'brkR' },
     { name: 'wingL', shader: 'wing', rect: WINGS[0], z: 10, sheet: 'wingL', pictures: { u_thumb: 'thumb' } },
@@ -154,23 +155,31 @@ function build(input) {
     const dim = (t, c) => (t === DASH ? DIM : c), tone = (l, c) => (l === 2 ? Bt.RED : l === 1 ? Bt.AMBER : c);
 
     /* the ground */
-    const win = (r) => [r.x, r.y, r.w, r.h], side = St.mapSide(cfg), badge = Gs.resolveBadge(s.mode), named = cfg.mode && badge.label !== DASH;
+    const win = (r) => [r.x, r.y, r.w, r.h], side = St.mapSide(cfg), badge = Gs.resolveBadge(s.mode);
     const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }, signs = { u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
     U.bg = U.bgSigns = Object.assign({ u_gearWin: C.stripWindow(get) }, base, signs); U.bgTop = U.bgMid = U.bgOut = base; U.line = { u_bright: B1 };
     U.bgL = Object.assign({ u_map: [side === 'left' ? 1 : 0] }, base, signs); U.bgR = Object.assign({ u_map: [side === 'right' ? 1 : 0] }, base, signs);
-    if (named) put('mode', badge.label, 960, G.MODE, 'center', 26, Ax.SPORT_MODES.indexOf(s.slot) >= 0 ? Bt.RED : '#e2e8f0', 300);
+    /* over the gear: what is chosen for the place */
+    const h12 = get('clock24') === false, time = Fm.clock(input.clock, !h12), told = { luma: 'LUMA', mode: badge.label === DASH ? '' : badge.label, drive: St.driveOf(s), range: Ax.show(s.fuelRangeMi, ' mi'), clock: time.indexOf('-') < 0 ? time + (h12 ? (input.clock.h < 12 ? ' AM' : ' PM') : '') : DASH }[cfg.top] || '';
+    if (told) put('mode', told, 960, G.MODE, 'center', cfg.top === 'luma' ? 24 : 28, told === DASH ? DIM : cfg.top === 'drive' && /ELECTRIC|CHARGING/.test(told) ? '#8fd0ff' : '#e2e8f0', 300);
     if (input.demo) put('demo', 'DEMO', 960, 130, 'center', 16, '#f58b1f');
 
     /* the brackets */
     const mph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null;
-    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], fill = vec(St.FILLS[cfg.fill][1]), line = vec(St.FILLS[cfg.fill][2]), needle = vec(St.NEEDLES[cfg.needle][1]), look = { u_bright: B1, u_fill: fill, u_line: line, u_needle: needle }, foot = { u_hot: [cfg.foot ? 1 : 0] };
+    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], fill = vec(St.FILLS[cfg.fill][1]), line = vec(St.FILLS[cfg.fill][2]), needle = vec(St.NEEDLES[cfg.needle][1]), look = { u_bright: B1, u_tail: [cfg.tails ? 1 : 0], u_shade: [cfg.shade ? 1 : 0], u_fill: fill, u_line: line, u_needle: needle }, foot = { u_hot: [cfg.foot ? 1 : 0] };
     const revs = Object.assign({ u_val: lit(rpm, G.REV.max), u_zone: Rl.zone(get, G.REV.max), u_revs: [1, input.flash ? 0.25 : 1], u_from: [0] }, look, foot), both = cfg.arc === 'revs', edrive = cfg.arc === 'edrive', power = [powerAt(s.ePowerPct)];
     U.brkR = revs; U.brkL = both ? revs : edrive ? Object.assign({ u_val: power, u_zone: revs.u_zone, u_revs: [0, 1], u_from: [G.EDRIVE.zero] }, look, cfg.fill === 'white' ? { u_fill: vec(St.FILLS.blue[1]), u_line: vec(St.FILLS.blue[2]) } : {}, { u_hot: [0] })
         : Object.assign({ u_from: [0], u_val: lit(mph === DASH ? null : s.speedMph, G.SPEED.max), u_zone: revs.u_zone, u_revs: [0, 1] }, look, foot);
 
     /* the gear and the speed */
     const gear = s.gear || DASH, M = G.MID, first = cfg.big === 'gear', where = (up) => (up ? M.big : M.low), sp = where(!first), ge = where(first);
-    put('gear', gear, 960, ge[0], 'center', ge[1], dim(gear, TXT));
+    const gw = put('gear', gear, 960, ge[0], 'center', ge[1], dim(gear, TXT)), level = cfg.bars ? St.levelOf(s.slot) : 0, size = first ? 1 : M.low[1] / M.big[1];
+    U.emblem = { u_bright: B1, u_fill: fill }; U.bars = { u_bright: B1, u_at: [ge[0], r3(size), level] };
+    /* the floor under the brackets, in their colour; the wings' glass */
+    const tint = (b) => (cfg.floor === 'white' || (cfg.fill === 'white' && b.u_fill === fill) ? vec('#9a97b4') : b.u_fill.map((v) => r3(Math.min(1, v * 1.25)))), lies = [cfg.floor === 'none' ? 0 : 1, cfg.tails ? 1 : 0];
+    U.floorL = { u_bright: B1, u_glow: tint(U.brkL), u_on: lies }; U.floorR = { u_bright: B1, u_glow: tint(U.brkR), u_on: lies };
+    const W = St.WINGS[cfg.wing], glass = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
+    const shade = { u_shade: [cfg.shade ? 1 : 0] }; U.bgL = Object.assign({}, U.bgL, glass(U.brkL), shade); U.bgR = Object.assign({}, U.bgR, glass(U.brkR), shade);
     put('speed', mph, 960, sp[0], 'center', sp[1], Vs.tooFast(s) ? Bt.RED : dim(mph, TXT)); put('mph', 'mph', M.unit[0], first ? M.unit[1] : sp[0], 'right', 30, '#d5dbe6');
 
     /* the speed limit, as the car reads it */
@@ -227,15 +236,15 @@ function build(input) {
 
     /* the line at the foot */
     if (cfg.rail) {
-        const R = G.RAIL, low = num(s.fuelPct) && s.fuelPct < C.GAUGE.fuel.low * 100, range = Ax.show(s.fuelRangeMi, ' mi'), h12 = get('clock24') === false, t = Fm.clock(input.clock, !h12), known = t.indexOf('-') < 0, out = Ax.show(s.ambientF, '');
+        const R = G.RAIL, low = num(s.fuelPct) && s.fuelPct < C.GAUGE.fuel.low * 100, range = Ax.show(s.fuelRangeMi, ' mi'), t = time, known = t.indexOf('-') < 0, out = Ax.show(s.ambientF, '');
         const w = put('range', range, R.left, R.y, 'left', 23, dim(range, low ? Bt.AMBER : TXT)); put('clock', known ? t + (h12 ? (input.clock.h < 12 ? ' AM' : ' PM') : '') : DASH, R.left + w + 30, R.y, 'left', 23, known ? TXT : DIM);
         put('outside', out === DASH ? DASH : (num(s.ambientF) && Math.round(s.ambientF) > 0 ? '+' : '') + out + ' °F', R.right, R.y, 'right', 23, dim(out, TXT));
     }
 
     // what has nothing to draw is taken off, not drawn empty
-    U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; if (!cover || cfg.left !== 'media') hide.push('shadeL'); if (!cover || cfg.right !== 'media') hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign');
+    U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; if (!cover || cfg.left !== 'media') hide.push('shadeL'); if (!cover || cfg.right !== 'media') hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign'); if (!level) hide.push('bars'); if (cfg.top !== 'emblem') hide.push('emblem'); if (!lies[0] && !lies[1]) hide.push('floorL', 'floorR');
     // both brackets follow one value: one message moves them, in the same frame
-    return { uniforms: U, texts: X, bright, hide, shared: { revs: { v: revs.u_val, to: both ? ['brkL', 'brkR'] : ['brkR'], name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
+    return { uniforms: U, texts: X, bright, hide, move: { bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: both ? ['brkL', 'brkR'] : ['brkR'], name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'tires' || k === 'g' || k === 'trip' || k === 'values' || k === 'setup' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];
@@ -259,7 +268,7 @@ module.exports = {
     KEEP: 9, next,
     id: 'boomerang', withRevs, SHARED, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
     get FACES() { return { b: F.narrow, r: F.narrowlight, w: F.wide }; },
-    shaders: () => ({ flat: SH.flat(), edge: SH.edge(), middle: SH.middle(), ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
+    shaders: () => ({ flat: SH.flat(), edge: SH.edge(), middle: SH.middle(), floor: SH.floor(), emblem: SH.emblem(), bars: SH.bars(), ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
     sheetSize: (e) => e.rect,
     painted: () => ({}), paintSteps: () => [], paintKey: () => 'once',
     art: { brkL: (get) => bracketSheet(false, get), brkR: (get) => bracketSheet(true, get), wingL: (get) => wingSheet(0, get), wingR: (get) => wingSheet(1, get), cornL: (get) => cornerSheet(false, get), cornR: (get) => cornerSheet(true, get), sign: () => signSheet() },

@@ -1,5 +1,16 @@
 # Changelog
 
+## Luma 2.12.2, test bench (2026-12-29)
+
+- **Boomerang closer to BMW's own, after a photo:** the tails are drawn anew (a blade of glass that the white edge runs out into at the top, another behind the 0), a pool of light with two
+  mirrored legs lies on the floor under each foot, the brackets throw a shadow on the wings' glass and the numbers on what lies under them, and three bars stand beside the gear. They show how
+  sharp the driving mode sets the car: one in ECO PRO, two in COMFORT and ADAPTIVE, three in the SPORT modes; none while the car sends no mode.
+- **The driving mode's name over the gear is gone:** BMW's strip has it already. The place is yours (*Layout > Over the gear*): a small emblem of Luma's own in the boomerang's color, LUMA,
+  electric or engine, the fuel range, the clock, the driving mode as before, or nothing. *Range and clock at the foot* has a switch of its own.
+- **Colors of your own** (*Themes > Boomerang > Colors*): the wings in seven colors or the boomerang's own; the light on the floor in the boomerang's color, white or off; the shadows, the tails
+  and the bars each with a switch.
+- Not in a car yet.
+
 ## Luma 2.12.1, test bench (2026-12-29)
 
 - **Boomerang for a plug-in hybrid** (*Themes > Boomerang > Look > Left bracket > eDrive power*): the left bracket works as BMW's own eDrive gauge. From 0, a quarter of the way up, blue climbs

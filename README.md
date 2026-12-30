@@ -104,9 +104,13 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 
 Two brackets filled with the revs, the gear over the speed, one widget at each side, a gauge in each lower corner, and nothing else. The BC button changes the right widget, or what *Settings > BC button* says. Its page has all
 of it to choose: the widgets, the scales, the corners, the colors, revs or speed on the left bracket, gear or speed large. What BMW's own strip shows already (range, clock, outside
-temperature) is off, and comes with *Boomerang: top and foot*. Its widgets: scales, tires, G meter, trip computer, vehicle setup, four values, song, and the phone's map. Each has a switch: one that is off shows nowhere, and the BC button passes it over.
+temperature) is off, and comes with *Range and clock at the foot*. Its widgets: scales, tires, G meter, trip computer, vehicle setup, four values, song, and the phone's map. Each has a switch: one that is off shows nowhere, and the BC button passes it over.
 
-For a plug-in hybrid the left bracket can be BMW's eDrive gauge (*Look > Left bracket*): blue climbs with the electric motor's power and goes down while braking charges the battery.
+*Colors* has the fill, the wings, the needle, the light on the floor, the shadows and the tails.
+
+![In red](screenshots/66-boomerang-red.png)
+
+For a plug-in hybrid the left bracket can be BMW's eDrive gauge (*Layout > Left bracket*): blue climbs with the electric motor's power and goes down while braking charges the battery.
 
 ![The eDrive gauge](screenshots/64-boomerang-edrive.png)
 

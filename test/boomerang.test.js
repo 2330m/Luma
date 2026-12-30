@@ -34,7 +34,7 @@ const PAIRS = []; S.WIDGETS.forEach((a) => S.WIDGETS.forEach((b) => PAIRS.push([
 module.exports = {
     'settings: they offer exactly what there is; anything unknown is the default; no driving mode has it unasked'() {
         const o = settings(), ids = (k) => o[k].options.map((x) => x[0]);
-        [['bmrL', S.WIDGETS], ['bmrR', S.WIDGETS], ['bmrL1', S.GAUGES], ['bmrL2', S.GAUGES], ['bmrR1', S.GAUGES], ['bmrR2', S.GAUGES], ['bmrCornerL', S.CORNERS], ['bmrCornerR', S.CORNERS], ['bmrArc', S.ARCS], ['bmrBig', S.BIG], ['bmrExtras', S.EXTRAS], ['bmrFill', Object.keys(S.FILLS)], ['bmrNeedle', Object.keys(S.NEEDLES)]].forEach((x) => assert.deepStrictEqual(ids(x[0]).sort(), x[1].slice().sort(), x[0]));
+        [['bmrL', S.WIDGETS], ['bmrR', S.WIDGETS], ['bmrL1', S.GAUGES], ['bmrL2', S.GAUGES], ['bmrR1', S.GAUGES], ['bmrR2', S.GAUGES], ['bmrCornerL', S.CORNERS], ['bmrCornerR', S.CORNERS], ['bmrArc', S.ARCS], ['bmrBig', S.BIG], ['bmrTop', S.TOPS], ['bmrFill', Object.keys(S.FILLS)], ['bmrNeedle', Object.keys(S.NEEDLES)]].forEach((x) => assert.deepStrictEqual(ids(x[0]).sort(), x[1].slice().sort(), x[0]));
         assert.deepStrictEqual(app.settings.filter((x) => /^bmr/.test(x.key)).map((x) => x.key).sort(), S.KEYS.slice().sort());
         const d = S.configOf((k) => o[k] && o[k].default); assert.deepStrictEqual(d, S.configOf(() => undefined)); assert.deepStrictEqual(S.configOf(() => 'constructor'), d);
         assert.deepStrictEqual([M.themeFor('sport', get({ modeSport: 'boomerang' })).theme, M.themeFor('comfort', get({ oneTheme: 'boomerang' })).theme, M.THEME_LABEL.boomerang], ['boomerang', 'boomerang', 'Boomerang']);
@@ -52,8 +52,8 @@ module.exports = {
         const at = (l) => build({ fuelL: l }).uniforms.cornL.u_at; assert.ok(at(5)[1] > at(23)[1] && at(23)[1] > at(45)[1] && at(5)[3] < at(45)[3]);
     },
     'the line at the foot repeats what BMW\'s own strip shows, so it is there only when asked for'() {
-        const o = settings(), d = build({}, {}, { bmrExtras: o.bmrExtras.default }).texts; assert.deepStrictEqual([d.range.text, d.clock.text, d.outside.text], ['', '', '']);
-        const t = build({}, {}, { bmrExtras: 'both', clock24: false }).texts; assert.deepStrictEqual([t.range.text, t.clock.text, t.outside.text], ['312 mi', '2:52 PM', '+72 °F']);
+        const o = settings(), d = build({}, {}, { bmrRail: o.bmrRail.default, bmrTop: o.bmrTop.default }).texts; assert.deepStrictEqual([d.range.text, d.clock.text, d.outside.text], ['', '', '']);
+        const t = build({}, {}, { bmrRail: true, bmrTop: 'clock', clock24: false }).texts; assert.deepStrictEqual([t.range.text, t.clock.text, t.outside.text], ['312 mi', '2:52 PM', '+72 °F']);
     },
     'nothing stands twice: the same widget never at both sides, no value on two scales, the four values are none of the others'() {
         PAIRS.forEach((p) => [undefined, true].forEach((petrol) => {
@@ -65,16 +65,16 @@ module.exports = {
     'a car that sends nothing: dashes, no needle, never a number of our own'() {
         const none = {}; Object.keys(T0).forEach((k) => { none[k] = null; });
         PAIRS.forEach((p) => [NaN, null, Infinity, 'x'].forEach((bad) => {
-            const over = Object.assign({}, none, { oil: bad, boost: bad, soc: bad, fuelL: bad }), v = build(over, { rpm: bad }, { bmrL: p[0], bmrR: p[1], bmrExtras: 'both', bmrNumbers: true }, { clock: null });
+            const over = Object.assign({}, none, { oil: bad, boost: bad, soc: bad, fuelL: bad }), v = build(over, { rpm: bad }, { bmrL: p[0], bmrR: p[1], bmrRail: true, bmrTop: 'clock', bmrNumbers: true }, { clock: null });
             words(v).forEach((w) => assert.ok(!/\d/.test(w), p.join() + ': ' + w)); assert.deepStrictEqual([v.uniforms.brkL.u_val[0], v.uniforms.cornL.u_val[0], v.uniforms.cornR.u_val[0]], [-1, -1, -1]);
             Object.keys(v.uniforms).forEach((l) => Object.keys(v.uniforms[l]).forEach((u) => v.uniforms[l][u].forEach((x) => assert.ok(typeof x === 'number' && isFinite(x), l + '.' + u))));
         }));
     },
     'small enough for the cluster: few layers, short shaders without loops, two texture reads at most; clear of BMW\'s own drawing'() {
-        const S0 = B.shaders(); assert.ok(B.EFFECTS.length <= 17 && B.EFFECTS.length + B.TEXTS.length <= 54);
+        const S0 = B.shaders(); assert.ok(B.EFFECTS.length <= 21 && B.EFFECTS.length + B.TEXTS.length <= 58);
         Object.keys(S0).forEach((k) => { const src = S0[k]; assert.ok(!/\b(for|while)\b/.test(src), k); assert.ok(Buffer.byteLength(src) < 9000, k + ' ' + src.length); assert.ok((src.match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok((src.match(/texture2D\(/g) || []).length <= 2, k); assert.ok(!/undefined|NaN/.test(src), k); });
         B.EFFECTS.forEach((e) => { if (e.z) assert.ok(e.rect.y + e.rect.h <= C.STRIP_TOP, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
-        assert.ok(G.wing(1).x + G.WING.w < C.CAR.holdWindow.x); PAIRS.forEach((p) => { const v = build(FLAT, { media: SONG, turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' }, limit: { value: 65, us: true } }, { bmrL: p[0], bmrR: p[1], bmrNumbers: true, bmrExtras: 'both' }); Object.keys(v.texts).forEach((k) => { const t = v.texts[k]; if (!t.text) return; assert.ok(t.y + t.size <= 640, k + ' ' + t.text); if (t.y < 265 && t.y + t.size > 166 && t.x > 960) assert.ok(t.x < 1700, k); }); });
+        assert.ok(G.wing(1).x + G.WING.w < C.CAR.holdWindow.x); PAIRS.forEach((p) => { const v = build(FLAT, { media: SONG, turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' }, limit: { value: 65, us: true } }, { bmrL: p[0], bmrR: p[1], bmrNumbers: true, bmrRail: true, bmrTop: 'clock' }); Object.keys(v.texts).forEach((k) => { const t = v.texts[k]; if (!t.text) return; assert.ok(t.y + t.size <= 640, k + ' ' + t.text); if (t.y < 265 && t.y + t.size > 166 && t.x > 960) assert.ok(t.x < 1700, k); }); });
     },
     'what stays the same is not sent again: a new speed is one text, a changed widget one sheet'() {
         class Client extends EventEmitter { constructor() { super(); this.n = 0; this.px = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'link', 'set', 'setText', 'textStyle', 'connect', 'close'].forEach((k) => { this[k] = () => {}; }); Client.last = this; } pixels() { this.px++; } host() {} unhost() {} }
@@ -103,6 +103,16 @@ module.exports = {
         const on = {}; class Client extends EventEmitter { constructor() { super(); this.n = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'set', 'setText', 'setValue', 'textStyle', 'connect', 'close', 'pixels', 'host', 'unhost'].forEach((k) => { this[k] = () => {}; }); this.texts = this.values = true; Client.last = this; } link(ref, name, value) { if (name === 'u_val') on[ref] = value; } }
         const out = new ClusterOut({ log: quiet, now: () => 0, Client, theme: B }); out.start(); Client.last.emit('ready'); const follows = (set) => { out.apply(build({}, {}, set)); return on[out.refs.brkL] || 0; }, R = out.refs['value:revs'], P = out.refs['value:power'];
         assert.deepStrictEqual([{}, E, {}, { bmrArc: 'speed' }, E, { bmrArc: 'speed' }, {}, E].map(follows), [R, P, R, 0, P, 0, R, P]);
+    },
+    'the floor\'s light has the boomerang\'s colour, the wings the one chosen for them; three bars for how sharp the mode is; each can be off'() {
+        const U = (set, over) => build(over || {}, {}, set).uniforms, big = (c) => c.indexOf(Math.max.apply(null, c)); [['red', 0], ['green', 1], ['blue', 2]].forEach((c) => { const u = U({ bmrFill: c[0], bmrWing: 'match' }); [u.floorL.u_glow, u.floorR.u_glow, u.bgL.u_wing, u.bgR.u_rim].forEach((x) => assert.strictEqual(big(x), c[1], c[0])); assert.strictEqual(big(U({ bmrWing: c[0] }).bgR.u_wing), c[1]); });
+        assert.deepStrictEqual(U({ bmrFill: 'red', bmrFloor: 'white' }).floorL.u_glow, U({}).floorL.u_glow); assert.deepStrictEqual(U({ bmrFloor: 'none', bmrTails: false }).floorL.u_on, [0, 0]); assert.strictEqual(big(U({ bmrArc: 'edrive' }).floorL.u_glow), 2, 'the eDrive gauge is blue, and so is its light');
+        const lit = (mode, set) => build({ mode }, {}, set).uniforms.bars.u_at[2]; assert.deepStrictEqual(['ecopro', 'comfort', 'adaptive', 'sport', 'sportplus', null].map((m) => lit(m)), [1, 2, 2, 3, 3, 0]); assert.strictEqual(lit('sport', { bmrBars: false }), 0); assert.ok(build({ mode: null }).hide.indexOf('bars') >= 0);
+        ['P', 'D8', 'M8'].forEach((g) => ['gear', 'speed'].forEach((bmrBig) => { const v = build({ stage: g === 'P' ? 'P' : 'D', gear: 8, program: g[0] === 'M' ? 'M' : null }, {}, { bmrBig }), x = v.move.bars; assert.ok(x > 960 && x + 52 < 1210, g + ' ' + x); }));
+    },
+    'over the gear: the emblem by itself, or a word that is true; no driving mode unless it is chosen'() {
+        const top = (bmrTop, over, o) => { const v = build(over || {}, o, { bmrTop }); return [v.texts.mode.text, v.hide.indexOf('emblem') < 0]; }; assert.deepStrictEqual(top(undefined), ['', true]); assert.deepStrictEqual(top('none'), ['', false]); assert.deepStrictEqual(top('luma'), ['LUMA', false]); assert.strictEqual(top('range')[0], '312 mi');
+        const d = (rpm, evPower) => top('drive', { evPower }, { rpm })[0]; assert.deepStrictEqual([d(0, 40), d(0, 0), d(0, -30), d(1800, 0), d(1800, 40), d(1800, -30), d(0, null), d(900, null), d(null, 40)], ['ELECTRIC', 'ELECTRIC', 'CHARGING', 'ENGINE', 'ENGINE + ELECTRIC', 'ENGINE', 'ENGINE OFF', 'ENGINE', '']);
     },
     'lettering that seldom changes never goes dark, also after a widget was changed'() {
         let t = 0; const ends = {}, dark = [];

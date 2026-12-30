@@ -51,6 +51,9 @@ void main() {
 function ground() {
     return HEAD + SMAX + EDGE + WIN + `
 uniform vec3 u_base;
+uniform float u_shade;   // 1: the bracket throws its shadow on the glass
+uniform vec3 u_wing;     // the glass
+uniform vec3 u_rim;      // and its edge
 uniform float u_map;     // 1: the phone's map is in this wing
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
@@ -60,10 +63,10 @@ void main() {
         float d = wingEdge(vec2(mix(x, ${f(G.HUB)} - (${f(G.HUB)} - x) * ${f(G.NARROW)}, u_map), p.y));
         if (d < 1.5 && x < xo) {
             // dark glass, lighter towards the bracket; its edge is clear at the top and all but gone at the outer end
-            float high = clamp(1.0 - abs(p.y - 345.0) / 330.0, 0.0, 1.0), near = clamp((xo - 6.0 - x) / 90.0, 0.0, 1.0), in_ = clamp((x - 130.0) / 300.0, 0.0, 1.0);
+            float high = clamp(1.0 - abs(p.y - 345.0) / 330.0, 0.0, 1.0), near = mix(clamp((xo + 2.0 - x) / 10.0, 0.0, 1.0), smoothstep(14.0, 104.0, xo - x), u_shade), in_ = clamp((x - 110.0) / 330.0, 0.0, 1.0);
             float mesh = 0.10 * max(step(3.0, mod(p.x, 4.0)), step(3.0, mod(p.y, 4.0))) * clamp((330.0 - p.y) / 200.0, 0.0, 1.0);      // a fine weave, clearest at the top
-            c += vec3(0.078, 0.080, 0.092) * (0.30 + 0.70 * high) * near * near * in_ * (1.0 - mesh * 2.5) * cov(d);
-            c = mix(c, ${rgb('#aab2be')}, (0.16 + 0.62 * clamp(abs(p.y - 380.0) / 200.0, 0.0, 1.0)) * clamp((640.0 - x) / 160.0, 0.0, 1.0) * near * cov(abs(d + 1.2) - 1.1));
+            c += u_wing * (0.30 + 0.70 * high) * near * mix(0.35, 1.0, in_) * (1.0 - mesh * 2.5) * cov(d);
+            c = mix(c, u_rim, (0.16 + 0.62 * clamp(abs(p.y - 380.0) / 200.0, 0.0, 1.0)) * clamp((640.0 - x) / 160.0, 0.0, 1.0) * near * cov(abs(d + 1.2) - 1.1));
         }
         // the map: all of the wing, up to its edge and to the bracket
         if (u_map > 0.5) a = 1.0 - cov(d + 2.6) * clamp((xo + 6.0 - x) / 16.0, 0.0, 1.0) * step(103.0, p.y);
@@ -89,15 +92,13 @@ uniform vec3 u_needle;
 uniform float u_hot;     // 1: red at the foot
 uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut's mark are on the revs' scale, 0..1 (mt_redline.js)
 uniform float u_from;    // where the fill begins: 0 the foot; above it the eDrive gauge, which grows up and down from there
+uniform float u_tail;
+uniform float u_shade;   // 1: the numbers throw a shadow on what lies under them
 uniform vec2 u_revs;     // 1: it shows the revs, with shift marks; how bright those are (they flash near the cut)
 uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y);
     vec4 acc = vec4(0.0);
-    // the floor: light under the foot
-    if (q.y > 590.0) { vec2 e = (q - vec2(652.0, 621.0)) * vec2(0.0090, 0.075); acc = over(acc, ${rgb('#8f8ca6')}, 0.42 * exp(-dot(e, e) * 1.6)); }
-    // and the arm that runs back from it
-    if (q.y > 540.0 && q.x > 700.0) { float y = q.y - 612.0 + (q.x - 700.0) * 0.72; acc = over(acc, ${rgb('#77758a')}, 0.34 * cov(max(abs(y - 6.0) - 7.0, 712.0 - q.x)) * clamp((786.0 - q.x) / 70.0, 0.0, 1.0)); }
     ${slant('s', F.spine)}
     // away from the bracket nothing else is worked out
     float near = q.x - xs, i = 99.0;
@@ -157,10 +158,79 @@ void main() {
         float lower = step(u, u_from), st = u_from <= 0.0 ? ${f(1 / G.STEPS)} : lower > 0.5 ? u_from * 0.5 : (1.0 - u_from) * 0.25, o = lower > 0.5 ? 0.0 : u_from, m = floor((clamp(u, 0.0, 1.0) - o) / st + 0.5), y = (u - o - m * st) * ${L};
         m = o + m * st; m = m < 0.001 ? 0.0 : m > 0.999 ? ${f(G.STEPS)} : mod(floor((m - o) / st + 0.5), 2.0) < 0.5 ? 2.0 : 1.0; float reach = m < 0.5 || m > ${f(G.STEPS - 0.5)} ? 16.0 : mix(29.0, 17.0, mod(m, 2.0)), h = length(vec2(max(s - reach, 0.0), y)) - 2.1;
         if (s > 2.0) { acc = over(acc, vec3(0.0), 0.55 * cov(h - 1.8)); acc = over(acc, ${rgb('#f1f2f5')}, cov(h)); }
-        acc = over(acc, mix(${rgb('#d5d8e0')}, vec3(1.0), max(on, bend)), cov(max(abs(s) - 3.2, max(${f(F.y0 + 3.5)} - q.y, q.y - ${f(F.y1 - 2.5)}))));
+        acc = over(acc, mix(${rgb('#d5d8e0')}, vec3(1.0), max(on, bend)), (1.0 - u_tail * step(q.y, 100.0) * smoothstep(686.0, 716.0, q.x)) * cov(max(abs(s) - 3.2, max(${f(F.y0 + 3.5)} - q.y, q.y - ${f(F.y1 - 2.5)}))));
     }
     }
+    // the tail at the top: a thin blade of glass that the white edge runs out into
+    if (q.y < 100.0 && u_tail > 0.5) {
+        float hi = 88.0 - (q.x - 692.0) * 0.196, lo = 98.0 - (q.x - 700.0) * 0.337, t = clamp((q.x - 690.0) / 94.0, 0.0, 1.0);
+        acc = over(acc, mix(${rgb('#c9cad8')}, u_fill, 0.25), cov(max(hi - q.y, q.y - lo)) * smoothstep(0.0, 0.15, t) * mix(0.60, 0.34, t));
+        acc = over(acc, vec3(1.0), cov(abs(q.y - hi) - mix(1.6, 0.4, t)) * smoothstep(690.0, 704.0, q.x) * step(q.x, 784.0) * (1.0 - t * 0.5));
+    }
+    if (u_shade > 0.5 && (acc.a > 0.02 || q.y > 572.0) && i > -30.0) acc = over(acc, vec3(0.0), 0.60 * texture2D(u_sheet, v_uv - vec2(2.5, 3.5) / u_rect.zw).r);
     if (i > -14.0 || q.y > ${f(F.y1 + 1)} || q.x < 610.0) acc = over(acc, ${rgb('#f4f7fb')}, (q.x < 610.0 ? 0.7 : 1.0) * texture2D(u_sheet, v_uv).r);
+    ${OUT}
+}
+`;
+}
+
+/**
+ * The floor under a bracket: a pool of its light, in its own colour; its two legs mirrored in it, running out; and the tail at the foot, a blade of glass that
+ * runs up and inward behind the 0.
+ */
+function floor() {
+    return HEAD + `
+uniform vec3 u_glow;
+uniform vec2 u_on;       // the pool with the legs, the tail
+float seg(vec2 p, vec2 a, vec2 b) { vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)); }
+void main() {
+    vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y);
+    vec4 acc = vec4(0.0);
+    if (u_on.x > 0.0 && q.y > 578.0) {
+        vec2 e = (q - vec2(642.0, 617.0)) / vec2(152.0, 33.0), c = (q - vec2(646.0, 616.0)) / vec2(92.0, 15.0);
+        float g = max(1.0 - dot(e, e), 0.0), k = max(1.0 - dot(c, c), 0.0);
+        acc = over(acc, u_glow, u_on.x * (0.40 * g * g + 0.30 * k * k));
+        float leg = min(min(seg(q, vec2(640.0, 627.0), vec2(614.0, 652.0)), seg(q, vec2(676.0, 627.0), vec2(664.0, 652.0))), seg(q, vec2(640.0, 627.0), vec2(676.0, 627.0)));
+        acc = over(acc, mix(u_glow, vec3(1.0), 0.35), u_on.x * 0.62 * cov(leg - 0.8) * clamp((650.0 - q.y) / 22.0, 0.0, 1.0));
+    }
+    if (u_on.y > 0.0 && q.x > 676.0 && q.y < 604.0) {
+        float up = 580.0 - (q.x - 687.0) * 0.674, dn = 596.0 - (q.x - 704.0) * 0.755, t = clamp((q.x - 684.0) / 78.0, 0.0, 1.0), d = max(up - q.y, q.y - dn);
+        acc = over(acc, mix(${rgb('#a9a9ba')}, u_glow, 0.45), cov(max(d, 551.0 - q.y)) * mix(0.16, 0.52, t));
+        acc = over(acc, vec3(1.0), 0.55 * t * cov(max(max(d, 551.0 - q.y), min(552.4 - q.y, dn - 1.4 - q.y) * 0.0 + 1.0 - step(q.y, 552.4))));
+        // a last streak of it beyond, all but gone
+        acc = over(acc, u_glow, 0.13 * cov(max(max(up - 9.0 - q.y, q.y - dn - 5.0), q.y - 551.0)) * clamp((798.0 - q.x) / 50.0, 0.0, 1.0) * clamp((q.y - 512.0) / 24.0, 0.0, 1.0));
+    }
+    ${OUT}
+}
+`;
+}
+
+/** Three bars, one over the other, each falling away to the right: how sharp the car is set. Beside the gear, on its line. */
+function bars() {
+    return HEAD + `
+uniform vec3 u_at;       // the line they stand on, their size, how many are lit
+float bar(vec2 p, float y, float h, float drop, float flat_) { float s = max(p.x - 27.0, 0.0) * drop; return max(max(-p.x, p.x - 50.0), max(y + s - p.y, p.y - y - h - s * flat_)); }
+void main() {
+    vec2 p = v_uv * u_rect.zw; p = vec2(p.x, p.y + u_rect.y - u_at.x) / u_at.y + vec2(0.0, 47.0);
+    vec3 d = vec3(bar(p, 33.0, 14.0, 0.33, 0.0), bar(p, 16.5, 12.5, 0.58, 0.55), bar(p, 0.0, 12.5, 0.70, 0.80)), on = mix(vec3(0.24), vec3(1.0), step(vec3(0.5, 1.5, 2.5), vec3(u_at.z)));
+    vec3 a = clamp(0.5 - d * u_at.y, 0.0, 1.0) * on;
+    gl_FragColor = vec4(${rgb('#eef0f4')} * u_bright, max(a.x, max(a.y, a.z)) * step(0.5, u_at.z) * u_alive);
+}
+`;
+}
+
+/** Luma's emblem: two small boomerangs back to back, lit from above in the colour of the large ones, and a fine line between them. */
+function emblem() {
+    return HEAD + `
+uniform vec3 u_fill;
+void main() {
+    vec2 p = v_uv * u_rect.zw - vec2(48.0, 23.0); float x = abs(p.x), y = p.y;
+    float o = 40.0 - 0.30 * abs(y + 2.0) * step(y, -2.0) * 2.6 - 0.62 * max(y + 2.0, 0.0), i = o - 13.0 + 0.10 * abs(y + 2.0), d = max(max(x - o, i - x) * 0.80, abs(y) - 19.0);
+    float light = clamp(0.62 - y * 0.020 + (x - i) * 0.018, 0.0, 1.0);
+    vec4 acc = vec4(0.0);
+    acc = over(acc, u_fill * (0.45 + 0.75 * light), cov(d));
+    acc = over(acc, vec3(1.0), cov(max(abs(x - o) * 0.80 - 1.0, abs(y) - 19.0)));
+    acc = over(acc, vec3(0.93), 0.9 * cov(max(abs(y + 2.0) - 0.9, x - 12.0)) * clamp((14.0 - x) / 8.0, 0.0, 1.0));
     ${OUT}
 }
 `;
@@ -353,4 +423,4 @@ void main() {
 `;
 }
 
-module.exports = { flat, edge, middle, ground, bracket, wing, shade, corner, sign };
+module.exports = { emblem, floor, bars, flat, edge, middle, ground, bracket, wing, shade, corner, sign };

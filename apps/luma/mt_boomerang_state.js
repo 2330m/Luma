@@ -12,12 +12,16 @@ const Gs = require('./mt_shared');
 const Power = require('./mt_power');
 
 const WIDGETS = ['scales', 'tires', 'g', 'trip', 'setup', 'values', 'media', 'map', 'none'];
-const GAUGES = Bt.GAUGES.concat('mpg'), CORNERS = Bt.CORNERS, EXTRAS = ['both', 'mode', 'rail', 'none'], ARCS = ['revs', 'speed', 'edrive'], BIG = ['gear', 'speed'];
+const GAUGES = Bt.GAUGES.concat('mpg'), CORNERS = Bt.CORNERS, TOPS = ['emblem', 'luma', 'drive', 'range', 'clock', 'mode', 'none'], ARCS = ['revs', 'speed', 'edrive'], BIG = ['gear', 'speed'];
 const FILLS = { white: ['White', '#a2a5ab', '#f1f2f5'], blue: ['Blue', '#2f7fd6', '#8fd0ff'], amber: ['Amber', '#c9781a', '#ffd48a'], red: ['Red', '#b5262b', '#ff9a94'], green: ['Green', '#1f9a68', '#9df5cf'], violet: ['Violet', '#7049d0', '#d3c3ff'] };
 const NEEDLES = { red: ['Red', '#e81c1f'], white: ['White', '#ffffff'], amber: ['Amber', '#ffb02e'], blue: ['Blue', '#38bdf8'] };
+/** The wings' glass: [its name, its light, its edge]; match: in the brackets' own colour. */
+const WINGS = { grey: ['Grey', '#23242d', '#aab2be'], black: ['Black', '#000000', '#7b828e'], blue: ['Blue', '#0d2140', '#6aa6e8'], red: ['Red', '#330d12', '#d98288'], green: ['Green', '#0a2b20', '#6fc7a5'], violet: ['Violet', '#1f1640', '#a896e0'], amber: ['Amber', '#30200a', '#d9ab6a'], match: ['Same as the boomerang', null, null] };
+/** The light on the floor under them. */
+const FLOORS = { match: 'Same as the boomerang', white: 'White', none: 'Off' };
 /** The switch of each widget: off, it stands nowhere, and the BC button passes it over. */
 const SWITCH = { scales: 'bmrOnScales', tires: 'bmrOnTires', g: 'bmrOnG', trip: 'bmrOnTrip', setup: 'bmrOnSetup', values: 'bmrOnValues', media: 'bmrOnMedia', map: 'bmrOnMap' };
-const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrExtras', 'bmrFlipG'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
+const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrTop', 'bmrRail', 'bmrFlipG', 'bmrWing', 'bmrFloor', 'bmrTails', 'bmrBars', 'bmrShade'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
 const READS = KEYS.concat('_petrol', '_bmrLast');
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
@@ -56,9 +60,8 @@ function make(get, right) {
     twice(1, [g[0]]); twice(2, left === 'scales' ? [g[0], g[1]] : []); twice(3, (left === 'scales' ? [g[0], g[1]] : []).concat(g[2]));
     // the right side has room for a third scale: a value that nothing else shows, if there is one
     const more = r === 'scales' ? free((petrol ? ['mpg', 'oil', 'coolant', 'boost', 'fuel'] : ['battery', 'mpg', 'oil', 'power', 'coolant', 'boost', 'fuel']), [g[2], g[3], g[4], g[5]].concat(left === 'scales' ? [g[0], g[1]] : [])) : undefined;
-    const x = pick(EXTRAS, 'bmrExtras', 'mode');
     return { left, right: r, l: [g[0], g[1]], r: more ? [g[2], g[3], more] : [g[2], g[3]], corners: [g[4], g[5]], arc: petrol && get('bmrArc') === 'edrive' ? 'revs' : pick(ARCS, 'bmrArc', 'revs'), big: pick(BIG, 'bmrBig', 'gear'), fill: key(FILLS, 'bmrFill', 'white'), needle: key(NEEDLES, 'bmrNeedle', 'red'),
-        foot: get('bmrFoot') !== false, numbers: get('bmrNumbers') === true, limit: get('bmrLimit') !== false, mode: x === 'both' || x === 'mode', rail: x === 'both' || x === 'rail', flip: get('bmrFlipG') === true, petrol, use };
+        foot: get('bmrFoot') !== false, numbers: get('bmrNumbers') === true, limit: get('bmrLimit') !== false, top: pick(TOPS, 'bmrTop', 'emblem'), rail: get('bmrRail') === true, flip: get('bmrFlipG') === true, petrol, use, wing: key(WINGS, 'bmrWing', 'grey'), floor: key(FLOORS, 'bmrFloor', 'match'), tails: get('bmrTails') !== false, bars: get('bmrBars') !== false, shade: get('bmrShade') !== false };
 }
 /** Which side has the phone's map: 'left', 'right' or null. */
 const mapSide = (cfg) => (cfg.left === 'map' ? 'left' : cfg.right === 'map' ? 'right' : null);
@@ -83,10 +86,16 @@ function spare(cfg, s) {
  * program, whether the engine runs, the tires. (Its separate settings for engine, dampers, steering and brakes are in no signal known so far.)
  */
 function setup(s) {
-    const DASH = Ax.show(null, ''), mode = Gs.resolveBadge(s.mode).label, at = { ecopro: 1, comfort: 2, adaptive: 2, sport: 3, sportind: 3, sportplus: 3 }[s.slot] || 0, g = /^[PRN]$/.test(s.gear) ? s.gear : s.gear === DASH ? '' : s.gear.charAt(0);
+    const DASH = Ax.show(null, ''), mode = Gs.resolveBadge(s.mode).label, at = levelOf(s.slot), g = /^[PRN]$/.test(s.gear) ? s.gear : s.gear === DASH ? '' : s.gear.charAt(0);
     const gear = { P: ['PARK', 1], R: ['REVERSE', 1], N: ['NEUTRAL', 1], D: ['DRIVE', 1], S: ['SPORT', 2], M: ['MANUAL', 3] }[g] || [DASH, 0], on = typeof s.rpm === 'number' ? s.rpm > 0 : null;
     const W = s.tpms ? ['fl', 'fr', 'rl', 'rr'].map((k) => s.tpms[k]) : [], known = W.length > 0 && W.every((w) => w && typeof w.psi === 'number'), low = W.some((w) => w && Ax.tireLevel(w) > 0);
     return [[mode, at, 3], [gear[0], gear[1], 3], [on === null ? DASH : on ? 'ENGINE ON' : 'ENGINE OFF', on === null ? 0 : on ? 2 : 1, 2], [low ? 'TIRE LOW' : known ? 'TIRES OK' : DASH, low ? 1 : known ? 2 : 0, 2]];
+}
+
+/** What drives the car now, in a word: only what the car says of its engine and its electric motor. '' : nothing heard. */
+function driveOf(s) {
+    if (typeof s.rpm !== 'number') return ''; const p = s.ePowerPct, known = typeof p === 'number';
+    return s.rpm > 0 ? (known && p >= 2 ? 'ENGINE + ELECTRIC' : 'ENGINE') : known ? (p <= -2 ? 'CHARGING' : 'ELECTRIC') : 'ENGINE OFF';
 }
 
 class Sides {
@@ -103,4 +112,6 @@ class Sides {
     wantsMap(first, playing) { return mapSide(this.cfg()) !== null && !!playing; }
 }
 
-module.exports = { WIDGETS, SWITCH, enabled, GAUGES, CORNERS, EXTRAS, ARCS, BIG, FILLS, NEEDLES, KEYS, gauge, zoneOf, configOf, wantOf, shownOf, mapSide, shownCfg, spare, setup, Sides };
+/** How sharp the driving mode sets the car, 1 to 3 (ECO PRO, COMFORT, SPORT); 0: no mode heard. */
+const levelOf = (slot) => ({ ecopro: 1, comfort: 2, adaptive: 2, sport: 3, sportind: 3, sportplus: 3 }[slot] || 0);
+module.exports = { driveOf, WINGS, FLOORS, levelOf, WIDGETS, SWITCH, enabled, GAUGES, CORNERS, TOPS, ARCS, BIG, FILLS, NEEDLES, KEYS, gauge, zoneOf, configOf, wantOf, shownOf, mapSide, shownCfg, spare, setup, Sides };

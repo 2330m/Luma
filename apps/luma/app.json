@@ -2,7 +2,7 @@
   "id": "luma",
   "title": "Luma",
   "description": "A digital cluster for BMW iDrive 7 with five designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Boomerang, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.12.1",
+  "version": "2.12.2",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -2282,6 +2282,84 @@
       ]
     },
     {
+      "key": "bmrWing",
+      "label": "Boomerang: wing color",
+      "type": "choice",
+      "default": "grey",
+      "options": [
+        [
+          "grey",
+          "Grey"
+        ],
+        [
+          "black",
+          "Black"
+        ],
+        [
+          "blue",
+          "Blue"
+        ],
+        [
+          "red",
+          "Red"
+        ],
+        [
+          "green",
+          "Green"
+        ],
+        [
+          "violet",
+          "Violet"
+        ],
+        [
+          "amber",
+          "Amber"
+        ],
+        [
+          "match",
+          "Same as the boomerang"
+        ]
+      ]
+    },
+    {
+      "key": "bmrFloor",
+      "label": "Boomerang: shadow under it",
+      "type": "choice",
+      "default": "match",
+      "options": [
+        [
+          "match",
+          "Same as the boomerang"
+        ],
+        [
+          "white",
+          "White"
+        ],
+        [
+          "none",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "bmrShade",
+      "label": "Boomerang: shadows on the glass",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bmrTails",
+      "label": "Boomerang: tails",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bmrBars",
+      "label": "Boomerang: three bars by the gear",
+      "type": "bool",
+      "default": true
+    },
+    {
       "key": "bmrFoot",
       "label": "Boomerang: red at the foot",
       "type": "bool",
@@ -2300,28 +2378,46 @@
       "default": true
     },
     {
-      "key": "bmrExtras",
-      "label": "Boomerang: top and foot",
+      "key": "bmrTop",
+      "label": "Boomerang: over the gear",
       "type": "choice",
-      "default": "mode",
+      "default": "emblem",
       "options": [
         [
-          "both",
-          "Mode, range, clock"
+          "emblem",
+          "Boomerang emblem"
+        ],
+        [
+          "luma",
+          "LUMA"
+        ],
+        [
+          "drive",
+          "Electric or engine"
+        ],
+        [
+          "range",
+          "Fuel range"
+        ],
+        [
+          "clock",
+          "Clock"
         ],
         [
           "mode",
-          "Driving mode only"
-        ],
-        [
-          "rail",
-          "Range and clock only"
+          "Driving mode"
         ],
         [
           "none",
           "Nothing"
         ]
       ]
+    },
+    {
+      "key": "bmrRail",
+      "label": "Boomerang: range and clock at the foot",
+      "type": "bool",
+      "default": false
     },
     {
       "key": "bmrFlipG",
