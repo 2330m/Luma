@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.15.1, test bench (2026-12-30)
+
+- **Boomerang's silver rail is one unbroken bar.** It was made of plates that stepped outward at each tick, which looked like it jumped. The ticks now grow out of it with a rounded root.
+- Measured in the simulator, five rounds each in turn: 2.12.2 draws a frame in 20.1 ms, 2.15.0 in 15.1 ms, with the shift lights lit in 15.9, in pure black in 13.9.
+
 ## Luma 2.15.0, test bench (2026-12-30)
 
 - **Boomerang in pure black** (*Colors > Pure black, no glass wings*): only the gauges, on true black. Off by default. The phone's map keeps its wing.

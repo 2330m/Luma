@@ -102,15 +102,16 @@ function body(edrive, tails, rows) {
                     }
                     // the ticks: blades that grow out of the rail, broad there and fine at their tip, lit from above, each over its own shadow
                     if (s > 1 && w < 0.5) {
-                        const t = clamp((s - 3) / (reach - 3)), half = mix(3.1, 1.3, t), far = Math.max(s - reach, 0), h = root(far * far + ty * ty) - half, drop = root(far * far + (ty + 2.6) * (ty + 2.6)) - half;
+                        const t = clamp((s - 3) / (reach - 3)), half = mix(2.9, 1.3, t) + 2.6 * clamp((8 - s) / 5) * clamp((8 - s) / 5), far = Math.max(s - reach, 0), h = root(far * far + ty * ty) - half, drop = root(far * far + (ty + 2.6) * (ty + 2.6)) - half;
                         if (drop < 3 || h < 1) { over(0, 0, 0.62 * smooth(2.6, -1, drop)); const c = mix(0.62, 1, clamp(0.55 + ty / (half * 1.6))); over(c, c, cov(h)); }
                     }
                     // the silver rail that holds it: a rounded bar of metal. Its outer side falls away, its crest catches the light, its inner side is dark
-                    // It is made of plates: each begins a little further out than the last one ended, with a dark cut between them, right under its tick. Along the foot it thins out
-                    const foot = end ? smooth(end === 1 ? 6 : 14, end === 1 ? 118 : 44, run) : w ? 1 : 0, plate = near > 0.001 && near < 0.999 ? ty : 99, along = from > 0 ? 0.5 : frac(clamp((F.foot - Math.min(Math.max(qy, TOP), HEEL)) / L) * G.STEPS), z = s + (end ? 2.4 * (0.5 - along) * (1 - foot) - 0.5 * foot : 2.4 * (0.5 - along) * (1 - w) - 0.5 * w), half = mix(4.5, end === 1 ? 0.7 : 1.1, foot);
+                    // One bar from tip to tip, that thins out along the foot and into the blade over the 8
+                    const foot = end ? smooth(end === 1 ? 6 : 14, end === 1 ? 118 : 44, run) : w ? 1 : 0, z = s - 0.5 * foot, half = mix(4.5, end === 1 ? 0.7 : 1.1, foot);
                     const t = clamp((z + 0.5 + half) / (2 * half)), crest = Math.max(1 - abs(t - 0.40) / 0.24, 0), shine = 0.88 + 0.12 * Math.max(bend, smooth(0.62, 0.95, u)) - 0.10 * smooth(0.45, 0.05, u);
                     const metal = (t < 0.30 ? mix(0.50, 0.92, t / 0.30) : t < 0.72 ? mix(0.92, 0.84, (t - 0.30) / 0.42) : mix(0.84, 0.34, (t - 0.72) / 0.28)) * shine + 0.22 * smooth(0, 1, crest);
-                    const cut = 1 - 0.85 * cov(abs(plate + 4.4) - 0.9), dull = (1 - (end === 1 ? 0.10 : 0.30) * foot) * cut; over(metal * dull, Math.min(metal * 1.06, 1) * dull, cov(Math.max(abs(z + 0.5) - half, w > 0 && end !== 1 ? 549.5 - qy : -9, tails || end !== 2 ? -9 : i - 0.2)));
+                    const dull = 1 - (end === 1 ? 0.10 : 0.30) * foot, grows = w < 0.5 ? cov(abs(ty) - 4.2) * smooth(0.45, 0.85, t) * (1 - foot) : 0, m0 = mix(metal * dull, mix(0.66, 0.97, clamp(0.55 + ty / 6)), grows);      // where a tick grows out of it its dark side is open
+                    over(m0, Math.min(m0 * 1.06, 1), cov(Math.max(abs(z + 0.5) - half, w > 0 && end !== 1 ? 549.5 - qy : -9, tails || end !== 2 ? -9 : i - 0.2)));
                 }
             }
             // the tails are glass: they let more through outward, and end in a clean cut
