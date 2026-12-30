@@ -26,7 +26,8 @@ const PORT = 8190 + Math.floor(Math.random() * 500);
 const app = (d) => ({ action: 'app', value: d });
 const wait = (ms) => ({ wait: ms });
 const set = (key, value) => app({ do: 'set', key, value });
-const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault', value: 'lock', on: false }, { action: 'fault', value: 'quarantine', on: false },
+const reset = [set('hudOn', false), set('hudWhen', 'always'), set('hudRevs', true), set('hudLights', 'always'), set('hudGear', 'small'), set('hudColor', 'white'), set('hudA', 'none'), set('hudB', 'none'), set('hudWarn', false), set('hudSize', 100), set('hudX', 0), set('hudY', 0), { action: 'fault', value: 'hudlist', on: false },
+    { action: 'fault', value: 'stock', on: false }, { action: 'fault', value: 'lock', on: false }, { action: 'fault', value: 'quarantine', on: false },
     { action: 'lose', value: 'speed', on: false }, { action: 'lose', value: 'rpm', on: false }, { action: 'lose', value: 'mode', on: false }, { action: 'lose', value: 'kombi', on: false },
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'open', value: [] }, { action: 'noSign', value: false },
     { action: 'map', value: false }, { action: 'mapFault', value: '' }, { action: 'hybrid', value: { soc: 72, range: 19, power: 0 } }, app({ do: 'stopDemo' }), app({ do: 'untest' }), app({ do: 'resume' }), app({ do: 'lapReset' }),
@@ -58,6 +59,21 @@ const TURN = app({ do: 'turn', value: { icon: 'turnR', dist: '0.4 mi', road: 'Ha
 const SONG = { action: 'song', value: { title: 'Midnight Drive', artist: 'The Night Run' } };
 /** The same with its cover: one of bench/covers. */
 const COVERED = (n) => ({ action: 'song', value: { title: 'Take Me Somewhere', artist: 'Night Arcade', cover: n } });
+/** Luma on the head-up display, with whatever the cluster has (sc[5]: its picture is the display's, not the cluster's). */
+const hud = (car, more, then) => [set('hudOn', true)].concat(more || [], boom(car, { power: 24, soc: 64, range: 17 }, then));
+const H = (d) => Object.assign({ hud: 'Showing' }, d || W('scales'));
+const HUDS = [
+    ['hud-idle', hud({ rpm: 750, speed: 0, gear: 0, stage: 'P', oil: 87 }), H(), '110-hud-idle.png', 'Head-up display: standing'],
+    ['hud-drive', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }), H(), '111-hud-drive.png', 'Head-up display: driving'],
+    ['hud-climb', hud({ rpm: 5150, speed: 74, gear: 3, oil: 104 }), H(), '112-hud-climb.png', 'Head-up display: the blocks light up'],
+    ['hud-red', hud({ rpm: 6200, speed: 74, gear: 3, oil: 104 }), H(), '113-hud-red.png', 'Head-up display: at the redline', ],
+    ['hud-mix', hud({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, [set('hudA', 'turn'), set('hudB', 'battery'), set('hudColor', 'amber')], [TURN, wait(1500)]), H(), '114-hud-mix.png', 'Head-up display: next turn and battery, in amber'],
+    ['hud-least', hud({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, [set('hudRevs', false), set('hudLights', 'climb'), set('hudGear', 'letter'), set('hudB', 'range')]), H(), '115-hud-least.png', 'Head-up display: the gear and the range alone'],
+    ['hud-warn', hud({ rpm: 1900, speed: 105, gear: 7, oil: 134 }, [set('hudWarn', true), set('hudA', 'power'), set('hudB', 'tires')]), H(), '116-hud-warn.png', 'Head-up display: a warning takes the first place'],
+    ['hud-place', hud({ rpm: 3400, speed: 105, gear: 7, oil: 104 }, [set('hudSize', 80), set('hudX', 60), set('hudY', -30)]), H(), '117-hud-place.png', 'Head-up display: smaller, moved right and up'],
+    ['hud-list', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }, [], [{ action: 'fault', value: 'hudlist', on: true }, wait(800)]), H({ hud: "Waiting for BMW's display", showing: true, design: 'boomerang' }), '118-hud-list.png', 'A list of BMW\'s on the head-up display goes first; the cluster stays as it is'],
+    ['hud-bmw', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }, [], [app({ do: 'restore' }), wait(1500)]), { hud: 'BMW display chosen', showing: false }, null, '"BMW display now" takes Luma off the head-up display too'],
+];
 const cruise = { rpm: 2100, speed: 68, gear: 5 };
 
 /* name, steps, expect ({ showing, reason, design, page }), file, note */
@@ -183,7 +199,7 @@ async function main() {
     await page.waitForFunction(() => window.__emu && window.__emu.app && window.__emu.app.showing, null, { timeout: 30000 });
     const post = (m) => page.evaluate((x) => window.__emu.post(x), m);
     const report = [], fails = [];
-    const list = SCENARIOS.filter((s) => !words.length || words.some((w) => s[0].indexOf(w) >= 0));
+    const list = SCENARIOS.concat(HUDS).filter((s) => !words.length || words.some((w) => s[0].indexOf(w) >= 0));
     for (const sc of list) {
         for (const r of reset) { if (r.wait) await sleep(r.wait); else await post(r); }
         // every scenario starts from the theme shown (the one before may have left a back-off or a reconnect)
@@ -197,7 +213,12 @@ async function main() {
         const exp = sc[2];
         let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'vista' ? app.vista : app.design === 'boomerang' ? app.boomerang : app.design === 'apex' ? app.apex : app.ring).page === exp.page);
         if (!ok) fails.push(sc[0] + ': expected ' + JSON.stringify(exp) + ', app says ' + JSON.stringify(app && { showing: app.showing, reason: app.reason, text: app.text, design: app.design, ring: app.ring, apex: app.apex, boomerang: app.boomerang, renderer: app.renderer }));
-        if (sc[3]) await page.screenshot({ path: path.join(OUT, sc[3]) });
+        if (exp.hud && !(app && app.hud && app.hud.why === exp.hud)) { ok = false; fails.push(sc[0] + ': the head-up display says ' + JSON.stringify(app && app.hud)); }
+        if (sc[3] && exp.hud) {
+            await page.goto('http://localhost:' + PORT + '/?only=1&hud=1'); await page.waitForFunction(() => window.__emu.ready, null, { timeout: 20000 }); await sleep(1800);
+            await page.screenshot({ path: path.join(OUT, sc[3]), clip: { x: 0, y: 0, width: 800, height: 480 } });
+            await page.goto('http://localhost:' + PORT + '/?only=1'); await page.waitForFunction(() => window.__emu.ready, null, { timeout: 20000 });
+        } else if (sc[3]) await page.screenshot({ path: path.join(OUT, sc[3]) });
         report.push({ name: sc[0], ok, file: sc[3], note: sc[4], app: app ? app.text : '-', reason: app ? app.reason : '-', panel: scene ? scene.state : '-' });
         console.log((ok ? 'ok   ' : 'FAIL ') + sc[0] + ' - ' + (app ? app.text : 'no status') + ' (panel ' + (scene ? scene.state : '-') + ')');
     }

@@ -1,0 +1,93 @@
+'use strict';
+/* Luma on the head-up display: its picture, what it shows of the car's values, and that nothing about it touches the cluster. Node 8 compatible. */
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const EventEmitter = require('events');
+const A = '../apps/luma/';
+const Hud = require(A + 'mt_hud');
+const C = require(A + 'mt_config');
+const { Engine } = require(A + 'mt_engine');
+const app = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps', 'luma', 'app.json'), 'utf8'));
+const V2 = 'de.bmw.infotainment.vehicle.Vehicle2', CDS = 'de.bmw.infotainment.vehicle.CDS', FES = 'de.bmw.infotainment.drivingexcitement.FES', CCM = 'de.bmw.infotainment.checkcontrol.CheckControlMaster';
+const quiet = { info() {}, warn() {}, error() {}, debug() {} };
+const getter = (over) => { const v = {}; app.settings.forEach((s) => { v[s.key] = s.default; }); Object.assign(v, { hudOn: true }, over || {}); return (k) => v[k]; };
+const SIG = { gear: 'D6', oilTempF: 219, coolantTempF: 199, battSocPct: 64, ePowerPct: 24, boostPsi: 9, fuelRangeMi: 298, tirePsi: [36, 36, 37, 37] };
+const build = (over, more) => Hud.build(Object.assign({ signals: SIG, rpm: 2300, get: getter(over) }, more || {}));
+
+let bad = {};
+class Out extends EventEmitter {
+    constructor(o) { super(); this.theme = o.theme; this.shown = false; this.views = []; this.wd = 0; Out.all.push(this); }
+    start() {} stop() { this.stopped = true; } sheets() {} setPreload() {} testPattern() {} setShown(on) { this.shown = !!on; } watchdog(on) { if (on) this.wd++; }
+    state() { return Object.assign({ link: 'ready', target: this.shown ? 'shown' : 'idle', layerError: '', quarantine: '', features: { targets: 'panel:1920x720,hud:800x480' } }, this.theme && this.theme.target ? bad.hud : bad.panel); }
+    apply(v) { if (this.theme && this.theme.target && bad.throws) throw new Error('hud fault'); this.lastBase = v.base || v; this.views.push(v); return 1; }
+}
+Out.all = [];
+function rig(over) {
+    Out.all = []; bad = {}; const v = {}, fns = []; app.settings.forEach((s) => { v[s.key] = s.default; }); Object.assign(v, { modeSport: 'mtrack', modeComfort: 'factory' }, over || {});
+    const st = { get: (k) => v[k], set: (k, x) => { v[k] = x; fns.forEach((f) => f(k)); }, onChange: (f) => fns.push(f) }; let t = 1e9;
+    const e = new Engine({ log: quiet, settings: st, signals: null, dataDir: os.tmpdir(), Out, now: () => t }); e.started = t; st.onChange((k) => e._setting(k));
+    const r = { e, st, hud: () => Out.all.filter((o) => o.theme && o.theme.target === 'hud' && !o.stopped)[0], panel: () => e.out,
+        mode: (m) => e._signal(FES, 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: m }),
+        run(ms, lost) { for (let i = 0; i < ms; i += 50) { if (!lost) { e._signal(V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: 3200 }); e._signal(CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: (r.rpm || 1800) * 4 }); } t += 50; e._tick(); } } };
+    r.mode(1); e._signal(CCM, 'basicList', []); return r;
+}
+
+module.exports = {
+    'off as delivered: no connection, and nothing in the way of the cluster'() {
+        const r = rig(); r.run(3000); assert.strictEqual(r.hud(), undefined); assert.strictEqual(r.panel().shown, true); assert.strictEqual(app.settings.filter((s) => s.key === 'hudOn')[0].default, false);
+    },
+    'on: beside every theme and beside BMW\'s cluster; its revs run, the watchdog is armed'() {
+        const r = rig({ hudOn: true }); r.run(3000); assert.strictEqual(r.hud().shown, true); assert(r.hud().wd > 3); assert.strictEqual(r.panel().shown, true);
+        r.rpm = 5400; r.run(1500); const v = r.hud().views[r.hud().views.length - 1]; assert(Math.abs(v.uniforms.rev.u_revs[0] * 8000 - 5400) < 60); assert.strictEqual(v.uniforms.rev.u_lit[0], Hud.litOf(5400, 6000));
+        r.mode(4); r.run(2000); assert.strictEqual(r.panel().shown, false); assert.strictEqual(r.hud().shown, true, 'BMW\'s cluster, Luma\'s head-up display');
+        r.st.set('hudWhen', 'sport'); r.run(500); assert.strictEqual(r.hud().shown, false); r.mode(1); r.run(500); assert.strictEqual(r.hud().shown, true);
+        r.st.set('hudOn', false); r.run(200); assert.strictEqual(r.hud(), undefined);
+    },
+    'the car says nothing, Luma is off, or BMW\'s display was asked for: it goes'() {
+        const r = rig({ hudOn: true }); r.run(3000); r.run(2500, true); assert.strictEqual(r.hud().shown, false); r.run(1500); assert.strictEqual(r.hud().shown, true);
+        r.st.set('enabled', false); r.run(300); assert.strictEqual(r.hud(), undefined); r.st.set('enabled', true); r.run(3000); assert.strictEqual(r.hud().shown, true);
+    },
+    'another size or place is made anew; a display of another size is left alone'() {
+        const r = rig({ hudOn: true }); r.run(1000); const a = r.hud(); r.st.set('hudSize', 80); r.run(200); assert(a.stopped); assert.strictEqual(r.hud().theme.place.k, 0.8);
+        bad.hud = { features: { targets: 'panel:1920x720,hud:480x240' } }; r.run(500); assert.strictEqual(r.hud().shown, false);
+    },
+    'a fault of its own never reaches the cluster: after three it stays off until switched off and on'() {
+        const r = rig({ hudOn: true }); r.run(3000); bad.throws = true; r.run(3000); assert.strictEqual(r.hud(), undefined); assert.strictEqual(r.panel().shown, true); assert.strictEqual(r.e.guard.count ? r.e.guard.tripped() : false, false);
+        bad.throws = false; r.run(1000); assert.strictEqual(r.hud(), undefined); r.st.set('hudOn', false); r.run(100); r.st.set('hudOn', true); r.run(1000); assert.strictEqual(r.hud().shown, true);
+    },
+    'no room in the renderer: the cluster\'s design comes first, and the display tries again later'() {
+        const r = rig({ hudOn: true }); r.run(3000); bad.panel = { layerError: 'asset: the service\'s pixel memory is full' }; r.run(300); assert.strictEqual(r.hud(), undefined); bad.panel = null; r.run(4000); assert.strictEqual(r.hud(), undefined); r.run(8000); assert.strictEqual(r.hud().shown, true);
+        bad.hud = { layerError: 'asset pic: full' }; r.run(200); assert.strictEqual(r.hud(), undefined); bad.hud = null; r.run(12000); assert.strictEqual(r.hud().shown, true); assert.strictEqual(r.panel().shown, true);
+    },
+    'the blocks climb to the redline that is set; yellow comes 500 before it'() {
+        [4500, 6000, 7000].forEach((red) => { assert.strictEqual(Hud.litOf(red - 2001, red), 0); assert.strictEqual(Hud.litOf(red - 2000, red), 1); assert.strictEqual(Hud.litOf(red - 1, red), 7); assert.strictEqual(Hud.litOf(red, red), 8); });
+        assert.deepStrictEqual(build({ redline: 6000 }).uniforms.rev.u_zone, [0.6875, 0.75]); assert.strictEqual(Hud.litOf(null, 6000), 0);
+    },
+    'every part by itself: each choice shows, and only it'() {
+        const v = build(); assert.strictEqual(v.texts.gear.text + v.texts.gearNo.text, 'D6'); ['a', 'b'].forEach((s) => assert.strictEqual(v.texts[s + 'Big'].text, ''));
+        assert.strictEqual(build({ hudGear: 'letter' }).texts.gearNo.text, ''); assert.strictEqual(build({ hudGear: 'off' }).texts.gear.text, ''); assert(build({ hudRevs: false, hudLights: 'off' }).hide.indexOf('rev') >= 0);
+        assert.strictEqual(build({}, { signals: Object.assign({}, SIG, { gear: 'M4' }) }).texts.gear.text, '4');
+        assert.strictEqual(build({ hudLights: 'climb' }).uniforms.rev.u_look[1], 0); assert.strictEqual(build({ hudLights: 'climb' }, { rpm: 5000 }).uniforms.rev.u_look[1], 1);
+        const seen = {}; Hud.SIDES.filter((x) => x !== 'none' && x !== 'turn').forEach((x) => { const w = build({ hudA: x }).texts; assert(w.aBig.text && w.aLow.text, x); assert(!seen[w.aLow.text], x); seen[w.aLow.text] = 1; });
+        const t = build({ hudB: 'turn' }, { signals: Object.assign({}, SIG, { turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' } }) }); assert.strictEqual(t.texts.bBigarrow.text, '0.4 mi'); assert(t.hide.indexOf('bWay') < 0); assert(t.hide.indexOf('aWay') >= 0);
+        assert.strictEqual(build({ hudB: 'turn' }).texts.bBigarrow.text, '', 'no route: nothing');
+    },
+    'no value is a dash, and nothing is made up'() {
+        Hud.SIDES.filter((x) => x !== 'none' && x !== 'turn').forEach((x) => { const v = build({ hudA: x }, { signals: {}, rpm: null }); assert(!/\d/.test(v.texts.aBig.text), x + ': ' + v.texts.aBig.text); assert.strictEqual(v.texts.gear.text, ''); assert.strictEqual(v.uniforms.rev.u_revs[0], -1); });
+    },
+    'a warning takes the first place only while something is wrong, and leaves the turn there'() {
+        const hot = Object.assign({}, SIG, { oilTempF: 290 }), on = { hudWarn: true, hudA: 'battery' }; assert.strictEqual(build(on).texts.aLow.text, 'Battery'); assert(/^Oil/.test(build(on, { signals: hot }).texts.aLow.text)); assert.strictEqual(build({ hudA: 'battery' }, { signals: hot }).texts.aLow.text, 'Battery');
+        const w = build({ hudWarn: true, hudA: 'turn' }, { signals: Object.assign({}, hot, { turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' } }) }); assert.strictEqual(w.texts.aBigarrow.text, '0.4 mi'); assert(/^Oil/.test(w.texts.bLow.text));
+    },
+    'all of it stays on the display at every size and place, and the picture and the layers are small enough'() {
+        Hud.SIZES.forEach((s) => Hud.STEPX.forEach((x) => Hud.STEPY.forEach((y) => { const p = Hud.placeOf(getter({ hudSize: s, hudX: x, hudY: y })); assert(p.x >= 0 && p.y >= 0 && p.x + Hud.W * p.k <= 800 && p.y + Hud.H * p.k <= 480, [s, x, y].join()); })));
+        Hud.SIZES.forEach((s) => { const t = Hud.make(Hud.placeOf(getter({ hudSize: s }))), pic = t.painted().pic; assert.strictEqual(pic.length, t.PICTURES.pic.w * t.PICTURES.pic.h * 4); assert(t.EFFECTS.length + t.TEXTS.length <= 16); let n = 0; for (let i = 0; i < pic.length; i += 4) if (pic[i] > 200) n++; assert(n > 500, 'the line is there at ' + s); });
+        const t = Hud.make(Hud.placeOf(getter())), S = t.shaders(); Object.keys(S).forEach((k) => { assert(S[k].length < 9000); assert(!/\b(for|while)\b/.test(S[k])); });
+        assert.strictEqual(C.PANEL.target, 'panel');
+    },
+    'only the revs change: only their layer is looked at'() {
+        const base = Object.assign(build(), { cfg: Hud.configOf(getter()) }), v = Hud.withRevs(base, 5000, 6000, false); assert.deepStrictEqual(v.only, ['rev']); assert.strictEqual(v.base, base); assert.strictEqual(v.texts, base.texts); assert.strictEqual(v.uniforms.rev.u_revs[0], 0.625);
+    },
+};

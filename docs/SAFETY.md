@@ -88,3 +88,9 @@ more than twice a second.
 ## Before driving with it
 
 Run the parked checks in [VERIFICATION.md](VERIFICATION.md) first. Do not change settings while driving.
+
+## The head-up display
+
+Luma's part of it (off as delivered) has a connection of its own and hides on: Luma switched off, the DISABLE file, repeated errors, *BMW display now*, and speed or rpm that are missing, with the same times as the
+cluster. The watchdog fade is armed there too. BMW's own lists and pop-ups on the head-up display come first: cluster-render gives way to them by itself. A Check Control message takes Luma off the cluster, not off the
+head-up display, where BMW's own pop-up takes the place by itself. A fault there is logged and never counts against the cluster; after three it stays off until it is switched off and on.

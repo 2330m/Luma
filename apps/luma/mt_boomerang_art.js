@@ -126,6 +126,12 @@ function body(edrive, tails, rows) {
     }
     B.row = end; return d;
 }
+/**
+ * How bright its light lines may be, beside BMW's own strip (measured on a photo of BMW's look and one of Luma, December 2026): full only at the bend, fading towards
+ * both ends. The dark of the face stays as it is, and so do the numbers, which BMW has as bright as these were.
+ */
+const calm = (v, most) => { const t = clamp((v - 0.30) / 0.45), s = t * t * (3 - 2 * t); return v * (1 - (1 - most) * s); };
+const dimmed = (y) => { const d = clamp(Math.abs(y - 345) / 235); return 0.94 - 0.22 * d * d * (3 - 2 * d); };
 /** words: the sheet with its numbers (one byte a pixel, already the right way round for this side). */
 function bracket(right, look, words) {
     const R = G.RECT_L, F = G.FORGED, W = R.w, H = R.h, src = body(look.edrive, look.tails), out = Buffer.alloc(W * H * 4), T = words.data;
@@ -135,6 +141,7 @@ function bracket(right, look, words) {
         for (let x = 0; x < W; x++) {
             const sx = right ? W - 1 - x : x, p = (y * W + sx) * 6, o = (y * W + x) * 4, qx = sx + 0.5 + R.x; let e = src[p], f = src[p + 1], k = src[p + 2], a = src[p + 3], l = src[p + 4];
             const over = (c, m) => { const r = 1 - m; e = e * r + c * m; f = f * r + c * m; k *= r; l *= r; a = a * r + m; };
+            if (a > 0.003) { const m = dimmed(qy); e = calm(e / a, m) * a; f = calm(f / a, m) * a; }
             // the numbers, and the shadow they throw to the right and down
             if (look.shade && (a > 0.02 || qy > 572)) { const m = (ink(x - 2, y - 3) + ink(x - 3, y - 3) + ink(x - 2, y - 4) + ink(x - 3, y - 4)) / 1020; const line = l; if (m > 0) over(0, 0.60 * m); l = line; }
             if (T[y * W + x]) over(0.984, (qx < 610 ? 0.7 : 1) * T[y * W + x] / 255);
@@ -223,6 +230,7 @@ function corner(right, zone, words) {
     eachPixel((x, y, qx, qy) => {
         gauge(qx, qy, zone, acc); const at = y * W + (right ? W - 1 - x : x), o = at * 4, t = words.data[at] / 255;
         const a = acc[3] * (1 - t) + t; if (a < 0.003) return;
+        if (acc[3] > 0.003) { const v = Math.max(acc[0], acc[1], acc[2]) / acc[3], grey = Math.min(acc[0], acc[1], acc[2]) / acc[3] > v * 0.8, m = calm(v, grey ? 0.76 : 0.92) / Math.max(v, 0.001); for (let i = 0; i < 3; i++) acc[i] *= m; }
         for (let i = 0; i < 3; i++) out[o + i] = byte((acc[i] * (1 - t) + t) / a); out[o + 3] = byte(a);
     });
     return { data: out };

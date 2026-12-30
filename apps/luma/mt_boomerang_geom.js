@@ -14,10 +14,12 @@ const RECT_L = { x: 488, y: 66, w: 304, h: 564 }, RECT_R = { x: W - 792, y: 66, 
 /** The scale's five numbers, from the foot up: where each stands (its middle, its baseline), their size; and the words under the right one. */
 const NUMBERS = [[701, 612], [665, 495], [636, 357], [669, 226], [731, 117]], NUMBER = 41.5, UNDER = [543, 571];
 /** A widget's box; c: its middle. */
-const WING = { w: 320, y: 156, h: 336, c: [352, 1568] };
+const WING = { w: 320, y: 156, h: 336, c: [358, 1562] };
+/** Every widget but the song and the map is drawn this much larger about (c, y): as long as BMW's scales between the same brackets, and as near to them (two photos, December 2026). */
+const ZOOM = { k: 1.12, y: 350 }, zoomY = (y) => ZOOM.y + (y - ZOOM.y) * ZOOM.k;
 const wing = (i) => ({ x: WING.c[i] - WING.w / 2, y: WING.y, w: WING.w, h: WING.h });
 /** Scales: three, or two; tires: the cross and its two rows, each a pressure over a temperature. */
-const BAR = { w: 194, three: [245, 346, 447], two: [266, 376] }, DIAL = { y: 340, r: 98 }, CROSS = { y: 371, dx: 60, dy: [323, 417], under: 34 }, THUMB = { size: 116, px: 240, y: 178 }, LINE = { y: 386, w: 230 }, TURN = { x: [-80, -142], y: 194, w: 222, h: 68 };
+const BAR = { w: 194, three: [245, 346, 447], two: [266, 376] }, DIAL = { y: 340, r: 98 }, CROSS = { y: 371, dx: 60, dy: [323, 417], under: 34 }, THUMB = { size: 172, px: 240, y: 180 }, LINE = { y: 438, w: 230 }, TURN = { x: [-80, -142], y: 194, w: 222, h: 68 };
 /** This trip: its left end, where its units begin (from the middle), and its lines. */
 const TRIP = { x0: -124, unit: 56, total: 258, line: 278, head: 314, y: [352, 392, 432] };
 /** The drive's four rows: where the words and the steps begin, their baselines, a step's width. */
@@ -78,4 +80,4 @@ const EDRIVE = { zero: 0.25, at: (p) => (p < 0 ? 0.25 * (1 + p / 100) : 0.25 + 0
 const FLOOR_L = { x: 488, y: 508, w: 312, h: 140 }, FLOOR_R = { x: W - 800, y: 508, w: 312, h: 140 }, BARS = { x: 1080, y: 280, w: 56, h: 224, size: [50, 47], gap: 17 };
 /** Luma's own emblem over the gear: the two boomerangs, small. */
 const EMBLEM = { x: 912, y: 146, w: 96, h: 46 };
-module.exports = { CELL, SHIFT, EMBLEM, FLOOR_L, FLOOR_R, BARS, EDRIVE, BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };
+module.exports = { CELL, SHIFT, EMBLEM, FLOOR_L, FLOOR_R, BARS, EDRIVE, BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, ZOOM, zoomY, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };

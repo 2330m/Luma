@@ -25,13 +25,13 @@ const RAIL = { x: 16, y: 56, w: 196, h: 60, gap: 8 };
 const CX = 240, CR = 1584, CW = CR - CX, TOP = 116;
 /** A row's height, and how far apart they stand. */
 const ROW = { h: 50, pitch: 60 };
-const SECTIONS = [['home', 'Home'], ['themes', 'Themes'], ['modes', 'Driving modes'], ['settings', 'Settings'], ['system', 'System']];
+const SECTIONS = [['home', 'Home'], ['themes', 'Themes'], ['modes', 'Driving modes'], ['hud', 'HUD'], ['settings', 'Settings'], ['system', 'System']];
 /** The themes' own pages, by the design's name in the engine. */
 const PAGE_OF = { mtrack: 'ring', apex: 'apex', vista: 'vista', boomerang: 'boomerang', meridian: 'meridian' }, DESIGN_OF = {};
 Object.keys(PAGE_OF).forEach((k) => { DESIGN_OF[PAGE_OF[k]] = k; });
 const SAY = { mtrack: 'White dial, lap timer', apex: 'Shift lights, seven rows', vista: 'Everything over the full width', boomerang: 'M style, a widget each side', meridian: 'The phone\'s map' };
 /** Every page there is (tests, goTab). */
-const TABS = ['home', 'themes', 'ring', 'apex', 'vista', 'boomerang', 'meridian', 'modes', 'settings', 'system'];
+const TABS = ['home', 'themes', 'ring', 'apex', 'vista', 'boomerang', 'meridian', 'modes', 'hud', 'settings', 'system'];
 
 /** What stands on the pages with parts: [the part's name, its settings]. 'widgets', 'status', ...: drawn by a method of its own. */
 const PARTS = {
@@ -40,12 +40,15 @@ const PARTS = {
     vista: [['Pages', ['vistaCenter', 'vistaTurn', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaLimit']], ['Look', ['vistaColor', 'vistaSport', 'vistaCover', 'vistaInset']], ['Phone map', ['vistaMap', 'vistaSharp']]],
     boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrWait', 'bmrRail']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
+    hud: [['Parts', ['hudOn', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudSize', 'hudX', 'hudY']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal']], ['BC button', ['bcMode', 'bcPeekSec']],
         ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']]],
     system: [['Status', 'status'], ['Signals', 'signals'], ['Safety', ['autoStart', 'watchdog', 'preload', 'ccGuard', 'speedTimeout']], ['About', 'about']],
 };
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
+    hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
+    hudA: 'Over BMW\'s speed, at the right.', hudB: 'Under the first one.', hudSize: 'How large all of it is.', hudX: 'Below zero is to the left.', hudY: 'Below zero is up.',
     bmrWait: 'For two minutes. Then another widget takes the map\'s place until the phone sends one.',
     bmrCount: 'The third one is a value that nothing else shows.',
     bmrGear: 'Small puts the number in front of the letter, as BMW M cars do.', bmrGRange: '0.6 g suits normal driving. 1.2 g is for hard cornering.',
@@ -158,6 +161,7 @@ class Page {
         if (id === 'home') { cv.polyline([[x - 10, y + 6], [x - 11, y - 1], [x - 7, y - 8], [x, y - 11], [x + 7, y - 8], [x + 11, y - 1], [x + 10, y + 6]], 2, c); l(0, 2, 5, -5); cv.circle(x, y + 2, 2.5, c); }
         else if (id === 'themes') [[-10, -10], [2, -10], [-10, 2], [2, 2]].forEach((p) => cv.strokeRoundRect(x + p[0], y + p[1], 8, 8, 2, 2, c));
         else if (id === 'modes') { l(0, -10, 0, 10); l(-9, -10, -9, 0); l(9, -10, 9, 0); l(-9, 0, 9, 0); cv.circle(x, y + 10, 2.5, c); }
+        else if (id === 'hud') { cv.polyline([[x - 11, y - 7], [x + 11, y - 7], [x + 8, y + 5], [x - 8, y + 5], [x - 11, y - 7]], 2, c); l(-5, -1, 5, -1); l(-6, 10, 6, 10); }
         else if (id === 'settings') [[-7, 4], [0, -4], [7, 5]].forEach((p) => { l(-10, p[0], 10, p[0]); cv.circle(x + p[1], y + p[0], 3.5, c); });
         else cv.polyline([[x - 11, y + 1], [x - 5, y + 1], [x - 2, y - 8], [x + 3, y + 8], [x + 6, y + 1], [x + 11, y + 1]], 2, c);
     }
@@ -375,6 +379,16 @@ class Page {
             });
         });
     }
+    /** The head-up display: its parts, each by itself, and how they look together. */
+    hudTab(cv, bottom, st) {
+        this.title(cv, CX, 84, 'HUD');
+        const part = this.parts(cv, 'hud', CX + 90), px = CR - 480, lw = px - 24 - CX, on = this.get('hudOn') === true, h = st && st.hud;
+        this.rows(cv, part[1], CX, lw, 'HUD: '); this.preview(cv, px, 60, 0.25, 'hud');
+        const y = 60 + 288 + 30; cv.circle(px + 8, y - 6, 6, h && h.why === 'Showing' ? COL.green : on ? COL.accent : COL.faint); cv.text(this.cut(cv, on ? (h ? h.why : '') : 'Off', 17, 440), px + 24, y, 17, on ? COL.text : COL.dim, { literal: true });
+        const say = { 'Parts': ['BMW\'s speed and speed limit stay. Everything else can be mixed as you like.', 'Yellow and red follow the redline under Settings > Car.', 'Only one app can use the HUD: switch another one off there first.'],
+            'Right side': ['Two places beside the gear. The next turn shows while a route runs.', 'A warning takes the first place, and goes when all is well.'], 'Size and place': ['Set it from the driver\'s seat, parked, with the engine on.', 'The seat\'s height and BMW\'s own HUD height move the picture too.'] }[part[0]];
+        const sy = TOP + Math.ceil(part[1].length / 2) * ROW.pitch + 24; say.forEach((t, i) => cv.text(t, CX, sy + i * 26, 16, COL.dim, { literal: true }));
+    }
     settingsTab(cv, bottom, st) {
         this.title(cv, CX, 84, 'Settings');
         const part = this.parts(cv, 'settings', CX + 170); this.rows(cv, part[1], CX, CW);
@@ -402,6 +416,7 @@ class Page {
             ['Features', r.features ? Object.keys(r.features).filter((k) => r.features[k] === true).join(', ') : '-'],
             ['Speed', p ? (p.drive ? 'driving: ' : '') + 'Luma ' + p.ticks + '/s, longest gap ' + p.gap + ' ms, work ' + p.mean + ' / ' + p.most + ' ms \u00b7 car: rpm ' + p.rpm + '/s, speed ' + p.speed + '/s' : 'measuring'],
             ['Link', st.msgRate + ' messages/s \u00b7 ' + (st.budget ? st.budget.cap + ' of ' + st.budget.max + ' KB/s' + (st.budget.reason ? ' (' + st.budget.reason + ')' : '') : 'no limit reported')],
+            ['HUD', st.hud ? st.hud.why + (st.hud.errors.length ? ' \u00b7 ' + st.hud.errors[0].what + ': ' + st.hud.errors[0].reason : '') : '-'],
             ['Errors', st.errors + (st.tripped ? ' (stopped: switch Luma off and on)' : '') + (r.layerError ? ' \u00b7 ' + r.layerError : '')],
             ['Kill file', (st.killed ? 'FOUND' : 'absent') + ' \u00b7 ' + (st.killPath || '')],
             ['This screen', this.screenInfo()],

@@ -20,6 +20,7 @@
     if (Q.get('backdrop') === '0') document.getElementById('showBackdrop').checked = false;
     if (Q.get('tell') === '0') document.getElementById('telltales').checked = false;
 
+    const HUD = Q.get('hud') === '1';      // the head-up display in place of the cluster: its 800 x 480 at the top left
     const W = 1920, H = 720;
     const HOOD = [[0, 273], [100, 138], [200, 85], [300, 57], [400, 36], [500, 21], [600, 18], [700, 12], [800, 3], [900, 2],
         [1000, 1], [1100, 2], [1200, 5], [1300, 10], [1400, 19], [1500, 37], [1600, 67], [1700, 84], [1800, 128], [1900, 196], [1920, 240]];
@@ -226,15 +227,15 @@
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         if (!scene) return;
-        const st = scene.panel.state;
+        const st = (HUD ? scene.hud : scene.panel).state;
         if (st !== 'shown' && st !== 'lingering') return;
         gl.enable(gl.BLEND);
         const all = [];
         // a layer in error is not drawn (a refused shader, a text whose glyphs the renderer refused)
-        scene.clients.forEach((c) => c.layers.forEach((l) => { if (l.target === 'panel' && l.visible && !l.error && l.state !== 'error') all.push({ c, l }); }));
+        scene.clients.forEach((c) => c.layers.forEach((l) => { if (l.target === (HUD ? 'hud' : 'panel') && l.visible && !l.error && l.state !== 'error') all.push({ c, l }); }));
         all.sort((a, b) => (CLASS[a.l.klass] - CLASS[b.l.klass]) || (a.l.z - b.l.z) || (a.c.id - b.c.id) || (a.l.order - b.l.order));
         // the hosted map lies over its host's ambient layers and under the others. The stand-in is on the canvas below, so a hole is made for it
-        const host = car && car.map && (scene.clients.find((c) => c.host && c.host.state === 'live') || {}).host;
+        const host = !HUD && car && car.map && (scene.clients.find((c) => c.host && c.host.state === 'live') || {}).host;
         let cut = !host;
         all.forEach((it) => {
             if (!cut && (CLASS[it.l.klass] > 0)) {
@@ -290,6 +291,11 @@
     function drawBackdrop() {
         const ctx = bctx;
         ctx.clearRect(0, 0, W, H);
+        if (HUD) {      // a grey road, and what BMW shows itself at the foot (measured on other cars)
+            ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, 0, 0, 480); g.addColorStop(0, '#2b2f35'); g.addColorStop(1, '#17191c'); ctx.fillStyle = g; ctx.fillRect(0, 0, 800, 480);
+            ctx.strokeStyle = '#ffffff30'; ctx.setLineDash([6, 6]); ctx.strokeRect(120, 100, 485, 278); ctx.setLineDash([]); ctx.fillStyle = '#e8eaee'; ctx.fillRect(124, 324, 34, 42); ctx.fillStyle = '#111'; ctx.font = '600 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('LIMIT', 141, 336); ctx.font = '600 20px sans-serif'; ctx.fillText('65', 141, 358);
+            ctx.fillStyle = '#e8eaee'; ctx.font = '600 40px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(String(Math.round((car ? car.sim.speed : 0) / 1.609)), 262, 364); ctx.font = '600 16px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('mph', 268, 346); return;
+        }
         if (!document.getElementById('showBackdrop').checked) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
         const g = ctx.createLinearGradient(0, 0, 0, H);
         g.addColorStop(0, '#0d1424'); g.addColorStop(1, '#05070c');
@@ -429,7 +435,7 @@
     function frame() {
         drawBackdrop();
         drawPanel();
-        drawOver();
+        if (!HUD) drawOver(); else octx.clearRect(0, 0, W, H);
         chips();
         window.__emu.frames++;
         requestAnimationFrame(frame);

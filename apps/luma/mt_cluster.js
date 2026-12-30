@@ -92,6 +92,7 @@ class ClusterOut extends EventEmitter {
         this.now = o.now || Date.now;
         this.socket = o.socket || C.RENDERER.socket;
         this.theme = o.theme || Ring;
+        this.place = this.theme.target || C.PANEL.target;      // the cluster, or the head-up display (mt_hud.js)
         this.Client = o.Client || (this.theme.wide ? wideClient() : ClusterRender);
         this.minor = minorOf(this.theme);
         this.cr = null;
@@ -182,7 +183,7 @@ class ClusterOut extends EventEmitter {
             this.emit('change');
         });
         cr.on('target', (name, state, holder, reason) => {
-            if (name !== C.PANEL.target) return;
+            if (name !== this.place) return;
             this.target = state; this.holder = holder || ''; this.targetReason = reason || '';
             this.emit('change');
         });
@@ -224,13 +225,13 @@ class ClusterOut extends EventEmitter {
      * Another design takes over: this one stands still and keeps only what is to be seen, if the service has room for both
      * (96 layers, 32 assets, 16 MiB of pixels, which count twice; docs/RESEARCH.md). false: no room, or nothing shows.
      */
-    retire(next) {
+    retire(next, beside) {
         const t = this.theme, seen = (l) => this.hidden.indexOf(l.name) < 0;
         if (!this.cr || !this.shown || this.link !== 'ready' || this.target !== 'shown' || t.EFFECTS.length === 0) return false;
         const full = t.TEXTS.filter((l) => seen(l) && this.sent[l.name] && this.sent[l.name].text), effects = t.EFFECTS.filter(seen);
         // too many layers: the last ones named, rows and labels, go first
-        const room = 95 - effects.length - next.TEXTS.length - next.EFFECTS.length;
-        if (room < Math.min(full.length, 8) || (bytesOf(t) + bytesOf(next)) * 2 > 15.8 * 1048576) return false;
+        const room = 95 - (beside ? beside.EFFECTS.length + beside.TEXTS.length : 0) - effects.length - next.TEXTS.length - next.EFFECTS.length;
+        if (room < Math.min(full.length, 8) || (bytesOf(t) + bytesOf(next) + (beside ? bytesOf(beside) : 0)) * 2 > 15.8 * 1048576) return false;
         full.length = Math.min(full.length, room);
         this.retired = true;
         t.TEXTS.concat(t.EFFECTS).forEach((l) => { if (full.indexOf(l) < 0 && effects.indexOf(l) < 0 && this.refs[l.name]) { this.cr.drop(this.refs[l.name]); delete this.refs[l.name]; delete this.textAnims[l.name]; if (this.sent[l.name]) this.sent[l.name].text = ''; } });
@@ -252,7 +253,7 @@ class ClusterOut extends EventEmitter {
 
     /** Assets, fonts, the watchdog value and every layer, all hidden. */
     _build() {
-        const cr = this.cr, target = C.PANEL.target;
+        const cr = this.cr, target = this.place;
         const add = (name, ref) => { this.refs[name] = ref; this.names[ref] = name; return ref; };
         // fonts: the distance-field atlas (bilinear: a field must be filtered)
         const atlas = (face) => {
@@ -282,7 +283,7 @@ class ClusterOut extends EventEmitter {
             const r = e.rect;
             const ref = add(e.name, cr.effect({ target, klass: 'content', z: e.z, x: r.x, y: r.y, w: r.w, h: r.h, visible: false, fs: shaders[e.shader],
                 // while the theme shows, the map's video leaves the gauges room on the link to the cluster (an older service ignores it)
-                others_fps: C.MAP_FPS }));
+                others_fps: this.theme.target ? undefined : C.MAP_FPS }));
             cr.uniform(ref, 'u_rect', [r.x, r.y, r.w, r.h].map((v) => Math.round(v * 100) / 100));
             cr.uniform(ref, 'u_alive', [1]);
             cr.uniform(ref, 'u_bright', [1]);

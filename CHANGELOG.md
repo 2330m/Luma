@@ -1,5 +1,18 @@
 # Changelog
 
+## Luma 2.20.0, test bench (2026-12-30)
+
+- **Luma on the head-up display** (new, off as delivered; *HUD* on the center screen): an rpm line that climbs and runs level, eight blocks over it that fill over the last 2,000 rpm before your
+  redline, and the gear. BMW's speed and speed limit stay where they are. It goes with every design and with BMW's own cluster.
+- **Mix it as you like:** the line, the blocks and the gear each by itself, a color, two places at the right (next turn, battery, electric power, oil, coolant, boost, fuel, range, lowest tire), a
+  warning of a low tire or hot oil, when it shows, its size and its place.
+- **It never costs the cluster anything:** a connection of its own; BMW's lists there go first; where the renderer has no room for both, or after three faults, the head-up display is what goes.
+- **Boomerang's widgets are larger and nearer to the brackets,** measured on a photo of BMW's look beside one of Luma: 12 % larger, icons, figures and lines alike.
+- **Boomerang calmer where BMW's is:** measured against BMW's own strip in both photos, Luma's lines, gray fill, scale bars and corner gauges were up to two thirds brighter. They are darker now, the
+  frame full only at its bend; the numbers were right and stay.
+- **The song's cover is half as large again,** with the title, the artist and the time under it.
+- The head-up display has only been seen in the simulator. What a 530e's windscreen shows of it is still to be measured, hence the settings for size and place.
+
 ## Luma 2.19.2, test bench (2026-12-30)
 
 - **Darker glass and a darker empty boomerang:** measured on two photos of the same night in the same 530e, one of Luma and one of BMW's look; 2.19.1's even glass would have looked grayer than BMW's.

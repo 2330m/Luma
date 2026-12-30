@@ -422,6 +422,7 @@ class FakeClusterRender extends EventEmitter {
             if (l.preload) preload = true;
             if (l.visible && !l.error && this._ready(c, l)) wants = true;
         }));
+        this._hudTick(now);
         const p = this.panel, prev = p.state + p.holder;
         // parked or waiting and nothing wants the panel: released, no linger (slots.cpp)
         if (!wants && (p.state === 'parked' || p.state === 'waiting')) { p.state = preload ? 'loaded' : 'idle'; p.holder = ''; p.reason = ''; p.since = now; }
@@ -456,6 +457,7 @@ class FakeClusterRender extends EventEmitter {
             else if (l.glyphError) { st = 'error'; why = l.glyphError; }
             else if (!l.visible) st = 'hidden';
             else if (!this._ready(c, l)) st = 'stalled';
+            else if (l.target === 'hud') st = this.hud.state === 'shown' ? 'shown' : 'waiting';
             else if (p.state === 'shown' || p.state === 'lingering') st = 'shown';
             else { st = 'waiting'; why = 'target ' + p.state + (p.reason ? ': ' + p.reason : ''); }
             if (st !== l.state || why !== l.reason) {
@@ -465,6 +467,13 @@ class FakeClusterRender extends EventEmitter {
         }));
         while (this.window.length && now - this.window[0][0] > 2000) this.window.shift();
         if (p.state + p.holder !== prev) this._scene();
+    }
+    /** The head-up display: shown a moment after a visible layer has content, given up with the last one. fault 'hudlist': BMW's own list there comes first. */
+    _hudTick(now) {
+        const h = this.hud || (this.hud = { state: 'idle', since: now }), was = h.state; let wants = false;
+        this.clients.forEach((c) => c.layers.forEach((l) => { if (l.target === 'hud' && l.visible && !l.error && this._ready(c, l)) wants = true; }));
+        if (!wants) h.state = 'idle'; else if (this.faults.hudlist) h.state = 'waiting'; else if (h.state === 'idle' || h.state === 'waiting') { h.state = 'acquiring'; h.since = now; } else if (h.state === 'acquiring' && now - h.since >= ACQUIRE_MS) h.state = 'shown';
+        if (h.state !== was) { this.log('target hud: ' + h.state); this.clients.forEach((c) => { if (c.hello) this._send(c, { ev: 'target', target: 'hud', state: h.state, holder: '', reason: '', rendering: h.state === 'shown' ? 'verified' : 'none', guide_disabled: 0, disabled: 0 }); }); this._scene(); }
     }
     _ready(c, l) {
         if (l.kind === 'text') { const f = c.fonts.get(l.font), a = f && c.assets.get(f.asset); return !!(a && a.have); }
@@ -517,7 +526,7 @@ class FakeClusterRender extends EventEmitter {
             clients.push({ id: c.id, app: c.app, layers, assets, fonts, errors: c.errors.slice(-8), cutouts: c.cutouts, host: c.host && !c.host.hidden ? c.host : null, kept: !!(c.host && c.host.hidden) });
         });
         const rate = this.window.reduce((a, w) => a + w[1], 0) / 2;
-        return { panel: Object.assign({}, this.panel), faults: Object.assign({}, this.faults), clients, pixelKB: Math.round(this._pixelUse() / 1024),
+        return { panel: Object.assign({}, this.panel), hud: Object.assign({}, this.hud), faults: Object.assign({}, this.faults), clients, pixelKB: Math.round(this._pixelUse() / 1024),
             layerCount: this._layerCount(), bytesPerSec: Math.round(rate), msgs: this.msgs };
     }
     shader(cid, ref) { const c = this.clients.get(cid), l = c && c.layers.get(ref); return l ? l.fs : null; }

@@ -32,6 +32,7 @@ const Vista = require('./mt_vista');
 const VistaGeom = require('./mt_vista_geom');
 const VistaState = require('./mt_vista_state');
 const Boomerang = require('./mt_boomerang');
+const Hud = require('./mt_hud');
 const BoomerangGeom = require('./mt_boomerang_geom');
 const BoomerangState = require('./mt_boomerang_state');
 const Power = require('./mt_power');
@@ -81,6 +82,7 @@ class Engine extends EventEmitter {
         this.tele = new Telemetry(this.now);
         this.bc = new BcButton();
         this.peek = new Peek();
+        this.hudSpring = new Spring(30); this.hudOut = null; this.hudView = null; this.hudErrors = 0;      // the head-up display: a connection of its own
         this.drive = new Spring(18);       // the eDrive gauge's needle: the car sends it in whole percents
         this.spring = new Spring(30);      // it moves with the engine and passes no value the car sent
         this.sup = new Gd.Supervisor(T.showHoldMs);
@@ -152,7 +154,7 @@ class Engine extends EventEmitter {
     /** Meridian's side of the car and the phone: started once, when a driving mode first asks for that design. */
     _meridian() {
         // Apex, Vista and Boomerang read the song and the next turn from it too
-        if (this.mer || !this.source || (!this.themeOver && !M.uses(this.get, ['meridian', 'apex', 'vista', 'boomerang']))) return;
+        if (this.mer || !this.source || (!this.themeOver && !M.uses(this.get, ['meridian', 'apex', 'vista', 'boomerang']) && !this._hudTurn())) return;
         this.mer = new MeridianCore({ log: this.log, settings: this.settings, signals: this.source, guard: this.guard.guard,
             clock: () => this.tele.get('clock'), mapFps: () => this.mapFps(), mapLive: () => this.design === 'vista' && !!(this.out && (this.out.mapHeld || this.out.mapLive)),
             electric: () => (this.petrol() ? null : { soc: this.tele.get('soc'), rangeKm: this.tele.get('evRangeKm') }) });
@@ -169,7 +171,7 @@ class Engine extends EventEmitter {
         if (this.sig) this.sig.stop();
         this.map.stop();
         if (this.out) this.out.stop();
-        this.out = null;
+        this.out = null; this._hudOff();
         if (this.mer) this.mer.stop();
         this.mer = null;
     }
@@ -194,6 +196,7 @@ class Engine extends EventEmitter {
     }
     /** 30 a second while the theme shows or is about to; 4 a second otherwise. */
     _nextMs() {
+        if (this.hudOut && this.hudOut.shown) return T.tickMs;      // its revs run whatever the cluster shows
         if (this.design === 'meridian' && !this.demo && !this.test) return 100;    // it moves by itself: only the guards run here
         return this.decision.show || this.decision.reason === 'hold' || this.sup.swapAt !== null || this.demo || this.test ? T.tickMs : T.idleMs;
     }
@@ -388,6 +391,7 @@ class Engine extends EventEmitter {
     _setting(key) {
         if (this.stopped) return;
         this.busyAt = this.now();
+        if (/^hud/.test(key)) this._meridian();
         if (key === '_electric') return;                    // its own note, not a choice
         delete this.over[key]; if (key === 'bmrL') this.boomerang.last = 'L'; if (key === 'bmrR') this.boomerang.last = 'R';
         // a widget that is chosen for a side is switched on with it
@@ -440,7 +444,7 @@ class Engine extends EventEmitter {
         if (design !== this.design) {      // the other design: its own connection. The old one stays in sight until the new one is there, if there is room for both
             const next = PAGED[design] ? PAGED[design].theme : design === 'mtrack' ? Ring : null;
             this._left();
-            if (this.out && next && this.out.retire && this.decision.show && !this.test && !this.demo && this.out.retire(next)) { this.leaving = { out: this.out, at: now }; this.out = null; }
+            if (this.out && next && this.out.retire && this.decision.show && !this.test && !this.demo && this.out.retire(next, this.hudOut ? this.hudOut.theme : null)) { this.leaving = { out: this.out, at: now }; this.out = null; }
             this.design = design;
             if (this.out) { this.out.stop(); this.out = null; }
             this.sup.swap(now); this.over = {};
@@ -578,6 +582,7 @@ class Engine extends EventEmitter {
         }
         if (this.leaving && this.get('watchdog') !== false) this.leaving.out.watchdog(true);
         else this._prepare(now);
+        this._hud(now, dt, d);
         this._status(now, s);
     }
 
@@ -667,6 +672,48 @@ class Engine extends EventEmitter {
             () => this._ringView(now, t, rpm, night, panel, glow));
     }
 
+    /* ---------------- the head-up display ---------------- */
+    _hudTurn() { const c = Hud.configOf(this.get); return c.on && (c.a === 'turn' || c.b === 'turn'); }
+    _hudOff() { if (this.hudOut) { this.hudOut.stop(); this.hudOut = null; } this.hudView = null; this.hudKey = ''; }
+    /**
+     * Luma's part of the head-up display, beside whatever the cluster shows. It has its own connection, so that nothing about it can take the cluster's design
+     * away: a fault here is logged, and after three of them the display is BMW's alone until it is switched off and on. BMW's own pop-ups and lists there go
+     * first (cluster-render gives way to them by itself).
+     */
+    _hud(now, dt, d) {
+        try { this._hudWork(now, dt, d); } catch (e) { this.hudErrors++; this.hudWhy = 'An error: ' + e.message; this.log.error('head-up display: ' + (e.stack || e)); try { this._hudOff(); } catch (x) { this.hudOut = null; } }
+    }
+    _hudWork(now, dt, d) {
+        const cfg = Hud.configOf(this.get);
+        if (!cfg.on || d.close || this.stopped || this.hudErrors >= 3) { if (this.hudOut) this._hudOff(); if (!cfg.on) this.hudErrors = 0; if (this.hudErrors < 3) this.hudWhy = cfg.on ? 'Luma is off' : 'Off'; return; }
+        // the renderer's memory is shared: where the cluster's design finds no room, the display gives its own back and waits until the design shows
+        if (d.reason === 'layerError' || (this.hudWait && now < this.hudWait.till && now >= this.hudWait.till - 60000)) { if (this.hudOut) this._hudOff(); if (d.reason === 'layerError') this.hudWait = { till: now + 8000, ms: 3000 }; this.hudWhy = 'Waiting for room beside the cluster'; return; }
+        const place = Hud.placeOf(this.get), theme = Hud.make(place);
+        if (this.hudOut && this.hudOut.theme !== theme) this._hudOff();      // another size or place: made anew
+        if (!this.hudOut) { this.hudOut = new this.OutClass({ log: this.log, now: this.now, socket: this.socketPath || undefined, theme }); this.hudOut.start(); this.hudArm = 0; }
+        const out = this.hudOut, o = out.state(), targets = o.features && o.features.targets;
+        // only the display this was made for: a smaller one would show a corner of it
+        if (o.link === 'ready' && targets && /hud:/.test(targets) && targets.indexOf('hud:' + Hud.SCENE.w + 'x' + Hud.SCENE.h) < 0) { out.setShown(false); this.hudWhy = 'This car\'s head-up display has another size'; return; }
+        // refused itself (the design before may still have held the room): a new connection a little later, and later still the next time
+        if (o.layerError && !o.quarantine) { const ms = this.hudWait ? this.hudWait.ms : 3000; this.log.warn('head-up display refused: ' + o.layerError); this._hudOff(); this.hudWait = { till: now + ms, ms: Math.min(ms * 3, 60000) }; this.hudWhy = 'Refused: ' + o.layerError; return; }
+        const T = C.TIMING, ok = (k, ms) => { const at = this._goodAt(k, now); return at !== null && now >= at && now - at <= ms; }, alive = this.demo ? this._parked() : ok('speed', T.speedStaleMs) && ok('rpm', T.rpmStaleMs);
+        const show = o.link === 'ready' && !o.layerError && !o.quarantine && alive && !this.restoreOn && !(num(this.guard.lastErrorAt()) && now - this.guard.lastErrorAt() < T.errorHoldMs) && Hud.wanted(cfg, this.tele.get('mode') || this.lastMode, d.show);
+        this.hudWhy = show ? (o.target === 'shown' ? 'Showing' : 'Waiting for BMW\'s display') : o.link !== 'ready' ? 'Connecting' : o.layerError || o.quarantine ? 'Refused: ' + (o.layerError || o.quarantine) : !alive ? 'Waiting for the car\'s speed and revs' : this.restoreOn ? 'BMW display chosen' : 'Not in this driving mode';
+        out.sheets(this.get);
+        const t = this._plain(this.demo ? this._demoSnap(now) : this._snap(now)), rpm = num(t.rpm) ? this.hudSpring.step(t.rpm, dt) : null, z = Rl.of(this.get), flash = num(rpm) && rpm >= z.flash && Math.floor(now / 200) % 2 === 1;
+        // twenty pictures a second are plenty on the glass, and leave the link to the cluster
+        if (show || now - (this.hudAt || 0) > 1000) if (now - (this.hudAt || 0) >= 45 || now < this.hudAt) {
+            this.hudAt = now;
+            const lent = this._hudTurn() ? this._lent(now) : null, turn = lent && lent.turn, need = (k) => cfg.a === k || cfg.b === k || (cfg.warn && (k === 'oil' || k === 'coolant' || k === 'tires')), step = (v, n, on) => (num(v) && on ? Math.round(v * n) : null);
+            const key = JSON.stringify([Hud.SETTINGS.map(this.get), t.stage, t.gear, t.program, turn && [turn.icon, turn.dist, turn.road], step(t.oil, 1, need('oil')), step(t.coolant, 1, need('coolant')), step(t.boost, 145, need('boost')), step(t.fuelL, 5, need('fuel')), step(t.rangeKm, 1, need('range')), step(t.soc, 1, need('battery')), step(t.evPower, 1, need('power')), need('tires') && [t.tyreP, t.tyreT, t.tyreTarget]]);
+            if (key !== this.hudKey || !this.hudView) { this.hudKey = key; this.hudView = Object.assign(Hud.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: null, turn, limit: null, mapActive: false }), rpm, flash, cfg, theme, get: this.get }), { cfg }); this.hudRevs = null; }
+            const r = num(rpm) ? Math.round(rpm / 20) : null; let view = this.hudView; if (this.hudRevs && this.hudRevs.r === r && this.hudRevs.flash === flash) view = this.hudRevs.view; else { view = Hud.withRevs(this.hudView, rpm, z.red, flash); this.hudRevs = { r, flash, view }; }
+            if (out.apply(this.hudView === view || out.lastBase === this.hudView ? view : this.hudView)) this._count(1, now);
+        }
+        out.setShown(show); if (o.target === 'shown') this.hudWait = null;
+        if (show && this.get('watchdog') !== false && (now - this.hudArm >= T.watchdogArmMs || now < this.hudArm)) { out.watchdog(true); this.hudArm = now; }
+    }
+
     /** The view of the tick before while nothing it is made from has changed: a steady drive or a stop costs next to nothing. */
     _same(from, make) {
         const key = this.design + JSON.stringify(from);
@@ -705,7 +752,7 @@ class Engine extends EventEmitter {
 
     /** The song and the next turn, from Horizon's reader. */
     _lent(now) {
-        return this.demo ? { media: { title: 'Demo song', artist: 'Demo artist', progress: 0.4, pos: 84, len: 210 }, turn: null, limit: null } : this.mer && this.mer.lend && PAGED[this.design] ? this.mer.lend(now) : null;
+        return this.demo ? { media: { title: 'Demo song', artist: 'Demo artist', progress: 0.4, pos: 84, len: 210 }, turn: null, limit: null } : this.mer && this.mer.lend && (PAGED[this.design] || this._hudTurn()) ? this.mer.lend(now) : null;
     }
     _boomerangView(t, rpm, night, now) {
         const lent = this._lent(now);
@@ -852,6 +899,7 @@ class Engine extends EventEmitter {
             if (this.design !== 'apex') { this.apex.shown = this._first('apex'); if (this.apex.shown === 'map') this.apex.shown = t.tyreP ? 'tpms' : 'speed'; this._apexRows(); }
             return { apex: true, view: this._apexView(t, t.rpm, false, now), rows: this.apexGet.rows, page: this.apex.shown, rpm: t.rpm, get: this.get };
         }
+        if (design === 'hud') return { hud: true, view: Hud.build({ signals: VistaState.signalsOf(t, { rpm: t.rpm, tankLitres: this.get('tankLitres'), media: null, turn: { icon: 'turnR', dist: '0.4 mi', road: 'Next street' }, limit: null, mapActive: false }), rpm: num(t.rpm) && t.rpm > 600 ? t.rpm : 3200, get: this.get }), cfg: Hud.configOf(this.get), place: Hud.placeOf(this.get), get: this.get };
         if (design === 'meridian') return { horizon: true, t, page: '', map: !!(this.out && this.out.theme && this.out.theme.live), accent: ACCENT[this.get('merAccent')] || ACCENT.copper, get: this.get };
         if (design === 'boomerang') return { boomerang: true, view: this._boomerangView(t, t.rpm, false, now), page: '', t, rpm: t.rpm, get: this.get };
         if (design === 'vista') {
@@ -883,6 +931,7 @@ class Engine extends EventEmitter {
             ring: { page: this.ring.panel.shown, map: this.map.playing, mapLive: !!(this.out && this.out.mapLive), lapRunning: this.ring.lap.running },
             bc: { mode: this.get('bcMode'), clicks: this.bc.clicks, source: this.bc.lastSource,
                 available: this.bc.available(), lastAt: this.lastBc || null, peekLeft: this.peek.left(now) },
+            hud: { on: this.get('hudOn') === true, why: this.hudWhy || 'Off', shown: !!(this.hudOut && this.hudOut.shown), errors: this.hudOut && this.hudOut.errors ? this.hudOut.errors.slice(-2) : [] },
             errors: this.guard.count(), tripped: this.guard.tripped(), killed: this.killed, killPath: this.killPath,
             pace: this.drivePace || (this.pace && this.pace.last) || null, budget: (this.out && this.out.budget) || null,
             msgRate: Math.round(rate), engine: this.tele.get('engine'),

@@ -20,6 +20,7 @@ const Bt = require('./mt_gauges');
 const Mg = require('./mt_boomerang_geom');
 const Mr = require('./mt_boomerang');
 const Ms = require('./mt_boomerang_state');
+const Hd = require('./mt_hud');
 
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
 const hex = (c) => '#' + hex2(c[0]) + hex2(c[1]) + hex2(c[2]);
@@ -122,12 +123,14 @@ function drawBoomerang(cv, x0, y0, k, m) {
         Mg.NUMS[g.scale[1].length > 2 && g.scale[1] !== '1/2' ? 'long' : 'short'].forEach((q, j) => text(g.scale[j], X(q[0]), q[1], 33, white, 'center')); text(g.label, X(214), 610, 17, dim, 'center');
         // the widget
         const q = i ? U.wingR : U.wingL, kind = q.u_kind[0], c = Mg.WING.c[i], l = c - Mg.BAR.w / 2;
-        if (kind === 1) (i ? cfg.r : cfg.l).forEach((id, j) => { const s = Ms.gauge(id, {}), h = q.u_rows[j], p = j > 1 ? q.u_third : q.u_bars.slice(j * 2, j * 2 + 2); text(s.label, l, h - 17, 20, dim, 'left'); text(s.unit.trim(), l + Mg.BAR.w, h - 17, 23, white, 'right'); rect(l, h - 1, Mg.BAR.w, 3, 1, '#f0f0f0'); if (p[1] > p[0]) rect(l + Mg.BAR.w * p[0], h - 9, Mg.BAR.w * (p[1] - p[0]), 9, 1, '#ffffff'); s.scale.forEach((t, e) => text(t, l + Mg.BAR.w * e / 2, h + 31, 22, white, 'center')); });
-        if (kind === 2) { text('psi · °F', c, 272, 24, white, 'center'); rect(c - 9, Mg.CROSS.y - 23, 18, 46, 7, '#a7a29c'); q.u_mark.forEach((v2, j) => rect(c + (j % 2 ? 9 : -13), Mg.CROSS.y + (j > 1 ? 6 : -16), 4, 10, 1, ['#43d13a', Bt.AMBER, Bt.RED, '#5b5957'][v2])); }
-        if (kind === 3) { const D = Mg.DIAL, p = P(c, D.y); cv.circle(p[0], p[1], D.r * k, '#8f8c88'); cv.circle(p[0], p[1], Math.max(1, D.r * k - 1), '#050608'); if (q.u_mark[2]) { const e = P(c + q.u_mark[0], D.y + q.u_mark[1]); cv.circle(e[0], e[1], Math.max(1.5, 6 * k), needle); } }
-        if (kind === 5) { rect(c - 58, Mg.THUMB.y, 116, 116, 9, '#2a323f'); if (q.u_song[1] >= 0) { rect(c - 115, Mg.LINE.y - 1, 230, 3, 1, '#4b5058'); rect(c - 115, Mg.LINE.y - 1, 230 * q.u_song[1], 3, 1, '#ffffff'); } }
-        if (kind === 8) { const B = Mg.CELL; rect(c + B.x0, B.y - 6, B.zero - B.x0 - 3, 4, 1, '#a5a2bd'); rect(c + B.zero, B.y - 6, B.x1 + 12 - B.zero, 12, 2, '#d9d8e2'); if (q.u_at[0] > -900) rect(c + q.u_at[0] - 4, B.y - 11, 9, 18, 1, '#ffffff'); }
-        if (kind === 9) { text('Phone map', c, 322, 38, white, 'center'); text('waiting for the phone', c, 358, 26, dim, 'center'); }
+        const zk = kind === 5 || kind === 6 ? 1 : Mg.ZOOM.k, ZX = (x) => c + (x - c) * zk, ZY = (y) => Mg.ZOOM.y + (y - Mg.ZOOM.y) * zk;
+        { const plain = { P, rect, text }, P2 = (x, y) => plain.P(ZX(x), ZY(y)), rect2 = (x, y, w, h, r, col) => plain.rect(ZX(x), ZY(y), w * zk, h * zk, r, col), text2 = (t, x, y, z, col, al) => plain.text(t, ZX(x), ZY(y), z * zk, col, al);
+        if (kind === 1) (i ? cfg.r : cfg.l).forEach((id, j) => { const s = Ms.gauge(id, {}), h = q.u_rows[j], p = j > 1 ? q.u_third : q.u_bars.slice(j * 2, j * 2 + 2); text2(s.label, l, h - 17, 20, dim, 'left'); text2(s.unit.trim(), l + Mg.BAR.w, h - 17, 23, white, 'right'); rect2(l, h - 1, Mg.BAR.w, 3, 1, '#f0f0f0'); if (p[1] > p[0]) rect2(l + Mg.BAR.w * p[0], h - 9, Mg.BAR.w * (p[1] - p[0]), 9, 1, '#ffffff'); s.scale.forEach((t, e) => text2(t, l + Mg.BAR.w * e / 2, h + 31, 22, white, 'center')); });
+        if (kind === 2) { text2('psi · °F', c, 272, 24, white, 'center'); rect2(c - 9, Mg.CROSS.y - 23, 18, 46, 7, '#a7a29c'); q.u_mark.forEach((v2, j) => rect2(c + (j % 2 ? 9 : -13), Mg.CROSS.y + (j > 1 ? 6 : -16), 4, 10, 1, ['#43d13a', Bt.AMBER, Bt.RED, '#5b5957'][v2])); }
+        if (kind === 3) { const D = Mg.DIAL, p = P2(c, D.y); cv.circle(p[0], p[1], D.r * zk * k, '#8f8c88'); cv.circle(p[0], p[1], Math.max(1, D.r * zk * k - 1), '#050608'); if (q.u_mark[2]) { const e = P2(c + q.u_mark[0], D.y + q.u_mark[1]); cv.circle(e[0], e[1], Math.max(1.5, 6 * k), needle); } }
+        if (kind === 5) { rect2(c - Mg.THUMB.size / 2, Mg.THUMB.y, Mg.THUMB.size, Mg.THUMB.size, 9, '#2a323f'); if (q.u_song[1] >= 0) { rect2(c - 115, Mg.LINE.y - 1, 230, 3, 1, '#4b5058'); rect2(c - 115, Mg.LINE.y - 1, 230 * q.u_song[1], 3, 1, '#ffffff'); } }
+        if (kind === 8) { const B = Mg.CELL; rect2(c + B.x0, B.y - 6, B.zero - B.x0 - 3, 4, 1, '#a5a2bd'); rect2(c + B.zero, B.y - 6, B.x1 + 12 - B.zero, 12, 2, '#d9d8e2'); if (q.u_at[0] > -900) rect2(c + q.u_at[0] - 4, B.y - 11, 9, 18, 1, '#ffffff'); }
+        if (kind === 9) { text2('Phone map', c, 322, 38, white, 'center'); text2('waiting for the phone', c, 358, 26, dim, 'center'); } }
         if (kind === 6) text('Live phone map', c, 330, 24, '#7dd3fc', 'center');
     });
     if (cfg.top === 'emblem') [-1, 1].forEach((e) => cv.quad([[960 + e * 28, 150], [960 + e * 40, 167], [960 + e * 27, 188], [960 + e * 18, 188]].map((q) => P(q[0], q[1])), fill));
@@ -162,6 +165,7 @@ function drawHorizon(cv, x0, y0, k, m) {
 
 /** The Ring. */
 function draw(cv, x0, y0, k, m) {
+    if (m.hud) { drawHud(cv, x0, y0, k, m); return; }
     if (m.horizon) { drawHorizon(cv, x0, y0, k, m); return; }
     if (m.vista) { drawVista(cv, x0, y0, k, m); return; }
     if (m.boomerang) { drawBoomerang(cv, x0, y0, k, m); return; }
@@ -215,6 +219,26 @@ function draw(cv, x0, y0, k, m) {
         if (!s || !s.text || s.color[3] < 0.3) return;
         text(s.text.replace(/[\u25b2\u25bc\u25a0]\s*/g, ''), s.x, spec.baseline, spec.cap / Sr.cap(1), hex(s.color), spec.align);
     });
+}
+
+/** The head-up display: the part of it a driver sees, on a dark road, with a stand-in for BMW's own speed. */
+function drawHud(cv, x0, y0, k0, m) {
+    const w = 1920 * k0, k = w / 560, h = 336 * k, S = m.place, col = Hd.COLORS[m.cfg.color][1], U = m.view.uniforms.rev, faint = '66';
+    cv.roundRect(x0, y0, w, h, 10, '#0d1014'); shape(cv, [[x0 + w * 0.44, y0 + 8], [x0 + w * 0.56, y0 + 8], [x0 + w * 0.92, y0 + h - 4], [x0 + w * 0.08, y0 + h - 4]], '#15191f');
+    const G0 = (p) => [x0 + (p[0] - 80) * k, y0 + (p[1] - 76) * k], P = (p) => G0([S.x + p[0] * S.k, S.y + p[1] * S.k]), text = (s, p, size, c, align) => cv.text(s, p[0], p[1], Math.max(6, size * k), c, { align, font: 'bold', literal: true });
+    const along = (a, b, d0, d1, c) => { const s = Hd.strip(a, b, d0, d1), n = s.length / 2; for (let i = 0; i + 1 < n; i++) cv.quad([P(s[i]), P(s[i + 1]), P(s[s.length - 2 - i]), P(s[s.length - 1 - i])], c); };
+    if (m.cfg.revs) {
+        along(1, Hd.lengthOf(8), -2.15, 2.15, col); for (let i = 0; i <= 8; i++) along(Hd.lengthOf(i) - 2.4, Hd.lengthOf(i) + 2.4, 0, 6.8, col);
+        const r = Math.max(0, U.u_revs[0]) * 8; if (r > 0.1) along(2, Hd.lengthOf(r), 4, 12.5, col + 'b0');
+        [[U.u_zone[0] * 8, U.u_zone[1] * 8, '#ffd21f'], [U.u_zone[1] * 8, 7.9, '#ff3b30']].forEach((z) => { const a = Math.max(z[0], r); if (z[1] > a) along(Hd.lengthOf(a), Hd.lengthOf(z[1]), 2.9, 6.5, z[2]); });
+        Hd.NUMBERS.forEach((n) => text(String(n[0]), P([n[1], n[2]]), 18 * S.k, col, 'center'));
+    }
+    if (m.cfg.lights !== 'off') Hd.BLOCKS.forEach((b, i) => { const c = i < 6 ? '#ffd21f' : '#ff3b30', q = b.map(P); if (i < U.u_lit[0]) cv.quad(q, c); else if (m.cfg.lights === 'always') cv.polyline(q.concat([q[0]]), 1.2, c + 'c0'); });
+    const T = m.view.texts, say = (n, x, y, size, align) => { if (T[n] && T[n].text) text(T[n].text, P([x, y]), size * S.k, hex(T[n].color), align); };
+    say('gear', Hd.GEAR.x, Hd.GEAR.y, 41, 'center'); say('gearNo', Hd.GEAR.x - 23, Hd.GEAR.y, 24, 'right');
+    ['a', 'b'].forEach((n, i) => ['', 'arrow'].forEach((how) => { const x = Hd.SIDE.x + (how ? Hd.SIDE.arrow + 6 : 0); say(n + 'Big' + how, x, Hd.SIDE.y[i][0], 20, 'left'); say(n + 'Low' + how, x, Hd.SIDE.y[i][1], 14, 'left'); if (how && T[n + 'Big' + how].text) { const c = P([Hd.SIDE.x + 10, Hd.SIDE.y[i][1] - 14]); cv.polyline([[c[0], c[1] + 10], [c[0], c[1] - 3], [c[0] + 12, c[1] - 3]], 2.5, col); shape(cv, [[c[0] + 11, c[1] - 8], [c[0] + 17, c[1] - 3], [c[0] + 11, c[1] + 2]], col); } }));
+    // BMW's own, where it stands
+    const b = G0([120, 326]); cv.strokeRoundRect(b[0], b[1], 34 * k, 40 * k, 3, 1, '#ffffff' + faint); text('25', [b[0] + 17 * k, b[1] + 32 * k], 18, '#ffffff' + faint, 'center'); text('BMW\'s speed', [b[0] + 44 * k, b[1] + 30 * k], 15, '#ffffff' + faint, 'left');
 }
 
 module.exports = { draw };

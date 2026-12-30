@@ -113,7 +113,8 @@ class MeridianCore {
     lend(now) {
         this.lent = true;
         if (now - this.lentAt >= TICK || now < this.lentAt) {
-            this.lentAt = now; this.feed.tick(); this.media.tick(); if (this.o.mapLive && this.o.mapLive()) this.map.read(mono());
+            this.lentAt = now; if (!this.out) { this.feed.tick(); this.media.tick(); }      // Horizon itself is up (the head-up display asks): it does that
+            if (this.o.mapLive && this.o.mapLive()) this.map.read(mono());
             const song = this.media.song, p = song ? this.media.time() : null, M = this.model, us = M.us('distance');
             const far = (km) => { const x = us ? km / 1.609344 : km; return x < 99.95 ? x.toFixed(1) : String(Math.round(x)); };
             const next = this.turns && this.set('turns') !== 'off' ? M.next(this.turns.view('route').show, mono(), Date.now(), far) : null;

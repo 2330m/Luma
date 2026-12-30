@@ -2,7 +2,7 @@
   "id": "luma",
   "title": "Luma",
   "description": "A digital cluster for BMW iDrive 7 with five designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Boomerang, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.19.2",
+  "version": "2.20.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -2538,6 +2538,268 @@
       "label": "Boomerang: G meter mirrored",
       "type": "bool",
       "default": false
+    },
+    {
+      "key": "hudOn",
+      "label": "HUD: Luma on the head-up display",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "hudWhen",
+      "label": "HUD: shows",
+      "type": "choice",
+      "default": "always",
+      "options": [
+        [
+          "always",
+          "In every driving mode"
+        ],
+        [
+          "sport",
+          "Only in the Sport modes"
+        ],
+        [
+          "luma",
+          "While Luma has the cluster"
+        ]
+      ]
+    },
+    {
+      "key": "hudRevs",
+      "label": "HUD: rpm line",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "hudLights",
+      "label": "HUD: shift blocks",
+      "type": "choice",
+      "default": "always",
+      "options": [
+        [
+          "always",
+          "Outlines, then they fill"
+        ],
+        [
+          "climb",
+          "Only near the redline"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "hudGear",
+      "label": "HUD: gear",
+      "type": "choice",
+      "default": "small",
+      "options": [
+        [
+          "small",
+          "6D, as BMW"
+        ],
+        [
+          "letter",
+          "The letter alone"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "hudColor",
+      "label": "HUD: color",
+      "type": "choice",
+      "default": "white",
+      "options": [
+        [
+          "white",
+          "White"
+        ],
+        [
+          "amber",
+          "Amber"
+        ],
+        [
+          "blue",
+          "Blue"
+        ],
+        [
+          "green",
+          "Green"
+        ],
+        [
+          "red",
+          "Red"
+        ]
+      ]
+    },
+    {
+      "key": "hudA",
+      "label": "HUD: right side, top",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "Nothing"
+        ],
+        [
+          "turn",
+          "Next turn"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "Electric power"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "range",
+          "Range"
+        ],
+        [
+          "tires",
+          "Lowest tire"
+        ]
+      ]
+    },
+    {
+      "key": "hudB",
+      "label": "HUD: right side, bottom",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "Nothing"
+        ],
+        [
+          "turn",
+          "Next turn"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "Electric power"
+        ],
+        [
+          "oil",
+          "Oil temperature"
+        ],
+        [
+          "coolant",
+          "Coolant temperature"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "range",
+          "Range"
+        ],
+        [
+          "tires",
+          "Lowest tire"
+        ]
+      ]
+    },
+    {
+      "key": "hudWarn",
+      "label": "HUD: warn of a low tire or hot oil",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "hudSize",
+      "label": "HUD: size",
+      "type": "number",
+      "default": 100,
+      "steps": [
+        70,
+        80,
+        90,
+        100,
+        110,
+        120,
+        130
+      ],
+      "unit": "%"
+    },
+    {
+      "key": "hudX",
+      "label": "HUD: left or right",
+      "type": "number",
+      "default": 0,
+      "steps": [
+        -60,
+        -40,
+        -30,
+        -20,
+        -10,
+        0,
+        10,
+        20,
+        30,
+        40,
+        60,
+        80,
+        100
+      ],
+      "unit": "px"
+    },
+    {
+      "key": "hudY",
+      "label": "HUD: up or down",
+      "type": "number",
+      "default": 0,
+      "steps": [
+        -120,
+        -90,
+        -60,
+        -40,
+        -30,
+        -20,
+        -10,
+        0,
+        10,
+        20,
+        30,
+        40,
+        60
+      ],
+      "unit": "px"
     },
     {
       "key": "merAccent",

@@ -93,7 +93,7 @@ void main() {
     float u = (${f(F.foot)} - q.y) / ${L}, past = (u - u_val) * ${L};
     float on = u_val < 0.0 ? 0.0 : cov(u_from <= 0.0 ? past : max((u - max(u_val, u_from)) * ${L}, (min(u_val, u_from) - u) * ${L}));
     // what lies along the groove: the redline's wire, yellow, then red, cut where one becomes the other; the eDrive gauge's, blue where the motor drives, grey where it charges; else a thin silver line
-    bool shift = u_revs.x > 0.5 && u > u_zone.x && u < 1.0, both = u_from > 0.0 && u > 0.0 && u < 1.0; float R = shift || both ? 3.3 : 1.9, end_ = 9.0; vec3 along = mix(vec3(0.80, 0.81, 0.84), u_line, on);
+    bool shift = u_revs.x > 0.5 && u > u_zone.x && u < 1.0, both = u_from > 0.0 && u > 0.0 && u < 1.0; float R = shift || both ? 3.3 : 1.9, end_ = 9.0; vec3 along = mix(vec3(0.62, 0.63, 0.66), u_line * 0.82, on);
     if (shift) {
         float h = step(u_zone.y, u), lit = u_val < 0.0 ? 0.0 : step(mix(u_zone.x, u_zone.y, h), u_val + 0.0001) * u_revs.y;
         end_ = min(h > 0.5 ? (u - u_zone.y) * ${L} - 0.9 : min(u - u_zone.x, u_zone.y - u) * ${L} - 0.9, (1.0 - u) * ${L});
@@ -108,7 +108,7 @@ void main() {
     c = mix(c, ${RED}, u_hot * cov(abs((u - 0.021) * ${L}) - 6.5) * 0.92 * face * smoothstep(0.02, 0.10, t.r));
     // filled: its colour, brightest under the needle
     c = mix(c, t.g * mix(metal(t.g), u_fill * (0.58 + 0.42 / (1.0 + abs(past) * 0.010)), t.a), on);
-    if (d < ${f(WIRE - 0.05)}) { c *= 1.0 - 0.55 * smoothstep(2.4, -0.5, line); c = mix(c, wire(along, d, R + 0.4), on_); }
+    if (d < ${f(WIRE - 0.05)}) { c *= 1.0 - 0.55 * smoothstep(2.4, -0.5, line); c = mix(c, wire(along, d, R + 0.4) * (R > 3.0 ? 1.0 : 0.80), on_); }
     if (u_val >= 0.0) {
         // the needle, and the light it throws up the face
         float glow = clamp(1.0 - past / 58.0, 0.0, 1.0) * (1.0 - on);
@@ -229,6 +229,7 @@ uniform sampler2D u_sheet;
 uniform sampler2D u_thumb;
 void main() {
     vec2 p = vec2((v_uv.x - 0.5) * u_rect.z, u_rect.y + v_uv.y * u_rect.w);
+    if (u_kind < 4.5 || u_kind > 6.5) p = vec2(p.x, p.y - ${f(G.ZOOM.y)}) * ${f(1 / G.ZOOM.k)} + vec2(0.0, ${f(G.ZOOM.y)});
     vec4 acc = vec4(0.0);
     if (u_kind < 0.5) { gl_FragColor = acc; return; }
     if (u_kind < 1.5) {
@@ -237,16 +238,16 @@ void main() {
         if (abs(y) < 16.0) {
             vec2 e = two > 0.5 ? u_third.xy : one > 0.5 ? u_bars.zw : u_bars.xy, a = two > 0.5 ? u_third.zw : one > 0.5 ? vec2(u_at.y, u_hotAt.y) : vec2(u_at.x, u_hotAt.x);
             float l = two > 0.5 ? u_level.z : one > 0.5 ? u_level.y : u_level.x, k = max(-x, x - ${f(b.w)}) * 0.80, m = abs(x - ${f(b.w / 2)}), end_ = min(abs(x - 4.0), min(abs(x - ${f(b.w - 1)}), m)), span = e.y - e.x;
-            acc = over(acc, mix(${rgb('#b9b7c4')}, ${rgb('#e0202c')}, step(a.y * ${f(b.w)}, x)), cov(max(abs(y + 4.2) - 2.8, k)));
-            acc = over(acc, ${rgb('#c9c8d2')}, cov(max(end_ - 1.0, abs(y - 3.2) - 2.0)));
-            if (e.y >= 0.0 && span > 0.03) acc = over(acc, (l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : l < -0.5 ? ${rgb('#34e39a')} : vec3(1.0)) * mix(0.60, 1.0, clamp((x - e.x * ${f(b.w)}) / (span * ${f(b.w)}), 0.0, 1.0)), cov(max(abs(y + 0.8) - 6.2, max(k, max(e.x * ${f(b.w)} - x, x - e.y * ${f(b.w)}) * 0.80))));
+            acc = over(acc, mix(${rgb('#908f99')}, ${rgb('#d01e29')}, step(a.y * ${f(b.w)}, x)), cov(max(abs(y + 4.2) - 2.8, k)));
+            acc = over(acc, ${rgb('#a09fa8')}, cov(max(end_ - 1.0, abs(y - 3.2) - 2.0)));
+            if (e.y >= 0.0 && span > 0.03) acc = over(acc, (l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : l < -0.5 ? ${rgb('#34e39a')} : vec3(1.0)) * mix(0.50, 0.90, clamp((x - e.x * ${f(b.w)}) / (span * ${f(b.w)}), 0.0, 1.0)), cov(max(abs(y + 0.8) - 6.2, max(k, max(e.x * ${f(b.w)} - x, x - e.y * ${f(b.w)}) * 0.80))));
             else if (a.x >= 0.0) acc = over(acc, ${rgb('#f02434')}, cov(max(abs(y + 1.6) - 5.4, abs(x - clamp(a.x * ${f(b.w)}, 7.0, ${f(b.w - 7)})) * 0.80 - 5.5)));
             acc = over(acc, vec3(0.02), 0.75 * cov(max(m * 0.80 - 0.7, abs(y + 4.2) - 3.0)));
         }
     } else if (u_kind < 2.5) {
         // a cross of hairlines, and in its middle a small car: each wheel green, amber, red, or grey without a value
         vec2 c = (p - vec2(0.0, ${f(G.CROSS.y)})), w = abs(c) - vec2(10.4, 14.5); float k = box(c, vec2(9.6 - 0.0022 * c.y * c.y, 25.0), 5.5), l = c.y < 0.0 ? (c.x < 0.0 ? u_mark.x : u_mark.y) : (c.x < 0.0 ? u_mark.z : u_mark.w);
-        acc = over(acc, vec3(1.0), 0.55 * cov(min(max(abs(c.x) - 0.9, abs(abs(c.y) - 56.0) - 22.0), max(abs(c.y) - 0.9, abs(abs(c.x) - 52.0) - 30.0))));
+        acc = over(acc, vec3(1.0), 0.44 * cov(min(max(abs(c.x) - 0.9, abs(abs(c.y) - 56.0) - 22.0), max(abs(c.y) - 0.9, abs(abs(c.x) - 52.0) - 30.0))));
         acc = over(acc, l > 2.5 ? ${rgb('#5b5957')} : l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#f2ae2e')} : ${rgb('#4fae5b')}, cov(box(w, vec2(1.7, 4.6), 1.0)));
         acc = over(acc, mix(${rgb('#5a5c62')}, ${rgb('#b9bbc1')}, 1.0 - abs(c.x) * 0.10), cov(k)); acc = over(acc, ${rgb('#0d0e11')}, cov(max(box(c - vec2(0.0, 3.0), vec2(7.0 - 0.09 * abs(c.y - 3.0), 13.5), 4.0), 0.9 - abs(abs(c.y - 3.0) - 7.6)))); acc = over(acc, ${rgb('#8f9197')}, cov(box(c - vec2(0.0, 3.0), vec2(5.0, 6.4), 1.6)));
     } else if (u_kind < 3.5) {
