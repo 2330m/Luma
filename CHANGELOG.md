@@ -1,5 +1,9 @@
 # Changelog
 
+## Luma 2.17.1, test bench (2026-12-30)
+
+- **The cleanest strip hides all of BMW's electric range:** a piece of its blue plug stood beside the outside temperature (measured on a photo of a 530e).
+
 ## Luma 2.17.0, test bench (2026-12-30)
 
 - **Every widget of Boomerang but the map as BMW draws it,** after photos of BMW's own: thin bars with a deeper lit part that hangs from them, the G meter's four arcs and broad inner ones, the

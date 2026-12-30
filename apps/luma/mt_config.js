@@ -111,8 +111,9 @@ const MAP_FPS = 15, MAP_RATES = [30, 20, 15], MAP_WIDE_FPS = 20;      // MAP_WID
 
 /**
  * What a cleaner strip covers of BMW's (530e photos, December 2026): the street name and the driving mode (letters to x 1354) up to the gap before the gear
- * letter (from x 1390); and the electric range at the right (x 1715 to 1820). The gear letter always stays open: over it BMW would draw a black box. The seat
+ * letter (from x 1390); and the electric range at the right (its plug from x 1692 on, to 1820; the outside
+ * temperature before it ends at 1662, some 20 px later with three figures). The gear letter always stays open: over it BMW would draw a black box. The seat
  * belt and all other telltales are drawn by the KOMBI over the panel, so nothing here can hide one.
  */
-const STRIP_MID = { x: 640, y: STRIP_TOP, w: 726, h: 720 - STRIP_TOP, gap: 14 }, STRIP_END = { x: 1705, y: STRIP_TOP, w: 215, h: 720 - STRIP_TOP };
+const STRIP_MID = { x: 640, y: STRIP_TOP, w: 726, h: 720 - STRIP_TOP, gap: 14 }, STRIP_END = { x: 1687, y: STRIP_TOP, w: 233, h: 720 - STRIP_TOP };
 module.exports = { STRIP_MID, STRIP_END, MAP_FPS, MAP_RATES, MAP_WIDE_FPS, STRIP_TOP, GROUND, stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };

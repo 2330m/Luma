@@ -155,7 +155,7 @@ module.exports = {
         const v = build({}, {}, { bmrPure: true, blackLevel: 20 }), m = build({}, {}, { bmrPure: true, bmrR: 'map', _bmrLive: true }).uniforms; assert.deepStrictEqual([v.uniforms.bgL.u_map, v.uniforms.bgR.u_map, v.uniforms.bg.u_base], [[-1], [-1], [0, 0, 0]]); assert.deepStrictEqual([m.bgL.u_map, m.bgR.u_map], [[-1], [1]], 'the map keeps its wing');
         const off = (s) => ['stripMid', 'stripEnd'].map((n) => build({}, {}, { bmrStrip: s }).hide.indexOf(n) >= 0); assert.deepStrictEqual([off(undefined), off('clean'), off('least')], [[true, true], [false, true], [false, false]]);
         [0, 1380, 1400].forEach((x) => { const w = build({}, {}, { bmrStrip: 'least', gearWindowX: x }), at = w.move.stripMid, end = at + C.STRIP_MID.w; assert.ok(end >= 1358 && end <= (x || 1380) - 10 && at > C.CAR.belt[2], 'between the driving mode and the gear'); });
-        assert.ok(C.STRIP_END.x > 1695 && C.STRIP_END.x + C.STRIP_END.w === 1920 && C.STRIP_MID.y === C.STRIP_TOP);
+        assert.ok(C.STRIP_END.x > 1684 && C.STRIP_END.x < 1692 && C.STRIP_END.x + C.STRIP_END.w === 1920 && C.STRIP_MID.y === C.STRIP_TOP);
     },
     'what can be drawn ahead stays drawn ahead: a bracket\'s, a wing\'s and a corner\'s shader read their pictures and work out no shape themselves'() {
         // new looks belong into mt_boomerang_art.js. These limits are what the shaders are now, with a little room: one that has to grow needs a reason, and new timings (emulator/perf.js)
