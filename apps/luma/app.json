@@ -199,6 +199,46 @@
       "default": true
     },
     {
+      "key": "oneTheme",
+      "label": "One theme for every mode",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "No, each mode its own"
+        ],
+        [
+          "mtrack",
+          "Ring"
+        ],
+        [
+          "glass",
+          "Glass Wing"
+        ],
+        [
+          "apex",
+          "Apex"
+        ],
+        [
+          "vista",
+          "Vista"
+        ],
+        [
+          "brackets",
+          "Brackets"
+        ],
+        [
+          "meridian",
+          "Horizon (map)"
+        ],
+        [
+          "factory",
+          "BMW cluster"
+        ]
+      ]
+    },
+    {
       "key": "followMode",
       "label": "Follow the driving mode",
       "type": "bool",
@@ -489,6 +529,26 @@
         [
           "factory",
           "BMW cluster"
+        ]
+      ]
+    },
+    {
+      "key": "mapRate",
+      "label": "Phone map: how smooth",
+      "type": "choice",
+      "default": "30",
+      "options": [
+        [
+          "30",
+          "Smooth"
+        ],
+        [
+          "20",
+          "Balanced"
+        ],
+        [
+          "15",
+          "Gauges first"
         ]
       ]
     },

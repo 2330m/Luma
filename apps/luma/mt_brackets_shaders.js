@@ -310,6 +310,7 @@ uniform vec3 u_deep;
 uniform float u_wide;    // the bars' width
 uniform float u_bars0;   // and where they begin
 uniform vec2 u_look;     // 1: the forged one's corner; 1: the track page, which has the speed in its middle; 2: and two rows in the bars' place; 3: and the map there
+uniform vec2 u_hotAt;    // from where on each bar is red (2: nowhere)
 uniform vec2 u_at;       // where the bars' pointers stand (below 0: no value)
 uniform sampler2D u_sheet;
 void main() {
@@ -319,8 +320,25 @@ void main() {
     else if (u_look.y > 1.5) {
         if (p.y < 350.0) {
             float x = p.x - u_bars0 - u_wide * 0.5, low = step(267.0, p.y), k = box(vec2(x, p.y - 338.0), vec2(u_wide * 0.5, 4.0), 4.0);
-            acc = frost(acc, box(vec2(x, p.y - mix(239.0, 295.0, low)), vec2(u_wide * 0.5, 23.0), 10.0), (p.y - mix(216.0, 272.0, low)) / 46.0);
-            if (u_bars.y >= 0.0) { acc = over(acc, vec3(1.0), 0.14 * cov(k)); acc = over(acc, mix(u_deep, u_light, clamp((p.x - u_bars0) / u_wide, 0.0, 1.0)), cov(max(k, p.x - u_bars0 - u_wide * u_bars.y))); }
+            if (u_look.x < 0.5) {
+                acc = frost(acc, box(vec2(x, p.y - mix(239.0, 295.0, low)), vec2(u_wide * 0.5, 23.0), 10.0), (p.y - mix(216.0, 272.0, low)) / 46.0);
+                if (u_bars.y >= 0.0) { acc = over(acc, vec3(1.0), 0.14 * cov(k)); acc = over(acc, mix(u_deep, u_light, clamp((p.x - u_bars0) / u_wide, 0.0, 1.0)), cov(max(k, p.x - u_bars0 - u_wide * u_bars.y))); }
+            } else {
+                // the forged ones: a hairline between the rows, or the battery there as a slim scale
+                if (u_bars.y < 0.0) acc = over(acc, vec3(1.0), 0.18 * cov(max(abs(p.y - 263.0) - 0.6, abs(x) - u_wide * 0.5)));
+                float y = p.y - 265.0, z = p.x - y - u_bars0, e = max(-z, z - u_wide) * 0.707;
+                if (u_bars.y >= 0.0 && abs(y) < 12.0) { acc = over(acc, ${rgb('#85827f')}, cov(max(abs(y - 1.0) - 1.0, e))); acc = over(acc, vec3(1.0), cov(max(abs(y) - 2.0, max(e, (z - u_wide * u_bars.y) * 0.707)))); acc = over(acc, ${rgb('#ff1f12')}, cov(max(abs(z - u_wide * u_bars.y) * 0.707 - 1.2, abs(y - 0.5) - 6.0))); }
+            }
+        }
+    } else if (u_look.y > 0.5 && u_look.x > 0.5 && p.y < 345.0) {
+        // the track page: a slim scale with slanted ends, white up to the value, a red needle there, red where it is too much
+        float low = step(300.0, p.y), y = p.y - mix(${f(B.y[0] + B.h / 2)}, ${f(B.y[1] + B.h / 2)}, low), x = p.x - y - u_bars0, h = low > 0.5 ? u_at.y : u_at.x, hot = low > 0.5 ? u_hotAt.y : u_hotAt.x;
+        if (abs(y) < 12.0) {
+            vec2 b = low > 0.5 ? u_bars.zw : u_bars.xy; float l = low > 0.5 ? u_level.y : u_level.x, k = max(-x, x - u_wide) * 0.707, t = x / u_wide * 2.0, e = abs(t - floor(t + 0.5)) * u_wide * 0.5;
+            acc = over(acc, x > hot * u_wide ? ${rgb('#e5262b')} : ${rgb('#85827f')}, cov(max(abs(y - 1.0) - 1.0, k)));
+            if (b.y >= 0.0) acc = over(acc, tone(l, vec3(1.0)), cov(max(abs(y) - 2.0, max(k, max(b.x * u_wide - x, x - b.y * u_wide) * 0.707))));
+            if (t > -0.1 && t < 2.1) acc = over(acc, x > hot * u_wide - 1.0 ? ${rgb('#e5262b')} : ${rgb('#d6d3ce')}, cov(max(e * 0.707 - 0.6, abs(y - 5.0) - 3.0)));
+            if (h >= 0.0) acc = over(acc, ${rgb('#ff1f12')}, cov(max(abs(x - h * u_wide) * 0.707 - 1.2, abs(y - 0.5) - 6.0)));
         }
     } else if (p.y < 345.0) {
         float low = step(300.0, p.y), y = p.y - mix(${f(B.y[0] + B.h / 2)}, ${f(B.y[1] + B.h / 2)}, low), x = (p.x - u_bars0) / u_wide;
@@ -366,13 +384,30 @@ void main() {
             acc = over(acc, u_badge.rgb, 0.14 * cov(d)); acc = over(acc, u_badge.rgb, cov(abs(d + 1.0) - 1.0));
         }
     } else if (u_kind > 6.5) acc = turn(acc, p - ${v2(G.TURN.right, G.TURN.y)}, u_mark.xyz);
+    else if (u_look.y > 0.5 && u_look.x > 0.5 && u_kind > 0.5 && u_kind < 1.5 && p.y < 402.0) {
+        // the track page's g meter: thin rings with a tick every 15 degrees, a quiet cross, a white line to the dot; under it two arrows beside its figures
+        vec2 q = p - vec2(u_place.x, ${f(D.y)} + u_look.z), a = abs(q); float r = length(q);
+        if (r < ${f(D.r + 8)}) {
+            float ray = abs(fract(atan(q.y, q.x) * ${f(12 / Math.PI)} + 0.5) - 0.5) * r * ${f(Math.PI / 12)}, main = step(min(a.x, a.y), 3.0);
+            acc = over(acc, ${rgb('#8f8c88')}, cov(abs(r - ${f(D.r)}) - 0.8)); acc = over(acc, ${rgb('#8f8c88')}, 0.9 * cov(abs(r - ${f(D.r / 2)}) - 0.5));
+            acc = over(acc, ${rgb('#d6d3ce')}, cov(max(ray - 0.6, abs(r - ${f(D.r)} + mix(2.0, 4.5, main)) - mix(2.0, 4.5, main))));
+            acc = over(acc, ${rgb('#d6d3ce')}, 0.32 * cov(max(min(a.x, a.y) - 0.5, abs(r - ${f(D.r * 0.47)}) - ${f(D.r * 0.33)})));
+            if (u_mark.z > 0.5) { acc = over(acc, vec3(1.0), cov(seg2(q, vec2(0.0), u_mark.xy) - 1.4)); acc = over(acc, ${rgb('#ff1f12')}, cov(length(q - u_mark.xy) - 6.0)); }
+        } else if (q.y > ${f(D.r + 6)}) {
+            vec2 g = q - vec2(q.x < 0.0 ? -66.0 : 14.0, ${f(D.r + 18)}); if (q.x > 0.0) g = g.yx;
+            acc = over(acc, ${rgb('#d6d3ce')}, 0.60 * cov(min(seg2(g, vec2(-7.0, 0.0), vec2(7.0, 0.0)), seg2(vec2(abs(g.x), abs(g.y)), vec2(7.0, 0.0), vec2(3.5, 3.5))) - 0.8));
+            acc = over(acc, vec3(1.0), 0.18 * cov(max(abs(q.x) - 0.6, abs(q.y - ${f(D.r + 18)}) - 8.0)));
+        }
+    }
     else if (p.x < u_place.y + u_place.z + 1.0 && p.y < 390.0) {
         vec2 q = p - vec2(u_place.x, ${f(D.y)} + u_look.z); float r = length(q);
         if (u_kind > 5.5) acc = frost(acc, box(vec2(abs(q.x) - 54.0, abs(q.y - 4.0) - 31.0), vec2(50.0, 27.0), 10.0), fract((q.y + 58.0) / 62.0));
         else if (u_kind > 4.5) {
-            // a small car between the four values
-            float b = box(q - vec2(0.0, 6.0), vec2(15.0, 34.0), 11.0); vec2 w = vec2(abs(q.x) - 16.0, abs(q.y - 6.0) - 19.0);
-            acc = over(acc, ${rgb('#7d889a')}, cov(box(w, vec2(2.6, 7.0), 2.0))); acc = over(acc, ${rgb('#0a0d12')}, cov(b)); acc = over(acc, u_mark.x > 1.5 ? ${RED} : u_mark.x > 0.5 ? ${rgb('#fbb024')} : u_mark.z > 0.5 ? ${GREEN} : ${rgb('#7d889a')}, cov(abs(b + 1.0) - 1.0));
+            // a cross of hairlines, and in its middle a small car: each wheel green, amber, red, or grey without a value
+            vec2 c = q - vec2(0.0, 17.0), w = vec2(abs(c.x) - 11.0, abs(c.y) - 11.0); float b = box(c, vec2(9.0, 23.0), 6.5), l = c.y < 0.0 ? (c.x < 0.0 ? u_mark.x : u_mark.y) : (c.x < 0.0 ? u_mark.z : u_mark.w);
+            acc = over(acc, vec3(1.0), 0.20 * cov(min(max(abs(c.x) - 0.6, abs(abs(c.y) - 48.0) - 16.0), max(abs(c.y) - 0.6, abs(abs(c.x) - 62.0) - 28.0))));
+            acc = over(acc, l > 2.5 ? ${rgb('#5b5957')} : l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : ${rgb('#43d13a')}, cov(box(w, vec2(2.2, 5.0), 1.5)));
+            acc = over(acc, ${rgb('#a7a29c')}, cov(b)); acc = over(acc, ${rgb('#15171b')}, cov(min(box(c - vec2(0.0, -9.0), vec2(6.0, 3.6), 2.0), box(c - vec2(0.0, 13.0), vec2(5.6, 2.6), 2.0))));
         } else if (u_kind > 2.5) {
             acc = frost(acc, box(p - vec2(u_place.y + u_place.z * 0.5, ${f(K.y + K.h / 2)}), vec2(u_place.z * 0.5, ${f(K.h / 2)}), ${f(K.r)}), (p.y - ${f(K.y)}) / ${f(K.h)});
             vec2 t = p - vec2(u_place.y + ${f(K.pad)}, ${f(K.y + K.pad)});

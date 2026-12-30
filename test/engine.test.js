@@ -281,6 +281,20 @@ module.exports = {
         hot(true); r.run(29000, 60, 'D'); assert.strictEqual(oil(), 102); r.run(2000, 60, 'D'); assert.strictEqual(oil(), null, 'it has answered before: now the value is lost'); assert.ok(eng._snap(r.now()).speed > 50);
         hot(); r.run(200, 60, 'D'); assert.strictEqual(oil(), 102, 'and back at once'); const n = asked.filter((k) => k === 'temps').length; r.run(30000, 60, 'D'); assert.ok(asked.filter((k) => k === 'temps').length - n <= 3, 'not again and again');
     },
+    'Luma held up for a moment does not hand the cluster to BMW; a speed that really stops does'() {
+        const r = rig(), eng = r.eng; r.show(); r.run(1500, 60, 'D'); assert.strictEqual(eng.decision.show, true);
+        r.go(1800); assert.strictEqual(eng.decision.show, true, 'it was Luma that stood still'); r.run(2000, 60, 'D'); assert.strictEqual(eng.decision.show, true);
+        r.go(1800); for (let i = 0; i < 8; i++) r.go(100); assert.strictEqual(eng.decision.show, false, 'and still no word from the car');
+        const q = rig(); q.show(); q.run(1000, 60, 'D'); for (let i = 0; i < 12; i++) q.go(100); assert.strictEqual(q.eng.decision.show, false);
+    },
+    'a refused layer: a new connection after a moment, and not again and again'() {
+        const r = rig(), eng = r.eng; r.show(); r.run(1500, 60, 'D'); const first = eng.out, bad = (o) => { o.state = () => ({ link: 'ready', target: 'idle', layerError: 'no memory', quarantine: '' }); };
+        bad(first); r.run(1000, 60, 'D'); assert.strictEqual(eng.out, first); r.run(1000, 60, 'D'); assert.ok(eng.out !== first && first.stopped); r.run(1500, 60, 'D'); assert.strictEqual(eng.decision.show, true, 'the design is there');
+        const second = eng.out; bad(second); r.run(3000, 60, 'D'); assert.strictEqual(eng.out, second, 'the next one waits longer'); r.run(3000, 60, 'D'); assert.notStrictEqual(eng.out, second);
+    },
+    'no driving mode for a moment, or one it does not know: the design stays'() {
+        const r = rig(), eng = r.eng; r.show(); r.run(1500, 60, 'D'); r.feed(FES, 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: 0 }); r.run(3000, 60, 'D'); assert.strictEqual(eng.decision.show, true); assert.strictEqual(eng.design, 'mtrack');
+    },
     'the clock going back does not stretch a BC peek'() {
         const { Peek } = require(A + 'mt_bc');
         const p = new Peek();

@@ -176,7 +176,7 @@ module.exports = {
         const run = (ms) => { for (let i = 0; i < ms; i += 100) { t += 100; feed(IF + 'vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: 6000 }); feed(IF + 'vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 8000 }); feed(IF + 'drivingexcitement.FES', 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: 4 }); eng._tick(); } };
         run(1500); const o = outs[outs.length - 1], page = () => eng.status().vista.page, press = () => { eng.simulateBc(); run(100); return page(); };
         assert.deepStrictEqual([eng.design, o.o.theme.id, o.shown, page(), eng.status().petrol, o.petrol], ['vista', 'vista', true, 'trip', true, true], 'no phone map and no tires: the trip; nothing electric: petrol');
-        assert.deepStrictEqual([press(), press(), press()], ['clean', 'media', 'tpms']);
+        assert.deepStrictEqual([press(), press(), press(), press(), press(), press()], ['media', 'tpms', 'trip', 'clean', 'media', 'tpms'], 'every page has its turn');
         const eff = (d, r) => feed(IF + 'drivingexcitement.Efficiencytainment2', 'statusPowerRelativHybrid', { list: [{ displayActualValuePowerRelativeDrivingElectric: d, displayActualValuePowerRelativeRecuperation: r }] });
         eff(0, 0); run(100); assert.strictEqual(eng.petrol(), true, 'a plain zero proves nothing'); eff(30, 0); run(100); assert.deepStrictEqual([eng.petrol(), v._electric, o.petrol, o.view.texts.power.text], [false, true, false, '30%']);
         v.powertrain = 'petrol'; run(100); assert.strictEqual(o.view.texts.power.text, ''); assert.strictEqual(o.view.uniforms.arc.u_zero[0], 0); v.powertrain = 'auto';

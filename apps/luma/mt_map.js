@@ -102,7 +102,13 @@ class MapWatch {
         if (this.why && drawn && sent !== this.badSent) { this.badSent = sent; if (++this.moved >= (this.why === 'stuck' ? 2 : 1)) this._say('', now); }
     }
     update(now, s) {
-        if (!s.live) { if (this.since !== null && !this.why) this.reset(); return !this.why; }
+        if (!s.live) {
+            // its page was left: after a while a map that was gone or stuck may be tried again
+            if (this.liveAt === undefined || now < this.liveAt) this.liveAt = now;
+            if (this.since !== null && (!this.why || now - this.liveAt > AGAIN_MS)) this.reset();
+            return !this.why;
+        }
+        this.liveAt = now;
         if (this.since === null || now < this.since) { this.reset(); this.since = this.sentAt = now; }
         const moves = typeof s.kmh === 'number' && s.kmh >= MOVING_KMH;
         if (!moves) this.movingAt = null; else if (this.movingAt === null) this.movingAt = now;

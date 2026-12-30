@@ -28,12 +28,15 @@ class BcButton {
         this.lastClick = -1e12;
         this.clicks = 0;
         this.lastSource = null;
+        this.stalkWorks = false;   // it has reported a click
+        this.lone = 0;
     }
     _click(now, source) {
         const since = now - this.lastClick;
         // the stalk itself saw both presses: only its own bounce is none. Anything else this soon is the same click again
         if (since < (source === 'stalk' && this.lastSource === 'stalk' ? C.TIMING.bcBounceMs : this.debounce)) return false;
         this.lastClick = now;
+        if (source === 'stalk') { this.stalkWorks = true; this.lone = 0; }
         this.clicks++;
         this.lastSource = source;
         return true;
@@ -55,6 +58,9 @@ class BcButton {
         if (!this.selSeen) { this.selSeen = true; this.selBase = id; return false; }
         if (id === this.selBase) return false;
         this.selBase = id;
+        // a stalk that works says every press by itself: the cluster's own page may change late, and would count the same press twice
+        // (three changes in a row without a word from the stalk: it has gone quiet, and the page counts again)
+        if (this.stalkWorks) { if (now - this.lastClick < 2500) return false; if (++this.lone < 3) return false; this.stalkWorks = false; }
         return this._click(now, 'selection');
     }
     available() { return this.stalkSeen || this.selSeen; }

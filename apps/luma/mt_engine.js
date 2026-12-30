@@ -106,6 +106,7 @@ class Engine extends EventEmitter {
         this.ccMsgKey = undefined; // the last newCCMessage value (a re-read of the same one is not new)
         this.heldUntil = null;
         this.lastMode = undefined;
+        M.moveOn(this.settings);
         this.started = 0;
         this.lastTick = 0;
         this.lastArm = 0;
@@ -145,7 +146,7 @@ class Engine extends EventEmitter {
         // the Glass Wing, Apex and Vista read the song and the next turn from it too
         if (this.mer || !this.source || !M.uses(this.get, ['meridian', 'glass', 'apex', 'vista', 'brackets'])) return;
         this.mer = new MeridianCore({ log: this.log, settings: this.settings, signals: this.source, guard: this.guard.guard,
-            clock: () => this.tele.get('clock'), mapLive: () => this.design === 'vista' && !!(this.out && (this.out.mapHeld || this.out.mapLive)),
+            clock: () => this.tele.get('clock'), mapFps: () => this.mapFps(), mapLive: () => this.design === 'vista' && !!(this.out && (this.out.mapHeld || this.out.mapLive)),
             electric: () => (this.petrol() ? null : { soc: this.tele.get('soc'), rangeKm: this.tele.get('evRangeKm') }) });
         this.mer.start();
     }
@@ -341,7 +342,7 @@ class Engine extends EventEmitter {
     }
 
     /** The next page of a design that has them. A petrol car has no power flow. */
-    _press() { return this[this.design].press(this._mapPlaying(), this.petrol() ? 'power' : null); }
+    _press() { return this[this.design].press(this._mapPlaying() && !this.mapWatch.why, this.petrol() ? 'power' : null, this._first(this.design)); }
     /** The page a design opens on. */
     _first(design) { const p = this.get(PAGED[design].first) || 'map'; return p === 'power' && this.petrol() ? 'gear' : p; }
 
@@ -354,7 +355,7 @@ class Engine extends EventEmitter {
         if (key === 'brkCenter') this.brackets.reset();
         if (key === 'powertrain' && this.apex.want === 'power') this.apex.reset();
         if (key === 'glassCenter') this.glass.reset();      // the page chosen now, not the one the button went to before
-        if (key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) { this._meridian(); this.ready = false; this.steps = null; }
+        if (key === 'oneTheme' || key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) { this._meridian(); this.ready = false; this.steps = null; }
         // Horizon's accent is in its layers and shaders: made again, at once
         if (key === 'merAccent' && this.out && this.out.meridian) { this.out.stop(); this.out = null; }
         if (key === 'bcMode') this.peek.cancel();
@@ -373,7 +374,8 @@ class Engine extends EventEmitter {
 
     _state(now) {
         const t = this.tele, get = this.get;
-        const mode = t.get('mode');
+        // no mode for a moment, or one it does not know: the last one holds. BMW's cluster would flash up in between
+        const mode = t.get('mode') !== null ? t.get('mode') : this.lastMode || null;
         // "BMW display now" lasts until the driver picks another mode: a mode missing for a moment is no change
         if (mode !== null && mode !== this.lastMode) {
             if (this.lastMode !== undefined && this.restoreOn) { this.restoreOn = false; this.log.info('drive mode changed: BMW display restore ends'); }
@@ -384,7 +386,7 @@ class Engine extends EventEmitter {
         // stays what it was, or what COMFORT has, the mode a car starts in. A moment more, until the mode comes.
         const merOff = this.mer !== null && this.mer.carOff();
         if (merOff) this.merTill = now + 5000;
-        if (mode === null && get('followMode') !== false && num(this.merTill) && now < this.merTill && this.merTill - now <= 5000
+        if (mode === null && !(M.themeFor(null, get).why === 'fixed') && num(this.merTill) && now < this.merTill && this.merTill - now <= 5000
             && (this.design === 'meridian' || M.themeFor('comfort', get).theme === 'meridian')) th = { theme: 'meridian', why: 'mode' };
         if (th.theme === 'meridian' && !this.mer) this._meridian();
         if (th.theme === 'meridian' && !this.mer) th = { theme: 'factory', why: th.why };
@@ -434,8 +436,9 @@ class Engine extends EventEmitter {
             target: o.target,
             heldUntil: this.heldUntil,
             // a value the car marks invalid releases after a blink (not after the staleness timeout)
-            speedAt: rest ? now : this._goodAt('speed', now),
-            rpmAt: rest ? now : this._goodAt('rpm', now),
+            // (held up itself, Luma has not read the car's last words yet: that time does not count against them)
+            speedAt: rest ? now : this._heard('speed', now),
+            rpmAt: rest ? now : this._heard('rpm', now),
             speedStaleMs: get('speedTimeout'),
             lastErrorAt: this.guard.lastErrorAt(),
             demo: !!(this.demo || this.test),
@@ -447,6 +450,7 @@ class Engine extends EventEmitter {
         };
     }
 
+    _heard(key, now) { const at = this._goodAt(key, now); return at === null || !this.late ? at : Math.min(now, at + this.late.ms); }
     /** When speed or rpm was last good; null: the car calls it invalid, for longer than a blink. With the engine off rpm is 0 and may come but once. */
     _goodAt(key, now) {
         const t = this.tele, at = t.validAt(key);
@@ -461,7 +465,8 @@ class Engine extends EventEmitter {
     }
     _work() {
         const now = this.now();
-        const dt = this.lastTick ? (now - this.lastTick) / 1000 : 0.033;
+        const dt = this.lastTick ? (now - this.lastTick) / 1000 : 0.033, gap = this.lastTick ? now - this.lastTick : 0;
+        if (gap >= T.lateMs && gap < 3000) this.late = { ms: gap, till: now + T.lateMs }; else if (this.late && (now > this.late.till || now < this.late.till - T.lateMs)) this.late = null;
         this.lastTick = now;
         this.ticks++;
         // keep speed and rpm fresh: the car notifies only on change
@@ -479,6 +484,12 @@ class Engine extends EventEmitter {
         const d = this.decision = this.sup.decide(s, now);
         // the design before: only while nothing but the new one's start is awaited, and only for a moment (its speed stands still)
         if (this.leaving && ((!d.show && d.reason !== 'hold' && d.reason !== 'starting') || now < this.leaving.at || now - this.leaving.at > T.leaveMs || this.leaving.out.link !== 'ready')) this._left();
+        // a part of the theme refused (its forerunner's memory may not have been free yet): a new connection makes it anew, else the car stays with BMW's
+        if (this.out && !this.out.meridian && d.reason === 'layerError') {
+            const f = this.refused || (this.refused = { at: null, wait: T.refusedMs, last: now });
+            f.last = now; if (f.at === null || now < f.at) f.at = now;
+            if (now - f.at >= f.wait) { this.log.warn('a layer was refused: a new connection'); this.out.stop(); this.out = null; f.at = now; f.wait = Math.min(f.wait * 3, 60000); this.sup.swapAt = null; }
+        } else if (this.refused) { this.refused.at = null; if (d.show && now - this.refused.last > 60000) this.refused = null; }
         // the connection: closed for off / kill / error trip, else kept (hidden layers stay loaded)
         if (d.close) {
             if (this.out) { this.out.stop(); this.out = null; this.log.info('renderer connection closed: ' + d.reason); }
@@ -495,6 +506,7 @@ class Engine extends EventEmitter {
             if (this.design === 'apex') this._apexRows();
             // Vista's right wing may change its row with this very view: its words are drawn first
             const early = this.design === 'vista' ? this._view(now, dt) : null;
+            if (this.out.shown && this.out.stale && this.get('watchdog') !== false && this.out.stale(this.design === 'apex' ? this.apexGet : this.design === 'vista' ? this.vistaGet : this.get)) { this.out.watchdog(true, true, T.artHoldMs); this.lastArm = now + T.artHoldMs / 2; }
             this.out.sheets(this.design === 'apex' ? this.apexGet : this.design === 'vista' ? this.vistaGet : this.get);
             this.out.setPreload(this.get('preload') !== false);
             if (this.out.hostMap) {
@@ -514,7 +526,7 @@ class Engine extends EventEmitter {
             this.out.setShown(d.show && !this.test);
             if (this.leaving && d.show) this._left();
             const paused = this.wdPauseUntil && now < this.wdPauseUntil && this.wdPauseUntil - now <= 4000;
-            if (d.show && !paused && this.get('watchdog') !== false && now - this.lastArm >= T.watchdogArmMs) { this.out.watchdog(true); this.lastArm = now; this._count(1, now); }
+            if (d.show && !paused && this.get('watchdog') !== false && (now - this.lastArm >= T.watchdogArmMs || now < this.lastArm - T.artHoldMs)) { this.out.watchdog(true); this.lastArm = now; this._count(1, now); }
         }
         if (this.leaving && this.get('watchdog') !== false) this.leaving.out.watchdog(true);
         else this._prepare(now);
@@ -695,12 +707,15 @@ class Engine extends EventEmitter {
             demo: !!this.demo, night, get: this.get });
     }
 
+    /** The phone map's pictures a second, as chosen. */
+    mapFps() { const n = Number(this.get('mapRate')); return C.MAP_RATES.indexOf(n) >= 0 ? n : C.MAP_RATES[0]; }
     /** Whether the phone's map is drawn in its window, and moves (MapWatch). Its account is asked for only while a page shows it. */
     _mapLive(now) {
         const out = this.out, w = this.mapWatch, held = !!(out && out.mapLive);
         const good = w.update(now, { live: held && out.shown !== false, kmh: this.tele.get('speed') });
         if (held && out.ask && (this.mapAskAt === undefined || now - this.mapAskAt >= w.askMs() || now < this.mapAskAt)) { this.mapAskAt = now; out.ask(); }
         if (held && out.hostAgain && w.again(now)) { this.log.info('phone map asked for anew'); out.hostAgain(); }
+        if (out && out.mapRate) out.mapRate(held ? this.mapFps() : C.MAP_FPS);
         return (this.mapGood = held && good);
     }
 
@@ -831,7 +846,7 @@ class Engine extends EventEmitter {
             showing: d.show && !own, reason: d.reason, reasonText: own ? 'BMW\'s gauges are showing: ' + own : Gd.REASONS[d.reason] || d.reason,
             design: this.design, meridian: this.mer ? this.mer.report(this.design === 'meridian' ? this.out : null) : null,
             reasonDetail: d.reason === 'layerError' && o ? o.layerError : '',
-            mode: this.tele.get('mode'), theme: M.themeFor(this.tele.get('mode'), this.get).theme,
+            mode: this.tele.get('mode') || this.lastMode || null, theme: M.themeFor(this.tele.get('mode') || this.lastMode || null, this.get).theme,
             demo: !!this.demo, test: this.test, restore: this.restoreOn, parked: this._parked(),
             renderer: o, signals: sigs,
             // fresh as each is meant to be: speed and rpm by their guard timeouts, the tyres by their 10 s reads

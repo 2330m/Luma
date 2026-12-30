@@ -1,5 +1,21 @@
 # Changelog
 
+## Luma 2.11.0, test bench (2026-12-29)
+
+On the branch `test-bench` only.
+
+- **The phone's map no longer freezes and then turns into BMW's map,** in all six designs. When the phone's pictures stop while its connection stands, Maps on cluster keeps the last
+  picture for up to a minute, then takes it off, and still says that there is a map: Luma's window stayed open, onto BMW's own. Luma now asks the cluster renderer what it really draws. A map
+  that stands still for 6 s while the car moves, or that is no longer drawn, closes its window: another page shows, the map is asked for anew, and it comes back once it moves.
+- **A smoother phone map.** Luma held it to 15 pictures a second; a phone sends 15 to 21, so some were dropped unevenly. While a page shows it, it now gets up to 30 (Horizon's large picture 20).
+  *Display > Phone map: how smooth* goes back to 20 or 15 if the gauges lag.
+- **Less sent to the cluster:** running digits are written ten times a second at most, needles, speed and gear at once as before; the safety fade is renewed every 0.3 s instead of 0.2 s.
+- **Values that stop coming** (oil, coolant, boost, tires, fuel) are asked for, and become a dash if a car that answers such questions stays silent.
+- **Brackets, the track page with the forged shape:** a grey fill with a white line and a red needle, a little brighter from 4,500 to 6,000 revs, and the same on the two corner gauges; slim slanted
+  scales; the tires round a small car; a finer G meter with its two figures; the phone's map in the left or the right wing with the next turn, never in both.
+- **Every value is held to the range it can have;** what is no number is a dash.
+- Not in a car yet.
+
 ## Luma 2.10.1 (2026-12-29)
 
 - **The track page with the forged brackets:** both brackets show the revs, with their numbers along the inner edge; the limit's sign stands under the bars, and in the g meter's place are the

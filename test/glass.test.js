@@ -127,6 +127,12 @@ module.exports = {
         assert.deepStrictEqual([1, 2, 3, 4].map(() => p.press(false)), ['trip', 'media', 'tpms', 'trip']);
         assert.deepStrictEqual([1, 2, 3].map(() => p.press(true)), ['media', 'map', 'tpms']);
         p.reset(); assert.strictEqual(p.wanted('trip'), 'trip');
+        // every page has its turn in every design, whichever could not come: without a map, with one that never gets there, without tires
+        [[undefined, 'trip'], [require(A + 'mt_apex_state').CENTERS, 'speed'], [require(A + 'mt_vista_state').CENTERS, 'trip'], [require(A + 'mt_brackets_state').CENTERS, 'vehicle']].forEach((x) => [true, false].forEach((phone) => [true, false].forEach((tires) => {
+            const q = new S.Pages(x[0], x[1]), first = 'map', seen = {}; let t = 0; const u = () => { t += 100; return q.update(t, first, phone, false, tires); }; for (let i = 0; i < 40; i++) u();
+            for (let i = 0; i < q.list.length + 1; i++) { const was = u(); q.press(phone, null, first); for (let k = 0; k < 30; k++) u(); if (q.want !== 'map') assert.notStrictEqual(u(), was, 'a press does something'); seen[u()] = 1; }
+            q.list.filter((p) => p !== 'map').forEach((p) => assert.ok(seen[p], p + ' of ' + q.list + ' ' + phone + ' ' + tires));
+        })));
     },
     'the turn over the map, in words; none without a route or on another page'() {
         assert.strictEqual(S.turnText({ icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' }), '0.4 mi · Right on Harbor Ave');

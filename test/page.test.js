@@ -57,7 +57,7 @@ module.exports = {
         assert.strictEqual(Object.keys(at).length, 1); r.draw('display'); assert.ok(r.spots['set:merSpeedUnit'] && r.spots['set:blackLevel']); r.end();
     },
     'every setting has a place on one of the pages'() {
-        const r = rig(), seen = {}; TABS.forEach((tab) => { r.draw(tab); Object.keys(r.spots).forEach((k) => { seen[k.replace('set:', '')] = 1; }); }); seen.enabled = 1;
+        const r = rig(), seen = {}; TABS.forEach((tab) => { r.draw(tab); Object.keys(r.spots).forEach((k) => { seen[k.replace('set:', '')] = 1; }); }); seen.enabled = seen.followMode = seen.fixedTheme = 1;      // the last two: only read from what an older version saved
         app.settings.forEach((s) => assert.ok(seen[s.key], s.key)); r.end();
     },
     'art sheets are a multiple of four pixels wide: any other width arrives slanted on the car\'s cluster'() {

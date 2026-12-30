@@ -45,7 +45,7 @@ module.exports = {
         S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.LOWS.forEach((low) => S.DIALS.forEach((dial) => {
             const v = B.build({ signals: Vs.signalsOf({}, { rpm: null }), page, get: (k) => ({ _petrol: petrol, brkLowL: low, brkLowR: low, brkDial: dial })[k] });
             words(v).forEach((w) => assert.ok(!/\d/.test(w) || (page === 'track' && /^([0246]|RPM × 1000|psi · °F)$/.test(w)), page + ': ' + w)); assert.strictEqual(v.uniforms.mid.u_rev[0], page === 'track' ? -2 : -1); assert.ok(v.texts.speed.text === '–' && v.texts.rpm.text === '–' && v.texts.gear.text === '–');
-            assert.deepStrictEqual([v.uniforms.speedo.u_val[0], v.uniforms.revs.u_val[0], v.uniforms.left.u_ring[0], v.uniforms.right.u_ring[0], v.uniforms.left.u_bars[1], v.uniforms.right.u_mark[2], v.uniforms.sign.u_kind[0], v.uniforms.pills.u_song[0]], [-1, -1, -1, -1, -1, 0, 0, 0]);
+            assert.deepStrictEqual([v.uniforms.speedo.u_val[0], v.uniforms.revs.u_val[0], v.uniforms.left.u_ring[0], v.uniforms.right.u_ring[0], v.uniforms.left.u_bars[1], page === 'track' ? v.uniforms.right.u_mark[2] - 3 : v.uniforms.right.u_mark[2], v.uniforms.sign.u_kind[0], v.uniforms.pills.u_song[0]], [-1, -1, -1, -1, -1, 0, 0, 0]);
             Object.keys(v.uniforms).forEach((l) => Object.keys(v.uniforms[l]).forEach((u) => v.uniforms[l][u].forEach((x) => assert.ok(typeof x === 'number' && isFinite(x), l + '.' + u))));
         }))));
     },

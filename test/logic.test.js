@@ -149,6 +149,10 @@ module.exports = {
         assert.strictEqual(M.themeFor('sport', settings({ modeSport: 'nonsense' })).theme, 'meridian');
         assert.strictEqual(M.usesMeridian(g), true);
         assert.strictEqual(M.usesMeridian(settings({ followMode: false, fixedTheme: 'mtrack' })), false);
+        // one theme for every mode, also while the car says no mode; and a choice saved before there was that setting
+        M.SLOTS.concat(null).forEach((m) => assert.deepStrictEqual(M.themeFor(m, settings({ oneTheme: 'vista', modeComfort: 'apex' })), { theme: 'vista', why: 'fixed' })); assert.strictEqual(M.themeFor('comfort', settings({ oneTheme: 'off', modeComfort: 'apex' })).theme, 'apex');
+        assert.strictEqual(M.uses(settings({ oneTheme: 'vista' }), ['meridian']), false);
+        const v = { followMode: false, fixedTheme: 'glass', oneTheme: 'off' }, st = { get: (k) => v[k], set: (k, x) => { v[k] = x; } }; M.moveOn(st); M.moveOn(st); assert.deepStrictEqual([v.oneTheme, v.followMode], ['glass', true]);
     },
     'format: dashes for missing values'() {
         assert.strictEqual(F.speed(null), '--');

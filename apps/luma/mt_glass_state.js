@@ -174,15 +174,19 @@ class Pages {
     constructor(list, last) { this.list = list || CENTER_WIDGETS; this.last = last || 'trip'; this.want = null; this.liveAt = null; this.shown = 'map'; this.stay = null; }
     /** Back to the page chosen in the settings. */
     reset() { this.want = null; this.liveAt = null; this.stay = null; }
-    /** The BC button: the next page; the map only while a phone sends one, and never `without`. */
-    press(playing, without) {
-        const list = this.list.filter((p) => (p !== 'map' || playing) && p !== without);
-        // on the way to the map already: the page after it, not the map again
-        const from = this.stay ? 'map' : this.shown;
-        this.want = list[(list.indexOf(from) + 1) % list.length];
-        this.stay = this.want === 'map' && from !== 'map' ? { page: from, at: null } : null;
-        if (!this.stay) this.shown = this.want;
-        return this.want;
+    /**
+     * The BC button: the page after the one that was asked for, so that every page has its turn also when one of them could not come (a map
+     * that is not there shows the tires, and the step after it is still the one after the map). A page that would look like the one there
+     * now is passed over; the map comes only while a phone sends one, and never `without`. first: the page the design opens on.
+     */
+    press(playing, without, first) {
+        const L = this.list, n = L.length, asked = this.stay ? 'map' : this.want || first, from = L.indexOf(asked) >= 0 ? asked : this.shown;
+        let next = this.shown;
+        for (let i = 1; i <= n; i++) { const p = L[(L.indexOf(from) + i) % n]; if (p !== without && (p !== 'map' || playing) && p !== this.shown) { next = p; break; } }
+        this.want = next;
+        this.stay = next === 'map' ? { page: this.shown, at: null } : null;
+        if (!this.stay) this.shown = next;
+        return next;
     }
     wanted(first) { return this.want || first; }
     wantsMap(first, playing) { return this.wanted(first) === 'map' && !!playing; }

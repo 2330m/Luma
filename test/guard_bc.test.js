@@ -102,7 +102,8 @@ module.exports = {
         b.feedStalk(0, 0); b.feedSelection(5, 0);
         [1000, 1400, 1800].forEach((t, i) => { b.feedStalk(0x40, t); got.push(b.feedStalk(0, t + 100)); got.push(b.feedSelection(6 + i, t + 320)); });
         assert.deepStrictEqual(got, [true, false, true, false, true, false]);
-        b.feedStalk(0x40, 1950); assert.strictEqual(b.feedStalk(0, 1990), false, 'a bounce'); assert.strictEqual(b.feedSelection(20, 4000), true); b.feedStalk(0x40, 4050); assert.strictEqual(b.feedStalk(0, 4150), false, 'the page came first: the same press');
+        b.feedStalk(0x40, 1950); assert.strictEqual(b.feedStalk(0, 1990), false, 'a bounce'); assert.strictEqual(b.feedSelection(20, 3200), false, 'the same press, late: a page would be passed over');
+        const c = new BcButton(); c.feedStalk(0, 0); c.feedSelection(5, 0); assert.strictEqual(c.feedSelection(20, 4000), true); c.feedStalk(0x40, 4050); assert.strictEqual(c.feedStalk(0, 4150), false, 'the page came first: the same press');
     },
     'BC button: selection changes count, deduplicated with the stalk'() {
         const b = new BcButton();
@@ -111,8 +112,8 @@ module.exports = {
         b.feedStalk(0x40, 1000);
         assert.strictEqual(b.feedStalk(0, 1100), true);
         assert.strictEqual(b.feedSelection(6, 1300), false);     // the same press, seen twice
-        assert.strictEqual(b.feedSelection(7, 3000), true);
-        assert.strictEqual(b.clicks, 2);
+        assert.deepStrictEqual([b.feedSelection(7, 6000), b.feedSelection(8, 9000), b.feedSelection(9, 12000), b.feedSelection(10, 15000)], [false, false, true, true], 'the stalk has gone quiet: the page counts again');
+        assert.strictEqual(b.clicks, 3);
         assert.strictEqual(b.feedSelection(null, 4000), false);
     },
     'BC peek runs for its time'() {

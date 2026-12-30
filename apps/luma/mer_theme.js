@@ -85,7 +85,7 @@ class Theme {
     this.accent = this.o.accent ? of(this.o.accent) : C.copper; this.hosted = ''; this.openAt = -1e9; this.spot = MAP; this.mapper = { at: 0, there: true }; this.map = null; this.mapAt = -1e9; this.message = false; this.messageAt = 0; this.hole = false;
     this.last = { n: null, fast: false, three: false, over: false, rpm: 0, near: 0, fill: -1, dx: 0 }; this.V = null; this.e = new Fade(0); this.open = false; this.up = new Fade(0); this.loud = false; this.beat = false;
     this.play = null; this.warm = null; this.states = new Map(); this.there = 0; this.onAt = 0; this.left = false; this.gearAt = 0; this.kept = null; this.cut = false;      // cut: BMW has taken the screen back in the middle of the welcome. play: the light, { name: 'in' or 'out', at: when it began, 0 while it waits }
-    this.watch = new MapWatch({ log: o.log }); this.moves = true;
+    this.watch = new MapWatch({ log: o.log }); this.moves = true; this.others = 15;
     const cr = this.cr = new ClusterRender(o.app, o.socket);
     cr.on('ready', () => {
       this.ready = true; this.dark = false; this.readyAt = mono(); this.rival = null; this.askedAt = -1e9; this.missing = ['texts', 'values', 'cuts', 'curves', 'hostLayers', 'hostLayout'].filter((k) => !cr[k]).join(', ');
@@ -514,6 +514,8 @@ class Theme {
     this.fade(this.G.flake, !cold || this.last.over || V.off ? 0 : 1, this.last.over ? 180 : 600);
   }
 
+  /* how many of the map's pictures a second the design leaves it */
+  rate(n) { if (n !== this.others) { this.others = n; this.cr.set(this.lamp.ref, { others_fps: n }); } }
   /* whether the picture in the window is really drawn, and moves while the car does (mt_map.js, MapWatch). kmh: the car's speed */
   look(now, kmh) {
     this.moves = this.watch.update(now, { live: this.live && this.shown, kmh });

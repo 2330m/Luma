@@ -65,6 +65,10 @@ const TIMING = {
     ccWaitMs: 10000,         // at start, wait at most this long for the Check Control list
     ccReadMs: 1500,          // ... or this long after its interface subscribed (an empty list may never come)
     heldBackoffMs: 10000,    // BMW took the panel: ask again after this
+    artStepMs: 25, artHoldMs: 2500,        // still art drawn while the design shows: one piece a tick, and the fade is held off this long meanwhile
+    groundMs: 500,           // one ground waits at most this long for the next one
+    lateMs: 400,             // Luma itself was held up this long: what the car said meanwhile is still on its way
+    refusedMs: 1500,         // a layer refused: a new connection after this long, then three times as long, a minute at most
     rpmTextMs: 100, valueTextMs: 250,      // a number that runs is written again at most this often (speed and gear at once; bars and needles as they come): every write goes before the map's pictures
     watchdogArmMs: 300, watchdogHoldMs: 900, watchdogFadeMs: 40,
     textArmMs: 1500, textHoldMs: 2500, restArmMs: 7000, restHoldMs: 9000,
@@ -97,7 +101,8 @@ function stripWindow(get) {
     return [at - 190, 648, 190 + g.w, 72];
 }
 
-/** The phone's map, pictures a second while Luma shows (15 is the least the service takes). */
-const MAP_FPS = 15;
+/** The phone's map, pictures a second at most. While a page of Luma shows it: the setting mapRate. A phone sends 15 to 21 of them, so a limit of 15
+ *  drops one here and there, and the map stutters. While none does (it may be on the head-up display): the least the service takes. */
+const MAP_FPS = 15, MAP_RATES = [30, 20, 15], MAP_WIDE_FPS = 20;      // MAP_WIDE_FPS: at most, for Horizon's picture, twice as large
 
-module.exports = { MAP_FPS, stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };
+module.exports = { MAP_FPS, MAP_RATES, MAP_WIDE_FPS, stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };

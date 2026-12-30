@@ -119,12 +119,15 @@ class ClusterOut extends EventEmitter {
         this.retired = false;
         this.hidden = [];        // layers with nothing to draw in this view: they cost nothing then
         this.lastView = null;    // the view last sent
+        this.staying = null;     // a ground that waits for the next one: _stay()
+        this.paintJob = null;
         this.held = false;       // a number of it still waits to be written
         this.hosted = null;      // the map slot asked for
         this.mapLive = false;    // cluster-render draws the map there now
         this.mapHeld = false;    // it is ours, drawn or kept hidden
         this.mapSeen = true;
         this.hostRefused = false;   // refused: not asked again on this connection
+        this.fps = C.MAP_FPS;       // the map's pictures a second now
     }
 
     start() {
@@ -287,26 +290,42 @@ class ClusterOut extends EventEmitter {
         });
     }
 
-    /** Draws and sends the static art, once a connection, and again when the chosen gauges or cards change. get: the settings. */
+    /** Whether sheets() has something to draw. */
+    stale(get) {
+        const g = get || (() => undefined), t = this.theme;
+        return !!this.cr && ((!!t.PICTURES && this.paintKey !== t.paintKey(g)) || this.sheetKey !== (t.artKey ? t.artKey(g) : 'drawn'));
+    }
+    /**
+     * Draws and sends the static art, once a connection, and again when the chosen gauges or cards change. get: the settings. While the
+     * theme shows, one piece a call once a piece took more than artStepMs: a head unit is ten times slower than a computer, and all of them
+     * at once would hold up the needles, the speed and the watchdog, so that BMW's cluster flashed up at every change of a widget.
+     */
     sheets(get) {
-        const key = this.theme.artKey ? this.theme.artKey(get || (() => undefined)) : 'drawn';
+        const g = get || (() => undefined), key = this.theme.artKey ? this.theme.artKey(g) : 'drawn';
         if (!this.cr) return;
-        const paint = this.theme.PICTURES ? this.theme.paintKey(get || (() => undefined)) : null;
+        const from = Date.now(), enough = () => this.shown && Date.now() - from >= C.TIMING.artStepMs;
+        const paint = this.theme.PICTURES ? this.theme.paintKey(g) : null;
         if (paint !== null && this.paintKey !== paint) {
-            const P = this.theme.PICTURES, done = this.theme.painted(get);
+            // each part by itself first (a design keeps what it has drawn): then they are there to be sent together
+            if (this.shown && this.theme.paintSteps) {
+                if (!this.paintJob || this.paintJob.key !== paint) this.paintJob = { key: paint, steps: this.theme.paintSteps(g) };
+                while (this.paintJob.steps.length) { this.paintJob.steps.shift()(); if (enough()) return; }
+            }
+            const P = this.theme.PICTURES, done = this.theme.painted(g);
             // a layer waits until all its pictures are there: one that comes later starts black
             Object.keys(P).forEach((k) => { if (done[k] || this.paintKey === null) this.cr.pixels(this.refs['picture:' + k], null, done[k] || Buffer.alloc(P[k].w * P[k].h * 4)); });
-            this.paintKey = paint;
+            this.paintKey = paint; this.paintJob = null;
+            if (enough()) return;
         }
         if (this.sheetKey === key) return;
         // a theme that says which of its sheets a choice changes (artKeys) has only those drawn and sent again
-        const own = this.theme.artKeys || {};
-        Object.keys(this.theme.art).forEach((k) => {
-            const now = own[k] ? own[k](get || (() => undefined)) : key;
-            if (this.sheetKeys[k] === now) return;
+        const own = this.theme.artKeys || {}, todo = Object.keys(this.theme.art).filter((k) => this.sheetKeys[k] !== (own[k] ? own[k](g) : key));
+        for (let i = 0; i < todo.length; i++) {
+            const k = todo[i], now = own[k] ? own[k](g) : key;
             this.cr.pixels(this.refs['sheet:' + k], null, sheetData(this.theme, k, now, get));
             this.sheetKeys[k] = now;
-        });
+            if (i + 1 < todo.length && enough()) return;
+        }
         this.sheetKey = key;     // only once sent: a draw that throws is tried again next time
     }
 
@@ -332,7 +351,8 @@ class ClusterOut extends EventEmitter {
                 n++;
             });
         });
-        const hide = (view.hide || []).join(); if (hide !== this.hidden.toString()) { this.hidden = view.hide || []; this._visibility(); n++; }
+        const hide = (view.hide || []).join(); if (hide !== this.hidden.toString()) { this._stay(view.hide || []); this.hidden = view.hide || []; this._visibility(); n++; }
+        if (this.staying) { if (this._there()) { this.staying = null; this._visibility(); n++; } else this.held = true; }
         // a picture that came with the view (the song's cover); 0: none, the one there is not drawn
         Object.keys(view.pictures || {}).forEach((k) => {
             const p = view.pictures[k];
@@ -387,12 +407,24 @@ class ClusterOut extends EventEmitter {
         const gone = now - sent.at; return gone >= 0 && gone < (/^rpm/.test(name) ? C.TIMING.rpmTextMs : C.TIMING.valueTextMs);
     }
 
+    /**
+     * One ground takes over from another (the map's page has strips in the ground's place): the old one stays until the renderer draws the new
+     * one, or groundMs. For a moment without either, BMW's cluster would be seen.
+     */
+    _stay(next) {
+        const G = this.theme.EFFECTS.filter((e) => !e.z).map((e) => e.name), was = this.staying ? this.staying.old : G.filter((n) => this.hidden.indexOf(n) < 0), old = was.filter((n) => next.indexOf(n) >= 0), fresh = G.filter((n) => next.indexOf(n) < 0 && (this.hidden.indexOf(n) >= 0 || (this.staying && this.staying.fresh.indexOf(n) >= 0)));
+        this.staying = this.shown && old.length && fresh.length ? { old, fresh, at: this.now() } : null;
+    }
+    _there() {
+        const S = this.staying, age = this.now() - S.at;
+        return age < 0 || age >= C.TIMING.groundMs || (age >= 60 && S.fresh.every((n) => this.layerStates[n] && this.layerStates[n].state === 'shown'));
+    }
     _visibility() {
         if (!this.cr) return;
         this.theme.EFFECTS.concat(this.theme.TEXTS).forEach((l) => {
             const ref = this.refs[l.name];
             if (!ref) return;
-            const vis = this.shown && !this.test && this.hidden.indexOf(l.name) < 0;
+            const vis = this.shown && !this.test && (this.hidden.indexOf(l.name) < 0 || (!!this.staying && this.staying.old.indexOf(l.name) >= 0));
             const key = 'vis:' + l.name;
             if (this.sent[key] === vis) return;
             this.sent[key] = vis;
@@ -424,12 +456,12 @@ class ClusterOut extends EventEmitter {
      * animations fades the theme out and BMW's cluster shows. A KOMBI that plays none keeps the own value 1
      * (seen on a G01): then only the connection closing (crash, exit) removes the theme, at once.
      */
-    watchdog(arm, soon) {
+    watchdog(arm, soon, holdMs) {
         if (!this.cr || !this.alive || !this.features.values) return;
         const T = C.TIMING;
         if (arm) {
             this.aliveAnim = this.cr.animate(this.alive, { property: 'value', anim: this.aliveAnim || undefined,
-                keys: '0:1 ' + T.watchdogHoldMs + ':1 ' + (T.watchdogHoldMs + T.watchdogFadeMs) + ':0' });
+                keys: '0:1 ' + (holdMs || T.watchdogHoldMs) + ':1 ' + ((holdMs || T.watchdogHoldMs) + T.watchdogFadeMs) + ':0' });
             // text layers cannot follow the shared value: each one's colour gets a fade of its own, re-armed every second
             // (speed, gear and rpm often, the rest seldom: an iDrive 7 keeps every animation replaced, and once they are many makes all of them anew)
             const now = this.now(), all = soon || !this.restArmAt || now - this.restArmAt >= T.restArmMs || now < this.restArmAt;
@@ -483,6 +515,11 @@ class ClusterOut extends EventEmitter {
         } else this.cr.unhost('map');
     }
 
+    /** How many of the phone map's pictures a second the gauges leave it. */
+    mapRate(n) {
+        if (!this.cr || this.fps === n) return;
+        this.fps = n; this.theme.EFFECTS.forEach((e) => { if (this.refs[e.name]) this.cr.set(this.refs[e.name], { others_fps: n }); });
+    }
     /** Asks the service for its account of all layers: the event `account` follows. */
     ask() { if (this.cr && this.link === 'ready' && typeof this.cr.status === 'function') this.cr.status(); }
     /** The same slot asked for anew: Maps on cluster then makes its layer again, from its newest picture. */

@@ -34,12 +34,12 @@ const PAGED = ['glass', 'apex', 'vista', 'brackets'];
 const ROW = { y: 88, h: 40, pitch: 45, w: 372 }, SIDE = { x: CX + 790, w: 166, h: 44, gap: 6 };
 const RING_KEYS = ['ringLT', 'ringLB', 'ringRT', 'ringRB', 'ringWell', 'ringOutside', 'ringDial', 'ringNeedle', 'ringBezel', 'ringClock', 'ringElectric', 'powertrain'];
 /** What the Ring, the Glass Wing, Apex and Vista share. */
-const DISPLAY_KEYS = ['powertrain', 'ringGreen', 'bcMode', 'bcPeekSec', 'tankLitres', 'speedCal', 'clock24', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold'];
+const DISPLAY_KEYS = ['powertrain', 'mapRate', 'ringGreen', 'bcMode', 'bcPeekSec', 'tankLitres', 'speedCal', 'clock24', 'brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold'];
 const GLASS_KEYS = ['glassCenter', 'glassLT', 'glassLB', 'glassRT', 'glassRB', 'glassSub', 'glassColorL', 'glassColorR', 'glassCover', 'glassBadge', 'powertrain'];
 const APEX_KEYS = ['apexR1', 'apexR2', 'apexR3', 'apexR4', 'apexR5', 'apexR6', 'apexR7', 'apexCenter', 'apexColor', 'apexSport', 'apexMode', 'apexCover', 'apexFlipG', 'powertrain'];
 const VISTA_KEYS = ['vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaColor', 'vistaMap', 'vistaSharp', 'vistaTurn', 'vistaInset', 'vistaSport', 'vistaLimit', 'vistaCover', 'powertrain'];
 const BRACKETS_KEYS = ['brkCenter', 'brkShape', 'brkColor', 'brkBar1', 'brkBar2', 'brkCornerL', 'brkCornerR', 'brkLowL', 'brkLowR', 'brkDial', 'brkTrackL', 'brkTrackR', 'brkFlipG', 'brkGlow', 'brkSport', 'brkLimit', 'brkCover', 'powertrain'];
-const MODE_KEYS = ['followMode', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback', 'fixedTheme'];
+const MODE_KEYS = ['oneTheme', 'modeEcoPro', 'modeComfort', 'modeSport', 'modeSportInd', 'modeSportPlus', 'modeAdaptive', 'modeFallback'];
 const MERIDIAN_KEYS = ['merAccent', 'merMap', 'merTurns', 'merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric',
     'merCold', 'merSum', 'merWelcome', 'merMessages', 'powertrain'];
 /** Horizon's units stand with the display's other settings: so its page has the same shape as every other design's. */

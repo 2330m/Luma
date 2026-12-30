@@ -166,7 +166,7 @@ class MeridianOut {
 
     tick() {
         const theme = this.theme, K = this.core, feed = K.feed, model = K.model, now = mono(); if (!theme) return;
-        feed.tick(); K.media.tick(); K.map.read(now); theme.look(now, feed.car.kmh); theme.ask(now, theme.live || !theme.moves || K.map.quiet(now), feed.came || theme.play !== null);
+        feed.tick(); K.media.tick(); K.map.read(now); theme.look(now, feed.car.kmh); theme.rate(!theme.live ? C.MAP_FPS : Math.min(K.o.mapFps ? K.o.mapFps() : C.MAP_FPS, K.map.size === FULL ? C.MAP_WIDE_FPS : 60)); theme.ask(now, theme.live || !theme.moves || K.map.quiet(now), feed.came || theme.play !== null);
         const no = theme.quarantine ? 'the cluster renderer has paused it' : !theme.ready ? 'no cluster renderer' : theme.missing ? 'the cluster renderer is too old: update it in the Store' : theme.rival ? theme.rival + ' is on the cluster: stop it in its own app'
             : theme.rival === null && now - theme.readyAt < 1500 ? 'asking who else is on the cluster' : !this.allowed ? this.held || 'held back' : model.why(theme.shown && !theme.dark, theme.lit(now), theme.shown ? '' : theme.trouble);
         if (no !== this.why) { this.why = no; this.log.info(no ? 'Horizon: hidden, ' + no : 'Horizon: shown'); }

@@ -165,7 +165,7 @@ function build(input) {
         return way === null ? [1, 0, 0, 0] : [1, r3(Math.cos(a)), Math.abs(way) === 180 ? (way < 0 ? -0.001 : 0.001) : r3(Math.sin(a)), 0];
     };
     const rows = track && cfg.trackL !== 'bars' && cfg.trackL !== 'map' ? (cfg.trackL === 'hybrid' ? [St.gauge('battery', s), St.gauge('power', s)] : [{ label: 'TRIP', text: Vs.miles(s.tripMi), unit: ' mi' }, { label: 'AVERAGE', text: Ax.show(s.tripMpg, '', 1), unit: ' mpg' }]) : null;
-    U.left = { u_bright: B1, u_zone: St.zoneOf(cfg.gauges[2]), u_bars: wing === 'left' ? turnBox(G.TURN.left) : rows ? (cfg.trackL === 'hybrid' ? span(rows[0]) : [0, -1]).concat([0, -1]) : span(Q[0]).concat(span(Q[1])), u_at: [0, 1].map((i) => (Q[i].at === null ? -1 : r3(Q[i].at))), u_level: [lev(Q[0]), lev(Q[1]), lev(Q[2])], u_ring: [Q[2].at === null ? -1 : r3(Q[2].at)], u_wide: [at.bar], u_bars0: [at.barX], u_look: [forged ? 1 : 0, wing === 'left' ? 3 : rows ? 2 : track ? 1 : 0], u_light: light, u_deep: deep };
+    U.left = { u_bright: B1, u_zone: St.zoneOf(cfg.gauges[2]), u_hotAt: [0, 1].map((i) => { const z = St.zoneOf(cfg.gauges[i])[1]; return z === null ? 2 : r3(z); }), u_bars: wing === 'left' ? turnBox(G.TURN.left) : rows ? (cfg.trackL === 'hybrid' ? span(rows[0]) : [0, -1]).concat([0, -1]) : span(Q[0]).concat(span(Q[1])), u_at: [0, 1].map((i) => (Q[i].at === null ? -1 : r3(Q[i].at))), u_level: [lev(Q[0]), lev(Q[1]), lev(Q[2])], u_ring: [Q[2].at === null ? -1 : r3(Q[2].at)], u_wide: [at.bar], u_bars0: [at.barX], u_look: [forged ? 1 : 0, wing === 'left' ? 3 : rows ? 2 : track ? 1 : 0], u_light: light, u_deep: deep };
     if (rows) rows.forEach((g, i) => { const y = 247 + i * 56; say('r', g.label, at.barX + 14, y, 'left', 17, DIM); say('b', g.text + (g.text === DASH ? '' : g.unit), at.barX + at.bar - 14, y + 1, 'right', 25, dim(g.text, g.back ? St.GREEN : TXT), at.bar - 118); });
     else if (wing !== 'left') [0, 1].forEach((i) => pair(Q[i].text, Q[i].unit, at.barX + at.bar, G.BAR.y[i] - 13, 'right', 26, 17, lvTone(Q[i].level, TXT)));
     pair(Q[2].text, Q[2].unit, at.value, 430, 'center', 32, 17, lvTone(Q[2].level, TXT)); pair(Q[3].text, Q[3].unit, G.W - at.value, 430, 'center', 32, 17, lvTone(Q[3].level, TXT));
@@ -178,15 +178,16 @@ function build(input) {
     else if (R.u_kind[0] === 6) St.spare(cfg, s, 4, page).forEach((g, i) => { const x = D.x + (i % 2 ? 54 : -54), y = D.y + 4 + (i >> 1 ? 31 : -31); say('r', g.label, x, y - 7, 'center', 13, DIM, 92); say('b', g.text + (g.text === DASH ? '' : g.unit), x, y + 17, 'center', 21, dim(g.text, lvTone(g.level, TXT)), 90); });
     else if (R.u_kind[0] === 5) {
         // the four tires large, each where its wheel is; under the pressure its temperature, as the car sends it
-        const deg = W.map((w) => Ax.show(w && w.temp, '°')); R.u_mark = [most, 0, all ? 1 : 0, 0];
-        say('r', 'psi · °F', D.x, D.y - 70, 'center', 17, DIM);
-        psi.forEach((v, i) => { const x = D.x + (i % 2 ? 62 : -62), y = D.y - 14 + (i >> 1) * 64; say('b', v, x, y, 'center', 32, wheel(i)[1]); say('r', deg[i], x, y + 23, 'center', 18, DIM); });
+        const deg = W.map((w) => Ax.show(w && w.temp, '°')); R.u_mark = psi.map((v, i) => (v === DASH ? 3 : lv[i]));
+        say('r', 'psi · °F', D.x, D.y - 62, 'center', 16, DIM);
+        psi.forEach((v, i) => { const x = D.x + (i % 2 ? 62 : -62), y = D.y - 18 + (i >> 1) * 66; say('b', v, x, y, 'center', 30, wheel(i)[1]); say('r', deg[i], x, y + 22, 'center', 17, DIM); });
     } else if (R.u_kind[0] < 3) {
         if (R.u_kind[0] === 2) { const g = St.gauge('power', s); R.u_mark = g.at === null ? [0, 0, 0, 0] : [r3(g.at * 2 - 1), 0, 1, 0]; pair(g.text, g.unit, D.x, D.y + 16, 'center', 38, 19, TXT); say('b', g.back ? 'CHARGING' : 'E-POWER', D.x, D.y + 44, 'center', 15, DIM); }
         else {
             const on = num(s.gLat) && num(s.gLon), g = on ? Math.sqrt(s.gLat * s.gLat + s.gLon * s.gLon) : 0, k = D.r / D.full * Math.min(1, D.full / Math.max(g, 0.001)), t = on ? g.toFixed(2) : DASH;
             if (on) R.u_mark = [Math.round(s.gLat * k * 2) / 2 * (cfg.flip ? -1 : 1), Math.round(-s.gLon * k * 2) / 2, 1, 0];
-            pair(t, ' g', D.x, D.y + D.r + 25, 'center', 20, 17, TXT);
+            if (onEdge) { const sg = (v) => { const a = Math.abs(v).toFixed(1); return a === '0.0' ? a : (v > 0 ? '+' : '–') + a; }; [cfg.flip ? -s.gLat : s.gLat, s.gLon].forEach((v, i) => say('b', on ? sg(v) : DASH, D.x + (i ? 44 : -31), D.y + D.r + 24, 'center', 17, '#c4c3c2')); }
+            else pair(t, ' g', D.x, D.y + D.r + 25, 'center', 20, 17, TXT);
         }
         if (page !== 'tpms' && !track && low2.indexOf('tires') < 0) {
             // each where its wheel is

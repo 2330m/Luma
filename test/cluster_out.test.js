@@ -64,6 +64,23 @@ module.exports = {
         for (let i = 0; i < 4; i++) { t += 33; out.apply(v); } assert.strictEqual(out.sent.rpm.text, '3,500', 'the same view again still brings the last value');
         out.apply(view(6100)); assert.strictEqual(out.sent.rpm.text, '6,100', 'red from 6,000: at once');
     },
+    'the phone\'s map: every picture while a page shows it, few while none does; its window can be asked for anew'() {
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client: MockClient }); out.start(); const c = MockClient.last; c.hostLayers = c.hostHide = true; const hosts = []; c.host = (t, o) => hosts.push(o.shown === false ? 'hidden' : 'shown'); c.unhost = () => hosts.push('none'); c.texts = true; c.emit('ready');
+        assert.ok(c.sent.filter((x) => x[0] === 'effect').every((x) => x[2].others_fps === 15)); c.sent = []; const fps = () => c.sent.filter((x) => x[0] === 'set' && x[2].others_fps !== undefined);
+        out.mapRate(15); assert.strictEqual(fps().length, 0); out.mapRate(30); out.mapRate(30); assert.strictEqual(fps().length, V.EFFECTS.length); assert.ok(fps().every((x) => x[2].others_fps === 30));
+        const slot = { x: 0, y: 0, w: 100, h: 100, whole: true }; out.hostMap(slot, true); out.hostAgain(); assert.deepStrictEqual(hosts, ['shown', 'none', 'shown']); assert.strictEqual(out.hosted, slot);
+    },
+    'a changed widget: its art comes a piece at a time while the design shows, all at once before; one ground stays until the next is drawn'() {
+        let t = 0; const slow = () => { const s = Date.now(); while (Date.now() - s < 30) { /* a slow head unit */ } }, drawn = [], T = Object.assign(Object.create(V), { id: 'slow', EFFECTS: V.EFFECTS.filter((e) => e.z), PICTURES: null, artKey: (g) => 'k' + g('x'), artKeys: null, art: {} });
+        T.EFFECTS = [{ name: 'g1', shader: V.EFFECTS[0].shader, rect: { x: 0, y: 0, w: 8, h: 8 }, z: 0, sheet: 'a' }, { name: 'g2', shader: V.EFFECTS[0].shader, rect: { x: 0, y: 0, w: 8, h: 8 }, z: 0, sheet: 'b' }]; T.sheetSize = () => ({ w: 8, h: 8 }); T.TEXTS = [];
+        ['a', 'b'].forEach((k) => { T.art[k] = () => { slow(); drawn.push(k); return { data: Buffer.alloc(64) }; }; });
+        const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient, theme: T }); out.start(); const c = MockClient.last, x = { v: 1 }, g = () => x.v; c.texts = true; c.emit('ready');
+        assert.strictEqual(out.stale(g), true); out.sheets(g); assert.deepStrictEqual(drawn, ['a', 'b'], 'nothing shows yet: all'); assert.strictEqual(out.stale(g), false);
+        out.apply({ uniforms: {}, texts: {}, hide: ['g2'] }); out.setShown(true); x.v = 2; out.sheets(g); assert.strictEqual(drawn.length, 3); assert.strictEqual(out.stale(g), true); out.sheets(g); assert.strictEqual(drawn.length, 4); assert.strictEqual(out.stale(g), false);
+        const seen = {}, look = () => { c.sent.forEach((m) => { if (m[0] === 'set' && m[2].visible !== undefined) seen[out.names[m[1]]] = m[2].visible; }); return [seen.g1, seen.g2]; }, v = { uniforms: {}, texts: {}, hide: ['g1'] };
+        assert.deepStrictEqual(look(), [true, false]); out.apply(v); assert.deepStrictEqual(look(), [true, true], 'both, until the new one is there'); t = 100; out.apply(v); assert.deepStrictEqual(look(), [true, true]); c.emit('layer', out.refs.g2, 'shown'); t = 133; out.apply(v); assert.deepStrictEqual(look(), [false, true]);
+        out.apply({ uniforms: {}, texts: {}, hide: ['g2'] }); out.layerStates = {}; const w = { uniforms: {}, texts: {}, hide: ['g2'] }; out.apply(w); assert.deepStrictEqual(look(), [true, true]); t += 600; out.apply(w); assert.deepStrictEqual(look(), [true, false], 'no word of it: not for ever');
+    },
     'no service for 10 s: reported down; a service without text layers: unsupported'() {
         let t = 1000;
         const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });

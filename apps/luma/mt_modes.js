@@ -21,9 +21,10 @@ const theme = (v, d) => (v === 'mtrack' || v === 'glass' || v === 'apex' || v ==
 
 /**
  * The display for slot under the settings (get(key)): { theme: 'mtrack' | 'glass' | 'apex' | 'vista' | 'brackets' | 'meridian' | 'factory', why }.
- * followMode off: fixedTheme for every mode.
+ * oneTheme: that one for every mode ('off': each mode its own). followMode and fixedTheme said the same before 2.11 (carried over by moveOn()).
  */
 function themeFor(slot, get) {
+    const one = theme(get('oneTheme'), null); if (one) return { theme: one, why: 'fixed' };
     if (get('followMode') === false) return { theme: theme(get('fixedTheme'), 'mtrack'), why: 'fixed' };
     if (!slot || !KEY[slot]) return { theme: theme(get('modeFallback'), 'factory'), why: 'fallback' };
     return { theme: theme(get(KEY[slot]), DEFAULT[slot]), why: 'mode' };
@@ -33,9 +34,12 @@ function themeFor(slot, get) {
 const THEME_LABEL = { mtrack: 'Ring', glass: 'Glass Wing', apex: 'Apex', vista: 'Vista', brackets: 'Brackets', meridian: 'Horizon', factory: 'BMW cluster' };
 /** Does any driving mode (or the fixed display) use one of these designs? */
 function uses(get, list) {
-    if (get('followMode') === false) return list.indexOf(themeFor(null, get).theme) >= 0;
+    if (theme(get('oneTheme'), null) || get('followMode') === false) return list.indexOf(themeFor(null, get).theme) >= 0;
     return SLOTS.concat([null]).some((s) => list.indexOf(themeFor(s, get).theme) >= 0);
 }
 const usesMeridian = (get) => uses(get, ['meridian']);
 
-module.exports = { THEME_LABEL, uses, usesMeridian, SLOTS, KEY, DEFAULT, LABEL, themeFor };
+/** A choice saved before there was oneTheme. */
+function moveOn(settings) { if (settings.get('followMode') !== false) return; if (!theme(settings.get('oneTheme'), null)) settings.set('oneTheme', theme(settings.get('fixedTheme'), 'mtrack')); settings.set('followMode', true); }
+
+module.exports = { moveOn, THEME_LABEL, uses, usesMeridian, SLOTS, KEY, DEFAULT, LABEL, themeFor };
