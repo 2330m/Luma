@@ -1,5 +1,15 @@
 # Changelog
 
+## Luma 2.13.0, test bench (2026-12-29)
+
+- **Boomerang draws faster:** what stands still (the brackets' carbon, folds, ticks and edges, the wings' glass, the corner gauges' lines and words) is worked out once in the app and sent as
+  pictures; the cluster's graphics only add the fill, the needles and the shift marks. In the simulator a bracket takes about half the time it did, a wing about a fifth less. A new color or
+  redline draws nothing again. The pictures are some 3 MB more to send when the design first opens. The ticks and the needle also stand up to half a pixel truer: the old shader rounded the scale.
+- **The brackets have depth, after a close photo of BMW's:** the silver rail is metal, made of plates that step outward at each tick with a dark cut between them; the ticks are blades that grow
+  out of it; at the foot it turns one clean corner and closes flat under the 0. The boomerang's face is a channel lit along both its sides, its folds are edges with light on one side, and three
+  slots lie near the 8. The bracket's shadow on the wing follows its shape, and the glass beside it is lit, so that it is seen (*Colors > Shadows on the glass* turns it off).
+- Not in a car yet.
+
 ## Luma 2.12.2, test bench (2026-12-29)
 
 - **Boomerang closer to BMW's own, after a photo:** the tails are drawn anew (a blade of glass that the white edge runs out into at the top, another behind the 0), a pool of light with two

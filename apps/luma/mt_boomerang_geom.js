@@ -8,7 +8,7 @@ const W = 1920;
 /** An edge over y, two slants with a round bend: x = c + a (y - y0) + b (sqrt((y - y0)^2 + w^2) - w). */
 const forgedX = (c, y) => c[0] + c[1] * (y - c[2]) + c[3] * (Math.sqrt((y - c[2]) * (y - c[2]) + c[4] * c[4]) - c[4]);
 /** The brackets, measured on a photo of BMW's M view beside this design in the same 530e (December 2026): as tall as BMW's, over the strip's letters. */
-const FORGED = { outer: [513.98, -0.1925, 313.2, 0.6904, 69.9], spine: [518.5, -0.1925, 313.2, 0.6904, 69.9], inner: [600.38, -0.1403, 310.8, 0.4758, 50.3], foot: 603, top: 100, y0: 80, y1: 619 }, LEN = FORGED.foot - FORGED.top, BENDS = 340;
+const FORGED = { outer: [513.98, -0.1925, 313.2, 0.6904, 69.9], spine: [518.5, -0.1925, 313.2, 0.6904, 69.9], inner: [600.38, -0.1403, 310.8, 0.4758, 50.3], foot: 603, top: 100, y0: 80, y1: 625, sole: 618 }, LEN = FORGED.foot - FORGED.top, BENDS = 340, HEEL = 17;
 const REV = { max: 8000, step: 1000 }, SPEED = { max: 160, step: 20 }, STEPS = 8;
 const RECT_L = { x: 488, y: 66, w: 304, h: 564 }, RECT_R = { x: W - 792, y: 66, w: 304, h: 564 };
 /** The scale's five numbers, from the foot up: where each stands (its middle, its baseline), their size; and the words under the right one. */
@@ -73,4 +73,4 @@ const EDRIVE = { zero: 0.25, at: (p) => (p < 0 ? 0.25 * (1 + p / 100) : 0.25 + 0
 const FLOOR_L = { x: 488, y: 508, w: 312, h: 140 }, FLOOR_R = { x: W - 800, y: 508, w: 312, h: 140 }, BARS = { x: 1080, y: 280, w: 56, h: 224, size: [50, 47], gap: 17 };
 /** Luma's own emblem over the gear: the two boomerangs, small. */
 const EMBLEM = { x: 912, y: 146, w: 96, h: 46 };
-module.exports = { EMBLEM, FLOOR_L, FLOOR_R, BARS, EDRIVE, BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };
+module.exports = { HEEL, EMBLEM, FLOOR_L, FLOOR_R, BARS, EDRIVE, BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };

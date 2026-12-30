@@ -12,6 +12,7 @@ const F = require('./mt_fonts');
 const Fm = require('./mt_format');
 const G = require('./mt_boomerang_geom');
 const SH = require('./mt_boomerang_shaders');
+const Art = require('./mt_boomerang_art');
 const St = require('./mt_boomerang_state');
 const Bt = require('./mt_gauges');
 const Vs = require('./mt_vista_state');
@@ -36,20 +37,20 @@ const WINGS = [G.wing(0), G.wing(1)];
 const EFFECTS = [
     // the ground in parts: only the wings have something to work out
     { name: 'bg', shader: 'edge', rect: G.BACK.foot, z: 0 }, { name: 'bgSigns', shader: 'edge', rect: G.BACK.signs, z: 0 }, { name: 'bgTop', shader: 'flat', rect: G.BACK.top, z: 0 }, { name: 'bgMid', shader: 'flat', rect: G.BACK.mid, z: 0 },
-    { name: 'bgOut', shader: 'flat', rect: G.BACK.out, z: 0 }, { name: 'bgL', shader: 'ground', rect: G.BACK.left, z: 0 }, { name: 'bgR', shader: 'ground', rect: G.BACK.right, z: 0 }, { name: 'line', shader: 'middle', rect: G.LINE_RECT, z: 1 },
+    { name: 'bgOut', shader: 'flat', rect: G.BACK.out, z: 0 }, { name: 'bgL', shader: 'ground', rect: G.BACK.left, z: 0, pictures: { u_glass: 'glass' } }, { name: 'bgR', shader: 'ground', rect: G.BACK.right, z: 0, pictures: { u_glass: 'glass' } }, { name: 'line', shader: 'middle', rect: G.LINE_RECT, z: 1 },
     { name: 'shadeL', shader: 'shade', rect: G.SHADE, z: 5, pictures: { u_cover: 'thumb' } }, { name: 'shadeR', shader: 'shade', rect: G.SHADE_R, z: 5, pictures: { u_cover: 'thumb' } },
     { name: 'floorL', shader: 'floor', rect: G.FLOOR_L, z: 7 }, { name: 'floorR', shader: 'floor', rect: G.FLOOR_R, z: 7 }, { name: 'emblem', shader: 'emblem', rect: G.EMBLEM, z: 9 }, { name: 'bars', shader: 'bars', rect: { x: G.BARS.x, y: G.BARS.y, w: G.BARS.w, h: G.BARS.h }, z: 9 },
-    { name: 'brkL', shader: 'bracket', rect: G.RECT_L, z: 8, sheet: 'brkL' },
-    { name: 'brkR', shader: 'bracket', rect: G.RECT_R, z: 8, sheet: 'brkR' },
+    { name: 'brkL', shader: 'bracket', rect: G.RECT_L, z: 8, sheet: 'brkL', rgba: true },
+    { name: 'brkR', shader: 'bracket', rect: G.RECT_R, z: 8, sheet: 'brkR', rgba: true },
     { name: 'wingL', shader: 'wing', rect: WINGS[0], z: 10, sheet: 'wingL', pictures: { u_thumb: 'thumb' } },
     { name: 'wingR', shader: 'wing', rect: WINGS[1], z: 10, sheet: 'wingR', pictures: { u_thumb: 'thumb' } },
-    { name: 'cornL', shader: 'corner', rect: G.CORNER, z: 10, sheet: 'cornL' },
-    { name: 'cornR', shader: 'corner', rect: G.CORNER_R, z: 10, sheet: 'cornR' },
+    { name: 'cornL', shader: 'corner', rect: G.CORNER, z: 10, sheet: 'cornL', rgba: true, pictures: { u_scale: 'scale' } },
+    { name: 'cornR', shader: 'corner', rect: G.CORNER_R, z: 10, sheet: 'cornR', rgba: true, pictures: { u_scale: 'scale' } },
     { name: 'sign', shader: 'sign', rect: G.SIGN_RECT, z: 11, sheet: 'sign' },
 ];
 /** What the brackets share, and its first value (mt_cluster.js). */
 const SHARED = { revs: -1, power: -1 };
-const PICTURES = { thumb: { w: G.THUMB.px, h: G.THUMB.px } };
+const PICTURES = { thumb: { w: G.THUMB.px, h: G.THUMB.px }, glass: { w: G.BACK.left.w, h: G.BACK.left.h, exact: true }, scale: { w: G.CORNER.w, h: G.CORNER.h, exact: true } };
 
 /** Text layers: each is written from its left end and gets its place and size with its string. */
 const TEXTS = [], TEXT = {};
@@ -72,7 +73,7 @@ function icon(s, id, x, y, k) {
     ICON[id === 'battery' ? 'batt' : id](pen, 0, 0);
 }
 const unitOf = (id) => St.gauge(id, {}).unit.trim();
-function bracketSheet(right, get) {
+function bracketWords(right, get) {
     const s = sheet(right ? G.RECT_R : G.RECT_L), X = (x) => (right ? G.W - x : x), mph = !right && St.shownOf(get).arc === 'speed';
     if (!right && St.shownOf(get).arc === 'edrive') { G.EDRIVE.words.forEach((q) => { const y = G.FORGED.foot - q[1] * G.LEN + (q[1] === 1 ? 14 : q[2] * 0.36); words(s, /[A-Z]/.test(q[0]) ? 'b' : 'w', q[0], G.forgedX(G.FORGED.inner, Math.min(y, G.FORGED.foot)) + 17, y, q[2]); }); return s; }
     G.NUMBERS.forEach((q, i) => words(s, 'w', String(mph ? i * G.SPEED.max / 4 : i * 2), X(q[0] + (mph && i > 0 ? (i > 2 ? 24 : 12) : 0)), q[1], mph && i > 2 ? 33 : G.NUMBER, 'center'));
@@ -118,13 +119,17 @@ const MARKS = {
 };
 /** A pen that draws larger, about a point. */
 const grown = (s, cx, cy, k) => { const at = (p) => [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k]; return { fill: (p) => s.fill(p.map(at)), poly: (p, w) => s.poly(p.map(at), w * k), line: (a, b, c, d, w) => { const p = at([a, b]), q = at([c, d]); s.line(p[0], p[1], q[0], q[1], w * k); }, disc: (x, y, r) => { const p = at([x, y]); s.disc(p[0], p[1], r * k); } }; };
-function cornerSheet(right, get) {
+function cornerWords(right, get) {
     const s = sheet(right ? G.CORNER_R : G.CORNER), id = St.shownOf(get).corners[right ? 1 : 0], g = St.gauge(id, {}), X = (x) => (right ? G.W - x : x), K = G.CORNER, z = SIZE[id === 'battery' ? 'batt' : id], k = 0.72;
     G.NUMS[g.scale[1].length > 2 && g.scale[1] !== '1/2' ? 'long' : 'short'].forEach((q, i) => s.text(F.wide, g.scale[i], X(q[0]), q[1], 23, { align: 'center' }));
     if (MARKS[id]) MARKS[id](grown(s, X(K.icon[0]), K.icon[1], 1.12), X(K.icon[0]), K.icon[1]); else icon(s, id, X(K.icon[0]) - z[0] * k / 2, K.icon[1] - z[1] * k / 2, k);
     if (id !== 'fuel') words(s, 'b', unitOf(id), X(K.unit[0]), K.unit[1], 27, 'center');
     return s;
 }
+/** The brackets and the corner gauges whole, as far as they stand still. */
+const bracketLook = (right, get) => { const c = St.shownOf(get); return { edrive: !right && c.arc === 'edrive', tails: !!c.tails, shade: !!c.shade }; };
+const bracketSheet = (right, get) => Art.bracket(right, bracketLook(right, get), bracketWords(right, get)), cornerSheet = (right, get) => Art.corner(right, St.zoneOf(St.shownOf(get).corners[right ? 1 : 0]).map((v) => (v === null ? 2 : v)), cornerWords(right, get));
+const bracketKey = (right) => (get) => { const l = bracketLook(right, get); return (right ? 'revs' : St.shownOf(get).arc) + (l.tails ? ' tails' : '') + (l.shade ? ' shade' : ''); };
 function signSheet() { const s = sheet(G.SIGN_RECT), x = G.PLATE.x + G.SIGN.w / 2, y = G.PLATE.y; words(s, 'b', 'SPEED', x, y + 20, 13, 'center'); words(s, 'b', 'LIMIT', x, y + 34, 13, 'center'); return s; }
 
 /** Every setting build() reads: see mt_engine.js. */
@@ -166,7 +171,7 @@ function build(input) {
 
     /* the brackets */
     const mph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null;
-    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], fill = vec(St.FILLS[cfg.fill][1]), line = vec(St.FILLS[cfg.fill][2]), needle = vec(St.NEEDLES[cfg.needle][1]), look = { u_bright: B1, u_tail: [cfg.tails ? 1 : 0], u_shade: [cfg.shade ? 1 : 0], u_fill: fill, u_line: line, u_needle: needle }, foot = { u_hot: [cfg.foot ? 1 : 0] };
+    const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], fill = vec(St.FILLS[cfg.fill][1]), line = vec(St.FILLS[cfg.fill][2]), needle = vec(St.NEEDLES[cfg.needle][1]), look = { u_bright: B1, u_fill: fill, u_line: line, u_needle: needle }, foot = { u_hot: [cfg.foot ? 1 : 0] };
     const revs = Object.assign({ u_val: lit(rpm, G.REV.max), u_zone: Rl.zone(get, G.REV.max), u_revs: [1, input.flash ? 0.25 : 1], u_from: [0] }, look, foot), both = cfg.arc === 'revs', edrive = cfg.arc === 'edrive', power = [powerAt(s.ePowerPct)];
     U.brkR = revs; U.brkL = both ? revs : edrive ? Object.assign({ u_val: power, u_zone: revs.u_zone, u_revs: [0, 1], u_from: [G.EDRIVE.zero] }, look, cfg.fill === 'white' ? { u_fill: vec(St.FILLS.blue[1]), u_line: vec(St.FILLS.blue[2]) } : {}, { u_hot: [0] })
         : Object.assign({ u_from: [0], u_val: lit(mph === DASH ? null : s.speedMph, G.SPEED.max), u_zone: revs.u_zone, u_revs: [0, 1] }, look, foot);
@@ -178,8 +183,9 @@ function build(input) {
     /* the floor under the brackets, in their colour; the wings' glass */
     const tint = (b) => (cfg.floor === 'white' || (cfg.fill === 'white' && b.u_fill === fill) ? vec('#9a97b4') : b.u_fill.map((v) => r3(Math.min(1, v * 1.25)))), lies = [cfg.floor === 'none' ? 0 : 1, cfg.tails ? 1 : 0];
     U.floorL = { u_bright: B1, u_glow: tint(U.brkL), u_on: lies }; U.floorR = { u_bright: B1, u_glow: tint(U.brkR), u_on: lies };
-    const W = St.WINGS[cfg.wing], glass = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
-    const shade = { u_shade: [cfg.shade ? 1 : 0] }; U.bgL = Object.assign({}, U.bgL, glass(U.brkL), shade); U.bgR = Object.assign({}, U.bgR, glass(U.brkR), shade);
+    // with the bracket's shadow on it the glass is lit: only then is a shadow seen
+    const W = St.WINGS[cfg.wing], glass = (b) => { const g = pane(b); return cfg.shade ? { u_wing: g.u_wing.map((v) => r3(Math.min(v * 1.9, 0.45))), u_rim: g.u_rim } : g; }, pane = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
+    U.bgL = Object.assign({}, U.bgL, glass(U.brkL)); U.bgR = Object.assign({}, U.bgR, glass(U.brkR));
     put('speed', mph, 960, sp[0], 'center', sp[1], Vs.tooFast(s) ? Bt.RED : dim(mph, TXT)); put('mph', 'mph', M.unit[0], first ? M.unit[1] : sp[0], 'right', 30, '#d5dbe6');
 
     /* the speed limit, as the car reads it */
@@ -191,7 +197,7 @@ function build(input) {
     [['cornL', 'valL'], ['cornR', 'valR']].forEach((n, i) => {
         const id = cfg.corners[i], g = St.gauge(id, s), at = G.CORNER.value;
         const u = g.at === null ? 0 : r3(g.at), tip = G.edgePoint(u, 18.5), m = G.rise(u), l = Math.sqrt(1 + m * m);
-        U[n[0]] = { u_bright: B1, u_val: [g.at === null ? -1 : u], u_at: [r3(tip[0]), r3(tip[1]), r3(1 / l), r3(-m / l)], u_zone: St.zoneOf(id), u_level: [g.level], u_fill: vec(cfg.fill === 'white' ? '#c9c9d0' : St.FILLS[cfg.fill][1]), u_needle: needle, u_hot: vec(cfg.needle === 'red' ? '#ffa62b' : St.FILLS.white[2]) };
+        U[n[0]] = { u_bright: B1, u_val: [g.at === null ? -1 : u], u_at: [r3(tip[0]), r3(tip[1]), r3(1 / l), r3(-m / l)], u_level: [g.level], u_fill: vec(cfg.fill === 'white' ? '#c9c9d0' : St.FILLS[cfg.fill][1]), u_needle: needle, u_hot: vec(cfg.needle === 'red' ? '#ffa62b' : St.FILLS.white[2]) };
         if (cfg.numbers || g.at === null) put(n[1], g.text, i ? G.W - at[0] : at[0], at[1], 'center', 26, dim(g.text, tone(g.level, TXT)));
     });
 
@@ -248,7 +254,7 @@ function build(input) {
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'tires' || k === 'g' || k === 'trip' || k === 'values' || k === 'setup' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];
-const artKeys = { brkL: (get) => St.shownOf(get).arc, brkR: () => 'revs', wingL: wingKey(0), wingR: wingKey(1), cornL: corner(0), cornR: corner(1), sign: () => 'once' };
+const artKeys = { brkL: bracketKey(false), brkR: bracketKey(true), wingL: wingKey(0), wingR: wingKey(1), cornL: corner(0), cornR: corner(1), sign: () => 'once' };
 /**
  * The same view at other revs (rounded to 10; null: not known), and with the eDrive gauge at another power (%). They run thirty times a second, and nothing else here comes from them: so nothing else is
  * made, compared or sent again (`base`, `only`: mt_cluster.js, apply()).
@@ -264,13 +270,14 @@ function next(get) {
     const at = (side, w) => (k) => (k === '_bmrLive' ? true : k === '_bmrLast' ? (side ? 'R' : 'L') : side && k === '_bmrR' ? w : !side && k === 'bmrL' ? w : get(k)), use = St.enabled(get);
     return use.map((w) => ['wingR', at(1, w)]).concat(use.map((w) => ['wingL', at(0, w)]));
 }
+const shaded = (get) => !!St.shownOf(get).shade;
 module.exports = {
     KEEP: 9, next,
     id: 'boomerang', withRevs, SHARED, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
     get FACES() { return { b: F.narrow, r: F.narrowlight, w: F.wide }; },
     shaders: () => ({ flat: SH.flat(), edge: SH.edge(), middle: SH.middle(), floor: SH.floor(), emblem: SH.emblem(), bars: SH.bars(), ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
     sheetSize: (e) => e.rect,
-    painted: () => ({}), paintSteps: () => [], paintKey: () => 'once',
+    painted: (get) => ({ glass: Art.glass(shaded(get)), scale: Art.scale() }), paintSteps: (get) => Art.steps(shaded(get), [false, true].map((right) => { const l = bracketLook(right, get); return [l.edrive, l.tails]; })), paintKey: (get) => (shaded(get) ? 'shade' : 'plain'),
     art: { brkL: (get) => bracketSheet(false, get), brkR: (get) => bracketSheet(true, get), wingL: (get) => wingSheet(0, get), wingR: (get) => wingSheet(1, get), cornL: (get) => cornerSheet(false, get), cornR: (get) => cornerSheet(true, get), sign: () => signSheet() },
     artKey: (get) => Object.keys(artKeys).map((k) => artKeys[k](get)).join('|'), artKeys,
 };

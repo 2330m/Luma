@@ -6,6 +6,7 @@
 const G = require('./mt_boomerang_geom');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 const { ARROW } = require('./mt_apex_shaders');
+const { SHEEN } = require('./mt_boomerang_art');
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')';
 /** How far a point is outside of a wing's edge. */
@@ -47,43 +48,30 @@ void main() {
     gl_FragColor = vec4(${rgb('#eef1f5')} * u_bright, k * u_alive);
 }
 `;
-/** ... and a wing of dark glass at each side, open onto the phone's map while that is there. */
+/** ... and a wing of dark glass at each side, open onto the phone's map while that is there. Its shape is a picture: mt_boomerang_art.js, glass(). */
 function ground() {
-    return HEAD + SMAX + EDGE + WIN + `
+    return HEAD + WIN + `
 uniform vec3 u_base;
-uniform float u_shade;   // 1: the bracket throws its shadow on the glass
 uniform vec3 u_wing;     // the glass
 uniform vec3 u_rim;      // and its edge
 uniform float u_map;     // 1: the phone's map is in this wing
+uniform sampler2D u_glass;
 void main() {
-    vec2 p = u_rect.xy + v_uv * u_rect.zw;
-    float a = 1.0, x = 960.0 - abs(p.x - 960.0);
-    vec3 c = u_base; vec2 q = vec2(x, p.y); ${slant('o', G.FORGED.outer)}
-    if (x < xo + 8.0) {
-        float d = wingEdge(vec2(mix(x, ${f(G.HUB)} - (${f(G.HUB)} - x) * ${f(G.NARROW)}, u_map), p.y));
-        if (d < 1.5 && x < xo) {
-            // dark glass, lighter towards the bracket; its edge is clear at the top and all but gone at the outer end
-            float high = clamp(1.0 - abs(p.y - 345.0) / 330.0, 0.0, 1.0), near = mix(clamp((xo + 2.0 - x) / 10.0, 0.0, 1.0), smoothstep(14.0, 104.0, xo - x), u_shade), in_ = clamp((x - 110.0) / 330.0, 0.0, 1.0);
-            float mesh = 0.10 * max(step(3.0, mod(p.x, 4.0)), step(3.0, mod(p.y, 4.0))) * clamp((330.0 - p.y) / 200.0, 0.0, 1.0);      // a fine weave, clearest at the top
-            c += u_wing * (0.30 + 0.70 * high) * near * mix(0.35, 1.0, in_) * (1.0 - mesh * 2.5) * cov(d);
-            c = mix(c, u_rim, (0.16 + 0.62 * clamp(abs(p.y - 380.0) / 200.0, 0.0, 1.0)) * clamp((640.0 - x) / 160.0, 0.0, 1.0) * near * cov(abs(d + 1.2) - 1.1));
-        }
-        // the map: all of the wing, up to its edge and to the bracket
-        if (u_map > 0.5) a = 1.0 - cov(d + 2.6) * clamp((xo + 6.0 - x) / 16.0, 0.0, 1.0) * step(103.0, p.y);
-        if (p.x > 1740.0) a *= win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0);
-    }
-    gl_FragColor = vec4(c * u_bright, a * u_alive);
+    float x = u_rect.x + v_uv.x * u_rect.z, a = 1.0;
+    vec4 t = texture2D(u_glass, vec2(x > 960.0 ? 1.0 - v_uv.x : v_uv.x, v_uv.y));
+    if (u_map > 0.5) { a = t.a; t.rg = vec2(0.0, t.b); }
+    if (x > 1740.0) { vec2 p = vec2(x, u_rect.y + v_uv.y * u_rect.w); a *= win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0); }
+    gl_FragColor = vec4(mix(u_base + u_wing * t.r, u_rim, t.g) * u_bright, a * u_alive);
 }
 `;
 }
 
 /**
- * One bracket, or its mirror, as a solid thing: a white edge, a groove behind it with the shift marks, and a broad face of satin carbon that is lit from
- * above: dark where it leaves the groove, a sheen along it, folds where it bends, a bright inner edge. It fills up to a red needle that glows on it, and
- * stands on a floor that mirrors a little of its light.
+ * One bracket, or its mirror. The solid thing itself is a picture: mt_boomerang_art.js, bracket(). Here is what moves on it: the fill, the needle and its
+ * light, the marks in the groove; and the colours that are chosen. All of these but the marks depend on the height alone.
  */
 function bracket() {
-    const F = G.FORGED, R = G.REV, L = f(G.LEN), at = (v) => f(v / R.max);
+    const F = G.FORGED, L = f(G.LEN);
     return HEAD + `
 uniform float u_val;     // how far it is filled, 0..1; below 0: no value
 uniform vec3 u_fill;
@@ -92,84 +80,52 @@ uniform vec3 u_needle;
 uniform float u_hot;     // 1: red at the foot
 uniform vec3 u_zone;     // where the yellow line, the red zone and the fuel cut's mark are on the revs' scale, 0..1 (mt_redline.js)
 uniform float u_from;    // where the fill begins: 0 the foot; above it the eDrive gauge, which grows up and down from there
-uniform float u_tail;
-uniform float u_shade;   // 1: the numbers throw a shadow on what lies under them
 uniform vec2 u_revs;     // 1: it shows the revs, with shift marks; how bright those are (they flash near the cut)
 uniform sampler2D u_sheet;
+vec3 metal(float v) { return mix(vec3(0.873, 0.885, 1.0), vec3(0.975, 0.985, 1.0), smoothstep(0.35, 0.80, v)); }
 void main() {
-    vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y);
-    vec4 acc = vec4(0.0);
-    ${slant('s', F.spine)}
-    // away from the bracket nothing else is worked out
-    float near = q.x - xs, i = 99.0;
-    if (near > -14.0 && near < 150.0) {
-    ${slant('i', F.inner)}
-    // both ends run out to a point inward
-    float up = max(${f(F.top + 6)} - q.y, 0.0) / 26.0, dn = max(q.y - ${f(F.foot + 1)}, 0.0) / 16.0, bow = dn * 6.0 - up * 5.4; up *= up; dn *= dn;
-    float lean = ${f(F.spine[1])} + ${f(F.spine[3])} * ts / rs + bow, c = inversesqrt(1.0 + lean * lean);
-    float j = near - 78.0 * up - 52.0 * dn, s = j * c; i = (q.x - xi - 40.0 * up - 20.0 * dn) * c;
-    if (s > -6.0 && i < 12.0 && q.y > ${f(F.y0 - 2)} && q.y < ${f(F.y1 + 2)}) {
-        float u = (${f(F.foot)} - q.y) * ${f(1 / G.LEN)}, d = max(max(-s, i), max(${f(F.y0)} - q.y, q.y - ${f(F.y1)})), past = (u - u_val) * ${L};
-        float bend = 1.0 / (1.0 + (q.y - ${f(G.BENDS)}) * (q.y - ${f(G.BENDS)}) * 0.00005), on = u_val < 0.0 ? 0.0 : cov(u_from <= 0.0 ? past : max((u - max(u_val, u_from)) * ${L}, (min(u_val, u_from) - u) * ${L}));
-        // v: across the face, 0 at the groove, 1 at its inner edge
-        float v = clamp((s - 14.0) / max(s - 14.0 - i, 1.0), 0.0, 1.0), face = cov(13.0 - s) * cov(d + 1.0);
-        if (d < 1.5) {
-            // the body's side: the dark groove
-            acc = over(acc, mix(${rgb('#020204')}, ${rgb('#15161c')}, clamp(s / 13.0, 0.0, 1.0)), cov(d));
-            // the face. Three planes, folded where it bends; each falls away to the groove and catches light along its middle
-            float hi = u - 0.715 - 0.055 * v, lo = u - 0.300 + 0.075 * v, plane = hi > 0.0 ? 0.62 : lo < 0.0 ? 1.12 : 0.88;
-            float r1 = clamp(v * 1.15 + 0.10, 0.0, 1.0) * 0.8276, round_ = 0.34 + 2.64 * r1 * (1.0 - r1), k0 = max(1.0 - (v - 0.40) * (v - 0.40) * 9.0, 0.0), sheen = k0 * k0 * (0.35 + 0.65 * bend);
-            // carbon: tows of thread over and under each other, each one round
-            vec2 w = vec2(q.x + q.y * 0.30, q.y) / 3.0; float row = floor(w.y), tow = fract((w.x + row) * 0.25), warp = step(0.5, tow), thread = warp > 0.5 ? abs(fract(tow * 2.0) - 0.5) : abs(fract(w.y) - 0.5);
-            float weave = (warp > 0.5 ? 0.024 : -0.016) + 0.030 * (0.5 - thread * 2.0);
-            vec3 body = ${rgb('#4b4c56')} * plane * round_ + ${rgb('#8f91a3')} * 0.30 * sheen * plane + weave * (0.30 + 0.70 * round_) * 0.85;
-            body += 0.05 * clamp(1.0 + hi * ${L} * 0.35, 0.0, 1.0) * step(0.0, -hi) + 0.05 * clamp(1.0 + lo * ${L} * 0.35, 0.0, 1.0) * step(0.0, -lo);
-            acc = over(acc, max(body, 0.0), face);
-            // filled: a satin light on the same shape, white along both sides
-            acc = over(acc, u_fill * (0.20 + 0.72 * round_ + 0.16 * sheen) * (0.76 + 0.24 * plane) * (0.58 + 0.42 / (1.0 + abs(past) * 0.010)) + weave * 0.35, 0.92 * on * face);
-            acc = over(acc, u_line, on * cov(max(abs(s - 14.5) - 1.3, d)));
-            float foot = u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0);
-            acc = over(acc, ${RED}, foot * 0.40 * face * (1.0 - on));
-            // the needle throws its light up the face
-            if (u_val >= 0.0) {
-                float glow = clamp(1.0 - past / 58.0, 0.0, 1.0) * (1.0 - on);
-                acc = over(acc, u_needle * 0.8, 0.34 * glow * glow * step(0.0, past) * step(u_from, u_val) * face * (0.45 + 0.55 * round_));
-                float n = max(abs(past - 2.0) - 5.2, max(11.5 - s, d + 1.0));
-                acc = over(acc, u_needle * mix(0.82, 1.04, clamp(0.5 + (past - 2.0) * 0.10, 0.0, 1.0)), cov(n));
-            }
-            // the shift marks lie in the groove: yellow before the redline, red from there on, cut at every step; bright as they are reached. A white line where the fuel is cut
-            if (u_revs.x > 0.5 && u > u_zone.x && u < 1.0 && s < 14.0) {
+    vec4 t = texture2D(u_sheet, v_uv);
+    if (t.b < 0.002) { gl_FragColor = vec4(0.0); return; }
+    vec2 q = vec2(960.0 - abs(u_rect.x + v_uv.x * u_rect.z - 960.0), u_rect.y + v_uv.y * u_rect.w);
+    float a = min(t.b * 2.00787, 1.0), side = max(t.b * 1.99219 - 0.99219, 0.0), face = min(t.a + side, 1.0);
+    float u = (${f(F.foot)} - q.y) / ${L}, past = (u - u_val) * ${L};
+    float on = u_val < 0.0 ? 0.0 : cov(u_from <= 0.0 ? past : max((u - max(u_val, u_from)) * ${L}, (min(u_val, u_from) - u) * ${L}));
+    // empty: a cool grey, white where it is light
+    vec3 c = t.r * metal(t.r);
+    c = mix(c, ${RED}, u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0) * 0.40 * face);
+    // filled: its colour, brightest under the needle
+    c = mix(c, t.g * mix(mix(metal(t.g), u_line, side), u_fill * (0.58 + 0.42 / (1.0 + abs(past) * 0.010)), t.a), on);
+    if (u_val >= 0.0) {
+        // the needle, and the light it throws up the face
+        float glow = clamp(1.0 - past / 58.0, 0.0, 1.0) * (1.0 - on);
+        c = mix(c, u_needle * 0.8, 0.34 * glow * glow * step(0.0, past) * step(u_from, u_val) * face * min(0.30 + 0.73 * t.g, 1.0));
+        c = mix(c, u_needle * mix(0.82, 1.04, clamp(0.5 + (past - 2.0) * 0.10, 0.0, 1.0)), cov(abs(past - 2.0) - 5.2) * face);
+    }
+    bool shift = u_revs.x > 0.5 && u > u_zone.x && u < 1.0;
+    if ((shift || u_from > 0.0) && t.r < 0.9 && face < 0.5) {
+        // how far inside of the white edge this is; the ticks lie over the marks
+        ${slant('s', F.spine)}
+        float up = max(${f(F.top + 6)} - q.y, 0.0) / 26.0, lean = ${f(F.spine[1])} + ${f(F.spine[3])} * ts / rs - up * 5.4;
+        float s = (q.x - xs - 78.0 * up * up) * inversesqrt(1.0 + lean * lean), free = 1.0 - smoothstep(0.10, 0.90, t.r);
+        if (s > 3.0 && s < 14.0) {
+            float st = u_from <= 0.0 ? ${f(1 / G.STEPS)} : u < u_from ? u_from * 0.5 : (1.0 - u_from) * 0.25, tick = abs(fract((u - u_from) / st + 0.5) - 0.5) * st * ${L}, dim = 1.0 - 0.55 * cov(tick - 3.9);
+            if (shift) {
+                // the shift marks: yellow before the redline, red from there on, cut at every step; bright as they are reached. A white line where the fuel is cut
                 float h = step(u_zone.y, u), k = (u - u_zone.x) * ${L}, len = (u_zone.y - u_zone.x) * ${L}, lit = u_val < 0.0 ? 0.0 : step(mix(u_zone.x, u_zone.y, h), u_val + 0.0001) * u_revs.y;
                 vec3 m = h > 0.5 ? ${rgb('#f0232c')} : ${rgb('#f2b21c')};
-                float cut = h > 0.5 ? 2.0 - (u - u_zone.y) * ${L} : max(1.8 - abs(k - len * 0.5), k - len + 1.4), e = max(max(abs(s - 8.8) - 3.6, cut), d);
-                acc = over(acc, mix(m * 0.80, m, lit) * (0.86 + 0.20 * clamp((10.0 - s) * 0.2, 0.0, 1.0)), cov(e));
-                acc = over(acc, vec3(1.0), cov(max(abs(u - u_zone.z) * ${L} - 1.3, max(abs(s - 8.8) - 5.0, d))));
+                float cut = h > 0.5 ? 2.0 - (u - u_zone.y) * ${L} : max(1.8 - abs(k - len * 0.5), k - len + 1.4);
+                c = mix(c, mix(m * 0.80, m, lit) * (0.86 + 0.20 * clamp((10.0 - s) * 0.2, 0.0, 1.0)) * dim, cov(max(abs(s - 8.8) - 3.6, cut)) * free);
+                c = mix(c, vec3(1.0), cov(max(abs(u - u_zone.z) * ${L} - 1.3, abs(s - 8.8) - 5.0)) * free);
+            } else if (u_from > 0.0) {
+                // the eDrive gauge's two ranges: blue where the motor drives, grey where it charges; bright as far as they are used
+                float drive = step(u_from, u), used = drive > 0.5 ? step(u, u_val) : step(u_val, u) * step(0.0, u_val);
+                c = mix(c, (drive > 0.5 ? ${rgb('#3f97ee')} : ${rgb('#a9b4c4')}) * mix(0.42, 1.0, used) * dim, cov(max(abs(s - 8.8) - 2.6, max(2.2 - abs(u - u_from) * ${L}, -u * ${L}))) * free);
             }
-            // the eDrive gauge's two ranges, in the groove: blue where the motor drives, grey where it charges; bright as far as they are used
-            if (u_from > 0.0 && s < 14.0) {
-                float up = step(u_from, u), used = up > 0.5 ? step(u, u_val) : step(u_val, u) * step(0.0, u_val), e = max(max(abs(s - 8.8) - 2.6, 2.2 - abs(u - u_from) * ${L}), d);
-                acc = over(acc, (up > 0.5 ? ${rgb('#3f97ee')} : ${rgb('#a9b4c4')}) * mix(0.42, 1.0, used), cov(e));
-            }
-            // the inner edge: a bevel, bright on its lip
-            acc = over(acc, vec3(0.0), 0.45 * cov(abs(i + 5.0) - 2.2) * face * (1.0 - on));
-            acc = over(acc, mix(${rgb('#6f717d')}, ${rgb('#f4f5f8')}, max(bend, 0.8 * on)), cov(max(abs(i + 1.4) - 1.3, d)));
         }
-        // the white edge, and its ticks: blunt bars, long and short in turn, each with a thin shadow
-        float lower = step(u, u_from), st = u_from <= 0.0 ? ${f(1 / G.STEPS)} : lower > 0.5 ? u_from * 0.5 : (1.0 - u_from) * 0.25, o = lower > 0.5 ? 0.0 : u_from, m = floor((clamp(u, 0.0, 1.0) - o) / st + 0.5), y = (u - o - m * st) * ${L};
-        m = o + m * st; m = m < 0.001 ? 0.0 : m > 0.999 ? ${f(G.STEPS)} : mod(floor((m - o) / st + 0.5), 2.0) < 0.5 ? 2.0 : 1.0; float reach = m < 0.5 || m > ${f(G.STEPS - 0.5)} ? 16.0 : mix(29.0, 17.0, mod(m, 2.0)), h = length(vec2(max(s - reach, 0.0), y)) - 2.1;
-        if (s > 2.0) { acc = over(acc, vec3(0.0), 0.55 * cov(h - 1.8)); acc = over(acc, ${rgb('#f1f2f5')}, cov(h)); }
-        acc = over(acc, mix(${rgb('#d5d8e0')}, vec3(1.0), max(on, bend)), (1.0 - u_tail * step(q.y, 100.0) * smoothstep(686.0, 716.0, q.x)) * cov(max(abs(s) - 3.2, max(${f(F.y0 + 3.5)} - q.y, q.y - ${f(F.y1 - 2.5)}))));
     }
-    }
-    // the tail at the top: a thin blade of glass that the white edge runs out into
-    if (q.y < 100.0 && u_tail > 0.5) {
-        float hi = 88.0 - (q.x - 692.0) * 0.196, lo = 98.0 - (q.x - 700.0) * 0.337, t = clamp((q.x - 690.0) / 94.0, 0.0, 1.0);
-        acc = over(acc, mix(${rgb('#c9cad8')}, u_fill, 0.25), cov(max(hi - q.y, q.y - lo)) * smoothstep(0.0, 0.15, t) * mix(0.60, 0.34, t));
-        acc = over(acc, vec3(1.0), cov(abs(q.y - hi) - mix(1.6, 0.4, t)) * smoothstep(690.0, 704.0, q.x) * step(q.x, 784.0) * (1.0 - t * 0.5));
-    }
-    if (u_shade > 0.5 && (acc.a > 0.02 || q.y > 572.0) && i > -30.0) acc = over(acc, vec3(0.0), 0.60 * texture2D(u_sheet, v_uv - vec2(2.5, 3.5) / u_rect.zw).r);
-    if (i > -14.0 || q.y > ${f(F.y1 + 1)} || q.x < 610.0) acc = over(acc, ${rgb('#f4f7fb')}, (q.x < 610.0 ? 0.7 : 1.0) * texture2D(u_sheet, v_uv).r);
-    ${OUT}
+    // the tail at the top has a little of the fill's colour
+    if (q.y < 100.0 && a < 0.9) c = mix(c, u_fill, 0.25 * smoothstep(690.0, 716.0, q.x) * (1.0 - smoothstep(0.86, 0.96, t.r)));
+    gl_FragColor = vec4(c * u_bright, a * u_alive);
 }
 `;
 }
@@ -325,80 +281,38 @@ void main() {
 `;
 }
 
-/** A corner gauge, or its mirror, after BMW's own: a double line with notches, a bar at both ends and in the middle, the fill set in from it, a needle that glows. */
+/** A corner gauge, or its mirror, after BMW's own. Its lines, bars and words are a picture, and where its value goes is another: mt_boomerang_art.js. Here are the fill and the needle that glows. */
 function corner() {
-    const P = G.EDGE.parts, at = (p) => v2(p[0], p[1]), pt = (u, e) => at(G.edgePoint(u, e)), H = 0.5, len = f(G.Z1 - G.Z0);
-    const line = (q) => `vec2(${f(q.s)} + dot(q - ${at(q.p)}, ${at(q.d)}), dot(q - ${at(q.p)}, ${at(q.n)}))`;
-    const bend = (q) => `{ vec2 k = q - ${at(q.c)}; g = vec2(${f(q.s)} + ${f(q.r)} * atan(dot(k, ${at(q.d)}), -dot(k, ${at(q.n)})), ${f(q.r)} - length(k)); }`;
-    const past = (q) => `dot(q - ${at(q.p)}, ${at(q.d)})`;
-    const dir = (m) => at([1 / Math.sqrt(1 + m * m), -m / Math.sqrt(1 + m * m)]);
-    return HEAD + SMAX + `
+    return HEAD + `
 uniform float u_val;     // 0..1; below 0: no value
 uniform vec4 u_at;       // the needle's outer end, and its direction inward
-uniform vec2 u_zone;     // up to where it is red (below 0: blue, cold; 0: neither), and from where on it is red (2: nowhere)
 uniform float u_level;
 uniform vec3 u_fill;
 uniform vec3 u_needle;
 uniform vec3 u_hot;      // the needle's bright end
 uniform sampler2D u_sheet;
-float seg2(vec2 p, vec2 a, vec2 b) { vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)); }
-// a bar's own axes: along it from its outer end, and under it
-vec2 axes(vec2 q, vec2 o, vec2 d) { q -= o; return vec2(dot(q, d), dot(q, vec2(-d.y, d.x))); }
+uniform sampler2D u_scale;   // where the fill is, its bright line, how far inside of the edge, the sheen under it
 void main() {
-    vec2 p = u_rect.xy + v_uv * u_rect.zw, q = (vec2(960.0 - abs(p.x - 960.0), p.y) - ${at(G.toPanel([0, 0]))}) * ${f(1 / G.SCALE)}, g;      // in the size it was measured in
-    // where this is: x, how far along the edge; y, how far inside of it
-    if (${past(P[0])} < ${f(P[0].len)}) g = ${line(P[0])};
-    else if (${past(P[2])} < 0.0) ${bend(P[1])}
-    else if (${past(P[2])} < ${f(P[2].len)}) g = ${line(P[2])};
-    else if (${past(P[4])} < 0.0) ${bend(P[3])}
-    else g = ${line(P[4])};
-    vec4 acc = vec4(0.0);
-    float e = g.y, u = (g.x - ${f(G.Z0)}) * ${f(1 / (G.Z1 - G.Z0))};
-    if (e > -3.0 && e < 90.0) {
-        vec2 t = axes(q, ${v2(45.5, 406.0)}, ${dir(0.18)}), h = axes(q, ${v2(48.0, 512.0)}, ${dir(0.27)}), z = axes(q, ${v2(146.0, 564.5)}, ${dir(0.40)}), n = axes(q, u_at.xy, u_at.zw);
-        float inside = cov(-t.y) * cov(min(z.y + 1.0, q.x - 147.0)) * step(6.0, e) * clamp(1.0 - z.x * 0.021, 0.0, 1.0), away = max(e - 7.0, 0.0), low = step(0.0001, abs(u_zone.x)), top = step(u_zone.y, 1.0);
-        vec3 cold = u_zone.x < 0.0 ? ${rgb('#3f9bf0')} : ${rgb('#f0202c')}, warm = ${rgb('#f0202c')};
-        // the empty scale: a grey sheen that falls off inward
-        acc = over(acc, ${rgb('#8b8a90')}, 0.50 * inside * exp(-away * away * 0.0011));
-        // the fill, set in from the line: up to the needle, bright along its edge
-        float r = -smax(${f(G.FILL)} - e, z.y + 7.5, 12.0), in_ = max(r, 0.0), run = clamp(1.0 - z.x * 0.021, 0.0, 1.0);
-        if (u_val >= 0.0) {
-            float on = cov(-n.y) * run; vec3 c = u_level > 1.5 ? ${RED} : u_level > 0.5 ? ${rgb('#fbb024')} : u_fill;
-            float seam = min(abs(fract(-n.y / 27.0) - 0.5) * 27.0, 9.0), lit = mix(0.26, 0.56, clamp(1.0 + n.y / 70.0, 0.0, 1.0));      // a little brighter under the needle
-            acc = over(acc, c, lit * on * cov(-r) * exp(-in_ * in_ * 0.0015) * (1.0 - 0.45 * cov(seam - 0.4)));
-            acc = over(acc, mix(c, vec3(1.0), 0.6), on * cov(abs(r) - 1.3));
-        }
-        // the three bars: a bright edge and a softer band, gone after some 45 px
-        float a = clamp(1.0 - t.x * 0.022, 0.0, 1.0) * cov(-t.x + t.y * 0.8), b = clamp(1.0 - h.x * 0.020, 0.0, 1.0) * cov(-h.x), d = clamp(1.0 - z.x * 0.0195, 0.0, 1.0) * cov(-z.x);
-        acc = over(acc, mix(${rgb('#77747a')}, warm * 0.86, top), 0.85 * a * cov(abs(t.y + 5.0) - 4.6));
-        acc = over(acc, mix(${rgb('#f0eeec')}, ${rgb('#ff5a3a')}, top), a * cov(abs(t.y) - 1.7));
-        acc = over(acc, ${rgb('#8f8c8a')}, 0.55 * b * cov(abs(h.y - 4.0) - 2.8));
-        acc = over(acc, ${rgb('#f0eeec')}, b * cov(abs(h.y) - 1.8));
-        acc = over(acc, mix(${rgb('#77747a')}, cold * mix(0.74, 0.92, step(z.y, 4.0)), low), 0.95 * d * cov(abs(z.y - 5.2) - 4.8));
-        acc = over(acc, mix(${rgb('#f0eeec')}, cold, low), d * cov(abs(z.y) - 1.2));
-        // the double line, open at the middle's notch, with a tick at each quarter
-        float cutL = u - abs(u_zone.x), cutH = u_zone.y - u, m = abs(u - 0.5) * ${len};
-        vec3 ink = low > 0.5 && cutL < 0.0 ? cold : cutH < 0.0 ? ${rgb('#ff3a2e')} : vec3(1.0);
-        float gap = max(low * cov(abs(cutL) * ${len} - 0.8), cov(abs(cutH) * ${len} - 0.8));
-        acc = over(acc, ${rgb('#cfc9c4')}, cov(abs(e) - 1.0) * cov(max(-g.x, g.x - ${f(G.EDGE.len + 3)})));
-        float k = max(abs(e - 5.7) - 1.9, max(-u, u - 1.0) * ${len}), w = min(abs(u - 0.25), abs(u - 0.75)) * ${len};
-        k = min(max(k, 1.1 - m), max(w - 1.5, abs(e - 9.0) - 4.0));
-        acc = over(acc, ink, cov(k) * (1.0 - gap));
-        // the notches: how the line turns into each bar
-        k = min(seg2(q, ${pt(1, 5.7)}, ${v2(45.0, 407.2)}), seg2(q, ${v2(40.4, 396.6)}, ${v2(47.5, 403.6)})) - 1.6;
-        acc = over(acc, mix(vec3(1.0), ${rgb('#ff4a34')}, top), cov(k));
-        acc = over(acc, vec3(1.0), cov(min(seg2(q, ${pt(H + 0.012, 5.7)}, ${v2(50.0, 511.6)}), seg2(q, ${pt(H - 0.012, 5.7)}, ${v2(58.0, 509.8)})) - 1.6));
-        k = min(seg2(q, ${pt(0, 5.7)}, ${v2(145.4, 564.8)}), seg2(q, ${v2(148.4, 573.2)}, ${v2(149.4, 564.6)})) - 1.5;
-        acc = over(acc, mix(vec3(1.0), cold, low), cov(k));
+    vec2 p = u_rect.xy + v_uv * u_rect.zw;
+    vec4 acc = texture2D(u_sheet, v_uv);
+    if (u_val >= 0.0) {
+        vec4 s = texture2D(u_scale, vec2(p.x > 960.0 ? 1.0 - v_uv.x : v_uv.x, v_uv.y));
+        // the numbers stay over all of it
+        float words = 1.0 - smoothstep(0.80, 0.98, acc.a * acc.g) * step(0.99, s.b); s.rg *= words;
+        acc.rgb *= acc.a;
+        vec2 q = (vec2(960.0 - abs(p.x - 960.0), p.y) - ${v2(G.toPanel([0, 0])[0], G.toPanel([0, 0])[1])}) * ${f(1 / G.SCALE)} - u_at.xy, n = vec2(dot(q, u_at.zw), dot(q, vec2(-u_at.w, u_at.z)));
+        float on = cov(-n.y); vec3 c = u_level > 1.5 ? ${RED} : u_level > 0.5 ? ${rgb('#fbb024')} : u_fill;
+        // the fill, a little brighter under the needle, bright along its edge
+        float seam = min(abs(fract(-n.y / 27.0) - 0.5) * 27.0, 9.0), k = s.r * on * mix(0.26, 0.56, clamp(1.0 + n.y / 70.0, 0.0, 1.0)) * (1.0 - 0.45 * cov(seam - 0.4));
+        acc += k * vec4(c - ${rgb(SHEEN)} * s.a, 1.0 - s.a);
+        acc = over(acc, mix(c, vec3(1.0), 0.6), on * s.g);
         // the needle: bright at its outer end, dark and gone inward
-        if (u_val >= 0.0) {
-            float x = clamp(n.x / 50.0, 0.0, 1.0); k = max(abs(n.y) - 4.6, 17.5 - e);
-            acc = over(acc, u_needle, 0.35 * (1.0 - x) * exp(-max(k, 0.0) * max(k, 0.0) * 0.06) * step(-6.0, n.x));
-            acc = over(acc, mix(mix(u_hot, u_needle, clamp(x * 2.6, 0.0, 1.0)), u_needle * 0.55, clamp(x * 1.6 - 0.6, 0.0, 1.0)), (1.0 - x * x) * cov(k));
-        }
+        float x = clamp(n.x / 50.0, 0.0, 1.0); k = max(abs(n.y) - 4.6, 12.5 - s.b * 16.0);
+        acc = over(acc, u_needle, 0.35 * (1.0 - x) * exp(-max(k, 0.0) * max(k, 0.0) * 0.06) * step(-6.0, n.x) * step(0.001, s.b) * words);
+        acc = over(acc, mix(mix(u_hot, u_needle, clamp(x * 2.6, 0.0, 1.0)), u_needle * 0.55, clamp(x * 1.6 - 0.6, 0.0, 1.0)), (1.0 - x * x) * cov(k) * words);
+        acc.rgb /= max(acc.a, 0.001);
     }
-    acc = over(acc, vec3(1.0), texture2D(u_sheet, v_uv).r);
-    ${OUT}
+    gl_FragColor = vec4(acc.rgb * u_bright, clamp(acc.a, 0.0, 1.0) * u_alive);
 }
 `;
 }

@@ -133,4 +133,17 @@ module.exports = {
         eng.map.playing = true; v.bmrR = 'map'; eng._setting('bmrR'); run(1); assert.ok(out.slot === G.WING_MAP.right && out.seen === true); assert.deepStrictEqual([hole(), kind()], [0, 1], 'the scales until the map is there'); run(14); assert.deepStrictEqual([hole(), kind()], [2, 6]);
         eng.map.playing = false; run(1); assert.deepStrictEqual([hole(), kind()], [0, 1]); eng.map.playing = true; v.bmrR = 'tires'; eng._setting('bmrR'); v.bmrL = 'map'; eng._setting('bmrL'); run(16); assert.ok(hole() === 1 && out.slot === G.WING_MAP.left); eng.nextPage(); run(1); assert.ok(hole() === 1, 'the left one keeps the map'); eng.map.stop();
     },
+    'what stands still is drawn once: the brackets, the glass and the corners as pictures, that only their own choices change'() {
+        const Art = require(A + 'mt_boomerang_art'), get = (o) => (k) => (o || {})[k], px = (r) => r.w * r.h * 4, at = (d, r, x, y) => { const o = ((y - r.y) * r.w + x - r.x) * 4; return Array.from(d.slice(o, o + 4)); };
+        B.paintSteps(get()).forEach((f) => f());
+        B.EFFECTS.filter((e) => e.sheet).forEach((e) => assert.strictEqual(B.art[e.sheet](get()).data.length, B.sheetSize(e).w * B.sheetSize(e).h * (e.rgba ? 4 : 1), e.sheet));
+        const P = B.painted(get()); assert.strictEqual(P.glass.length, px(G.BACK.left)); assert.strictEqual(P.scale.length, px(G.CORNER));
+        const L = B.art.brkL(get()).data, R = B.art.brkR(get()).data, y = 420, x = Math.round((G.forgedX(G.FORGED.spine, y) + G.forgedX(G.FORGED.inner, y)) / 2) + 6;
+        const q = at(L, G.RECT_L, x, y); assert.ok(q[2] >= 126 && q[3] > 200 && q[1] > q[0], 'the face is solid, takes the colour of the fill, and is lighter with it: ' + q); assert.deepStrictEqual(q, at(R, G.RECT_R, G.W - 1 - x, y), 'the right one is its mirror');
+        assert.deepStrictEqual(at(L, G.RECT_L, G.RECT_L.x + 2, 300), [0, 0, 0, 0], 'nothing beside it');
+        // in pieces it is the same as in one
+        const whole = Buffer.from(Art.body(false, false).slice().buffer), key = (o) => B.artKey(get(o)); Art.body(true, true); Art.body(true, false); for (let i = 0; i < 8; i++) Art.body(false, false, 71); assert.ok(whole.equals(Buffer.from(Art.body(false, false).slice().buffer)));
+        ['bmrFill', 'bmrNeedle', 'bmrWing', 'redline', 'brightness'].forEach((k) => assert.strictEqual(key({ [k]: k === 'redline' ? 5500 : k === 'brightness' ? 60 : 'red' }), key(), k + ' is a colour or a mark: nothing is drawn again'));
+        assert.notStrictEqual(key({ bmrArc: 'edrive' }), key()); assert.notStrictEqual(key({ bmrTails: false }), key()); assert.notStrictEqual(B.paintKey(get({ bmrShade: false })), B.paintKey(get()));
+    },
 };

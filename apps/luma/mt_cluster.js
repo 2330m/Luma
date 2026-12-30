@@ -27,7 +27,7 @@ const Ring = require('./mt_ring');
 
 /**
  * What is drawn comes from a theme, mt_ring.js, mt_apex.js, mt_vista.js or mt_boomerang.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
- * effect's R8 sheet, and `art` (sheet name -> a function drawing it). Vista also has PICTURES (RGBA, `painted()` once a
+ * effect's sheet (R8, or RGBA with `rgba`), and `art` (sheet name -> a function drawing it). Vista also has PICTURES (RGBA, `painted()` once a
  * connection, others with a view) and text layers that get their place and size with their string.
  */
 let ClusterRender = null;
@@ -78,7 +78,7 @@ const NUMBER = /^[-–+]?\s?\d[\d.,]*(\s?[a-zA-Z%°]{1,4})?$/;      // '2,150', 
 /** What a design's pictures take in the service's memory, once. */
 function bytesOf(t) {
     let n = 0;
-    t.EFFECTS.forEach((e) => { if (e.sheet) { const s = t.sheetSize(e); n += s.w * s.h; } });
+    t.EFFECTS.forEach((e) => { if (e.sheet) { const s = t.sheetSize(e); n += s.w * s.h * (e.rgba ? 4 : 1); } });
     Object.keys(t.PICTURES || {}).forEach((k) => { n += t.PICTURES[k].w * t.PICTURES[k].h * 4; });
     Object.keys(t.FACES).forEach((k) => { n += t.FACES[k].w * t.FACES[k].h; });
     return n;
@@ -267,11 +267,11 @@ class ClusterOut extends EventEmitter {
         theme.EFFECTS.forEach((e) => {
             if (!e.sheet) return;
             const size = theme.sheetSize(e);
-            add('sheet:' + e.sheet, cr.asset({ target, format: 'r8', w: size.w, h: size.h, sampling: 'bilinear' }));
+            add('sheet:' + e.sheet, cr.asset({ target, format: e.rgba ? 'rgba8' : 'r8', w: size.w, h: size.h, sampling: e.rgba ? 'nearest' : 'bilinear' }));
         });
         Object.keys(theme.PICTURES || {}).forEach((k) => {
             const p = theme.PICTURES[k];
-            add('picture:' + k, cr.asset({ target, format: 'rgba8', w: p.w, h: p.h, sampling: 'bilinear' }));
+            add('picture:' + k, cr.asset({ target, format: 'rgba8', w: p.w, h: p.h, sampling: p.exact ? 'nearest' : 'bilinear' }));
         });
         // the watchdog: one shared value every layer's u_alive follows; its own value 1
         this.alive = add('value:alive', cr.value({ target, type: 'float', v: 1 }));
