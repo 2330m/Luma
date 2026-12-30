@@ -226,9 +226,11 @@ function drawBoomerang(cv, x0, y0, k, m) {
         for (let j = 0; j <= Mg.STEPS; j++) { const h = y(j / Mg.STEPS), x = Mg.forgedX(F0.spine, h); line([[x, h], [x + (j % 2 ? 22 : 32), h]], 3, '#ffffff', X); }
         Mg.NUMBERS.forEach((q, j) => text(String(revs ? j * 2 : j * 40), X(q[0]), q[1], 28, white, 'center'));
         // the corner
-        const g = Bt.gauge(cfg.corners[i], {}), w = i ? U.cornR : U.cornL, pts = [[150, 540], [112, 538], [88, 520], [62, 480], [40, 440], [33, 418], [43, 394]], n = Math.max(0, w.u_val[0]) * 6, a = pts[Math.floor(n)], z = pts[Math.min(6, Math.floor(n) + 1)], f0 = n - Math.floor(n), at = [a[0] + (z[0] - a[0]) * f0, a[1] + (z[1] - a[1]) * f0];
-        line(pts, 3, '#e4e9f0', X); if (n > 0.05) line(pts.slice(0, Math.floor(n) + 1).concat([at]), 8, w.u_level[0] > 1.5 ? Bt.RED : w.u_level[0] > 0.5 ? Bt.AMBER : fill, (x) => X(x + 9)); if (w.u_val[0] >= 0) line([at, [at[0] + 30, at[1] - 8]], 6, needle, X);
-        Mg.BEZEL.words.forEach((q, j) => text(g.scale[j], X(q[0]), q[1], 21, white, 'center')); text(g.label, X(196), 520, 15, dim, 'center');
+        const g = Bt.gauge(cfg.corners[i], {}), w = i ? U.cornR : U.cornL, v2 = w.u_val[0], run = (a, z, e) => { const p = [], N = Math.max(2, Math.ceil((z - a) * 14)); for (let j = 0; j <= N; j++) p.push(Mg.edgePoint(a + (z - a) * j / N, e)); return p; }, bar = (u, e, c, t) => { const p = Mg.edgePoint(u, e), h = Mg.rise(u); line([p, [p[0] + 34, p[1] - 34 * h]], t, c, X); };
+        if (v2 > 0.02) line(run(0, v2, 27), 13, w.u_level[0] > 1.5 ? Bt.RED : w.u_level[0] > 0.5 ? Bt.AMBER : fill, X);
+        line(run(0, 1, 0), 2, '#cfc9c4', X); line(run(0, 1, 5.7), 4, '#ffffff', X); const Z = Bt.zoneOf(cfg.corners[i]), end = Z[0] < 0 ? '#3f9bf0' : Z[0] > 0 ? '#f0202c' : '#a5a2a6';
+        if (Z[0]) line(run(0, Math.abs(Z[0]), 5.7), 4, end, X); if (Z[1] <= 1) line(run(Z[1], 1, 5.7), 4, '#f0202c', X); bar(0, 10, end, 9); bar(0.5, 6, '#c9c6c3', 5); bar(1, 8, Z[1] <= 1 ? '#f0202c' : '#a5a2a6', 8); if (v2 >= 0) bar(v2, 18.5, needle, 9);
+        Mg.NUMS[g.scale[1].length > 2 && g.scale[1] !== '1/2' ? 'long' : 'short'].forEach((q, j) => text(g.scale[j], X(q[0]), q[1], 27, white, 'center')); text(g.label, X(190), 580, 15, dim, 'center');
         // the widget
         const q = i ? U.wingR : U.wingL, kind = q.u_kind[0], c = Mg.WING.c[i], l = c - Mg.BAR.w / 2;
         if (kind === 1) (i ? cfg.r : cfg.l).forEach((id, j) => { const s = Bt.gauge(id, {}), h = Mg.BAR.y[j], p = q.u_bars.slice(j * 2, j * 2 + 2); text(s.label, l, h - 14, 17, dim, 'left'); text(s.unit.trim(), l + Mg.BAR.w, h - 14, 18, white, 'right'); rect(l, h - 1, Mg.BAR.w, 3, 1, '#85827f'); if (p[1] > p[0]) rect(l + Mg.BAR.w * p[0], h - 2, Mg.BAR.w * (p[1] - p[0]), 5, 1, '#ffffff'); if (q.u_at[j] >= 0) rect(l + Mg.BAR.w * q.u_at[j] - 2, h - 8, 4, 16, 1, needle); s.scale.forEach((t, e) => text(t, l + Mg.BAR.w * e / 2, h + 26, 16, white, 'center')); });

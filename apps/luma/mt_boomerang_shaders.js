@@ -188,36 +188,78 @@ void main() {
 `;
 }
 
-/** A corner gauge, or its mirror: a double silver line with ticks, a fill, a needle, and coloured ends. */
+/** A corner gauge, or its mirror, after BMW's own: a double line with notches, a bar at both ends and in the middle, the fill set in from it, a needle that glows. */
 function corner() {
-    const K = G.BEZEL, S = f(K.span);
+    const P = G.EDGE.parts, at = (p) => v2(p[0], p[1]), pt = (u, e) => at(G.edgePoint(u, e)), H = 0.5, len = f(G.Z1 - G.Z0);
+    const line = (q) => `vec2(${f(q.s)} + dot(q - ${at(q.p)}, ${at(q.d)}), dot(q - ${at(q.p)}, ${at(q.n)}))`;
+    const bend = (q) => `{ vec2 k = q - ${at(q.c)}; g = vec2(${f(q.s)} + ${f(q.r)} * atan(dot(k, ${at(q.d)}), -dot(k, ${at(q.n)})), ${f(q.r)} - length(k)); }`;
+    const past = (q) => `dot(q - ${at(q.p)}, ${at(q.d)})`;
+    const dir = (m) => at([1 / Math.sqrt(1 + m * m), -m / Math.sqrt(1 + m * m)]);
     return HEAD + SMAX + `
 uniform float u_val;     // 0..1; below 0: no value
-uniform vec2 u_zone;     // up to where it is red (below 0: blue, cold), and from where on it is red (2: nowhere)
+uniform vec4 u_at;       // the needle's outer end, and its direction inward
+uniform vec2 u_zone;     // up to where it is red (below 0: blue, cold; 0: neither), and from where on it is red (2: nowhere)
 uniform float u_level;
 uniform vec3 u_fill;
-uniform vec3 u_line;
 uniform vec3 u_needle;
+uniform vec3 u_hot;      // the needle's bright end
 uniform sampler2D u_sheet;
+float seg2(vec2 p, vec2 a, vec2 b) { vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)); }
+// a bar's own axes: along it from its outer end, and under it
+vec2 axes(vec2 q, vec2 o, vec2 d) { q -= o; return vec2(dot(q, d), dot(q, vec2(-d.y, d.x))); }
 void main() {
-    vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y), e = q - ${v2(K.x, K.y)};
-    float r = length(e), u = (${f(Math.PI / 2)} - atan(e.y, -e.x)) * ${f(1 / K.span)}, d = smax(smax((32.0 - q.x) * 0.819 + (q.y - 452.0) * 0.575, q.y - 546.0, 50.0), (39.0 - q.x) * 0.894 + (392.0 - q.y) * 0.447, 40.0);
+    vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y), g;
+    // where this is: x, how far along the edge; y, how far inside of it
+    if (${past(P[0])} < ${f(P[0].len)}) g = ${line(P[0])};
+    else if (${past(P[2])} < 0.0) ${bend(P[1])}
+    else if (${past(P[2])} < ${f(P[2].len)}) g = ${line(P[2])};
+    else if (${past(P[4])} < 0.0) ${bend(P[3])}
+    else g = ${line(P[4])};
     vec4 acc = vec4(0.0);
-    if (d < 3.0 && d > -44.0 && u > -0.03 && u < 1.03) {
-        float len = ${S} * r, ends = cov(max(-u, u - 1.0) * len), g = u * 8.0, i = floor(g + 0.5), big = 1.0 - step(0.5, mod(i, 4.0)), z = abs(g - i) * len * 0.125, past = (u - u_val) * len, deep = max(-d - 12.0, 0.0);
-        acc = over(acc, ${rgb('#2b3a4a')}, 0.50 * ends * clamp((d + 44.0) / 34.0, 0.0, 1.0) * cov(d + 5.0));
-        acc = over(acc, ${rgb('#a9b3c1')}, 0.70 * ends * cov(abs(d) - 0.9));
-        acc = over(acc, ${rgb('#e9eef4')}, 0.95 * ends * cov(abs(d + 6.0) - 1.5));
+    float e = g.y, u = (g.x - ${f(G.Z0)}) * ${f(1 / (G.Z1 - G.Z0))};
+    if (e > -3.0 && e < 90.0) {
+        vec2 t = axes(q, ${v2(45.5, 406.0)}, ${dir(0.18)}), h = axes(q, ${v2(48.0, 512.0)}, ${dir(0.27)}), z = axes(q, ${v2(146.0, 564.5)}, ${dir(0.40)}), n = axes(q, u_at.xy, u_at.zw);
+        float inside = cov(-t.y) * cov(min(z.y + 1.0, q.x - 147.0)) * step(6.0, e) * clamp(1.0 - z.x * 0.021, 0.0, 1.0), away = max(e - 7.0, 0.0), low = step(0.0001, abs(u_zone.x)), top = step(u_zone.y, 1.0);
+        vec3 cold = u_zone.x < 0.0 ? ${rgb('#3f9bf0')} : ${rgb('#f0202c')}, warm = ${rgb('#f0202c')};
+        // the empty scale: a grey sheen that falls off inward
+        acc = over(acc, ${rgb('#8d8a88')}, 0.62 * inside * exp(-away * away * 0.0011));
+        // the fill, set in from the line: up to the needle, bright along its edge
+        float r = -smax(${f(G.FILL)} - e, z.y + 7.5, 12.0), in_ = max(r, 0.0), run = clamp(1.0 - z.x * 0.021, 0.0, 1.0);
         if (u_val >= 0.0) {
-            float on = cov(max(past, d + 11.0)) * ends;
-            acc = over(acc, u_level > 1.5 ? ${RED} : u_level > 0.5 ? ${rgb('#fbb024')} : u_fill, 0.88 * on * exp(-deep * deep * 0.0034)); acc = over(acc, u_line, cov(abs(d + 11.5) - 0.9) * on);
+            float on = cov(-n.y) * run; vec3 c = u_level > 1.5 ? ${RED} : u_level > 0.5 ? ${rgb('#fbb024')} : u_fill;
+            acc = over(acc, c, mix(0.55, 0.97, clamp(1.0 + n.y / 80.0, 0.0, 1.0)) * on * cov(-r) * exp(-in_ * in_ * 0.0026));      // brightest under the needle
+            acc = over(acc, mix(c, vec3(1.0), 0.8), on * cov(abs(r) - 1.1));
         }
-        acc = over(acc, u_zone.x < 0.0 ? ${rgb('#2a8fe6')} : ${RED}, 0.95 * ends * cov((u - abs(u_zone.x)) * len) * cov(abs(d + 6.0) - 1.7));
-        acc = over(acc, ${RED}, 0.95 * ends * cov((u_zone.y - u) * len) * cov(abs(d + 6.0) - 1.7));
-        acc = over(acc, vec3(1.0), mix(0.55, 0.95, big) * cov(max(z - mix(0.7, 1.2, big), max(d + 6.0, -d - mix(12.0, 24.0, big)))));
-        if (u_val >= 0.0) acc = over(acc, u_needle, clamp((d + 42.0) * 0.045, 0.0, 1.0) * cov(max(abs(past - 2.0) - 2.9, d + 4.0)));
+        // the three bars: a bright edge and a softer band, gone after some 45 px
+        float a = clamp(1.0 - t.x * 0.022, 0.0, 1.0) * cov(-t.x + t.y * 0.8), b = clamp(1.0 - h.x * 0.020, 0.0, 1.0) * cov(-h.x), d = clamp(1.0 - z.x * 0.0195, 0.0, 1.0) * cov(-z.x);
+        acc = over(acc, mix(${rgb('#77747a')}, warm * 0.86, top), 0.85 * a * cov(abs(t.y + 5.0) - 4.6));
+        acc = over(acc, mix(${rgb('#f0eeec')}, ${rgb('#ff5a3a')}, top), a * cov(abs(t.y) - 1.7));
+        acc = over(acc, ${rgb('#8f8c8a')}, 0.55 * b * cov(abs(h.y - 4.0) - 2.8));
+        acc = over(acc, ${rgb('#f0eeec')}, b * cov(abs(h.y) - 1.8));
+        acc = over(acc, mix(${rgb('#77747a')}, cold * mix(0.74, 0.92, step(z.y, 4.0)), low), 0.95 * d * cov(abs(z.y - 5.2) - 4.8));
+        acc = over(acc, mix(${rgb('#f0eeec')}, cold, low), d * cov(abs(z.y) - 1.2));
+        // the double line, open at the middle's notch, with a tick at each quarter
+        float cutL = u - abs(u_zone.x), cutH = u_zone.y - u, m = abs(u - 0.5) * ${len};
+        vec3 ink = low > 0.5 && cutL < 0.0 ? cold : cutH < 0.0 ? ${rgb('#ff3a2e')} : vec3(1.0);
+        float gap = max(low * cov(abs(cutL) * ${len} - 0.8), cov(abs(cutH) * ${len} - 0.8));
+        acc = over(acc, ${rgb('#cfc9c4')}, cov(abs(e) - 1.0) * cov(max(-g.x, g.x - ${f(G.EDGE.len + 3)})));
+        float k = max(abs(e - 5.7) - 1.9, max(-u, u - 1.0) * ${len}), w = min(abs(u - 0.25), abs(u - 0.75)) * ${len};
+        k = min(max(k, 1.1 - m), max(w - 1.5, abs(e - 9.0) - 4.0));
+        acc = over(acc, ink, cov(k) * (1.0 - gap));
+        // the notches: how the line turns into each bar
+        k = min(seg2(q, ${pt(1, 5.7)}, ${v2(45.0, 407.2)}), seg2(q, ${v2(40.4, 396.6)}, ${v2(47.5, 403.6)})) - 1.6;
+        acc = over(acc, mix(vec3(1.0), ${rgb('#ff4a34')}, top), cov(k));
+        acc = over(acc, vec3(1.0), cov(min(seg2(q, ${pt(H + 0.012, 5.7)}, ${v2(50.0, 511.6)}), seg2(q, ${pt(H - 0.012, 5.7)}, ${v2(58.0, 509.8)})) - 1.6));
+        k = min(seg2(q, ${pt(0, 5.7)}, ${v2(145.4, 564.8)}), seg2(q, ${v2(148.4, 573.2)}, ${v2(149.4, 564.6)})) - 1.5;
+        acc = over(acc, mix(vec3(1.0), cold, low), cov(k));
+        // the needle: bright at its outer end, dark and gone inward
+        if (u_val >= 0.0) {
+            float x = clamp(n.x / 50.0, 0.0, 1.0); k = max(abs(n.y) - 4.6, 17.5 - e);
+            acc = over(acc, u_needle, 0.35 * (1.0 - x) * exp(-max(k, 0.0) * max(k, 0.0) * 0.06) * step(-6.0, n.x));
+            acc = over(acc, mix(mix(u_hot, u_needle, clamp(x * 2.6, 0.0, 1.0)), u_needle * 0.55, clamp(x * 1.6 - 0.6, 0.0, 1.0)), (1.0 - x * x) * cov(k));
+        }
     }
-    acc = over(acc, ${rgb('#eef2f7')}, (q.x < 62.0 && q.y > 478.0 ? 0.62 : 1.0) * texture2D(u_sheet, v_uv).r);
+    acc = over(acc, vec3(1.0), texture2D(u_sheet, v_uv).r);
     ${OUT}
 }
 `;

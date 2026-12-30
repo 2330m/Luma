@@ -46,6 +46,11 @@ module.exports = {
         assert.deepStrictEqual([U.wingL.u_kind[0], U.wingR.u_kind[0]], [1, 2]); assert.deepStrictEqual(U.wingR.u_mark, [0, 2, 0, 0]); assert.strictEqual(t.Rb1.text, '28'); assert.ok(near(U.cornL.u_val[0], 0.64) && near(U.cornR.u_val[0], 0.52));
         const own = build({}, { rpm: 5200 }, { bmrBig: 'speed', bmrArc: 'speed' }); assert.ok(own.texts.speed.y < own.texts.gear.y); assert.ok(near(own.uniforms.brkL.u_val[0], 68 / 160, 0.005) && own.uniforms.brkL.u_revs[0] === 0);
     },
+    'a corner\'s edge is one smooth line, and the needle stands on it: from the foot of the scale round to its top'() {
+        let far = 0; for (let i = 0; i < 200; i++) { const a = G.edgePoint(i / 200, 0), b = G.edgePoint((i + 1) / 200, 0), d = Math.hypot(a[0] - b[0], a[1] - b[1]); far = Math.max(far, Math.abs(d - (G.Z1 - G.Z0) / 200)); } assert.ok(far < 0.02, String(far));
+        const m = G.edgePoint(0.5, 5.7); assert.ok(near(m[0], 47.5, 4) && near(m[1], 515, 4)); [0, 0.3, 0.64, 1].forEach((u) => { const a = G.edgePoint(u, 0), b = G.edgePoint(u, 20); assert.ok(near(Math.hypot(a[0] - b[0], a[1] - b[1]), 20, 0.01)); });
+        const at = (l) => build({ fuelL: l }).uniforms.cornL.u_at; assert.ok(at(5)[1] > at(23)[1] && at(23)[1] > at(45)[1] && at(5)[3] < at(45)[3]);
+    },
     'the line at the foot repeats what BMW\'s own strip shows, so it is there only when asked for'() {
         const o = settings(), d = build({}, {}, { bmrExtras: o.bmrExtras.default }).texts; assert.deepStrictEqual([d.range.text, d.clock.text, d.outside.text], ['', '', '']);
         const t = build({}, {}, { bmrExtras: 'both', clock24: false }).texts; assert.deepStrictEqual([t.range.text, t.clock.text, t.outside.text], ['312 mi', '2:52 PM', '+72 °F']);

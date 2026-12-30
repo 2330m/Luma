@@ -1,5 +1,12 @@
 # Changelog
 
+## Luma 2.11.1, test bench (2026-12-29)
+
+- **Boomerang's corner gauges are drawn anew, after two photos of BMW's own:** a double line with notches, a bar at each end and in the middle (red where the tank is nearly empty or the oil too
+  hot, blue where it is cold), the fill set in from the line and brightest under the needle, a needle that glows at its outer end, larger numbers and icons. The fill's and the needle's color are
+  still yours to choose.
+- Not in a car yet.
+
 ## Luma 2.11.0, test bench (2026-12-29)
 
 On the branch `test-bench` only.

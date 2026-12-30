@@ -84,10 +84,16 @@ function wingSheet(i, get) {
     }
     return s;
 }
+/** The two icons as BMW draws them: a pump with its filler side, a can with a thermometer in it. */
+const MARKS = {
+    fuel: (s, x, y) => { s.fill([[x - 21, y - 1], [x - 6, y - 1], [x - 6, y + 10], [x - 21, y + 10]]); s.poly([[x - 20, y], [x - 20, y - 11], [x - 7, y - 11], [x - 7, y]], 2); s.line(x - 22, y + 11.2, x - 5, y + 11.2, 2.2); s.poly([[x - 5, y + 1], [x - 3, y + 2], [x - 2.4, y + 8], [x - 0.4, y + 9.6], [x + 1.6, y + 8], [x + 1.4, y - 3], [x - 2.6, y - 7.4]], 1.7); s.fill([[x + 7, y - 5.6], [x + 16, y], [x + 7, y + 5.6]]); },
+    oil: (s, x, y) => { s.poly([[x - 20, y - 4], [x - 15, y - 7], [x - 10, y - 2], [x + 7, y - 2], [x + 17, y - 7]], 2); s.poly([[x - 20, y - 4], [x - 9, y + 8], [x + 6, y + 8], [x + 17, y - 7]], 2); s.poly([[x - 8, y - 6], [x + 0, y - 6]], 2); s.line(x - 4, y - 6, x - 4, y - 2, 2); s.line(x + 4, y - 14, x + 4, y + 2, 2.2); s.disc(x + 4, y + 3, 2.8); [-12.5, -8.5].forEach((k) => s.line(x + 4, y + k, x + 9, y + k, 1.8)); s.disc(x + 20, y + 0, 1.7); },
+};
 function cornerSheet(right, get) {
-    const s = sheet(right ? G.CORNER_R : G.CORNER), id = St.shownOf(get).corners[right ? 1 : 0], g = Bt.gauge(id, {}), X = (x) => (right ? G.W - x : x), K = G.CORNER, z = SIZE[id === 'battery' ? 'batt' : id], k = 0.55;
-    G.BEZEL.words.forEach((q, i) => words(s, 'b', g.scale[i], X(q[0] + (g.scale[i].length > 2 && i !== 1 ? 8 : 0)), q[1], 22, 'center'));
-    icon(s, id, X(K.icon[0]) - z[0] * k / 2, K.icon[1] - z[1] * k / 2, k); if (id !== 'fuel') words(s, 'r', unitOf(id), X(K.unit[0]), K.unit[1], 15, 'center');
+    const s = sheet(right ? G.CORNER_R : G.CORNER), id = St.shownOf(get).corners[right ? 1 : 0], g = Bt.gauge(id, {}), X = (x) => (right ? G.W - x : x), K = G.CORNER, z = SIZE[id === 'battery' ? 'batt' : id], k = 0.62;
+    G.NUMS[g.scale[1].length > 2 && g.scale[1] !== '1/2' ? 'long' : 'short'].forEach((q, i) => s.text(F.bold, g.scale[i], X(q[0]), q[1], 20.5, { align: 'center', spacing: 0.5 }));
+    if (MARKS[id]) MARKS[id](s, X(K.icon[0]), K.icon[1]); else icon(s, id, X(K.icon[0]) - z[0] * k / 2, K.icon[1] - z[1] * k / 2, k);
+    if (id !== 'fuel') words(s, 'b', unitOf(id), X(K.unit[0]), K.unit[1], 19, 'center');
     return s;
 }
 function signSheet() { const s = sheet(G.SIGN_RECT), x = G.PLATE.x + G.SIGN.w / 2, y = G.PLATE.y; words(s, 'b', 'SPEED', x, y + 20, 13, 'center'); words(s, 'b', 'LIMIT', x, y + 34, 13, 'center'); return s; }
@@ -141,7 +147,8 @@ function build(input) {
     /* the corners */
     [['cornL', 'valL'], ['cornR', 'valR']].forEach((n, i) => {
         const id = cfg.corners[i], g = Bt.gauge(id, s), at = G.CORNER.value;
-        U[n[0]] = Object.assign({ u_val: [g.at === null ? -1 : r3(g.at)], u_zone: Bt.zoneOf(id), u_level: [g.level] }, look);
+        const u = g.at === null ? 0 : r3(g.at), tip = G.edgePoint(u, 18.5), m = G.rise(u), l = Math.sqrt(1 + m * m);
+        U[n[0]] = { u_bright: B1, u_val: [g.at === null ? -1 : u], u_at: [r3(tip[0]), r3(tip[1]), r3(1 / l), r3(-m / l)], u_zone: Bt.zoneOf(id), u_level: [g.level], u_fill: vec(cfg.fill === 'white' ? '#f2f0ec' : St.FILLS[cfg.fill][1]), u_needle: needle, u_hot: vec(cfg.needle === 'red' ? '#ffa62b' : St.FILLS.white[2]) };
         if (cfg.numbers || g.at === null) put(n[1], g.text, i ? G.W - at[0] : at[0], at[1], 'center', 22, dim(g.text, tone(g.level, TXT)));
     });
 
