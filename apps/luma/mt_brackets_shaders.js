@@ -6,6 +6,7 @@
  */
 const G = require('./mt_brackets_geom');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
+const { ARROW } = require('./mt_apex_shaders');
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')';
 const BOX = 'float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, vec2(0.0))) + min(max(a.x, a.y), 0.0) - r; }\n';
@@ -40,7 +41,7 @@ uniform vec3 u_base;
 uniform vec4 u_gearWin;
 uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
-uniform float u_map;     // 1: the phone's map is between the brackets
+uniform float u_map;     // 1: the phone's map is between the brackets; 2, 3: it is in the left, in the right wing
 uniform float u_boom;    // 1: they are boomerangs
 uniform float u_wing;    // 1: the forged ones, with a wing of dark glass at each side
 float win(vec2 p, vec4 r, float f) {
@@ -51,7 +52,7 @@ float win(vec2 p, vec4 r, float f) {
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     float a = 1.0, x = 960.0 - abs(p.x - 960.0);
-    if (u_map > 0.5 && x > mix(480.0, 416.0, u_boom) && p.y < ${f(M.y + M.h)}) {
+    if (abs(u_map - 1.0) < 0.5 && x > mix(480.0, 416.0, u_boom) && p.y < ${f(M.y + M.h)}) {
         float k = clamp(1.0 + (abs(p.y - ${f(M.y + M.h / 2)}) - ${f(M.h / 2)}) / 70.0, 0.0, 1.0);
         a = max(k * k * (3.0 - 2.0 * k), u_boom > 0.5 ? cov(-13.0 - boom(vec2(x, p.y)).y) : x < ${f(A.x)} ? 1.0 - cov(length(vec2(x, p.y) - ${v2(A.x, A.y)}) - ${f(A.r - 23)}) : 0.0);
     }
@@ -64,7 +65,12 @@ void main() {
             c += vec3(0.050, 0.068, 0.088) * high * near * (1.0 - 0.30 * cov(xo - 158.0 - x)) * cov(d);
             c = mix(c, ${rgb('#cfd8e4')}, (0.16 + 0.60 * high * high) * near * cov(abs(d + 1.2) - 1.1) * clamp(max((385.0 - p.y) / 40.0, (x - 178.0) / 40.0), 0.0, 1.0));
         }
-        if (u_map > 0.5 && p.y < ${f(M.y + M.h)}) { float k = clamp(1.0 + (abs(p.y - ${f(M.y + M.h / 2)}) - ${f(M.h / 2)}) / 70.0, 0.0, 1.0); a = max(k * k * (3.0 - 2.0 * k), cov(x - xi + 3.0)); }
+        if (u_map > 1.5 && step(960.0, p.x) == step(2.5, u_map)) {
+            // open onto the map: up to the wing's edge, and dark towards its outer end, its foot and the bracket
+            vec3 k = clamp(vec3((x - 158.0) / 110.0, (524.0 - p.y) / 130.0, (xo - 4.0 - x) / 46.0), 0.0, 1.0); k *= k * (3.0 - 2.0 * k);
+            a = 1.0 - 0.94 * k.x * k.y * k.z * clamp((554.0 - x) / 110.0, 0.0, 1.0) * cov(d + 3.0) * step(51.0, p.y);
+        }
+        if (abs(u_map - 1.0) < 0.5 && p.y < ${f(M.y + M.h)}) { float k = clamp(1.0 + (abs(p.y - ${f(M.y + M.h / 2)}) - ${f(M.h / 2)}) / 70.0, 0.0, 1.0); a = max(k * k * (3.0 - 2.0 * k), cov(x - xi + 3.0)); }
     }
     if (p.x > 1180.0 && (p.y < 280.0 || p.y > 640.0)) a *= win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0);
     gl_FragColor = vec4(c * u_bright, a * u_alive);
@@ -108,7 +114,7 @@ void main() {
         float bend = 1.0 / (1.0 + (q.y - 270.0) * (q.y - 270.0) * 0.00012), ends = clamp((q.y - 74.0) * 0.03, 0.0, 1.0) * clamp((529.0 - q.y) * 0.03, 0.0, 1.0), on = u_val < 0.0 ? 0.0 : cov(past), soft = u_val < 0.0 ? 0.0 : clamp(0.5 - past * 0.028, 0.0, 1.0); soft *= soft * (3.0 - 2.0 * soft);
         vec3 fire = u > red ? ${RED} : right > 0.5 && u_hot > 0.5 ? mix(${RED}, ${rgb('#ff7a2c')}, clamp(u * 5.0, 0.0, 1.0)) : lit(max(u, 0.0));
         vec4 acc = vec4(0.0);
-        if (o > 0.0) acc = over(acc, mix(fire, u_light, 0.25), 0.42 * exp(-o * o * 0.007) * ends * (0.18 + 0.82 * soft));
+        if (o > 0.0) acc = over(acc, mix(fire, u_light, 0.25), (1.0 - u_track.x) * 0.42 * exp(-o * o * 0.007) * ends * (0.18 + 0.82 * soft));
         if (d < 1.5) {
             // the lip outside of the spine, and the carbon: a twill, lighter at the bend
             float w = mod(floor(p.x * 0.25) + floor(p.y * 0.34), 4.0), k = 1.0 - clamp((s - 14.0) / 60.0, 0.0, 1.0);
@@ -118,9 +124,15 @@ void main() {
             acc = over(acc, vec3(0.0), 0.80 * cov(max(abs(s - 9.5) - 6.0, d)));
             acc = over(acc, ${rgb('#66738a')}, 0.75 * cov(max(abs(s - 16.0) - 0.7, d)));
             // the light: in the groove along the spine, and what falls from it onto the carbon
-            float foot = u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0), l = max(on, 0.60 * foot), lf = max(soft, 0.60 * foot), fall = max(s - 13.0, 0.0);
+            float foot = u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0), l = max(on * (1.0 - u_track.x), 0.60 * foot), lf = max(soft * (1.0 - u_track.x), 0.60 * foot), fall = max(s - 13.0, 0.0);
             acc = over(acc, fire, lf * step(0.0, s) * 0.62 * exp(-fall * fall * 0.0045) * cov(d));
-            vec3 core = mix(fire, vec3(1.0), 0.85 * clamp((past + 12.0) * 0.08, 0.0, 1.0) * on);
+            if (u_track.x > 0.5) {
+                // the track page: grey up to the revs, falling off inward and a little brighter from 4,500 to 6,000, a white line along the groove, and a red needle
+                acc = over(acc, ${rgb('#a3a8b0')}, (0.80 + 0.12 * clamp((u_val - ${f(4500 / R.max)}) * ${f(R.max / 1500)}, 0.0, 1.0)) * on * step(13.0, s) * exp(-fall * fall * 0.0022) * cov(d));
+                acc = over(acc, ${rgb('#e5e7eb')}, on * cov(max(abs(s - 16.0) - 1.1, d)));
+                if (u_val >= 0.0) acc = over(acc, ${rgb('#ff1f12')}, clamp(1.9 - (s - 9.0) * 0.036, 0.0, 1.0) * cov(max(abs(past - 2.5) - 3.4, max(9.0 - s, d + 1.5))));
+            }
+            vec3 core = mix(fire, vec3(1.0), 0.85 * clamp((past + 12.0) * 0.08, 0.0, 1.0) * on * (1.0 - u_track.x));
             float zone = right * step(${f(G.SHIFT / R.max)}, u) * step(u, 1.0);
             acc = over(acc, core, l * (1.0 - zone) * cov(max(abs(s - 9.5) - 3.6, d)));
             // the shift marks lie in the same groove: two yellow dashes from ${G.SHIFT} revs, red from ${R.red} on; bright as they are reached
@@ -245,7 +257,8 @@ function corner() {
 /** The forged one's corner, in corner()'s place: a double silver line with ticks round a band of light. */
 function bezel() {
     const K = G.BEZEL;
-    return SMAX + `vec4 bezel(vec4 acc, vec2 q, float v, vec3 c) {
+    return SMAX + `// calm: 1 the track page's look, a grey fill with a red needle and coloured ends (zone: see mt_brackets_state.js)
+vec4 bezel(vec4 acc, vec2 q, float v, vec3 c, float calm, vec2 zone) {
     vec2 e = q - ${v2(K.x, K.y)};
     float r = length(e), u = (${f(Math.PI / 2)} - atan(e.y, -e.x)) * ${f(1 / K.span)}, d = smax(smax((32.0 - q.x) * 0.819 + (q.y - 452.0) * 0.575, q.y - 546.0, 50.0), (39.0 - q.x) * 0.894 + (392.0 - q.y) * 0.447, 40.0);
     if (d > 3.0 || d < -44.0 || u < -0.03 || u > 1.03) return acc;
@@ -253,12 +266,21 @@ function bezel() {
     acc = over(acc, ${rgb('#2b3a4a')}, 0.62 * in01 * clamp((d + 44.0) / 34.0, 0.0, 1.0) * cov(d + 5.0));
     acc = over(acc, ${rgb('#a9b3c1')}, 0.70 * in01 * cov(abs(d) - 0.9));
     acc = over(acc, ${rgb('#e9eef4')}, 0.95 * in01 * cov(abs(d + 6.0) - 1.5));
-    if (v >= 0.0) {
+    if (calm > 0.5) {
+        float past = (u - v) * ${f(K.span)} * r, e0 = max(-d - 12.0, 0.0), low = cov((u - abs(zone.x)) * ${f(K.span)} * r), high = cov((zone.y - u) * ${f(K.span)} * r);
+        if (v >= 0.0) {
+            float on = cov(max(past, d + 11.0)) * in01;
+            acc = over(acc, c, 0.85 * on * exp(-e0 * e0 * 0.0034)); acc = over(acc, vec3(0.95), cov(abs(d + 11.5) - 0.9) * on);
+        }
+        acc = over(acc, zone.x < 0.0 ? ${rgb('#2a8fe6')} : ${RED}, 0.95 * in01 * low * cov(abs(d + 6.0) - 1.7));
+        acc = over(acc, ${RED}, 0.95 * in01 * high * cov(abs(d + 6.0) - 1.7));
+    } else if (v >= 0.0) {
         float past = (u - v) * ${f(K.span)} * r, k = max(abs(d + 14.0) - 4.0, max(past, -u * ${f(K.span)} * r)), t = max(k, 0.0);
         acc = over(acc, c, 0.40 * exp(-t * t * 0.03) * in01); acc = over(acc, c, cov(k));
     }
     acc = over(acc, vec3(1.0), mix(0.55, 0.95, big) * cov(max(z - mix(0.7, 1.2, big), max(d + 6.0, -d - mix(12.0, 24.0, big)))));
-    if (v >= 0.0) { float k = max(abs(u - v) * ${f(K.span)} * r - 1.8, max(d + 3.0, -d - 27.0)), t = max(k, 0.0); acc = over(acc, ${RED}, 0.55 * exp(-t * t * 0.04)); acc = over(acc, ${rgb('#ff6a4d')}, cov(k)); }
+    if (v >= 0.0 && calm > 0.5) acc = over(acc, ${rgb('#ff1f12')}, clamp((d + 42.0) * 0.045, 0.0, 1.0) * cov(max(abs((u - v) * ${f(K.span)} * r - 2.0) - 2.9, d + 4.0)));
+    else if (v >= 0.0) { float k = max(abs(u - v) * ${f(K.span)} * r - 1.8, max(d + 3.0, -d - 27.0)), t = max(k, 0.0); acc = over(acc, ${RED}, 0.55 * exp(-t * t * 0.04)); acc = over(acc, ${rgb('#ff6a4d')}, cov(k)); }
     return acc;
 }
 `;
@@ -266,24 +288,35 @@ function bezel() {
 /** level: 1 amber, 2 red; -1: power that comes back. */
 const TONE = `vec3 tone(float l, vec3 c) { return l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : l < -0.5 ? ${GREEN} : c; }\n`;
 
+/** The track page's corners: grey, or amber and red as elsewhere. Over the map, the next turn's box; t: 1: there is one, its arrow (0 0: none). */
+const CALM = `vec3 grey(float l, vec3 c, float calm) { return calm > 0.5 && abs(l) < 0.5 ? ${rgb('#a3a8b0')} : c; }
+vec4 turn(vec4 acc, vec2 q, vec3 t) {
+    if (t.x < 0.5) return acc;
+    acc = over(acc, ${rgb('#070a10')}, 0.92 * cov(box(q - ${v2(G.TURN.w / 2, G.TURN.h / 2)}, ${v2(G.TURN.w / 2, G.TURN.h / 2)}, 5.0)));
+    return dot(t.yz, t.yz) > 0.5 && q.x < 42.0 ? over(acc, ${rgb('#e2e8f0')}, cov(arrow(q - vec2(22.0, 29.0), t.yz))) : acc;
+}
+`;
+
 /** The left side: two bars, the corner, and its words. */
 function left() {
     const B = G.BAR;
-    return HEAD + BOX + TONE + FROST + corner() + bezel() + `
-uniform vec4 u_bars;     // each bar: from, to (0..1; below 0: no value)
+    return HEAD + BOX + TONE + FROST + ARROW + CALM + corner() + bezel() + `
+uniform vec4 u_bars;     // each bar: from, to (0..1; below 0: no value); over the map: the next turn
+uniform vec2 u_zone;     // the corner's coloured ends
 uniform vec3 u_level;    // both bars' and the corner's
 uniform float u_ring;    // the corner, 0..1
 uniform vec3 u_light;
 uniform vec3 u_deep;
 uniform float u_wide;    // the bars' width
 uniform float u_bars0;   // and where they begin
-uniform vec2 u_look;     // 1: the forged one's corner; 1: the track page, which has the speed in its middle; 2: and two rows in the bars' place
+uniform vec2 u_look;     // 1: the forged one's corner; 1: the track page, which has the speed in its middle; 2: and two rows in the bars' place; 3: and the map there
 uniform vec2 u_at;       // where the bars' pointers stand (below 0: no value)
 uniform sampler2D u_sheet;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec4 acc = vec4(0.0);
-    if (u_look.y > 1.5) {
+    if (u_look.y > 2.5) acc = turn(acc, p - ${v2(G.TURN.left, G.TURN.y)}, u_bars.xyz);
+    else if (u_look.y > 1.5) {
         if (p.y < 350.0) {
             float x = p.x - u_bars0 - u_wide * 0.5, low = step(267.0, p.y), k = box(vec2(x, p.y - 338.0), vec2(u_wide * 0.5, 4.0), 4.0);
             acc = frost(acc, box(vec2(x, p.y - mix(239.0, 295.0, low)), vec2(u_wide * 0.5, 23.0), 10.0), (p.y - mix(216.0, 272.0, low)) / 46.0);
@@ -300,7 +333,7 @@ void main() {
             if (h >= 0.0) { float m = box(vec2((x - h) * u_wide, y), vec2(1.6, 8.0), 1.6); acc = over(acc, tone(l, u_light), 0.55 * exp(-max(m, 0.0) * max(m, 0.0) * 0.06)); acc = over(acc, vec3(1.0), cov(m)); }
         }
     }
-    if (p.y > 340.0 && p.x < 200.0) acc = u_look.x > 0.5 ? bezel(acc, p, u_ring, tone(u_level.z, u_light)) : corner(acc, p, u_ring, tone(u_level.z, u_light));
+    if (p.y > 340.0 && p.x < 200.0) acc = u_look.x > 0.5 ? bezel(acc, p, u_ring, grey(u_level.z, tone(u_level.z, u_light), u_look.y), step(0.5, u_look.y), u_zone) : corner(acc, p, u_ring, tone(u_level.z, u_light));
     acc = over(acc, p.y > 366.0 && (p.x < 164.0 || p.y > 470.0) ? ${rgb('#dbe4f0')} : ${rgb('#97a3b5')}, (p.y < (u_look.y > 1.5 ? 384.0 : u_look.y > 0.5 ? 204.0 : 0.0) && p.x > 150.0 ? 0.0 : 1.0) * texture2D(u_sheet, v_uv).r);
     ${OUT}
 }
@@ -310,9 +343,10 @@ void main() {
 /** The right side: the driving mode's outline, the dial or the box, the corner, and its words. */
 function right() {
     const D = G.DIAL, K = G.CARD, b = G.BADGE;
-    return HEAD + BOX + TONE + FROST + corner() + bezel() + `
-uniform float u_kind;    // 1 the g meter, 2 the electric power, 3 a box, 4 a box with the song's cover, 5 the four tires, 6 four values
-uniform vec4 u_mark;     // the g meter's dot: x, y in px, 1: there is one; or the power -1..1, 0, 1: known
+    return HEAD + BOX + TONE + FROST + ARROW + CALM + corner() + bezel() + `
+uniform float u_kind;    // 1 the g meter, 2 the electric power, 3 a box, 4 a box with the song's cover, 5 the four tires, 6 four values, 7 the map
+uniform vec2 u_zone;     // the corner's coloured ends
+uniform vec4 u_mark;     // over the map: the next turn; the g meter's dot: x, y in px, 1: there is one; or the power -1..1, 0, 1: known
 uniform vec4 u_badge;    // the driving mode's colour, and its outline's width
 uniform float u_ring;
 uniform float u_level;
@@ -331,7 +365,8 @@ void main() {
             float d = box(p - vec2(u_place.w - u_badge.w * 0.5, ${f(b.y)} + u_look.z), vec2(u_badge.w * 0.5, ${f(b.h / 2)}), ${f(b.h / 2)});
             acc = over(acc, u_badge.rgb, 0.14 * cov(d)); acc = over(acc, u_badge.rgb, cov(abs(d + 1.0) - 1.0));
         }
-    } else if (p.x < u_place.y + u_place.z + 1.0 && p.y < 390.0) {
+    } else if (u_kind > 6.5) acc = turn(acc, p - ${v2(G.TURN.right, G.TURN.y)}, u_mark.xyz);
+    else if (p.x < u_place.y + u_place.z + 1.0 && p.y < 390.0) {
         vec2 q = p - vec2(u_place.x, ${f(D.y)} + u_look.z); float r = length(q);
         if (u_kind > 5.5) acc = frost(acc, box(vec2(abs(q.x) - 54.0, abs(q.y - 4.0) - 31.0), vec2(50.0, 27.0), 10.0), fract((q.y + 58.0) / 62.0));
         else if (u_kind > 4.5) {
@@ -356,7 +391,7 @@ void main() {
             if (u_mark.z > 0.5) { float k = length(q - u_mark.xy); acc = over(acc, ${RED}, 0.5 * exp(-max(k - 10.0, 0.0) * max(k - 10.0, 0.0) * 0.012)); acc = over(acc, vec3(1.0), cov(k - 11.5)); acc = over(acc, ${RED}, cov(k - 9.5)); }
         }
     }
-    if (p.y > 340.0 && p.x > 1720.0) acc = u_look.x > 0.5 ? bezel(acc, vec2(1920.0 - p.x, p.y), u_ring, tone(u_level, u_light)) : corner(acc, vec2(1920.0 - p.x, p.y), u_ring, tone(u_level, u_light));
+    if (p.y > 340.0 && p.x > 1720.0) acc = u_look.x > 0.5 ? bezel(acc, vec2(1920.0 - p.x, p.y), u_ring, grey(u_level, tone(u_level, u_light), u_look.y), step(0.5, u_look.y), u_zone) : corner(acc, vec2(1920.0 - p.x, p.y), u_ring, tone(u_level, u_light));
     // the g meter's own figures stand in the sheet, and show with it only
     float ink = (p.y > 176.0 + u_look.z && p.y < 362.0 + u_look.z && p.x < 1745.0 && (u_kind < 0.5 || u_kind > 1.5)) || (u_look.y > 0.5 && p.y < 176.0 + u_look.z) ? 0.0 : 1.0;
     acc = over(acc, p.y > 362.0 && (p.x > 1756.0 || p.y > 470.0) ? ${rgb('#dbe4f0')} : ${rgb('#97a3b5')}, ink * texture2D(u_sheet, v_uv).r);

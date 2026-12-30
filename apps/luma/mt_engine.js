@@ -50,7 +50,7 @@ const { MapFeed } = require('./mt_map');
 /** The designs with pages in the center: their theme, their map's place (e: the engine), the setting with the page they open on. */
 const PAGED = { glass: { theme: Glass, map: () => GlassGeom.MAP, first: 'glassCenter' }, apex: { theme: Apex, map: () => ApexGeom.MAP, first: 'apexCenter' },
     vista: { theme: Vista, map: (e) => VistaGeom.mapSlot(e.get('vistaMap'), e.wide, e.get('vistaSharp') === true), first: 'vistaCenter' },
-    brackets: { theme: Brackets, map: () => BracketsGeom.MAP, first: 'brkCenter' } };
+    brackets: { theme: Brackets, map: (e) => e._brkSlot(), first: 'brkCenter' } };
 /** Horizon's accents, for its miniature. */
 const ACCENT = { copper: '#e0a478', sapphire: '#5c9dff', emerald: '#4fdca0', violet: '#b48cff', ice: '#6fe3f5', silver: '#cfd8e6' };
 const num = (v) => typeof v === 'number' && isFinite(v);
@@ -584,9 +584,9 @@ class Engine extends EventEmitter {
         }
         if (this.design === 'brackets') {
             if (this.sig) this.sig.want('doors');
-            this.brackets.update(now, this._first('brackets'), this._mapPlaying(), live, !!t.tyreP);
+            this.brackets.update(now, this._first('brackets'), this._mapPlaying(), live && this._brkSlot() === BracketsGeom.MAP, !!t.tyreP);
             const lent = this._lent(now), m = lent && lent.media;
-            return this._same([petrol, Object.assign({}, t, { rpm: 0, clock: null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.brackets.shown, this._shiftFlash(rpm, now), !!this.demo, lent && lent.limit, m && [m.title, m.artist, Math.round(m.progress * 56), Math.floor(m.pos), m.len, m.cover && m.cover.id], Brackets.SETTINGS.map(this.get)],
+            return this._same([petrol, Object.assign({}, t, { rpm: 0, clock: null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.brackets.shown, this._shiftFlash(rpm, now), this._wingLive(now), !!this.demo, lent && [lent.limit, lent.turn], m && [m.title, m.artist, Math.round(m.progress * 56), Math.floor(m.pos), m.len, m.cover && m.cover.id], Brackets.SETTINGS.map(this.get)],
                 () => this._bracketsView(t, rpm, night, now));
         }
         const panel = this.ring.panel.update(now, this._mapPlaying(), live);
@@ -643,8 +643,20 @@ class Engine extends EventEmitter {
     _bracketsView(t, rpm, night, now) {
         const lent = this._lent(now), page = this.brackets.shown;
         return Brackets.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: page === 'map' }),
-            page, cfg: BracketsState.configOf(this.get), demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
+            page, cfg: BracketsState.configOf(this.get), wingMap: this._wingLive(now), demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
     }
+    /** Where Brackets has the phone's map: between the brackets, or on the track page in the wing that is to have it. */
+    _brkSlot() {
+        const p = this.brackets, wing = p.shown === 'track' && p.wanted(this._first('brackets')) !== 'map' ? BracketsState.mapWing(BracketsState.configOf(this.get)) : null;
+        return wing ? BracketsGeom.WING_MAP[wing] : BracketsGeom.MAP;
+    }
+    /** Whether the map has been in its place for a moment: a hole is never opened onto a place that it has not reached, where BMW's gauges would show. */
+    _brkSettled(now) {
+        const slot = this._brkSlot();
+        if (slot !== this.brkSlot || !this._mapPlaying() || !(this.out && this.out.mapLive) || now < this.brkSlotAt) { this.brkSlot = slot; this.brkSlotAt = now; }
+        return now - this.brkSlotAt >= GlassState.MAP_SETTLE_MS;
+    }
+    _wingLive(now) { return this.design === 'brackets' && this._brkSettled(now) && this._brkSlot() !== BracketsGeom.MAP && this._mapPlaying() && !!(this.out && this.out.mapLive); }
     /** The track page's shift marks go dark in turn, under three times a second, from just below the cut on. */
     _shiftFlash(rpm, now) { return this.brackets.shown === 'track' && num(rpm) && rpm >= BracketsGeom.REV.cut - 100 && Math.floor(now / 200) % 2 === 1; }
     /** Whether a g meter is on the cluster now: only then are its values asked for, many times a second. */
@@ -671,7 +683,7 @@ class Engine extends EventEmitter {
     _mapSeen(now) {
         const pages = PAGED[this.design] ? this[this.design] : null;
         if (!pages) return true;
-        if (pages.wantsMap(this._first(this.design), true)) { this.mapSeenAt = now; this.mapSeenBy = this.design; }
+        if (pages.wantsMap(this._first(this.design), true) || (this.design === 'brackets' && this._brkSlot() !== BracketsGeom.MAP)) { this.mapSeenAt = now; this.mapSeenBy = this.design; }
         return this.mapSeenBy === this.design && now >= this.mapSeenAt && now - this.mapSeenAt < T.mapKeepMs;
     }
 

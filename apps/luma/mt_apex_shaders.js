@@ -291,4 +291,4 @@ void main() {
 `;
 }
 
-module.exports = { ground, tach, leds, rpmBox, left, mode, mid, rows };
+module.exports = { ARROW, ground, tach, leds, rpmBox, left, mode, mid, rows };

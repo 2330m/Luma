@@ -59,6 +59,10 @@ const PILLS_RECT = { x: 196, y: 541, w: 1528, h: 56 }, PILL = { y: 545, h: 48, r
 const DOTS = { x: 912, y: 60, step: 24, n: 5 }, DOTS_RECT = { x: 760, y: 0, w: 400, h: 76 };
 /** The phone's map, pixel for pixel, between the brackets; and the ground's strips round its middle, so that nothing is drawn over the map itself. */
 const MAP = { x: 416, y: 56, w: 1088, h: 480, src: { x: 0, y: 0, w: 1088, h: 480 }, whole: true, id: 'brackets' };
+/** The same map in one of the track page's wings, its middle part, pixel for pixel: it ends before BMW's own signs. The ground opens onto it there. */
+const WING_MAP = { left: { x: 156, y: 50, w: 400, h: 480, src: { x: 344, y: 0, w: 400, h: 480 }, id: 'brackets left' }, right: { x: 1364, y: 50, w: 400, h: 480, src: { x: 344, y: 0, w: 400, h: 480 }, id: 'brackets right' } };
+/** The next turn over it: a box, its arrow at the left end. */
+const TURN = { left: 178, right: 1592, y: 200, w: 150, h: 58 };
 const EDGES = [{ x: 0, y: 0, w: 640, h: GROUND }, { x: 1280, y: 0, w: 640, h: GROUND }, { x: 640, y: 456, w: 640, h: GROUND - 456 }, { x: 640, y: 0, w: 640, h: 136 }];
 
 /** The track page: a scale of revs at each side of the gear and the speed. */
@@ -72,4 +76,4 @@ Object.assign(PLACES.forged, { barX: 160, speed: [385, 168, 100], mph: [385, 193
 PLACES.carbon = PLACES.curve = PLACES.plain = PLACES.arc;      // the same curve without teeth and numerals: with chevrons on it, or bare
 
 module.exports = { W, GROUND, ARC, BOOM, FORGED, forgedX, BEZEL, TRACK, trackPoint, SIGN_LOW, SIGN_LOW_RECT, SHIFT, PLACES, SPEED, REV, point, FOOT, TOP, RECT_L, RECT_R, LEFT, RIGHT, SIGN, SIGN_RECT, BAR, CORNER, cornerPoint, BADGE, DIAL, CARD, MID_RECT, CAR, CALL, TIRE, COVER, WAVE,
-    PILLS_RECT, PILL, DOTS, DOTS_RECT, MAP, EDGES };
+    PILLS_RECT, PILL, DOTS, DOTS_RECT, MAP, WING_MAP, TURN, EDGES };

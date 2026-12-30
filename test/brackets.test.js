@@ -100,6 +100,30 @@ module.exports = {
         assert.strictEqual(S.configOf((k) => ({ _petrol: true, brkTrackL: 'hybrid', brkTrackR: 'power' })[k]).trackL, 'eco');
         assert.deepStrictEqual([F1({}, { rpm: 6500 }, { flash: true }).uniforms.revs.u_track, F1({}, { rpm: 6500 }).uniforms.revs.u_track], [[1, 0.25], [1, 1]]);
     },
+    'every value stays inside of its range, and NaN or Infinity is not known: a dash, never a number'() {
+        const f = (c) => c * 9 / 5 + 32, P = 14.5038, L = S.LIMITS;
+        assert.deepStrictEqual([L.speedMph, L.rpm, L.battSocPct, L.fuelPct, L.gLat, L.gLon, L.fuelRangeMi, L.tripMpg, L.tripMi], [[0, 200], [0, 8000], [0, 100], [0, 100], [-1.5, 1.5], [-1.5, 1.5], [0, 999], [0, 999], [0, 9999]]);
+        assert.deepStrictEqual([L.coolantTempF, L.oilTempF, L.boostPsi, S.TIRE.psi, S.TIRE.temp], [[f(-40), f(150)], [f(-40), f(180)], [-P, 3 * P], [0, 6 * P], [f(-40), f(150)]]);
+        Object.keys(L).forEach((k) => { const b = (v) => S.bounded({ [k]: v })[k]; assert.deepStrictEqual([b(L[k][0] - 1e6), b(1e6), b((L[k][0] + L[k][1]) / 2)], [L[k][0], L[k][1], (L[k][0] + L[k][1]) / 2], k); [NaN, Infinity, -Infinity, '7', null, undefined].forEach((v) => assert.strictEqual(b(v), null, k + ' ' + v)); });
+        const t = S.bounded({ tpms: { fl: { psi: NaN, temp: 900, level: 0 }, fr: null }, limit: { value: NaN, us: true }, media: { title: 'x', progress: Infinity } }); assert.deepStrictEqual([t.tpms.fl.psi, t.tpms.fl.temp, t.tpms.fr, t.limit, t.media.progress], [null, f(150), null, null, null]);
+        // the same through the whole drawing: nothing but numbers reaches the cluster, and no text says NaN
+        [NaN, Infinity, -Infinity].forEach((bad) => S.CENTERS.forEach((page) => S.WINGS_L.forEach((l) => S.WINGS_R.forEach((r) => {
+            const s = signals(); Object.keys(L).forEach((k) => { s[k] = bad; }); s.tpms = { fl: { psi: bad, temp: bad, level: 0 }, fr: null, rl: null, rr: null };
+            const v = B.build({ signals: s, page, wingMap: true, get: (k) => ({ brkTrackL: l, brkTrackR: r })[k] }); words(v).forEach((w) => assert.ok(!/NaN|Infinity|undefined/.test(w), w));
+            Object.keys(v.uniforms).forEach((e) => Object.keys(v.uniforms[e]).forEach((u) => v.uniforms[e][u].forEach((x) => assert.ok(typeof x === 'number' && isFinite(x), e + '.' + u)))); assert.deepStrictEqual([v.texts.speed.text, v.uniforms.revs.u_val[0]], ['–', -1]);
+        }))));
+    },
+    'the phone\'s map in a wing of the track page: on one side only, with the turn as the phone gives it, and only while it is really there'() {
+        const cfg = (l, r, k) => S.configOf((q) => ({ brkTrackL: l, brkTrackR: r, brkShape: k })[q]), two = (l, r) => { const c = cfg(l, r); return [c.trackL, c.trackR]; };
+        assert.deepStrictEqual([two('map', 'map'), two('map', 'g'), two('eco', 'map'), two('hybrid', 'power')], [['map', 'tires'], ['map', 'g'], ['eco', 'map'], ['hybrid', 'tires']]); assert.deepStrictEqual([S.mapWing(cfg('map')), S.mapWing(cfg('bars', 'map')), S.mapWing(cfg('bars', 'g')), S.mapWing(cfg('map', 'g', 'arc'))], ['left', 'right', null, null]);
+        const T = (icon) => ({ icon, dist: '0.2 mi', road: 'Harbor Ave' }), at = (l, r, turn, live, page) => { const v = B.build({ signals: signals({}, { turn }), page: page || 'track', wingMap: live !== false, get: (k) => ({ brkTrackL: l, brkTrackR: r })[k] }), u = v.uniforms; return { map: u.bg.u_map[0], left: u.left.u_look[1], right: u.right.u_kind[0], l: u.left.u_bars, r: u.right.u_mark, w: words(v), v }; };
+        let a = at('map', 'tires', T('turnL')); assert.deepStrictEqual([a.map, a.left, a.right, a.l], [2, 3, 5, [1, 0, -1, 0]]); assert.ok(a.w.indexOf('0.2 mi') >= 0 && a.w.indexOf('Harbor Ave') >= 0 && a.w.indexOf('COOLANT') < 0);
+        a = at('bars', 'map', T('turnR')); assert.deepStrictEqual([a.map, a.left, a.right, a.r, a.v.texts.rpm.text], [3, 1, 7, [1, 0, 1, 0], '']); a = at('bars', 'map', null); assert.deepStrictEqual(a.r, [0, 0, 0, 0]);
+        // no live map: what the wing has by itself, and no hole in the ground; nor on another page
+        a = at('map', 'tires', T('turnL'), false); assert.deepStrictEqual([a.map, a.left], [0, 1]); a = at('bars', 'map', T('turnL'), false); assert.deepStrictEqual([a.map, a.right], [0, 5]); assert.strictEqual(at('map', 'g', null, true, 'vehicle').map, 0);
+        // it never lies under BMW's own signs, and each wing has its picture's own pixels
+        ['left', 'right'].forEach((k) => { const m = G.WING_MAP[k]; assert.ok(m.x + m.w <= C.CAR.holdWindow.x && m.y + m.h < 541 && m.w === m.src.w && m.h === m.src.h && m.src.x + m.src.w / 2 === 544); });
+    },
     'nothing stands on the cluster twice: the car\'s callouts and the list have only what no gauge and no box shows'() {
         S.CENTERS.forEach((page) => [false, true].forEach((petrol) => S.GAUGES.forEach((a) => S.LOWS.forEach((l) => S.LOWS.forEach((r) => {
             const cfg = S.configOf((k) => ({ brkBar2: a, brkLowL: l, brkLowR: r, _petrol: petrol })[k]), low = S.lowerOf(cfg, page), shown = cfg.gauges.map((g) => S.gauge(g, signals()).label);
@@ -124,7 +148,7 @@ module.exports = {
         Object.keys(src).forEach((k) => { assert.ok(Buffer.byteLength(src[k]) < 16384, k); assert.ok((src[k].match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok(!/\bfor\b|\bwhile\b/.test(src[k]), k + ': no loops'); });
         assert.ok(B.EFFECTS.length + B.TEXTS.length + 1 <= 64); assert.strictEqual(B.id, 'brackets');
         S.CENTERS.forEach((page) => Object.keys(Gs.MODES).concat(null).forEach((modeName, i) => S.LOWS.forEach((low, j) => [long, SONG, null].forEach((media) => {
-            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2], brkTrackL: S.WINGS_L[(i + j) % 3], brkTrackR: S.WINGS_R[(i + 2 * j + (media ? 1 : 0)) % 4], brkShape: S.SHAPES[(i + (media ? 0 : 1)) % 6] };
+            const set = { _petrol: (i + j) % 2 === 1, brkLowL: low, brkLowR: S.LOWS[(j + 1) % 4], brkBar1: S.GAUGES[i % 6], brkBar2: S.GAUGES[(i + 1) % 6], brkCornerL: S.CORNERS[(i + 2) % 5], brkCornerR: S.CORNERS[(i + 3) % 5], brkDial: S.DIALS[j % 2], brkTrackL: S.WINGS_L[(i + j) % 4], brkTrackR: S.WINGS_R[(i + 2 * j + (media ? 1 : 0)) % 5], brkShape: S.SHAPES[(i + (media ? 0 : 1)) % 6] };
             const v = build({ speed: 270, fuelL: 46, rangeKm: 1600, soc: 100, evPower: -100, evRangeKm: 90, boost: 2.5, oil: 160, coolant: 125, consumption: 0.5, tripKm: 15000, tripMin: 5999, outside: -40, odoKm: 1500000, modeName, gLat: 1, gLon: 1, tyreP: { FL: 1.2, FR: 1.2, RL: 3.6, RR: 3.6 } }, { rpm: 7990, media, limit: { value: 130, us: j > 1 } }, page, set);
             B.EFFECTS.forEach((e) => { const names = (src[e.shader].match(/^uniform (?!sampler)\w+ (\w+)/gm) || []).map((u) => u.split(' ')[2]).filter((u) => own.indexOf(u) < 0); Object.keys(v.uniforms[e.name]).forEach((u) => assert.ok(own.indexOf(u) >= 0 || names.indexOf(u) >= 0, e.name + ': ' + u)); names.forEach((u) => assert.ok(v.uniforms[e.name][u], e.name + ' lacks ' + u)); });
             most = [0, 1].map((n) => Math.max(most[n], Object.keys(v.texts).filter((k) => new RegExp('^' + 'br'[n] + '\\d').test(k) && v.texts[k].text).length));
@@ -156,6 +180,10 @@ module.exports = {
         const run = (n) => { for (let i = 0; i < n; i++) { t += 100; Object.keys(T0).forEach((k) => eng.tele.set(k, T0[k])); eng.tele.set('mode', 'sport'); eng.tele.set('modeName', 'sport'); eng.tele.set('rpm', 2000); eng._tick(); } }, page = () => eng.status().brackets.page;
         run(25); assert.ok(eng.decision.show && eng.design === 'brackets' && out.shown); assert.strictEqual(page(), 'vehicle'); assert.ok(want.indexOf('g') >= 0); assert.strictEqual(out.view.uniforms.right.u_mark[2], 1);
         eng.nextPage(); run(3); assert.strictEqual(page(), 'media', 'no phone, no map'); want.length = 0; run(5); assert.ok(want.indexOf('g') < 0 && want.indexOf('doors') >= 0); eng.nextPage(); run(3); assert.strictEqual(page(), 'tpms');
-        eng.map.playing = true; run(3); assert.ok(out.slot === G.MAP && out.seen === false, 'kept hidden on other pages'); eng.nextPage(); run(3); assert.strictEqual(page(), 'track'); want.length = 0; run(3); assert.ok(want.indexOf('g') < 0, 'the track page has the tires in its place'); v.brkTrackR = 'g'; run(3); assert.ok(want.indexOf('g') >= 0); v.brkTrackR = 'tires'; eng.nextPage(); run(3); eng.nextPage(); run(20); assert.strictEqual(page(), 'map'); assert.strictEqual(out.seen, true); assert.deepStrictEqual(out.view.hide.slice(0, 2), ['bg', 'mid']); eng.map.stop();
+        eng.map.playing = true; run(3); assert.ok(out.slot === G.MAP && out.seen === false, 'kept hidden on other pages'); eng.nextPage(); run(3); assert.strictEqual(page(), 'track'); want.length = 0; run(3); assert.ok(want.indexOf('g') < 0, 'the track page has the tires in its place'); v.brkTrackR = 'g'; run(3); assert.ok(want.indexOf('g') >= 0); v.brkTrackR = 'tires'; eng.nextPage(); run(3); eng.nextPage(); run(20); assert.strictEqual(page(), 'map'); assert.strictEqual(out.seen, true); assert.deepStrictEqual(out.view.hide.slice(0, 2), ['bg', 'mid']);
+        // in a wing: the hole opens once the map has had its moment there, and closes in the tick in which the page, the choice or the phone goes
+        const hole = () => out.view.uniforms.bg.u_map[0]; v.brkTrackL = 'map'; for (let i = 0; i < 9 && page() !== 'track'; i++) { eng.nextPage(); run(1); } assert.strictEqual(page(), 'track'); run(2); assert.ok(out.slot === G.WING_MAP.left && out.seen === true); assert.strictEqual(hole(), 0); run(12); assert.strictEqual(hole(), 2);
+        eng.map.playing = false; run(2); assert.strictEqual(hole(), 0); eng.map.playing = true; run(14); assert.strictEqual(hole(), 2); v.brkTrackL = 'bars'; v.brkTrackR = 'map'; run(1); assert.strictEqual(hole(), 0); run(12); assert.ok(hole() === 3 && out.slot === G.WING_MAP.right);
+        eng.nextPage(); run(1); assert.strictEqual(hole(), 0); eng.brackets.want = 'map'; for (let i = 0; i < 30; i++) { run(1); if (page() === 'map') assert.ok(out.slot === G.MAP, 'the page opens only onto its own place'); } assert.strictEqual(page(), 'map'); eng.map.stop();
     },
 };

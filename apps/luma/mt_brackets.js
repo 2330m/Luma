@@ -4,7 +4,7 @@
  * are passed; between them the car, the phone's map, the song or the tires. What every layer shows, as plain data. Pure, Node 8. mt_cluster.js draws it.
  *
  *   build(input) -> { uniforms, texts, pictures, hide, bright }
- *   input = { signals (mt_vista_state signalsOf), page, cfg (mt_brackets_state configOf), demo, night, get }
+ *   input = { signals (mt_vista_state signalsOf), wingMap (the live map is in the track page's wing now), page, cfg (mt_brackets_state configOf), demo, night, get }
  */
 const C = require('./mt_config');
 const F = require('./mt_fonts');
@@ -103,7 +103,7 @@ const TITLES = { vehicle: 'VEHICLE', map: 'MAP', media: 'MUSIC', tpms: 'TIRES', 
 const numeric = (s) => /^[-+–\d.,:%°/\sFmipsgG]+$/.test(s);
 
 function build(input) {
-    const get = input.get, s = input.signals, page = input.page, cfg = input.cfg || St.configOf(get), tone = St.toneOf(cfg, s.slot), sport = tone[0] === St.COLORS.amber[1];
+    const get = input.get, s = St.bounded(input.signals), page = input.page, cfg = St.shownCfg(input.cfg || St.configOf(get), page === 'track' && input.wingMap === true), wing = page === 'track' ? St.mapWing(cfg) : null, tone = St.toneOf(cfg, s.slot), sport = tone[0] === St.COLORS.amber[1];
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) * (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
     const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255;
     const boom = [cfg.shape === 'boom' ? 1 : 0], at = G.PLACES[cfg.shape], forged = cfg.shape === 'forged', track = page === 'track', onEdge = track && forged, U = {}, X = {}, used = { b: 0, r: 0 }, B1 = [bright], light = vec(tone[0]), deep = vec(tone[1]);
@@ -135,7 +135,7 @@ function build(input) {
 
     /* the ground */
     const win = (r) => [r.x, r.y, r.w, r.h], song = s.media && s.media.title ? s.media : null, cover = song && song.cover ? song.cover : null, tint = page === 'media' && cover && cfg.cover ? cover.colors : null;
-    U.bg = { u_bright: B1, u_base: [black, black, r3(black * 1.15)], u_gearWin: C.stripWindow(get), u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow), u_map: [page === 'map' ? 1 : 0], u_boom: boom, u_wing: [forged ? 1 : 0] };
+    U.bg = { u_bright: B1, u_base: [black, black, r3(black * 1.15)], u_gearWin: C.stripWindow(get), u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow), u_map: [page === 'map' ? 1 : wing === 'left' ? 2 : wing === 'right' ? 3 : 0], u_boom: boom, u_wing: [forged ? 1 : 0] };
 
     /* the brackets, and the numbers over them */
     const calmph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null, hot = rpm !== null && rpm >= G.REV.red, fast = Vs.tooFast(s);
@@ -144,7 +144,7 @@ function build(input) {
     // the track page has the speed and the gear in its middle
     const wide = put('speed', calmph, track ? 960 : at.speed[0], track ? 424 : at.speed[1], 'center', track ? 92 : at.speed[2], fast ? St.RED : dim(calmph, sport ? tone[0] : TXT));
     const gear = Ax.gearText(s), rev = Ax.show(rpm, ''), badge = Gs.resolveBadge(s.mode);
-    put('gear', gear, track ? 960 : at.gear, track ? 306 : at.gearY[0], 'center', track ? 132 : at.gearY[1], dim(gear, TXT)); put('rpm', rev, at.rpm, at.revs[0], 'right', at.revs[1], hot ? St.RED : dim(rev, TXT)); say('r', 'RPM', at.rpm + 12, at.revs[0], 'left', 18, DIM);
+    put('gear', gear, track ? 960 : at.gear, track ? 306 : at.gearY[0], 'center', track ? 132 : at.gearY[1], dim(gear, TXT)); if (wing !== 'right') { put('rpm', rev, at.rpm, at.revs[0], 'right', at.revs[1], hot ? St.RED : dim(rev, TXT)); say('r', 'RPM', at.rpm + 12, at.revs[0], 'left', 18, DIM); }
     const tag = !sport && Ax.SPORT_MODES.indexOf(s.slot) >= 0 ? St.RED : tone[0], known = badge.label !== DASH, bw = known ? Math.min(210, Math.round(width('b', badge.label, 18) + 38)) : 0;
     put('mode', badge.label, at.badge - (known ? bw / 2 : 20), 155.5 + at.low, 'center', 18, known ? tag : DIM, 176);
     const L = cfg.limit && s.limit && num(s.limit.value) ? s.limit : null;
@@ -157,17 +157,25 @@ function build(input) {
 
     /* the gauges at the sides */
     const Q = cfg.gauges.map((id) => St.gauge(id, s)), lev = (g) => (g.back ? -1 : g.level), span = (g) => (g.at === null ? [0, -1] : [r3(Math.min(g.from, g.at)), r3(Math.max(g.from, g.at))]);
-    const rows = track && cfg.trackL !== 'bars' ? (cfg.trackL === 'hybrid' ? [St.gauge('battery', s), St.gauge('power', s)] : [{ label: 'TRIP', text: Vs.miles(s.tripMi), unit: ' mi' }, { label: 'AVERAGE', text: Ax.show(s.tripMpg, '', 1), unit: ' mpg' }]) : null;
-    U.left = { u_bright: B1, u_bars: rows ? (cfg.trackL === 'hybrid' ? span(rows[0]) : [0, -1]).concat([0, -1]) : span(Q[0]).concat(span(Q[1])), u_at: [0, 1].map((i) => (Q[i].at === null ? -1 : r3(Q[i].at))), u_level: [lev(Q[0]), lev(Q[1]), lev(Q[2])], u_ring: [Q[2].at === null ? -1 : r3(Q[2].at)], u_wide: [at.bar], u_bars0: [at.barX], u_look: [forged ? 1 : 0, rows ? 2 : track ? 1 : 0], u_light: light, u_deep: deep };
+    /** The next turn over a wing's map, as the phone says it: [1: there is one, its arrow's cosine and sine]. Without a route only the map. */
+    const turnBox = (x) => {
+        const n = s.turn, dist = n && n.dist ? String(n.dist) : '', road = n && n.road ? String(n.road) : ''; if (!dist && !road) return [0, 0, 0, 0];
+        const way = Ax.arrowOf(n.icon), a = way === null ? 0 : way * Math.PI / 180, tx = x + (way === null ? 14 : 46), room = G.TURN.w - (way === null ? 24 : 54);
+        if (dist) say('b', dist, tx, G.TURN.y + (road ? 27 : 37), 'left', 21, TXT, room); if (road) say('r', road, tx, G.TURN.y + (dist ? 48 : 37), 'left', dist ? 16 : 19, dist ? DIM : TXT, room);
+        return way === null ? [1, 0, 0, 0] : [1, r3(Math.cos(a)), Math.abs(way) === 180 ? (way < 0 ? -0.001 : 0.001) : r3(Math.sin(a)), 0];
+    };
+    const rows = track && cfg.trackL !== 'bars' && cfg.trackL !== 'map' ? (cfg.trackL === 'hybrid' ? [St.gauge('battery', s), St.gauge('power', s)] : [{ label: 'TRIP', text: Vs.miles(s.tripMi), unit: ' mi' }, { label: 'AVERAGE', text: Ax.show(s.tripMpg, '', 1), unit: ' mpg' }]) : null;
+    U.left = { u_bright: B1, u_zone: St.zoneOf(cfg.gauges[2]), u_bars: wing === 'left' ? turnBox(G.TURN.left) : rows ? (cfg.trackL === 'hybrid' ? span(rows[0]) : [0, -1]).concat([0, -1]) : span(Q[0]).concat(span(Q[1])), u_at: [0, 1].map((i) => (Q[i].at === null ? -1 : r3(Q[i].at))), u_level: [lev(Q[0]), lev(Q[1]), lev(Q[2])], u_ring: [Q[2].at === null ? -1 : r3(Q[2].at)], u_wide: [at.bar], u_bars0: [at.barX], u_look: [forged ? 1 : 0, wing === 'left' ? 3 : rows ? 2 : track ? 1 : 0], u_light: light, u_deep: deep };
     if (rows) rows.forEach((g, i) => { const y = 247 + i * 56; say('r', g.label, at.barX + 14, y, 'left', 17, DIM); say('b', g.text + (g.text === DASH ? '' : g.unit), at.barX + at.bar - 14, y + 1, 'right', 25, dim(g.text, g.back ? St.GREEN : TXT), at.bar - 118); });
-    else [0, 1].forEach((i) => pair(Q[i].text, Q[i].unit, at.barX + at.bar, G.BAR.y[i] - 13, 'right', 26, 17, lvTone(Q[i].level, TXT)));
+    else if (wing !== 'left') [0, 1].forEach((i) => pair(Q[i].text, Q[i].unit, at.barX + at.bar, G.BAR.y[i] - 13, 'right', 26, 17, lvTone(Q[i].level, TXT)));
     pair(Q[2].text, Q[2].unit, at.value, 430, 'center', 32, 17, lvTone(Q[2].level, TXT)); pair(Q[3].text, Q[3].unit, G.W - at.value, 430, 'center', 32, 17, lvTone(Q[3].level, TXT));
 
     /* the right side's middle: what the page leaves out */
     const W = Vs.wheels(s), psi = W.map((w) => Ax.show(w && w.psi, '')), lv = W.map(Ax.tireLevel), most = Math.max.apply(null, lv), all = psi.every((v) => v !== DASH), D = Object.assign({}, G.DIAL, { x: at.dial, y: G.DIAL.y + at.low }), K = Object.assign({ x: at.card[0], w: at.card[1] }, G.CARD), slim = K.w < 230;
     const low2 = St.lowerOf(cfg, page), wheel = (i) => [psi[i], psi[i] === DASH ? DIM : lvTone(lv[i], TXT)];
-    const R = U.right = { u_bright: B1, u_kind: [track ? { tires: 5, g: 1, power: 2, values: 6 }[cfg.trackR] : page === 'map' && song ? 4 : page === 'map' || page === 'media' ? 3 : cfg.dial === 'power' ? 2 : 1], u_mark: [0, 0, 0, 0], u_badge: vec(tag).concat(bw), u_ring: [Q[3].at === null ? -1 : r3(Q[3].at)], u_level: [lev(Q[3])], u_pic: [cover ? 1 : 0], u_place: [at.dial, K.x, K.w, at.badge], u_look: [forged ? 1 : 0, track ? 1 : 0, at.low], u_light: light, u_deep: deep };
-    if (R.u_kind[0] === 6) St.spare(cfg, s, 4, page).forEach((g, i) => { const x = D.x + (i % 2 ? 54 : -54), y = D.y + 4 + (i >> 1 ? 31 : -31); say('r', g.label, x, y - 7, 'center', 13, DIM, 92); say('b', g.text + (g.text === DASH ? '' : g.unit), x, y + 17, 'center', 21, dim(g.text, lvTone(g.level, TXT)), 90); });
+    const R = U.right = { u_bright: B1, u_kind: [track ? { tires: 5, g: 1, power: 2, values: 6, map: 7 }[cfg.trackR] : page === 'map' && song ? 4 : page === 'map' || page === 'media' ? 3 : cfg.dial === 'power' ? 2 : 1], u_mark: [0, 0, 0, 0], u_badge: vec(tag).concat(bw), u_zone: St.zoneOf(cfg.gauges[3]), u_ring: [Q[3].at === null ? -1 : r3(Q[3].at)], u_level: [lev(Q[3])], u_pic: [cover ? 1 : 0], u_place: [at.dial, K.x, K.w, at.badge], u_look: [forged ? 1 : 0, track ? 1 : 0, at.low], u_light: light, u_deep: deep };
+    if (R.u_kind[0] === 7) R.u_mark = turnBox(G.TURN.right);
+    else if (R.u_kind[0] === 6) St.spare(cfg, s, 4, page).forEach((g, i) => { const x = D.x + (i % 2 ? 54 : -54), y = D.y + 4 + (i >> 1 ? 31 : -31); say('r', g.label, x, y - 7, 'center', 13, DIM, 92); say('b', g.text + (g.text === DASH ? '' : g.unit), x, y + 17, 'center', 21, dim(g.text, lvTone(g.level, TXT)), 90); });
     else if (R.u_kind[0] === 5) {
         // the four tires large, each where its wheel is; under the pressure its temperature, as the car sends it
         const deg = W.map((w) => Ax.show(w && w.temp, '°')); R.u_mark = [most, 0, all ? 1 : 0, 0];
