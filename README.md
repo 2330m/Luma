@@ -278,7 +278,7 @@ car automatically.
 
 Luma as a whole is **GPL-3.0-or-later** ([LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)), because it contains Meridian, Copyright (C) 2026 Drake1804.
 Its other own code, a renamed copy of M Track by markwwd, stays available under MIT (`LICENSE`). It also includes the MGU App Kit (MIT), the cluster-render Node client (MPL-2.0) and glyph
-atlases rendered from Inter and Saira (SIL OFL 1.1). It is built on the work of robertnisipeanu
+atlases rendered from Inter, Saira and Barlow (SIL OFL 1.1). It is built on the work of robertnisipeanu
 (cluster-render, MGU Store), cauliflowermossgrape (MGU App Kit), bimmer-lab, pinguinooo and Hyperionism:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

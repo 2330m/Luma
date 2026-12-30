@@ -20,6 +20,8 @@ const STRONG_ABBR = /(^|[a-z_])SL[IA]([A-Z_]|$)/;                      // SLI, S
 const WEAK = /limit|cruise|set.?speed/i;
 const WEAK_WORD = /(^|[a-z_])(Sign(?!al)|DCC|ACC)([A-Z_s]|$)|^sign(?!al)/;   // "Sign", not "Design" or "Signal"
 const strongName = (n) => STRONG.test(n) || STRONG_ABBR.test(n);
+/** The other question: the drive's own settings (engine, dampers, steering, brakes), and the engine's torque and power. */
+const DRIVE = /damper|damping|steering.?(mode|feel|setting|assist)|chassis|drivelogic|drive.?logic|brake.?(mode|feel|setting)|individual|torque|horse.?power|engine.?(power|output|mode|dynamic)|DynamicSwitch|DrivingExperience/i, DRIVE_STRONG = /damper|torque|DynamicSwitch|DrivingExperience|individual/i;
 const MAX = 400;
 
 function namesOf(x) {
@@ -28,7 +30,8 @@ function namesOf(x) {
     return typeof x === 'object' ? Object.keys(x) : [];
 }
 
-function find(file) {
+/** what: 'drive', or the speed limit. */
+function find(file, what) {
     const out = { ok: false, error: '', interfaces: 0, hits: [] };
     let db;
     try { db = JSON.parse(fs.readFileSync(file || CATALOG, 'utf8')); } catch (e) { out.error = 'the interface list cannot be read (' + (e.code || e.message) + ')'; return out; }
@@ -40,8 +43,8 @@ function find(file) {
         const unit = have[iface] || {}, whole = strongName(iface.split('.').pop());
         [['fields', 'field'], ['events', 'event'], ['methods', 'method']].forEach((part) => {
             namesOf(unit[part[0]]).forEach((name) => {
-                const strong = whole || strongName(name);
-                if (!strong && !WEAK.test(name) && !WEAK_WORD.test(name)) return;
+                const drive = what === 'drive', strong = drive ? DRIVE_STRONG.test(name) : whole || strongName(name);
+                if (drive) { if (!DRIVE.test(name)) return; } else if (!strong && !WEAK.test(name) && !WEAK_WORD.test(name)) return;
                 const f = unit[part[0]] && !Array.isArray(unit[part[0]]) ? unit[part[0]][name] : null;
                 const access = f && typeof f === 'object' ? (f.getter ? 'r' : '') + (f.notifier ? 's' : '') + (f.setter ? 'w' : '') : '';
                 if (out.hits.length < MAX) out.hits.push({ iface, name, kind: part[1], access, strong });

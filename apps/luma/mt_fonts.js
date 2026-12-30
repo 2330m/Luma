@@ -6,6 +6,7 @@
  *   const F = require('./mt_fonts');
  *   F.ring                       Inter SemiBold, tabular figures: { name, size, line, ascent, capHeight, sdf, w, h, glyphs, kerning, pixels() }
  *   F.bold, F.regular            the Glass Wing's: Inter Bold and Regular
+ *   F.wide, F.narrow, F.narrowlight   Boomerang's: Saira ExtraBold at its widest, Barlow Semi Condensed Bold and Medium
  *   F.width(face, str, capPx, spacing)        the string's width in px when its capitals are capPx tall
  *   F.textBox(face, capPx, baseline)          { size, top }: a text layer's size (line height) and rect top
  *   F.glyphTable(face) / F.kerningTable(face) the strings for cluster-render's `font` op
@@ -102,3 +103,6 @@ function covers(face, str) { return known(face, str).covers; }
 const exp = module.exports = { ring, codes, rawWidth, width, textBox, glyphTable, kerningTable, covers, fit };
 Object.defineProperty(exp, 'bold', { enumerable: true, get: face('bold', () => require('./mt_font_bold')) });
 Object.defineProperty(exp, 'regular', { enumerable: true, get: face('regular', () => require('./mt_font_regular')) });
+Object.defineProperty(exp, 'wide', { enumerable: true, get: face('wide', () => require('./mt_font_wide')) });
+Object.defineProperty(exp, 'narrow', { enumerable: true, get: face('narrow', () => require('./mt_font_narrow')) });
+Object.defineProperty(exp, 'narrowlight', { enumerable: true, get: face('narrowlight', () => require('./mt_font_narrowlight')) });

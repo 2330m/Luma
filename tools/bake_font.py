@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bake the signed-distance-field glyph atlases of the Ring and the Glass Wing.
 
-    python3 tools/bake_font.py            # writes apps/luma/mt_font_{ring,bold,regular}.js
+    python3 tools/bake_font.py            # writes apps/luma/mt_font_{ring,bold,regular,wide,narrow,narrowlight}.js
 
 The car never rasterises fonts. Here, at build time on the developer's machine, each glyph is drawn large,
 turned into a signed distance field (0.5 on the outline, `sdf` atlas px either side) and packed into one R8
@@ -9,7 +9,8 @@ atlas per face. The table uses cluster-render's font format (PROTOCOL.md "Text")
 `code -> [x, y, w, h, left, top, advance]` in atlas px, `line` the line height. Text layers and Luma's own
 digit shader both read it.
 
-Source faces: Inter SemiBold, Bold and Regular (with their tabular figures), SIL Open Font License 1.1 (tools/fonts-src/). The
+Source faces: Inter SemiBold, Bold and Regular (with their tabular figures), SIL Open Font License 1.1 (tools/fonts-src/). For Boomerang:
+Saira ExtraBold at its widest, Barlow Semi Condensed Bold and Medium, both under the same license. The
 atlases are renderings for this app only: the font files themselves are not modified or redistributed under
 the reserved name.
 
@@ -34,6 +35,10 @@ FACES = {
     # the Glass Wing: figures and names, and the units and labels beside them
     'bold': {'file': 'Inter-Bold.otf', 'size': 76, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
     'regular': {'file': 'Inter-Regular.otf', 'size': 60, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
+    # Boomerang: wide figures for its scales, the gear and the speed; narrow ones for its widgets, and their units
+    'wide': {'file': 'Saira-Variable.ttf', 'axes': [800, 125], 'size': 88, 'sdf': 8, 'atlas': (1024, 1024), 'chars': ' 0123456789/.,-–ABCDEFGHIJKLMNOPQRSTUVWXYZ'},
+    'narrow': {'file': 'BarlowSemiCondensed-Bold.ttf', 'size': 72, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
+    'narrowlight': {'file': 'BarlowSemiCondensed-Medium.ttf', 'size': 60, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
 }
 SS = 4   # supersampling of the source raster before the distance transform
 

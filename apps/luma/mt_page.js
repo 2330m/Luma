@@ -257,12 +257,12 @@ class Page {
      * Diagnostics > Car signals: the names in this head unit's own interface list that may carry the recognized
      * speed limit or the limiter's state (mt_probe.js: one file read, nothing subscribed). For a photo.
      */
-    carSignals() {
-        const res = Probe.find(), lines = Probe.lines(res);
+    carSignals(what) {
+        const res = Probe.find(undefined, what), lines = Probe.lines(res);
         const log = this.ctx.log;
         if (!res.ok) { this.overlay = { title: 'Car signals', lines: [res.error, Probe.CATALOG], foot: 'Tap to close.' }; if (log) log.warn('car signals: ' + res.error); return; }
         if (log) { log.info('car signals: ' + res.hits.length + ' of ' + res.interfaces + ' interfaces'); lines.forEach((l) => log.info('car signal ' + l)); }
-        this.overlay = { title: 'Car signals that may carry the speed limit or the limiter (' + res.hits.length + ' in ' + res.interfaces + ' interfaces)',
+        this.overlay = { title: (what === 'drive' ? 'Car signals of the drive\'s settings, torque and power (' : 'Car signals that may carry the speed limit or the limiter (') + res.hits.length + ' in ' + res.interfaces + ' interfaces)',
             lines: lines.length ? lines : ['None of this car\'s interface names look related.'], foot: 'Photograph this list. Tap to close.' };
     }
 
@@ -320,7 +320,7 @@ class Page {
             buttons: [this.demoButton(st, 'brackets'), ['Next page', () => this.eng.nextPage(), 'bpage', '']] });
     }
     boomerangTab(cv, bottom, st) {
-        this.design(cv, bottom, { id: 'boomerang', keys: BOOMERANG_KEYS, foot: 'The BC button changes the right widget, each in turn; what stands at the left is passed over. The same widget never stands at both sides.',
+        this.design(cv, bottom, { id: 'boomerang', keys: BOOMERANG_KEYS, foot: 'The BC button changes the right widget (Display > BC button controls: or the left one). A widget chosen for both sides changes places.',
             buttons: [this.demoButton(st, 'boomerang'), ['Next widget', () => this.eng.nextPage(), 'wpage', '']] });
     }
     vistaTab(cv, bottom, st) {
@@ -395,6 +395,7 @@ class Page {
         this.button(cv, CX + 202, by, 200, 44, 'BMW display now', () => eng.restore(), 'drestore', '');
         this.button(cv, CX + 414, by, 190, 44, 'Watchdog test', () => { const m = eng.watchdogTest(); if (m) this.flash(m); }, 'dwd', '');
         this.button(cv, CX + 616, by, 170, 44, 'Car signals', () => this.carSignals(), 'dsig', '');
+        this.button(cv, CX + 798, by, 170, 44, 'Drive signals', () => this.carSignals('drive'), 'ddrive', '');
         SAFETY_KEYS.slice(1).forEach((key, i) => this.row(cv, CX + Math.floor(i / 3) * 412, by + 54 + (i % 3) * 44, 396, key, 40));
     }
     /** What the centre screen can do here: the kit's GPU renderer (touch on these pages) and the controller gate (the knob). */
@@ -409,7 +410,7 @@ class Page {
         cv.text('Luma', CX, 124, 40, '#ffffff', { font: 'bold', literal: true });
         cv.text('version ' + this.version(), CX + 150, 122, 18, COL.accentHi, { literal: true });
         const lines = [
-            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with six designs, Ring, Glass Wing, Apex, Vista, Brackets and Horizon, drawn through cluster-render.',
+            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with seven designs, Ring, Glass Wing, Apex, Vista, Brackets, Boomerang and Horizon, drawn through cluster-render.',
             'Read-only: Luma never writes to the car, codes nothing and changes no firmware.',
             'BMW\'s warning lights stay above the theme; Luma steps aside for Check Control messages, warnings,',
             'missing speed or rpm, renderer errors, and whenever you choose the BMW display.',
@@ -417,7 +418,7 @@ class Page {
             '',
             'Horizon is based on Meridian, Copyright (C) 2026 Drake1804, GPL-3.0-or-later. Luma with it: GPL-3.0-or-later, no warranty.',
             'Source: github.com/2330m/Luma \u00b7 Built on: M Track (MIT, markwwd) \u00b7 MGU App Kit (MIT, cauliflowermossgrape/idrive7-apps) \u00b7 cluster-render client (MPL-2.0,',
-            'robertnisipeanu/idrive-apps) \u00b7 Inter typeface (SIL OFL 1.1). Research credits: README.',
+            'robertnisipeanu/idrive-apps) \u00b7 Inter, Saira, Barlow typefaces (SIL OFL 1.1). Research credits: README.',
             'Remove: switch Luma off (BMW cluster at once), or remove the app in the MGU Store.',
         ];
         lines.forEach((l, i) => cv.text(l, CX, 166 + i * 28, 16, i === 4 ? COL.accentHi : COL.text, { literal: true }));

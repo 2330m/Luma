@@ -8,28 +8,38 @@
  */
 const Bt = require('./mt_brackets_state');
 const Ax = require('./mt_apex_state');
+const Gs = require('./mt_glass_state');
 const Power = require('./mt_power');
 
-const WIDGETS = ['scales', 'tires', 'g', 'trip', 'values', 'media', 'map', 'none'];
-const GAUGES = Bt.GAUGES, CORNERS = Bt.CORNERS, EXTRAS = ['both', 'mode', 'rail', 'none'], ARCS = ['revs', 'speed'], BIG = ['gear', 'speed'];
+const WIDGETS = ['scales', 'tires', 'g', 'trip', 'setup', 'values', 'media', 'map', 'none'];
+const GAUGES = Bt.GAUGES.concat('mpg'), CORNERS = Bt.CORNERS, EXTRAS = ['both', 'mode', 'rail', 'none'], ARCS = ['revs', 'speed'], BIG = ['gear', 'speed'];
 const FILLS = { white: ['White', '#a3a8b0', '#ffffff'], blue: ['Blue', '#2f7fd6', '#8fd0ff'], amber: ['Amber', '#c9781a', '#ffd48a'], red: ['Red', '#b5262b', '#ff9a94'], green: ['Green', '#1f9a68', '#9df5cf'], violet: ['Violet', '#7049d0', '#d3c3ff'] };
 const NEEDLES = { red: ['Red', '#ff1f12'], white: ['White', '#ffffff'], amber: ['Amber', '#ffb02e'], blue: ['Blue', '#38bdf8'] };
 const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrExtras', 'bmrFlipG'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
+/** Brackets' gauges, and the average use on a scale that runs down, as BMW's does. */
+function gauge(id, s) {
+    if (id !== 'mpg') return Bt.gauge(id, s);
+    const v = s.tripMpg, on = typeof v === 'number' && isFinite(v); return { label: 'AVERAGE', text: Ax.show(v, '', 1), unit: ' mpg', at: on ? Math.max(0, Math.min(1, 1 - v / 50)) : null, from: 0, scale: ['50', '25', '0'], level: 0 };
+}
+const zoneOf = (id) => (id === 'mpg' ? [0, 2] : Bt.zoneOf(id));
 /** The first of a list that is not taken. */
 const free = (list, taken) => list.filter((x) => taken.indexOf(x) < 0)[0];
+/** The same widget never stands at both sides: the side that was changed last keeps it (`_bmrLast`), the other one shows something else meanwhile. */
 function configOf(get, right) {
     const pick = (list, k, d) => (list.indexOf(get(k)) >= 0 ? get(k) : d), petrol = get('_petrol') === true, key = (o, k, d) => (own(o, get(k)) ? get(k) : d);
-    const left = pick(WIDGETS, 'bmrL', 'scales'); let r = right || pick(WIDGETS, 'bmrR', 'tires');
-    if (r === left && r !== 'none' && r !== 'scales') r = free(['tires', 'g'], [left]);
-    let g = [pick(GAUGES, 'bmrL1', 'coolant'), pick(GAUGES, 'bmrL2', 'boost'), pick(GAUGES, 'bmrR1', 'battery'), pick(GAUGES, 'bmrR2', 'power'), pick(CORNERS, 'bmrCornerL', 'fuel'), pick(CORNERS, 'bmrCornerR', 'oil')];
+    let left = pick(WIDGETS, 'bmrL', 'tires'), r = right || pick(WIDGETS, 'bmrR', 'scales');
+    if (r === left && r !== 'none' && r !== 'scales') { if (get('_bmrLast') === 'L') r = 'scales'; else left = r === 'tires' ? 'trip' : 'tires'; }
+    let g = [pick(GAUGES, 'bmrL1', 'battery'), pick(GAUGES, 'bmrL2', 'power'), pick(GAUGES, 'bmrR1', 'coolant'), pick(GAUGES, 'bmrR2', 'boost'), pick(CORNERS, 'bmrCornerL', 'fuel'), pick(CORNERS, 'bmrCornerR', 'oil')];
     // a petrol car's electric gauges give their places to others; and with scales at both sides no gauge stands twice
     if (petrol) g = Power.swap(g, ['battery', 'power'], ['oil', 'fuel', 'coolant', 'boost']).map((x, i) => (x === 'none' ? ['coolant', 'boost', 'oil', 'fuel', 'fuel', 'oil'][i] : x));
-    const all = petrol ? ['coolant', 'boost', 'oil', 'fuel'] : GAUGES, twice = (i, taken) => { if (taken.indexOf(g[i]) >= 0) g[i] = free(all, taken.concat(g[4], g[5])) || free(all, taken) || g[i]; };
+    const all = petrol ? ['coolant', 'boost', 'oil', 'fuel', 'mpg'] : GAUGES, twice = (i, taken) => { if (taken.indexOf(g[i]) >= 0) g[i] = free(all, taken.concat(g[4], g[5])) || free(all, taken) || g[i]; };
     twice(1, [g[0]]); twice(2, left === 'scales' ? [g[0], g[1]] : []); twice(3, (left === 'scales' ? [g[0], g[1]] : []).concat(g[2]));
+    // the right side has room for a third scale: a value that nothing else shows, if there is one
+    const more = r === 'scales' ? free((petrol ? ['mpg', 'oil', 'coolant', 'boost', 'fuel'] : ['battery', 'mpg', 'oil', 'power', 'coolant', 'boost', 'fuel']), [g[2], g[3], g[4], g[5]].concat(left === 'scales' ? [g[0], g[1]] : [])) : undefined;
     const x = pick(EXTRAS, 'bmrExtras', 'mode');
-    return { left, right: r, l: [g[0], g[1]], r: [g[2], g[3]], corners: [g[4], g[5]], arc: pick(ARCS, 'bmrArc', 'revs'), big: pick(BIG, 'bmrBig', 'gear'), fill: key(FILLS, 'bmrFill', 'white'), needle: key(NEEDLES, 'bmrNeedle', 'red'),
+    return { left, right: r, l: [g[0], g[1]], r: more ? [g[2], g[3], more] : [g[2], g[3]], corners: [g[4], g[5]], arc: pick(ARCS, 'bmrArc', 'revs'), big: pick(BIG, 'bmrBig', 'gear'), fill: key(FILLS, 'bmrFill', 'white'), needle: key(NEEDLES, 'bmrNeedle', 'red'),
         foot: get('bmrFoot') !== false, numbers: get('bmrNumbers') === true, limit: get('bmrLimit') !== false, mode: x === 'both' || x === 'mode', rail: x === 'both' || x === 'rail', flip: get('bmrFlipG') === true, petrol };
 }
 /** Which side has the phone's map: 'left', 'right' or null. */
@@ -39,29 +49,40 @@ const wantOf = (get) => configOf(get, get('_bmrR') || null), shownOf = (get) => 
 /** The choices as they can be shown: a map that is not there leaves its side to something else. */
 function shownCfg(cfg, live) {
     const side = mapSide(cfg); if (!side || live) return cfg;
-    return Object.assign({}, cfg, { [side]: free(['tires', 'g', 'trip'], [cfg.left, cfg.right]) });
+    return Object.assign({}, cfg, { [side]: free(['scales', 'tires', 'trip'], [cfg.left, cfg.right]) });
 }
 /** Four values that nothing else on this page shows. */
 function spare(cfg, s) {
     const seen = cfg.corners.concat(cfg.left === 'scales' ? cfg.l : [], cfg.right === 'scales' ? cfg.r : []), show = Ax.show;
-    const out = (cfg.petrol ? ['oil', 'coolant', 'boost', 'fuel'] : ['battery', 'power', 'oil', 'coolant', 'boost', 'fuel']).filter((k) => seen.indexOf(k) < 0).map((k) => Bt.gauge(k, s));
+    const out = (cfg.petrol ? ['oil', 'coolant', 'boost', 'fuel'] : ['battery', 'power', 'oil', 'coolant', 'boost', 'fuel']).filter((k) => seen.indexOf(k) < 0).map((k) => gauge(k, s));
     const more = cfg.left === 'trip' || cfg.right === 'trip' ? [] : [['TRIP', show(s.tripMi, '', 1), ' mi'], ['AVERAGE', show(s.tripMpg, '', 1), ' mpg']];
     more.push(['AVG SPEED', show(s.tripAvgMph, ''), ' mph'], ['MILEAGE', show(s.odoMi, ''), ' mi'], ['IN THE TANK', show(s.fuelGal, '', 1), ' gal']); if (!cfg.rail) more.push(['OUTSIDE', show(s.ambientF, ''), ' °F']);
     return out.concat(more.map((m) => ({ label: m[0], text: m[1], unit: m[2], level: 0 }))).slice(0, 4);
 }
 
+/**
+ * The drive as BMW's setup list looks: four rows of [word, how many steps, of how many]. Only what the car really says: its driving mode, the gearbox's
+ * program, whether the engine runs, the tires. (Its separate settings for engine, dampers, steering and brakes are in no signal known so far.)
+ */
+function setup(s) {
+    const DASH = Ax.show(null, ''), mode = Gs.resolveBadge(s.mode).label, at = { ecopro: 1, comfort: 2, adaptive: 2, sport: 3, sportind: 3, sportplus: 3 }[s.slot] || 0, g = /^[PRN]$/.test(s.gear) ? s.gear : s.gear === DASH ? '' : s.gear.charAt(0);
+    const gear = { P: ['PARK', 1], R: ['REVERSE', 1], N: ['NEUTRAL', 1], D: ['DRIVE', 1], S: ['SPORT', 2], M: ['MANUAL', 3] }[g] || [DASH, 0], on = typeof s.rpm === 'number' ? s.rpm > 0 : null;
+    const W = s.tpms ? ['fl', 'fr', 'rl', 'rr'].map((k) => s.tpms[k]) : [], known = W.length > 0 && W.every((w) => w && typeof w.psi === 'number'), low = W.some((w) => w && Ax.tireLevel(w) > 0);
+    return [[mode, at, 3], [gear[0], gear[1], 3], [on === null ? DASH : on ? 'ENGINE ON' : 'ENGINE OFF', on === null ? 0 : on ? 2 : 1, 2], [low ? 'TIRE LOW' : known ? 'TIRES OK' : DASH, low ? 1 : known ? 2 : 0, 2]];
+}
+
 class Sides {
-    constructor(get) { this.get = get; this.at = null; this.live = false; }
+    constructor(get) { this.get = get; this.at = null; this.live = false; this.last = 'R'; }
     reset() { this.at = null; this.live = false; }
     cfg() { return configOf(this.get, this.at); }
     /** What the right side really shows: a map that is not there has given its place away. */
     get shown() { return shownCfg(this.cfg(), this.live).right; }
-    /** The BC button: the next widget at the right, each in turn; what stands at the left is passed over, a map nobody sends too. */
+    /** The BC button: the next widget at the right, every one in turn, also the one that stands at the left (which gives way); only a map nobody sends is passed over. */
     press(playing) {
-        const c = this.cfg(), L = WIDGETS.filter((w) => w !== 'none' && (w === 'scales' || w !== c.left) && (w !== 'map' || playing));
-        this.at = L[(L.indexOf(c.right) + 1) % L.length]; return this.at;
+        const c = this.cfg(), L = WIDGETS.filter((w) => w !== 'none' && (w !== 'map' || playing));
+        this.last = 'R'; this.at = L[(L.indexOf(c.right) + 1) % L.length]; return this.at;
     }
     wantsMap(first, playing) { return mapSide(this.cfg()) !== null && !!playing; }
 }
 
-module.exports = { WIDGETS, GAUGES, CORNERS, EXTRAS, ARCS, BIG, FILLS, NEEDLES, KEYS, configOf, wantOf, shownOf, mapSide, shownCfg, spare, Sides };
+module.exports = { WIDGETS, GAUGES, CORNERS, EXTRAS, ARCS, BIG, FILLS, NEEDLES, KEYS, gauge, zoneOf, configOf, wantOf, shownOf, mapSide, shownCfg, spare, setup, Sides };

@@ -26,7 +26,7 @@ function configOf(get) {
     const ids = [pick(GAUGES, 'brkBar1', 'coolant'), pick(GAUGES, 'brkBar2', 'boost'), pick(CORNERS, 'brkCornerL', 'fuel'), pick(CORNERS, 'brkCornerR', 'oil')];
     const trackL = petrol && get('brkTrackL') === 'hybrid' ? 'eco' : pick(WINGS_L, 'brkTrackL', 'bars'), other = pick(WINGS_R, 'brkTrackR', 'tires');
     // nothing at both sides: the left one keeps the map, or the electric power, and the right one has the tires
-    const trackR = (other === 'map' && trackL === 'map') || (other === 'power' && (petrol || trackL === 'hybrid')) ? 'tires' : other;
+    const trackR = (other === 'map' && trackL === 'map') || (other === 'power' && petrol) ? 'tires' : other;
     return { gauges: petrol ? Power.swap(ids, ['battery', 'power'], ['fuel', 'oil', 'coolant', 'boost']).map((g, i) => (g === 'none' ? ['coolant', 'boost', 'fuel', 'oil'][i] : g)) : ids, shape: pick(SHAPES, 'brkShape', 'forged'), center: pick(CENTERS, 'brkCenter', 'vehicle'),
         left: pick(LOWS, 'brkLowL', 'range'), right: pick(LOWS, 'brkLowR', 'trip'), trackL, trackR, dial: petrol ? 'g' : pick(DIALS, 'brkDial', 'g'), flip: get('brkFlipG') === true, color: own(COLORS, get('brkColor')) ? get('brkColor') : 'blue',
         glow: get('brkGlow') !== false, sport: get('brkSport') === true, limit: get('brkLimit') !== false, cover: get('brkCover') !== false, petrol };

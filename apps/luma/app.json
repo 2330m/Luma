@@ -2,7 +2,7 @@
   "id": "luma",
   "title": "Luma",
   "description": "A digital cluster for BMW iDrive 7 with seven designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Brackets: speed and revs on two heavy brackets with teeth that light up, between them the car, the phone's map, the song or the tires, and four gauges of your choice. Boomerang, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.11.1",
+  "version": "2.11.2",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -1013,13 +1013,25 @@
     },
     {
       "key": "bcMode",
-      "label": "BC button",
+      "label": "BC button controls",
       "type": "choice",
       "default": "mtrack",
       "options": [
         [
           "mtrack",
-          "Ring panel, pages of the others"
+          "Center page / right widget"
+        ],
+        [
+          "left",
+          "Left widget"
+        ],
+        [
+          "both",
+          "Right and left in turn"
+        ],
+        [
+          "theme",
+          "The theme"
         ],
         [
           "peek",
@@ -1027,7 +1039,7 @@
         ],
         [
           "off",
-          "Off"
+          "Nothing"
         ]
       ]
     },
@@ -2587,11 +2599,11 @@
       "key": "bmrL",
       "label": "Boomerang: left widget",
       "type": "choice",
-      "default": "scales",
+      "default": "tires",
       "options": [
         [
           "scales",
-          "Two scales"
+          "Scales"
         ],
         [
           "tires",
@@ -2604,6 +2616,10 @@
         [
           "trip",
           "This trip"
+        ],
+        [
+          "setup",
+          "Drive setup"
         ],
         [
           "values",
@@ -2626,110 +2642,6 @@
     {
       "key": "bmrL1",
       "label": "Boomerang: left, upper scale",
-      "type": "choice",
-      "default": "coolant",
-      "options": [
-        [
-          "coolant",
-          "Coolant"
-        ],
-        [
-          "oil",
-          "Oil"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "fuel",
-          "Fuel"
-        ],
-        [
-          "battery",
-          "Battery"
-        ],
-        [
-          "power",
-          "E-Power"
-        ]
-      ]
-    },
-    {
-      "key": "bmrL2",
-      "label": "Boomerang: left, lower scale",
-      "type": "choice",
-      "default": "boost",
-      "options": [
-        [
-          "coolant",
-          "Coolant"
-        ],
-        [
-          "oil",
-          "Oil"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "fuel",
-          "Fuel"
-        ],
-        [
-          "battery",
-          "Battery"
-        ],
-        [
-          "power",
-          "E-Power"
-        ]
-      ]
-    },
-    {
-      "key": "bmrR",
-      "label": "Boomerang: right widget",
-      "type": "choice",
-      "default": "tires",
-      "options": [
-        [
-          "scales",
-          "Two scales"
-        ],
-        [
-          "tires",
-          "Tires"
-        ],
-        [
-          "g",
-          "G meter"
-        ],
-        [
-          "trip",
-          "This trip"
-        ],
-        [
-          "values",
-          "Four more values"
-        ],
-        [
-          "media",
-          "Song"
-        ],
-        [
-          "map",
-          "Phone map"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
-    },
-    {
-      "key": "bmrR1",
-      "label": "Boomerang: right, upper scale",
       "type": "choice",
       "default": "battery",
       "options": [
@@ -2756,12 +2668,16 @@
         [
           "power",
           "E-Power"
+        ],
+        [
+          "mpg",
+          "Average mpg"
         ]
       ]
     },
     {
-      "key": "bmrR2",
-      "label": "Boomerang: right, lower scale",
+      "key": "bmrL2",
+      "label": "Boomerang: left, lower scale",
       "type": "choice",
       "default": "power",
       "options": [
@@ -2788,6 +2704,126 @@
         [
           "power",
           "E-Power"
+        ],
+        [
+          "mpg",
+          "Average mpg"
+        ]
+      ]
+    },
+    {
+      "key": "bmrR",
+      "label": "Boomerang: right widget",
+      "type": "choice",
+      "default": "scales",
+      "options": [
+        [
+          "scales",
+          "Scales"
+        ],
+        [
+          "tires",
+          "Tires"
+        ],
+        [
+          "g",
+          "G meter"
+        ],
+        [
+          "trip",
+          "This trip"
+        ],
+        [
+          "setup",
+          "Drive setup"
+        ],
+        [
+          "values",
+          "Four more values"
+        ],
+        [
+          "media",
+          "Song"
+        ],
+        [
+          "map",
+          "Phone map"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "bmrR1",
+      "label": "Boomerang: right, upper scale",
+      "type": "choice",
+      "default": "coolant",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "E-Power"
+        ],
+        [
+          "mpg",
+          "Average mpg"
+        ]
+      ]
+    },
+    {
+      "key": "bmrR2",
+      "label": "Boomerang: right, lower scale",
+      "type": "choice",
+      "default": "boost",
+      "options": [
+        [
+          "coolant",
+          "Coolant"
+        ],
+        [
+          "oil",
+          "Oil"
+        ],
+        [
+          "boost",
+          "Boost"
+        ],
+        [
+          "fuel",
+          "Fuel"
+        ],
+        [
+          "battery",
+          "Battery"
+        ],
+        [
+          "power",
+          "E-Power"
+        ],
+        [
+          "mpg",
+          "Average mpg"
         ]
       ]
     },

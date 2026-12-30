@@ -5,16 +5,23 @@
  */
 const B = require('./mt_brackets_geom');
 
-const W = 1920, FORGED = B.FORGED, LEN = FORGED.foot - FORGED.top;
+const W = 1920;
+/** The brackets, measured on a photo of BMW's M view beside this design in the same 530e (December 2026): as tall as BMW's, over the strip's letters. */
+const FORGED = { outer: [513.98, -0.1925, 313.2, 0.6904, 69.9], spine: [525.53, -0.172, 323.7, 0.6057, 48], inner: [595.33, -0.0882, 335.6, 0.4468, 44.2], foot: 603, top: 100, y0: 80, y1: 619 }, LEN = FORGED.foot - FORGED.top, BENDS = 340;
 const REV = { max: 8000, step: 1000 }, SPEED = { max: 160, step: 20 }, STEPS = 8;
-const RECT_L = { x: 476, y: 66, w: 232, h: 512 }, RECT_R = { x: W - 708, y: 66, w: 232, h: 512 };
-/** The scale's five numbers, from the foot up: where each stands (its middle, its baseline); and the words under the right one. */
-const NUMBERS = [[663, 563], [629, 447], [594, 323], [631, 196], [668, 96]], UNDER = [541, 565];
+const RECT_L = { x: 488, y: 66, w: 304, h: 564 }, RECT_R = { x: W - 792, y: 66, w: 304, h: 564 };
+/** The scale's five numbers, from the foot up: where each stands (its middle, its baseline), their size; and the words under the right one. */
+const NUMBERS = [[700, 612], [666, 495], [641, 357], [675, 226], [726, 119]], NUMBER = 41, UNDER = [543, 571];
 /** A widget's box; c: its middle. */
-const WING = { w: 320, y: 180, h: 208, c: [349, 1571] };
+const WING = { w: 320, y: 156, h: 336, c: [338, 1582] };
 const wing = (i) => ({ x: WING.c[i] - WING.w / 2, y: WING.y, w: WING.w, h: WING.h });
-const BAR = { w: 188, y: [229, 309] }, DIAL = { y: 268, r: 78, full: 0.8 }, CROSS = { y: 306, dx: 57, dy: [268, 342] }, THUMB = { size: 100, y: 188 }, LINE = { y: 366, w: 200 }, TURN = { y: 196, w: 150, h: 58 };
-const ROWS = { w: 220, y: [218, 262, 306, 350] };
+/** Scales: three, or two; tires: the cross and its two rows, each a pressure over a temperature. */
+const BAR = { w: 194, three: [245, 346, 447], two: [266, 376] }, DIAL = { y: 340, r: 98, full: 0.6 }, CROSS = { y: 371, dx: 60, dy: [323, 417], under: 34 }, THUMB = { size: 116, px: 240, y: 178 }, LINE = { y: 386, w: 230 }, TURN = { y: 168, w: 172, h: 66 };
+/** This trip: its left end, where its units begin (from the middle), and its lines. */
+const TRIP = { x0: -124, unit: 56, total: 258, line: 278, head: 314, y: [352, 392, 432] };
+/** The drive's four rows: where the words and the steps begin, their baselines, a step's width. */
+const SETUP = { x0: -76, y: [236, 296, 356, 416], step: 62 };
+const ROWS = { w: 246, y: [262, 316, 370, 424], step: 54 };
 /**
  * A corner gauge, measured on two photos of BMW's own: its outer edge is a line, a wide bend, a line, a tighter bend and a line, from the foot of the scale
  * (right) round to its top. Exact, so that every line in it keeps its distance: e, px inside of the edge; s, px along it. The scale runs from Z0 to Z1.
@@ -37,9 +44,18 @@ function edgePoint(u, e) {
 /** How much the needle rises inward: steep at the foot, nearly level at the top. */
 const rise = (u) => 0.17 + 0.23 * (1 - u) * (1 - u);
 /** Where the fill's bright line runs; where the scale's three numbers stand (middle, baseline): short ones, and three digits. */
-const FILL = 20.5, NUMS = { short: [[149, 545], [103, 497], [70, 429]], long: [[136, 545], [101, 501], [90, 435]] };
-const CORNER = { x: 0, y: 386, w: 208, h: 204, icon: [33, 541], unit: [25, 519], value: [190, 440] }, CORNER_R = { x: W - 208, y: 386, w: 208, h: 204 };
-const SIGN = B.SIGN, PLATE = { x: 324, y: 392 }, SIGN_RECT = { x: 316, y: 384, w: 76, h: 92 };
-const MID = { big: [270, 118], line: 293, low: [375, 76] }, TAB = { w: 208, h: 45 }, RAIL = { y: 565, left: 268, right: 1652 };
+const FILL = 20.5, NUMS = { short: [[159, 621], [117, 566], [72, 480]], long: [[152, 622], [109, 572], [90, 494]] };
+/** The gauge was measured at another size: from there onto the panel. */
+const SCALE = 1.15, toPanel = (p) => [5 + (p[0] - 12) * SCALE, 439 + (p[1] - 396) * SCALE];
+const CORNER = { x: 0, y: 426, w: 232, h: 228, icon: [28, 602], unit: [21, 577], value: [214, 516] }, CORNER_R = { x: W - 232, y: 426, w: 232, h: 228 };
+const SIGN = B.SIGN, PLATE = { x: 308, y: 474 }, SIGN_RECT = { x: 300, y: 466, w: 76, h: 92 };
+const MID = { big: [388, 139], line: 410, low: [511, 85], half: 250, dash: 188, unit: [1208, 470] }, MODE = 176, RAIL = { y: 570, left: 268, right: 1652 };
+/**
+ * The phone's map across a whole wing, pixel for pixel, from behind the bracket to the wing's tip. With the map the wing is drawn a little narrower
+ * (NARROW, measured from HUB): its tip, and the map, then end at x 1768, where BMW's own signs begin.
+ */
+const HUB = 640, NARROW = 521 / 488, map = (x, id) => ({ x, y: 102, w: 504, h: 480, src: { x: 292, y: 0, w: 504, h: 480 }, id }), WING_MAP = { left: map(152, 'boomerang left'), right: map(W - 656, 'boomerang right') };
+/** The song's cover, large, behind the widget. */
+const SHADE = { x: 112, y: 106, w: 480, h: 476 }, SHADE_R = { x: W - 592, y: 106, w: 480, h: 476 };
 
-module.exports = { W, GROUND: B.GROUND, FORGED, forgedX: B.forgedX, LEN, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, UNDER, WING, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, MID, TAB, RAIL, WING_MAP: B.WING_MAP };
+module.exports = { W, GROUND: B.GROUND, FORGED, forgedX: B.forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };

@@ -21,6 +21,7 @@ const C = require('./mt_config');
 const D = require('./mt_decode');
 const M = require('./mt_modes');
 const Rl = require('./mt_redline');
+const RingLooks = require('./mt_ring_looks');
 const Ring = require('./mt_ring');
 const Geom = require('./mt_ring_geom');
 const Glass = require('./mt_glass');
@@ -56,6 +57,11 @@ const PAGED = { glass: { theme: Glass, map: () => GlassGeom.MAP, first: 'glassCe
     vista: { theme: Vista, map: (e) => VistaGeom.mapSlot(e.get('vistaMap'), e.wide, e.get('vistaSharp') === true), first: 'vistaCenter' },
     brackets: { theme: Brackets, map: (e) => e._brkSlot(), first: 'brkCenter' },
     boomerang: { theme: Boomerang, map: (e) => e._brkSlot(), first: 'bmrR' } };
+/** What the BC button steps at the left (bcMode 'left' and 'both'): [the setting, its choices]. e: the engine. */
+const LEFT = { mtrack: () => ['ringLT', Object.keys(RingLooks.GAUGES)], glass: () => ['glassLT', GlassState.SIDE_WIDGETS], apex: () => ['apexR1', ApexState.ROW_IDS], vista: () => ['vistaLeft', VistaState.LEFTS],
+    brackets: (e) => (e.brackets.shown === 'track' ? ['brkTrackL', BracketsState.WINGS_L] : ['brkBar1', BracketsState.GAUGES]), boomerang: () => ['bmrL', BoomerangState.WIDGETS] };
+/** Settings that must differ: `not`: choices that may stand twice, `only`: the ones that may not. */
+const PAIRS = [{ keys: ['bmrL', 'bmrR'], not: ['none', 'scales'] }, { keys: ['bmrL1', 'bmrL2', 'bmrR1', 'bmrR2'] }, { keys: ['brkLowL', 'brkLowR'] }, { keys: ['brkTrackL', 'brkTrackR'], only: ['map'], lists: { brkTrackL: BracketsState.WINGS_L, brkTrackR: BracketsState.WINGS_R } }];
 /** Horizon's accents, for its miniature. */
 const ACCENT = { copper: '#e0a478', sapphire: '#5c9dff', emerald: '#4fdca0', violet: '#b48cff', ice: '#6fe3f5', silver: '#cfd8e6' };
 const num = (v) => typeof v === 'number' && isFinite(v);
@@ -74,7 +80,10 @@ class Engine extends EventEmitter {
         this.design = 'mtrack';    // which design this.out draws: 'mtrack' (Ring) | 'glass' (Glass Wing) | 'apex' (Apex) | 'vista' (Vista) | 'brackets' (Brackets) | 'boomerang' (Boomerang) | 'meridian' (Horizon)
         this.mer = null;           // Meridian's reader of the car and the phone, once a mode uses that design
         this.socketPath = o.socket || null;
-        this.get = (k) => (k === '_petrol' ? this.petrol() : k === '_bmrR' ? this.boomerang.at : k === '_bmrLive' ? this.boomerang.live : this.settings.get(k));
+        this.get = (k) => (k === '_petrol' ? this.petrol() : k === '_bmrR' ? this.boomerang.at : k === '_bmrLive' ? this.boomerang.live : k === '_bmrLast' ? this.boomerang.last : this.over && this.over[k] !== undefined ? this.over[k] : this.settings.get(k));
+        this.over = {};            // what the BC button has put in a setting's place, until it is set or another design comes
+        this.themeOver = null;     // the design it has put in the driving mode's place, until the mode changes
+        this.were = {};            // the settings that may not be the same twice, as they were
         this.tele = new Telemetry(this.now);
         this.bc = new BcButton();
         this.peek = new Peek();
@@ -112,7 +121,7 @@ class Engine extends EventEmitter {
         this.ccMsgKey = undefined; // the last newCCMessage value (a re-read of the same one is not new)
         this.heldUntil = null;
         this.lastMode = undefined;
-        M.moveOn(this.settings);
+        M.moveOn(this.settings); PAIRS.forEach((p) => p.keys.forEach((k) => { this.were[k] = this.settings.get(k); }));
         this.started = 0;
         this.lastTick = 0;
         this.lastArm = 0;
@@ -150,7 +159,7 @@ class Engine extends EventEmitter {
     /** Meridian's side of the car and the phone: started once, when a driving mode first asks for that design. */
     _meridian() {
         // the Glass Wing, Apex and Vista read the song and the next turn from it too
-        if (this.mer || !this.source || !M.uses(this.get, ['meridian', 'glass', 'apex', 'vista', 'brackets', 'boomerang'])) return;
+        if (this.mer || !this.source || (!this.themeOver && !M.uses(this.get, ['meridian', 'glass', 'apex', 'vista', 'brackets', 'boomerang']))) return;
         this.mer = new MeridianCore({ log: this.log, settings: this.settings, signals: this.source, guard: this.guard.guard,
             clock: () => this.tele.get('clock'), mapFps: () => this.mapFps(), mapLive: () => this.design === 'vista' && !!(this.out && (this.out.mapHeld || this.out.mapLive)),
             electric: () => (this.petrol() ? null : { soc: this.tele.get('soc'), rangeKm: this.tele.get('evRangeKm') }) });
@@ -336,15 +345,45 @@ class Engine extends EventEmitter {
     lapReset() { this.ring.lap.reset(); }
 
     _bcClick() {
-        const mode = this.get('bcMode') || 'mtrack', now = this.now();
+        let mode = this.get('bcMode') || 'mtrack'; const now = this.now();
         this.lastBc = this.busyAt = now;
-        // the panel belongs to the Ring: with Horizon or BMW's cluster up, the button is only BMW's
-        if (mode === 'mtrack' && this.design === 'mtrack' && this.decision.show) { this.log.info('BC button: Ring panel ' + this.ring.panel.press(this._mapPlaying())); return; }
-        if (mode === 'mtrack' && PAGED[this.design] && this.decision.show) { this.log.info('BC button: ' + M.THEME_LABEL[this.design] + ' page ' + this._press()); return; }
+        // only while a design of Luma's shows: with BMW's cluster up, the button is only BMW's
+        if (mode !== 'peek' && mode !== 'off' && !this.decision.show) return;
+        if (mode === 'theme') { this._nextTheme(); return; }
+        if (mode === 'both') { this.bcSide = this.bcSide === 'left' ? 'mtrack' : 'left'; mode = this.bcSide; if (!LEFT[this.design]) mode = 'mtrack'; }
+        if (mode === 'left' && LEFT[this.design]) { this._nextLeft(); return; }
+        if (mode === 'mtrack' || mode === 'left') {
+            if (this.design === 'mtrack') this.log.info('BC button: Ring panel ' + this.ring.panel.press(this._mapPlaying()));
+            else if (PAGED[this.design]) this.log.info('BC button: ' + M.THEME_LABEL[this.design] + ' page ' + this._press());
+            return;
+        }
         if (mode === 'peek') {
             this.peek.press(now, Math.max(3, Math.min(60, Number(this.get('bcPeekSec')) || 10)) * 1000);
             this.log.info('BC button: BMW display for ' + Math.round(this.peek.left(now) / 1000) + ' s');
         }
+    }
+
+    /** The BC button at a design's left widget: every choice of its setting in turn, until the setting itself is changed or another design comes. */
+    _nextLeft() {
+        const L = LEFT[this.design](this), key = L[0], gone = this.petrol() ? ['batt', 'battery', 'epower', 'power', 'evrange', 'hybrid'] : [], list = L[1].filter((x) => x !== 'none' && gone.indexOf(x) < 0 && (x !== 'map' || (this._mapPlaying() && !this.mapWatch.why)));
+        const next = list[(list.indexOf(this.get(key)) + 1) % list.length]; this.over[key] = next; if (key === 'bmrL') this.boomerang.last = 'L';
+        this.log.info('BC button: ' + M.THEME_LABEL[this.design] + ' left ' + next);
+    }
+    /** The BC button at the designs: the next one, until the driving mode changes or a display is chosen in the settings. */
+    _nextTheme() {
+        const L = M.DESIGNS, at = L.indexOf(this.design); this.themeOver = L[(at + 1) % L.length]; this._meridian();
+        if (this.themeOver === 'meridian' && !this.mer) this.themeOver = L[(at + 2) % L.length];      // Horizon cannot start here: BMW's cluster would show in its place
+        this.log.info('BC button: design ' + M.THEME_LABEL[this.themeOver]);
+    }
+    /** Two settings of a pair that must differ (the same widget at both sides): the new choice counts, and the other one gets what this one was before. */
+    _differ(key) {
+        PAIRS.forEach((p) => {
+            const v = this.settings.get(key); if (p.keys.indexOf(key) >= 0 && (!p.only || p.only.indexOf(v) >= 0) && (p.not || []).indexOf(v) < 0) p.keys.forEach((k) => {
+                if (k === key || this.settings.get(k) !== v || !this.settings.set) return;
+                const was = this.were[key]; if (was !== undefined && was !== v && !(p.lists && p.lists[k].indexOf(was) < 0)) { this.settings.set(k, was); this.were[k] = was; } else if (p.lists) { const x = p.lists[k].filter((q) => q !== v)[0]; this.settings.set(k, x); this.were[k] = x; }
+            });
+            p.keys.forEach((k) => { this.were[k] = this.settings.get(k); });
+        });
     }
 
     /** The next page of a design that has them. A petrol car has no power flow. */
@@ -356,10 +395,13 @@ class Engine extends EventEmitter {
         if (this.stopped) return;
         this.busyAt = this.now();
         if (key === '_electric') return;                    // its own note, not a choice
+        delete this.over[key]; if (key === 'bmrL') this.boomerang.last = 'L'; if (key === 'bmrR') this.boomerang.last = 'R';
+        this._differ(key);
+        if (key === 'oneTheme' || key === 'bcMode' || /^mode[A-Z]/.test(key)) this.themeOver = null;
         if (key === 'apexCenter') this.apex.reset();
         if (key === 'vistaCenter') this.vista.reset();
         if (key === 'brkCenter') this.brackets.reset();
-        if (key === 'bmrR' || key === 'bmrL') this.boomerang.reset();
+        if (key === 'bmrR') this.boomerang.reset();
         if (key === 'powertrain' && this.apex.want === 'power') this.apex.reset();
         if (key === 'glassCenter') this.glass.reset();      // the page chosen now, not the one the button went to before
         if (key === 'oneTheme' || key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) { this._meridian(); this.ready = false; this.steps = null; }
@@ -386,9 +428,10 @@ class Engine extends EventEmitter {
         // "BMW display now" lasts until the driver picks another mode: a mode missing for a moment is no change
         if (mode !== null && mode !== this.lastMode) {
             if (this.lastMode !== undefined && this.restoreOn) { this.restoreOn = false; this.log.info('drive mode changed: BMW display restore ends'); }
+            if (this.lastMode !== undefined) this.themeOver = null;
             this.lastMode = mode;
         }
-        let th = M.themeFor(mode, get);
+        let th = M.themeFor(mode, get); if (this.themeOver && th.theme !== 'factory') th = { theme: this.themeOver, why: th.why };
         // Meridian also greets and says goodbye while the car is off, when the car may send no driving mode: then it
         // stays what it was, or what COMFORT has, the mode a car starts in. A moment more, until the mode comes.
         const merOff = this.mer !== null && this.mer.carOff();
@@ -404,7 +447,7 @@ class Engine extends EventEmitter {
             if (this.out && next && this.out.retire && this.decision.show && !this.test && !this.demo && this.out.retire(next)) { this.leaving = { out: this.out, at: now }; this.out = null; }
             this.design = design;
             if (this.out) { this.out.stop(); this.out = null; }
-            this.sup.swap(now);
+            this.sup.swap(now); this.over = {};
             this.ring.panel = new Slide();     // the Ring always starts closed
             this.glass.reset(); this.apex.reset(); this.vista.reset(); this.brackets.reset(); this.boomerang.reset();      // and the others on their chosen page
             this.log.info('design: ' + M.THEME_LABEL[design]);

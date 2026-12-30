@@ -30,6 +30,8 @@ function themeFor(slot, get) {
     return { theme: theme(get(KEY[slot]), DEFAULT[slot]), why: 'mode' };
 }
 
+/** Every design, in the order the BC button steps through them. */
+const DESIGNS = ['mtrack', 'glass', 'apex', 'vista', 'brackets', 'boomerang', 'meridian'];
 /** What a display is called on the centre screen. */
 const THEME_LABEL = { mtrack: 'Ring', glass: 'Glass Wing', apex: 'Apex', vista: 'Vista', brackets: 'Brackets', boomerang: 'Boomerang', meridian: 'Horizon', factory: 'BMW cluster' };
 /** Does any driving mode (or the fixed display) use one of these designs? */
@@ -42,4 +44,4 @@ const usesMeridian = (get) => uses(get, ['meridian']);
 /** A choice saved before there was oneTheme. */
 function moveOn(settings) { if (settings.get('followMode') !== false) return; if (!theme(settings.get('oneTheme'), null)) settings.set('oneTheme', theme(settings.get('fixedTheme'), 'mtrack')); settings.set('followMode', true); }
 
-module.exports = { moveOn, THEME_LABEL, uses, usesMeridian, SLOTS, KEY, DEFAULT, LABEL, themeFor };
+module.exports = { moveOn, DESIGNS, THEME_LABEL, uses, usesMeridian, SLOTS, KEY, DEFAULT, LABEL, themeFor };
