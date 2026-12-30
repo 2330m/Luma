@@ -152,7 +152,9 @@ module.exports = {
         // one theme for every mode, also while the car says no mode; and a choice saved before there was that setting
         M.SLOTS.concat(null).forEach((m) => assert.deepStrictEqual(M.themeFor(m, settings({ oneTheme: 'vista', modeComfort: 'apex' })), { theme: 'vista', why: 'fixed' })); assert.strictEqual(M.themeFor('comfort', settings({ oneTheme: 'off', modeComfort: 'apex' })).theme, 'apex');
         assert.strictEqual(M.uses(settings({ oneTheme: 'vista' }), ['meridian']), false);
-        const v = { followMode: false, fixedTheme: 'glass', oneTheme: 'off' }, st = { get: (k) => v[k], set: (k, x) => { v[k] = x; } }; M.moveOn(st); M.moveOn(st); assert.deepStrictEqual([v.oneTheme, v.followMode], ['glass', true]);
+        const v = { followMode: false, fixedTheme: 'apex', oneTheme: 'off' }, st = { get: (k) => v[k], set: (k, x) => { v[k] = x; } }; M.moveOn(st); M.moveOn(st); assert.deepStrictEqual([v.oneTheme, v.followMode], ['apex', true]);
+        const gone = { modeSport: 'brackets', modeComfort: 'glass', modeSportPlus: 'vista', oneTheme: 'glass', modeFallback: 'brackets' }, g2 = { get: (k) => gone[k], set: (k, x) => { gone[k] = x; } }; M.moveOn(g2);
+        assert.deepStrictEqual(gone, { modeSport: 'meridian', modeComfort: 'meridian', modeSportPlus: 'vista', oneTheme: 'off', modeFallback: 'factory' }, 'a design that is gone: what the mode has by default');
     },
     'format: dashes for missing values'() {
         assert.strictEqual(F.speed(null), '--');

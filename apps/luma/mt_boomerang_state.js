@@ -6,16 +6,19 @@
  *   configOf(get, right)   the choices, each one checked; right: the widget the BC button has put at the right, or null. Nothing stands at both sides
  *   Sides                  the BC button's steps through the right side's widgets
  */
-const Bt = require('./mt_brackets_state');
+const Bt = require('./mt_gauges');
 const Ax = require('./mt_apex_state');
-const Gs = require('./mt_glass_state');
+const Gs = require('./mt_shared');
 const Power = require('./mt_power');
 
 const WIDGETS = ['scales', 'tires', 'g', 'trip', 'setup', 'values', 'media', 'map', 'none'];
 const GAUGES = Bt.GAUGES.concat('mpg'), CORNERS = Bt.CORNERS, EXTRAS = ['both', 'mode', 'rail', 'none'], ARCS = ['revs', 'speed'], BIG = ['gear', 'speed'];
 const FILLS = { white: ['White', '#a2a5ab', '#f1f2f5'], blue: ['Blue', '#2f7fd6', '#8fd0ff'], amber: ['Amber', '#c9781a', '#ffd48a'], red: ['Red', '#b5262b', '#ff9a94'], green: ['Green', '#1f9a68', '#9df5cf'], violet: ['Violet', '#7049d0', '#d3c3ff'] };
 const NEEDLES = { red: ['Red', '#e81c1f'], white: ['White', '#ffffff'], amber: ['Amber', '#ffb02e'], blue: ['Blue', '#38bdf8'] };
-const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrExtras', 'bmrFlipG'];
+/** The switch of each widget: off, it stands nowhere, and the BC button passes it over. */
+const SWITCH = { scales: 'bmrOnScales', tires: 'bmrOnTires', g: 'bmrOnG', trip: 'bmrOnTrip', setup: 'bmrOnSetup', values: 'bmrOnValues', media: 'bmrOnMedia', map: 'bmrOnMap' };
+const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrExtras', 'bmrFlipG'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
+const READS = KEYS.concat('_petrol', '_bmrLast');
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 /** Brackets' gauges, and the average use on a scale that runs down, as BMW's does. */
@@ -24,13 +27,28 @@ function gauge(id, s) {
     const v = s.tripMpg, on = typeof v === 'number' && isFinite(v); return { label: 'AVERAGE', text: Ax.show(v, '', 1), unit: ' mpg', at: on ? Math.max(0, Math.min(1, 1 - v / 50)) : null, from: 0, scale: ['50', '25', '0'], level: 0 };
 }
 const zoneOf = (id) => (id === 'mpg' ? [0, 2] : Bt.zoneOf(id));
+/** The widgets that are switched on, in the BC button's order. */
+const enabled = (get) => WIDGETS.filter((w) => w !== 'none' && get(SWITCH[w]) !== false);
+/** What stands at a side when its own widget cannot: the first one there is that the other side has not (scales may stand at both). */
+const REST = { left: ['tires', 'trip', 'scales', 'setup', 'values', 'media', 'g'], right: ['scales', 'tires', 'trip', 'setup', 'values', 'media', 'g'] };
+const instead = (side, use, other) => REST[side].filter((w) => use.indexOf(w) >= 0 && (w !== other || w === 'scales'))[0] || 'none';
 /** The first of a list that is not taken. */
 const free = (list, taken) => list.filter((x) => taken.indexOf(x) < 0)[0];
 /** The same widget never stands at both sides: the side that was changed last keeps it (`_bmrLast`), the other one shows something else meanwhile. */
 function configOf(get, right) {
+    // asked for several times a tick, and nearly always the same: made again only when one of the choices it comes from is another
+    let m = null; const v = READS.map((k) => get(k)); v.push(right || null);
+    for (let i = 0; i < made.length && !m; i++) if (made[i].v.every((x, j) => x === v[j])) m = made[i];
+    if (!m) { m = { v, cfg: Object.freeze(make(get, right)) }; made.unshift(m); if (made.length > 4) made.pop(); }
+    return m.cfg;
+}
+const made = [];
+function make(get, right) {
     const pick = (list, k, d) => (list.indexOf(get(k)) >= 0 ? get(k) : d), petrol = get('_petrol') === true, key = (o, k, d) => (own(o, get(k)) ? get(k) : d);
+    const use = enabled(get), off = (w) => w !== 'none' && use.indexOf(w) < 0;
     let left = pick(WIDGETS, 'bmrL', 'tires'), r = right || pick(WIDGETS, 'bmrR', 'scales');
-    if (r === left && r !== 'none' && r !== 'scales') { if (get('_bmrLast') === 'L') r = 'scales'; else left = r === 'tires' ? 'trip' : 'tires'; }
+    if (off(r)) r = instead('right', use, left); if (off(left)) left = instead('left', use, r);
+    if (r === left && r !== 'none' && r !== 'scales') { if (get('_bmrLast') === 'L') r = instead('right', use, left); else left = instead('left', use, r); }
     let g = [pick(GAUGES, 'bmrL1', 'battery'), pick(GAUGES, 'bmrL2', 'power'), pick(GAUGES, 'bmrR1', 'coolant'), pick(GAUGES, 'bmrR2', 'boost'), pick(CORNERS, 'bmrCornerL', 'fuel'), pick(CORNERS, 'bmrCornerR', 'oil')];
     // a petrol car's electric gauges give their places to others; and with scales at both sides no gauge stands twice
     if (petrol) g = Power.swap(g, ['battery', 'power'], ['oil', 'fuel', 'coolant', 'boost']).map((x, i) => (x === 'none' ? ['coolant', 'boost', 'oil', 'fuel', 'fuel', 'oil'][i] : x));
@@ -40,7 +58,7 @@ function configOf(get, right) {
     const more = r === 'scales' ? free((petrol ? ['mpg', 'oil', 'coolant', 'boost', 'fuel'] : ['battery', 'mpg', 'oil', 'power', 'coolant', 'boost', 'fuel']), [g[2], g[3], g[4], g[5]].concat(left === 'scales' ? [g[0], g[1]] : [])) : undefined;
     const x = pick(EXTRAS, 'bmrExtras', 'mode');
     return { left, right: r, l: [g[0], g[1]], r: more ? [g[2], g[3], more] : [g[2], g[3]], corners: [g[4], g[5]], arc: pick(ARCS, 'bmrArc', 'revs'), big: pick(BIG, 'bmrBig', 'gear'), fill: key(FILLS, 'bmrFill', 'white'), needle: key(NEEDLES, 'bmrNeedle', 'red'),
-        foot: get('bmrFoot') !== false, numbers: get('bmrNumbers') === true, limit: get('bmrLimit') !== false, mode: x === 'both' || x === 'mode', rail: x === 'both' || x === 'rail', flip: get('bmrFlipG') === true, petrol };
+        foot: get('bmrFoot') !== false, numbers: get('bmrNumbers') === true, limit: get('bmrLimit') !== false, mode: x === 'both' || x === 'mode', rail: x === 'both' || x === 'rail', flip: get('bmrFlipG') === true, petrol, use };
 }
 /** Which side has the phone's map: 'left', 'right' or null. */
 const mapSide = (cfg) => (cfg.left === 'map' ? 'left' : cfg.right === 'map' ? 'right' : null);
@@ -49,7 +67,7 @@ const wantOf = (get) => configOf(get, get('_bmrR') || null), shownOf = (get) => 
 /** The choices as they can be shown: a map that is not there leaves its side to something else. */
 function shownCfg(cfg, live) {
     const side = mapSide(cfg); if (!side || live) return cfg;
-    return Object.assign({}, cfg, { [side]: free(['scales', 'tires', 'trip'], [cfg.left, cfg.right]) });
+    return Object.assign({}, cfg, { [side]: instead(side, cfg.use, side === 'left' ? cfg.right : cfg.left) });
 }
 /** Four values that nothing else on this page shows. */
 function spare(cfg, s) {
@@ -79,10 +97,10 @@ class Sides {
     get shown() { return shownCfg(this.cfg(), this.live).right; }
     /** The BC button: the next widget at the right, every one in turn, also the one that stands at the left (which gives way); only a map nobody sends is passed over. */
     press(playing) {
-        const c = this.cfg(), L = WIDGETS.filter((w) => w !== 'none' && (w !== 'map' || playing));
+        const c = this.cfg(), L = c.use.filter((w) => w !== 'map' || playing); if (!L.length) return c.right;
         this.last = 'R'; this.at = L[(L.indexOf(c.right) + 1) % L.length]; return this.at;
     }
     wantsMap(first, playing) { return mapSide(this.cfg()) !== null && !!playing; }
 }
 
-module.exports = { WIDGETS, GAUGES, CORNERS, EXTRAS, ARCS, BIG, FILLS, NEEDLES, KEYS, gauge, zoneOf, configOf, wantOf, shownOf, mapSide, shownCfg, spare, setup, Sides };
+module.exports = { WIDGETS, SWITCH, enabled, GAUGES, CORNERS, EXTRAS, ARCS, BIG, FILLS, NEEDLES, KEYS, gauge, zoneOf, configOf, wantOf, shownOf, mapSide, shownCfg, spare, setup, Sides };

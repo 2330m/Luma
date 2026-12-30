@@ -31,7 +31,7 @@ No source code was copied from cluster_themes, adam_mtrack, adam_shiftlights or 
 - The binnacle hood hides the top corners. The first visible y is 273 at x 0, 138 at x 100, 85 at x 200, 57 at x 300, 36 at x 400, about 0–20 across the centre, 67 at x 1600, 128 at x 1800 and 240 at x 1920.
 - BMW draws its **seat-belt light over the panel** at x 587–626, y 663–700.
 - BMW's **bottom strip** is y 660–720. Its **gear letter** sits at about x 1380–1460. If a theme covers that letter, BMW draws a solid black box over the theme (bimmer-lab issue #5). With the letter left uncovered, the X3 draws no box, but M cars and the G22 still draw two.
-- **Unverified on a G21.** Luma ships a calibration pattern (Diagnostics → Test pattern) so these numbers can be photographed and corrected on the car.
+- **Unverified on a G21.** Luma ships a calibration pattern (System → Test pattern) so these numbers can be photographed and corrected on the car.
 
 ## Vehicle signals (raw SOME/IP, read-only subscriptions)
 

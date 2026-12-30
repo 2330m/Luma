@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_glass_cover.js - the song page takes its colours from the album cover: the strongest one, and a second one well apart from it.
+ * mt_cover.js - the song page takes its colours from the album cover: the strongest one, and a second one well apart from it.
  * Grey, black and white do not count; without a cover, or with one that has no colour, it is the cluster's own blue. Pure, Node 8.
  *
  *   colorsOf(img)        img = { width, height, data RGBA } or null -> { a, b }, each { h, s }

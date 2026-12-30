@@ -1,11 +1,12 @@
 'use strict';
 /**
  * mt_boomerang_geom.js - the Boomerang design's measures, in panel px (1920 x 720): the one source for its shaders, sheets, view and preview.
- * Pure, Node 8. The right side is the left one mirrored at x 960. The brackets' curves are Brackets' forged ones (mt_brackets_geom.js).
+ * Pure, Node 8. The right side is the left one mirrored at x 960.
  */
-const B = require('./mt_brackets_geom');
 
 const W = 1920;
+/** An edge over y, two slants with a round bend: x = c + a (y - y0) + b (sqrt((y - y0)^2 + w^2) - w). */
+const forgedX = (c, y) => c[0] + c[1] * (y - c[2]) + c[3] * (Math.sqrt((y - c[2]) * (y - c[2]) + c[4] * c[4]) - c[4]);
 /** The brackets, measured on a photo of BMW's M view beside this design in the same 530e (December 2026): as tall as BMW's, over the strip's letters. */
 const FORGED = { outer: [513.98, -0.1925, 313.2, 0.6904, 69.9], spine: [518.5, -0.1925, 313.2, 0.6904, 69.9], inner: [600.38, -0.1403, 310.8, 0.4758, 50.3], foot: 603, top: 100, y0: 80, y1: 619 }, LEN = FORGED.foot - FORGED.top, BENDS = 340;
 const REV = { max: 8000, step: 1000 }, SPEED = { max: 160, step: 20 }, STEPS = 8;
@@ -48,7 +49,7 @@ const FILL = 20.5, NUMS = { short: [[159, 621], [117, 566], [72, 480]], long: [[
 /** The gauge was measured at another size: from there onto the panel. */
 const SCALE = 1.15, toPanel = (p) => [5 + (p[0] - 12) * SCALE, 439 + (p[1] - 396) * SCALE];
 const CORNER = { x: 0, y: 426, w: 232, h: 228, icon: [28, 602], unit: [21, 577], value: [214, 516] }, CORNER_R = { x: W - 232, y: 426, w: 232, h: 228 };
-const SIGN = B.SIGN, PLATE = { x: 308, y: 474 }, SIGN_RECT = { x: 300, y: 466, w: 76, h: 92 };
+const SIGN = { x: 398, y: 62, w: 60, h: 76 }, PLATE = { x: 308, y: 474 }, SIGN_RECT = { x: 300, y: 466, w: 76, h: 92 };
 const MID = { big: [388, 139], line: 410, low: [511, 85], half: 250, dash: 188, unit: [1208, 470] }, MODE = 176, RAIL = { y: 570, left: 268, right: 1652 };
 /**
  * The phone's map across a whole wing, pixel for pixel, from behind the bracket to the wing's tip. With the map the wing is drawn a little narrower
@@ -58,4 +59,9 @@ const HUB = 640, NARROW = 521 / 488, map = (x, id) => ({ x, y: 102, w: 504, h: 4
 /** The song's cover, large, behind the widget. */
 const SHADE = { x: 112, y: 106, w: 480, h: 476 }, SHADE_R = { x: W - 592, y: 106, w: 480, h: 476 };
 
-module.exports = { W, GROUND: B.GROUND, FORGED, forgedX: B.forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };
+/** The ground's parts: a wing at each side, the line in the middle, and plain black round them: at the top, between the wings, left, right (BMW's signs) and at the foot (its strip). */
+const GL = { x: 112, y: 96, w: 548, h: 488 }, FOOT = GL.y + GL.h, BACK = { top: { x: 0, y: 0, w: W, h: GL.y }, mid: { x: GL.x + GL.w, y: GL.y, w: W - 2 * (GL.x + GL.w), h: GL.h }, out: { x: 0, y: GL.y, w: GL.x, h: GL.h },
+    signs: { x: W - GL.x, y: GL.y, w: GL.x, h: GL.h }, foot: { x: 0, y: FOOT, w: W, h: require('./mt_config').GROUND - FOOT }, left: GL, right: { x: W - GL.x - GL.w, y: GL.y, w: GL.w, h: GL.h } };
+const LINE_RECT = { x: 960 - MID.half - 4, y: MID.line - 6, w: MID.half * 2 + 8, h: 12 };
+
+module.exports = { BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };

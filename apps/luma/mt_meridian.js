@@ -23,7 +23,7 @@ const { Model } = require('./mer_model');
 const { Start } = require('./mer_start');
 const { Theme } = require('./mer_theme');
 const { mono } = require('./mer_motion');
-const glassCover = require('./mt_glass_cover');
+const glassCover = require('./mt_cover');
 
 const COVERS = process.env.MERIDIAN_COVERS || '/var/cache/mediaramdisk/covers';
 const TICK = 100;
@@ -107,7 +107,7 @@ class MeridianCore {
         this.stopped = true;
         [this.feed, this.media, this.turns].forEach((x) => { try { if (x && x.stop) x.stop(); } catch (e) { /* ending anyway */ } });
     }
-    /* For the Glass Wing, Apex and Vista, which show the song and the next turn too: called while it is up. -> { media, turn }, each
+    /* For Apex, Vista and Boomerang, which show the song and the next turn too: called while it is up. -> { media, turn }, each
      * null when there is none. The song keeps its place between two reports; the turn is written as Horizon writes it.
      * limit: the speed limit { value, us }; wide: the phone's map is there in its large size */
     lend(now) {

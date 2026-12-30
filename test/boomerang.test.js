@@ -13,7 +13,7 @@ const G = require(A + 'mt_boomerang_geom');
 const B = require(A + 'mt_boomerang');
 const S = require(A + 'mt_boomerang_state');
 const Vs = require(A + 'mt_vista_state');
-const Gs = require(A + 'mt_glass_state');
+const Gs = require(A + 'mt_shared');
 const M = require(A + 'mt_modes');
 const { ClusterOut } = require(A + 'mt_cluster');
 const { Engine } = require(A + 'mt_engine');
@@ -71,9 +71,9 @@ module.exports = {
         }));
     },
     'small enough for the cluster: few layers, short shaders without loops, two texture reads at most; clear of BMW\'s own drawing'() {
-        const S0 = B.shaders(); assert.ok(B.EFFECTS.length <= 10 && B.EFFECTS.length + B.TEXTS.length <= 48);
+        const S0 = B.shaders(); assert.ok(B.EFFECTS.length <= 17 && B.EFFECTS.length + B.TEXTS.length <= 54);
         Object.keys(S0).forEach((k) => { const src = S0[k]; assert.ok(!/\b(for|while)\b/.test(src), k); assert.ok(Buffer.byteLength(src) < 9000, k + ' ' + src.length); assert.ok((src.match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok((src.match(/texture2D\(/g) || []).length <= 2, k); assert.ok(!/undefined|NaN/.test(src), k); });
-        B.EFFECTS.forEach((e) => { if (e.shader !== 'ground') assert.ok(e.rect.y + e.rect.h <= C.STRIP_TOP, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
+        B.EFFECTS.forEach((e) => { if (e.z) assert.ok(e.rect.y + e.rect.h <= C.STRIP_TOP, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
         assert.ok(G.wing(1).x + G.WING.w < C.CAR.holdWindow.x); PAIRS.forEach((p) => { const v = build(FLAT, { media: SONG, turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' }, limit: { value: 65, us: true } }, { bmrL: p[0], bmrR: p[1], bmrNumbers: true, bmrExtras: 'both' }); Object.keys(v.texts).forEach((k) => { const t = v.texts[k]; if (!t.text) return; assert.ok(t.y + t.size <= 640, k + ' ' + t.text); if (t.y < 265 && t.y + t.size > 166 && t.x > 960) assert.ok(t.x < 1700, k); }); });
     },
     'what stays the same is not sent again: a new speed is one text, a changed widget one sheet'() {
@@ -81,9 +81,22 @@ module.exports = {
         const out = new ClusterOut({ log: quiet, now: () => 0, Client, theme: B }); out.start(); const c = Client.last; c.texts = true; c.emit('ready'); out.sheets(get()); const n = c.px; out.sheets(get({ bmrFill: 'blue' })); assert.strictEqual(c.px, n); out.sheets(get({ _bmrR: 'g' })); assert.strictEqual(c.px, n + 1);
         out.apply(build({})); assert.ok(out.apply(build({ speed: 111 })) <= 2); assert.ok(out.apply(build({ speed: 111 }, { rpm: 1500 })) <= 2);
     },
+    'the ground is whole: its parts cover the panel down to its foot once, without a gap, and the map\'s place lies in one of them'() {
+        const g = B.EFFECTS.filter((e) => !e.z).map((e) => e.rect), area = g.reduce((a, r) => a + r.w * r.h, 0); assert.strictEqual(area, 1920 * C.GROUND);
+        g.forEach((a, i) => g.forEach((b, j) => { if (i < j) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y); }));
+        ['left', 'right'].forEach((k) => { const m = G.WING_MAP[k], r = G.BACK[k]; assert.ok(m.x >= r.x && m.y >= r.y && m.x + m.w <= r.x + r.w && m.y + m.h <= r.y + r.h, k); });
+    },
+    'the revs: one message moves both brackets, and everything else is left alone; a left bracket with the speed goes its own way'() {
+        const sent = []; class Client extends EventEmitter { constructor() { super(); this.n = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'link', 'set', 'setText', 'setValue', 'textStyle', 'connect', 'close', 'pixels', 'host', 'unhost'].forEach((k) => { this[k] = (...a) => { sent.push([k].concat(a)); }; }); this.texts = this.values = true; Client.last = this; } }
+        const out = new ClusterOut({ log: quiet, now: () => 0, Client, theme: B }); out.start(); Client.last.emit('ready'); out.sheets(get()); const base = build({}); out.apply(B.withRevs(base, 3000, false)); sent.length = 0;
+        assert.strictEqual(out.apply(B.withRevs(base, 3100, false)), 1); assert.deepStrictEqual(sent.map((x) => x[0]), ['setValue']); assert.ok(near(sent[0][2][0], 3100 / 8000));
+        [0, 2990, 6490, 7999, null].forEach((r) => { const a = B.withRevs(base, r, false).uniforms, b = build({}, { rpm: r }).uniforms; assert.deepStrictEqual([a.brkL, a.brkR], [b.brkL, b.brkR], String(r)); });
+        const own = build({}, {}, { bmrArc: 'speed' }); sent.length = 0; out.apply(own); assert.ok(sent.some((x) => x[0] === 'link' && x[3] === 0) && sent.some((x) => x[0] === 'uniform' && x[1] === out.refs.brkL && x[2] === 'u_val')); sent.length = 0;
+        out.apply(B.withRevs(own, 5000, false)); assert.deepStrictEqual(sent.map((x) => x[0]), ['setValue']);
+    },
     'lettering that seldom changes never goes dark, also after a widget was changed'() {
         let t = 0; const ends = {}, dark = [];
-        class Client extends EventEmitter { constructor() { super(); this.n = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'link', 'set', 'setText', 'textStyle', 'connect', 'close', 'pixels', 'host', 'unhost'].forEach((k) => { this[k] = () => {}; }); Client.last = this; } animate(r, o) { ends[r] = t + Number(o.keys.split(' ')[1].split(':')[0]); return 7; } stop(r) { delete ends[r]; } }
+        class Client extends EventEmitter { constructor() { super(); this.n = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'link', 'set', 'setText', 'setValue', 'textStyle', 'connect', 'close', 'pixels', 'host', 'unhost'].forEach((k) => { this[k] = () => {}; }); Client.last = this; } animate(r, o) { ends[r] = t + Number(o.keys.split(' ')[1].split(':')[0]); return 7; } stop(r) { delete ends[r]; } }
         const out = new ClusterOut({ log: quiet, now: () => t, Client, theme: B }); out.start(); const c = Client.last; c.texts = true; c.features = { values: 1, animations: 1 }; c.emit('ready'); out.features.values = true; if (!out.alive) out.alive = 999;
         out.sheets(get()); out.apply(build({})); out.setShown(true);
         for (let i = 0; i < 400; i++) { t += 100; if (i === 30) out.watchdog(true, false, C.TIMING.artHoldMs); else if (i === 200) out.watchdog(true, true); else if (i % 3 === 0) out.watchdog(true); Object.keys(ends).forEach((r) => { if (ends[r] < t) dark.push([t, out.names[r]].join()); }); }
@@ -94,7 +107,7 @@ module.exports = {
         class Out extends EventEmitter { constructor() { super(); this.mapLive = false; out = this; } start() {} stop() {} sheets() {} setPreload() {} testPattern() {} watchdog() {} hostMap(s, seen) { this.slot = s; this.seen = seen; this.mapLive = !!s && seen; } apply(x) { this.view = x; return 1; } setShown(on) { this.shown = on; } state() { return { link: 'ready', target: 'shown', features: { hostMap: true }, errors: [], layers: {} }; } }
         const eng = new Engine({ log: quiet, settings: { get: (k) => v[k], set() {}, onChange() {} }, signals: null, dataDir: os.tmpdir(), now: () => t, Out, MeridianOut: Out, mapSocket: '/nonexistent/x' }); eng._lent = () => null; eng.electric = true;
         eng.sig = { want: (k) => want.push(k), poll() {}, stop() {}, status: () => ({}) }; eng.started = t; eng._signal(IF + 'checkcontrol.CheckControlMaster', 'basicList', []);
-        const run = (n) => { for (let i = 0; i < n; i++) { t += 100; Object.keys(T0).forEach((k) => eng.tele.set(k, T0[k])); eng.tele.set('mode', 'sport'); eng.tele.set('modeName', 'sport'); eng.tele.set('rpm', 2000); eng._tick(); } }, kind = () => out.view.uniforms.wingR.u_kind[0], hole = () => out.view.uniforms.bg.u_map[0];
+        const run = (n) => { for (let i = 0; i < n; i++) { t += 100; Object.keys(T0).forEach((k) => eng.tele.set(k, T0[k])); eng.tele.set('mode', 'sport'); eng.tele.set('modeName', 'sport'); eng.tele.set('rpm', 2000); eng._tick(); } }, kind = () => out.view.uniforms.wingR.u_kind[0], hole = () => out.view.uniforms.bgL.u_map[0] + 2 * out.view.uniforms.bgR.u_map[0];
         run(25); assert.ok(eng.decision.show && eng.design === 'boomerang' && kind() === 1); assert.ok(want.indexOf('g') < 0);
         eng.nextPage(); run(1); assert.strictEqual(kind(), 2); assert.strictEqual(out.view.uniforms.wingL.u_kind[0], 4, 'the tires came to the right: the left side has something else meanwhile'); eng.nextPage(); run(1); assert.strictEqual(kind(), 3); assert.strictEqual(out.view.uniforms.wingL.u_kind[0], 2); assert.ok(want.indexOf('g') >= 0); const seen = []; for (let i = 0; i < 6; i++) { eng.nextPage(); run(1); seen.push(eng.boomerang.shown); } assert.deepStrictEqual(seen, ['trip', 'setup', 'values', 'media', 'scales', 'tires'], 'every one in turn; no phone, no map');
         eng.map.playing = true; v.bmrR = 'map'; eng._setting('bmrR'); run(1); assert.ok(out.slot === G.WING_MAP.right && out.seen === true); assert.deepStrictEqual([hole(), kind()], [0, 1], 'the scales until the map is there'); run(14); assert.deepStrictEqual([hole(), kind()], [2, 6]);

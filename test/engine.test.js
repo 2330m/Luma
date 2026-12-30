@@ -96,7 +96,7 @@ module.exports = {
     },
     'another design: the old one stays until the new one shows, and never longer than a moment'() {
         const swap = (fail) => {
-            const r = rig({ modeSport: 'glass' }); FakeOut.prototype.retire = () => true;
+            const r = rig({ modeSport: 'apex' }); FakeOut.prototype.retire = () => true;
             try {
                 r.show(); const old = r.eng.out; old.link = 'ready'; r.st.set('modeSport', 'vista'); r.go(33); assert.ok(r.eng.leaving && !old.stopped && r.eng.out !== old);
                 if (fail) { r.eng.restoreOn = true; r.go(33); assert.ok(old.stopped, 'any other reason: at once'); return; }

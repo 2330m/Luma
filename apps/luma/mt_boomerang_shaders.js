@@ -6,48 +6,69 @@
 const G = require('./mt_boomerang_geom');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 const { ARROW } = require('./mt_apex_shaders');
-const { sign, slant, SMAX, BOX } = require('./mt_brackets_shaders');
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')';
 /** How far a point is outside of a wing's edge. */
 const EDGE = `float wingEdge(vec2 p) { float x = p.x; return smax(smax((133.9 - 0.122 * (x - 350.0) - p.y) * 0.9926, (206.0 - x) * 0.716 + (221.9 - p.y) * 0.698, 62.9), smax((180.0 - x) * 0.8324 + (p.y - 474.5) * 0.5542, p.y - 578.9, 47.7), 91.0); }\n`;
 const RED = rgb('#ee2a2c'), TICK = rgb('#d6d3ce');
 
-/** Everything behind: black, a wing of dark glass at each side, the line in the middle; windows onto BMW's own signs and onto the map. */
-function ground() {
-    return HEAD + SMAX + EDGE + `
-uniform vec3 u_base;
-uniform vec4 u_gearWin;
-uniform vec4 u_holdWin;
+const BOX = 'float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, vec2(0.0))) + min(max(a.x, a.y), 0.0) - r; }\n';
+const SMAX = 'float smax(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return max(a, b) + h * h * k * 0.25; }\n';
+/** The curves: x of each at this height (xo, xs, xi), and how far the height is from its bend. */
+const slant = (n, c) => `float t${n} = q.y - ${f(c[2])}, r${n} = sqrt(t${n} * t${n} + ${f(c[4] * c[4])}), x${n} = ${f(c[0] - c[3] * c[4])} + ${f(c[1])} * t${n} + ${f(c[3])} * r${n};`;
+const WIN = `uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
-uniform float u_map;     // 1, 2: the phone's map is in the left, in the right wing
 float win(vec2 p, vec4 r, float f) {
     if (r.z <= 0.0) return 1.0;
     vec2 q = max(r.xy - p, p - r.xy - r.zw);
     return smoothstep(-f, 0.0, max(q.x, q.y));
 }
+`;
+/** Everything behind is in parts, so that most of the panel costs next to nothing: plain black where nothing else is ... */
+const flat = () => HEAD + `
+uniform vec3 u_base;
+void main() { gl_FragColor = vec4(u_base * u_bright, u_alive); }
+`;
+/** ... black with windows onto BMW's own signs ... */
+const edge = () => HEAD + WIN + `
+uniform vec3 u_base;
+uniform vec4 u_gearWin;
+void main() {
+    vec2 p = u_rect.xy + v_uv * u_rect.zw;
+    gl_FragColor = vec4(u_base * u_bright, win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) * u_alive);
+}
+`;
+/** ... the line between the gear and the speed ... */
+const middle = () => HEAD + `
+void main() {
+    vec2 p = u_rect.xy + v_uv * u_rect.zw;
+    float y = abs(p.y - ${f(G.MID.line)}), e = abs(p.x - 960.0);
+    float k = max(cov(max(y - 1.5, e - ${f(G.MID.dash - 3)})) * 0.95, cov(max(y - 2.8, abs(e - y - ${f((G.MID.half + G.MID.dash) / 2)}) - ${f((G.MID.half - G.MID.dash) / 2 - 2)})));
+    gl_FragColor = vec4(${rgb('#eef1f5')} * u_bright, k * u_alive);
+}
+`;
+/** ... and a wing of dark glass at each side, open onto the phone's map while that is there. */
+function ground() {
+    return HEAD + SMAX + EDGE + WIN + `
+uniform vec3 u_base;
+uniform float u_map;     // 1: the phone's map is in this wing
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     float a = 1.0, x = 960.0 - abs(p.x - 960.0);
-    vec3 c = u_base;
-    if (x > 700.0 || p.y > 584.0) {
-        // most of the pixels end here or at the next line
-        float y = abs(p.y - ${f(G.MID.line)}), e = 960.0 - x;
-        if (y < 5.0 && e < ${f(G.MID.half + 2)}) c = mix(c, ${rgb('#eef1f5')}, max(cov(max(y - 1.5, e - ${f(G.MID.dash - 3)})) * 0.95, cov(max(y - 2.8, abs(e - y - ${f((G.MID.half + G.MID.dash) / 2)}) - ${f((G.MID.half - G.MID.dash) / 2 - 2)}))));
-    } else if (x < 660.0 && p.y > 96.0) {
-        vec2 q = vec2(x, p.y); ${slant('o', G.FORGED.outer)}
-        float mapped = u_map > 0.5 && step(960.0, p.x) == step(1.5, u_map) ? 1.0 : 0.0, d = wingEdge(vec2(mix(x, ${f(G.HUB)} - (${f(G.HUB)} - x) * ${f(G.NARROW)}, mapped), p.y));
+    vec3 c = u_base; vec2 q = vec2(x, p.y); ${slant('o', G.FORGED.outer)}
+    if (x < xo + 8.0) {
+        float d = wingEdge(vec2(mix(x, ${f(G.HUB)} - (${f(G.HUB)} - x) * ${f(G.NARROW)}, u_map), p.y));
         if (d < 1.5 && x < xo) {
             // dark glass, lighter towards the bracket; its edge is clear at the top and all but gone at the outer end
             float high = clamp(1.0 - abs(p.y - 345.0) / 330.0, 0.0, 1.0), near = clamp((xo - 6.0 - x) / 90.0, 0.0, 1.0), in_ = clamp((x - 130.0) / 300.0, 0.0, 1.0);
-float mesh = 0.10 * max(step(3.0, mod(p.x, 4.0)), step(3.0, mod(p.y, 4.0))) * clamp((330.0 - p.y) / 200.0, 0.0, 1.0);      // a fine weave, clearest at the top
+            float mesh = 0.10 * max(step(3.0, mod(p.x, 4.0)), step(3.0, mod(p.y, 4.0))) * clamp((330.0 - p.y) / 200.0, 0.0, 1.0);      // a fine weave, clearest at the top
             c += vec3(0.078, 0.080, 0.092) * (0.30 + 0.70 * high) * near * near * in_ * (1.0 - mesh * 2.5) * cov(d);
             c = mix(c, ${rgb('#aab2be')}, (0.16 + 0.62 * clamp(abs(p.y - 380.0) / 200.0, 0.0, 1.0)) * clamp((640.0 - x) / 160.0, 0.0, 1.0) * near * cov(abs(d + 1.2) - 1.1));
         }
         // the map: all of the wing, up to its edge and to the bracket
-        if (mapped > 0.5) a = 1.0 - cov(d + 2.6) * clamp((xo + 6.0 - x) / 16.0, 0.0, 1.0) * step(103.0, p.y);
+        if (u_map > 0.5) a = 1.0 - cov(d + 2.6) * clamp((xo + 6.0 - x) / 16.0, 0.0, 1.0) * step(103.0, p.y);
+        if (p.x > 1740.0) a *= win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0);
     }
-    if (p.x > 1180.0 && (p.y < 280.0 || p.y > 640.0)) a *= win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0);
     gl_FragColor = vec4(c * u_bright, a * u_alive);
 }
 `;
@@ -77,11 +98,14 @@ void main() {
     // and the arm that runs back from it
     if (q.y > 540.0 && q.x > 700.0) { float y = q.y - 612.0 + (q.x - 700.0) * 0.72; acc = over(acc, ${rgb('#77758a')}, 0.34 * cov(max(abs(y - 6.0) - 7.0, 712.0 - q.x)) * clamp((786.0 - q.x) / 70.0, 0.0, 1.0)); }
     ${slant('s', F.spine)}
+    // away from the bracket nothing else is worked out
+    float near = q.x - xs, i = 99.0;
+    if (near > -14.0 && near < 150.0) {
     ${slant('i', F.inner)}
     // both ends run out to a point inward
     float up = max(${f(F.top + 6)} - q.y, 0.0) / 26.0, dn = max(q.y - ${f(F.foot + 1)}, 0.0) / 16.0, bow = dn * 6.0 - up * 5.4; up *= up; dn *= dn;
     float lean = ${f(F.spine[1])} + ${f(F.spine[3])} * ts / rs + bow, c = inversesqrt(1.0 + lean * lean);
-    float j = q.x - xs - 78.0 * up - 52.0 * dn, s = j * c, i = (q.x - xi - 40.0 * up - 20.0 * dn) * c;
+    float j = near - 78.0 * up - 52.0 * dn, s = j * c; i = (q.x - xi - 40.0 * up - 20.0 * dn) * c;
     if (s > -6.0 && i < 12.0 && q.y > ${f(F.y0 - 2)} && q.y < ${f(F.y1 + 2)}) {
         float u = (${f(F.foot)} - q.y) * ${f(1 / G.LEN)}, d = max(max(-s, i), max(${f(F.y0)} - q.y, q.y - ${f(F.y1)})), past = (u - u_val) * ${L};
         float bend = 1.0 / (1.0 + (q.y - ${f(G.BENDS)}) * (q.y - ${f(G.BENDS)}) * 0.00005), on = u_val < 0.0 ? 0.0 : cov(past);
@@ -92,15 +116,15 @@ void main() {
             acc = over(acc, mix(${rgb('#020204')}, ${rgb('#15161c')}, clamp(s / 13.0, 0.0, 1.0)), cov(d));
             // the face. Three planes, folded where it bends; each falls away to the groove and catches light along its middle
             float hi = u - 0.715 - 0.055 * v, lo = u - 0.300 + 0.075 * v, plane = hi > 0.0 ? 0.62 : lo < 0.0 ? 1.12 : 0.88;
-            float round_ = 0.34 + 0.66 * sin(clamp(v * 1.15 + 0.10, 0.0, 1.0) * 2.6), sheen = exp(-(v - 0.40) * (v - 0.40) * 22.0) * (0.35 + 0.65 * bend);
+            float r1 = clamp(v * 1.15 + 0.10, 0.0, 1.0) * 0.8276, round_ = 0.34 + 2.64 * r1 * (1.0 - r1), k0 = max(1.0 - (v - 0.40) * (v - 0.40) * 9.0, 0.0), sheen = k0 * k0 * (0.35 + 0.65 * bend);
             // carbon: tows of thread over and under each other, each one round
             vec2 w = vec2(q.x + q.y * 0.30, q.y) / 3.0; float row = floor(w.y), tow = fract((w.x + row) * 0.25), warp = step(0.5, tow), thread = warp > 0.5 ? abs(fract(tow * 2.0) - 0.5) : abs(fract(w.y) - 0.5);
             float weave = (warp > 0.5 ? 0.024 : -0.016) + 0.030 * (0.5 - thread * 2.0);
             vec3 body = ${rgb('#4b4c56')} * plane * round_ + ${rgb('#8f91a3')} * 0.30 * sheen * plane + weave * (0.30 + 0.70 * round_) * 0.85;
-            body += 0.05 * exp(-abs(hi) * ${L} * 0.55) * step(0.0, -hi) + 0.05 * exp(-abs(lo) * ${L} * 0.55) * step(0.0, -lo);
+            body += 0.05 * clamp(1.0 + hi * ${L} * 0.35, 0.0, 1.0) * step(0.0, -hi) + 0.05 * clamp(1.0 + lo * ${L} * 0.35, 0.0, 1.0) * step(0.0, -lo);
             acc = over(acc, max(body, 0.0), face);
             // filled: a satin light on the same shape, white along both sides
-            acc = over(acc, u_fill * (0.20 + 0.72 * round_ + 0.16 * sheen) * (0.76 + 0.24 * plane) * (0.58 + 0.42 * exp(-abs(past) * 0.007)) + weave * 0.35, 0.92 * on * face);
+            acc = over(acc, u_fill * (0.20 + 0.72 * round_ + 0.16 * sheen) * (0.76 + 0.24 * plane) * (0.58 + 0.42 / (1.0 + abs(past) * 0.010)) + weave * 0.35, 0.92 * on * face);
             acc = over(acc, u_line, on * cov(max(abs(s - 14.5) - 1.3, d)));
             float foot = u_hot * clamp(1.0 - u * 9.0, 0.0, 1.0);
             acc = over(acc, ${RED}, foot * 0.40 * face * (1.0 - on));
@@ -127,6 +151,7 @@ void main() {
         float m = floor(clamp(u, 0.0, 1.0) * ${f(G.STEPS)} + 0.5), y = (u - m / ${f(G.STEPS)}) * ${L}, reach = m < 0.5 || m > ${f(G.STEPS - 0.5)} ? 16.0 : mix(29.0, 17.0, mod(m, 2.0)), h = length(vec2(max(s - reach, 0.0), y)) - 2.1;
         if (s > 2.0) { acc = over(acc, vec3(0.0), 0.55 * cov(h - 1.8)); acc = over(acc, ${rgb('#f1f2f5')}, cov(h)); }
         acc = over(acc, mix(${rgb('#d5d8e0')}, vec3(1.0), max(on, bend)), cov(max(abs(s) - 3.2, max(${f(F.y0 + 3.5)} - q.y, q.y - ${f(F.y1 - 2.5)}))));
+    }
     }
     if (i > -14.0 || q.y > ${f(F.y1 + 1)} || q.x < 610.0) acc = over(acc, ${rgb('#f4f7fb')}, (q.x < 610.0 ? 0.7 : 1.0) * texture2D(u_sheet, v_uv).r);
     ${OUT}
@@ -301,4 +326,24 @@ void main() {
 `;
 }
 
-module.exports = { ground, bracket, wing, shade, corner, sign };
+/** The speed limit's sign: the American plate, or a red ring where the car's limits are in km/h. */
+function sign() {
+    const S = G.SIGN;
+    return HEAD + BOX + `
+uniform float u_kind;    // 0 none, 1 the plate, 2 the ring
+uniform vec2 u_off;      // where it stands
+uniform sampler2D u_sheet;
+void main() {
+    vec2 q = u_rect.xy + v_uv * u_rect.zw - u_off - ${v2(S.x + S.w / 2, S.y + S.h / 2)};
+    vec4 acc = vec4(0.0);
+    if (u_kind > 0.5) {
+        float d = u_kind < 1.5 ? box(q, ${v2(S.w / 2, S.h / 2)}, 8.0) : length(q) - 34.0;
+        acc = over(acc, ${rgb('#eef1f5')}, cov(d));
+        if (u_kind < 1.5) acc = over(acc, ${rgb('#10151d')}, texture2D(u_sheet, v_uv).r); else acc = over(acc, ${rgb('#d3202a')}, cov(abs(d + 4.5) - 4.0));
+    }
+    ${OUT}
+}
+`;
+}
+
+module.exports = { flat, edge, middle, ground, bracket, wing, shade, corner, sign };

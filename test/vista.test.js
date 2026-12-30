@@ -12,7 +12,7 @@ const F = require(A + 'mt_fonts');
 const G = require(A + 'mt_vista_geom');
 const Vi = require(A + 'mt_vista');
 const S = require(A + 'mt_vista_state');
-const Gs = require(A + 'mt_glass_state');
+const Gs = require(A + 'mt_shared');
 const Ax = require(A + 'mt_apex_state');
 const Lk = require(A + 'mt_ring_looks');
 const M = require(A + 'mt_modes');
@@ -160,10 +160,7 @@ module.exports = {
         assert.deepStrictEqual(P.swap(['a', 'b', 'e', 'f'], ['e', 'f'], ['a', 'c', 'd']), ['a', 'b', 'c', 'd']); assert.deepStrictEqual(P.swap(['e', 'e'], ['e'], ['c']), ['c', 'none']);
         const g = (o) => (k) => (k === '_petrol' ? true : (o || {})[k]);
         assert.deepStrictEqual(Lk.configOf(g()).gauges, ['coolant', 'fuel', 'oil', 'boost']); assert.strictEqual(Lk.configOf(g()).electric, false);
-        const c = Gs.configOf(g()); assert.deepStrictEqual([c.leftTop, c.leftBottom, c.rightTop, c.rightBottom], ['fuel', 'boost', 'trip', 'coolant']); assert.deepStrictEqual(Gs.configOf((k) => undefined).rightTop, 'batt');
         assert.deepStrictEqual(Ax.rowsOf(g()), ['oil', 'mpg', 'outside', 'turn', 'trip', 'odo', 'tires']);
-        // none of the three ever shows an electric one, whatever was chosen, and none twice that the driver did not choose twice
-        const E = ['batt', 'evrange', 'epower']; Gs.SIDE_WIDGETS.forEach((a) => Gs.SIDE_WIDGETS.forEach((b) => { const x = Gs.configOf(g({ glassLT: a, glassLB: b })), l = [x.leftTop, x.leftBottom, x.rightTop, x.rightBottom]; assert.ok(l.every((id) => E.indexOf(id) < 0)); if (a !== b) assert.strictEqual(new Set(l.filter((id) => id !== 'none')).size, l.filter((id) => id !== 'none').length, l.join()); }));
         const v = build({}, {}, 'tpms', { _petrol: true }), w = words(v); assert.deepStrictEqual(v.uniforms.arc.u_zero, [0]); assert.strictEqual(v.uniforms.arc.u_ev[3], 0); assert.strictEqual(v.uniforms.pills.u_right[2], 1); assert.ok(w.indexOf('62%') < 0 && w.indexOf('19 mi') < 0 && w.indexOf('312 mi') >= 0);
         assert.ok(near(build({}, { rpm: 3500 }, 'tpms', { _petrol: true }).uniforms.arc.u_rev[0], 0.5, 1e-3));
     },

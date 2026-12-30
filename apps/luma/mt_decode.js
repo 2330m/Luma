@@ -103,7 +103,7 @@ function driveMode(v) {
     return null;
 }
 
-/** The same signal by the name the driver knows, for the Glass Wing's badge: a hybrid's own modes stay apart here. null: not known. */
+/** The same signal by the name the driver knows, for the badge: a hybrid's own modes stay apart here. null: not known. */
 function modeName(v) {
     const raw = enumOf(member(v, 'actualValueModeDrivingExperience')), name = num(raw) ? MODE_NAMES[raw] : typeof raw === 'string' ? raw : '';
     const hv = /^(?:PHEV_)?(HYBRID|ELECTRIC|BATTERY)/.exec(name || '');

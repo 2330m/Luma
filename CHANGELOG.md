@@ -1,5 +1,17 @@
 # Changelog
 
+## Luma 2.12.0, test bench (2026-12-29)
+
+- **The app on the center screen is new.** Five sections instead of ten: Home with the theme of the driving mode you are in a tap away, Themes with a picture of each, Driving modes as one table,
+  Settings and System. Larger rows, a minus and a plus for numbers, a sentence where a name alone does not say enough.
+- **Boomerang's widgets can be switched off,** each by itself (*Themes > Boomerang > Widgets*), and put at a side with one tap. One that is off shows nowhere, and the BC button passes it over.
+- **Boomerang is quicker.** One message moves both brackets, in the same frame, where it took two; when only the revs change nothing else is made or compared; the widgets' art is drawn ahead
+  while the car stands and kept, so that the BC button only has to send it; and the ground is in parts, plain black where there is nothing else.
+- **Glass Wing and Brackets are gone,** with their settings, pages and pictures. Five designs are left: Ring, Apex, Vista, Boomerang and Horizon. A driving mode that had one of the two gets what
+  it has by default (COMFORT, SPORT and ADAPTIVE Horizon, SPORT INDIVIDUAL and SPORT+ Ring, ECO PRO BMW's cluster), and *One theme for every mode* goes back to off. The other designs look and
+  work as before.
+- Not in a car yet.
+
 ## Luma 2.11.2, test bench (2026-12-29)
 
 - **Boomerang is drawn again on the scale of BMW's own M view,** after photos of the car: larger brackets and corner gauges, a small gear and speed between them, wide figures and narrow lettering

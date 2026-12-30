@@ -57,7 +57,7 @@ module.exports = {
         assert.strictEqual(n3, 1, 'a new rpm is one uniform: the needle (' + n3 + ')');
     },
     'a number that runs is written ten times a second at most, and its last value always; a warning\'s colour and another place at once'() {
-        const B = require(A + 'mt_brackets'), Vs = require(A + 'mt_vista_state'); let t = 0;
+        const B = require(A + 'mt_vista'), Vs = require(A + 'mt_vista_state'); let t = 0;
         const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient, theme: B }); out.start(); const c = MockClient.last; c.texts = true; c.emit('ready');
         const view = (rpm, speed) => B.build({ signals: Vs.signalsOf({ speed: speed || 80, stage: 'D', gear: 4 }, { rpm }), page: 'track', get: () => undefined }), ref = out.refs.rpm, wrote = () => c.sent.filter((x) => (x[0] === 'setText' || x[0] === 'text') && x[1] === ref).length;
         out.apply(view(2000)); c.sent = []; let v; for (let i = 1; i <= 30; i++) { t += 33; v = view(2000 + i * 50); out.apply(v); } const n = wrote(); assert.ok(n >= 7 && n <= 10, String(n));
@@ -209,13 +209,13 @@ module.exports = {
         assert.strictEqual(out.state().layerError, '', 'judged afresh after the client reconnects');
     },
     'ahead: the other designs of the driving modes are made ready while the car stands, a step at a time, and then come without drawing again'() {
-        const { Engine } = require('../apps/luma/mt_engine'), { prepare } = require('../apps/luma/mt_cluster'), Glass = require('../apps/luma/mt_glass'), C2 = require('../apps/luma/mt_config').TIMING;
-        const v = { modeSport: 'glass', modeComfort: 'mtrack', modeSportInd: 'mtrack', modeSportPlus: 'mtrack', modeAdaptive: 'factory', modeEcoPro: 'factory' }; let t = 1e6;
+        const { Engine } = require('../apps/luma/mt_engine'), { prepare } = require('../apps/luma/mt_cluster'), Apex = require('../apps/luma/mt_apex'), C2 = require('../apps/luma/mt_config').TIMING;
+        const v = { modeSport: 'apex', modeComfort: 'mtrack', modeSportInd: 'mtrack', modeSportPlus: 'mtrack', modeAdaptive: 'factory', modeEcoPro: 'factory' }; let t = 1e6;
         const eng = new Engine({ log: { info() {}, warn() {}, error() {}, debug() {} }, settings: { get: (k) => v[k], set() {}, onChange() {} }, signals: null, dataDir: require('os').tmpdir(), now: () => t, mapSocket: '/nonexistent/x' });
         eng.started = t; const tick = (kmh, n) => { for (let i = 0; i < n; i++) { t += 500; eng.tele.set('speed', kmh); eng._prepare(t); } };
         tick(0, 5); assert.strictEqual(eng.steps, undefined, 'not in the first seconds'); tick(60, 40); assert.strictEqual(eng.steps, undefined, 'not while driving');
         tick(0, 14); const left = eng.steps ? eng.steps.length : 0; tick(60, 5); assert.strictEqual(eng.steps ? eng.steps.length : 0, left); tick(0, 30); assert.ok(eng.ready === true && C2.prepareStepMs >= 500);
-        let drew = 0; const art = Glass.art.left; Glass.art.left = (g) => { drew++; return art(g); }; prepare(Glass, eng.get).forEach((f) => f()); Glass.art.left = art; assert.strictEqual(drew, 0, 'drawn once');
+        let drew = 0; const k = Object.keys(Apex.art)[0], art = Apex.art[k]; Apex.art[k] = (g) => { drew++; return art(g); }; prepare(Apex, eng.apexGet).forEach((f) => f()); Apex.art[k] = art; assert.strictEqual(drew, 0, 'drawn once');
         eng._setting('modeSport'); assert.strictEqual(eng.ready, false); eng.map.stop();
     },
 };

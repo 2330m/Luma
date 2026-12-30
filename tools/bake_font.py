@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake the signed-distance-field glyph atlases of the Ring and the Glass Wing.
+"""Bake the signed-distance-field glyph atlases of the designs.
 
     python3 tools/bake_font.py            # writes apps/luma/mt_font_{ring,bold,regular,wide,narrow,narrowlight}.js
 
@@ -32,7 +32,7 @@ FACES = {
     # the Ring: every figure and label. `features`: tabular figures, so a running timer or a speed never shifts.
     'ring': {'file': 'Inter-SemiBold.otf', 'size': 76, 'sdf': 8, 'atlas': (1024, 1024), 'features': ['tnum'],
              'chars': CHARS.replace('¡¿', '▲▼■¡¿')},
-    # the Glass Wing: figures and names, and the units and labels beside them
+    # Apex and Vista: figures and names, and the units and labels beside them
     'bold': {'file': 'Inter-Bold.otf', 'size': 76, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
     'regular': {'file': 'Inter-Regular.otf', 'size': 60, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
     # Boomerang: wide figures for its scales, the gear and the speed; narrow ones for its widgets, and their units

@@ -34,9 +34,9 @@ const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault'
     set('vistaCenter', 'map'), set('vistaLeft', 'range'), set('vistaRight', 'temps'), set('vistaPill', 'range'), set('vistaColor', 'bronze'), set('vistaMap', 'native'), set('vistaTurn', 'pages'), set('vistaInset', 0), set('vistaSport', true), set('vistaLimit', true), set('vistaCover', true),
     set('redline', 6000),
     set('bmrL', 'tires'), set('bmrL1', 'battery'), set('bmrL2', 'power'), set('bmrR', 'scales'), set('bmrR1', 'coolant'), set('bmrR2', 'boost'), set('bmrCornerL', 'fuel'), set('bmrCornerR', 'oil'), set('bmrArc', 'revs'), set('bmrBig', 'gear'), set('bmrFill', 'white'), set('bmrNeedle', 'red'), set('bmrFoot', true), set('bmrNumbers', false), set('bmrLimit', true), set('bmrExtras', 'mode'), set('bmrFlipG', false),
-    set('brkCenter', 'vehicle'), set('brkShape', 'forged'), set('brkColor', 'blue'), set('brkBar1', 'coolant'), set('brkBar2', 'boost'), set('brkCornerL', 'fuel'), set('brkCornerR', 'oil'), set('brkLowL', 'range'), set('brkLowR', 'trip'), set('brkDial', 'g'), set('brkTrackL', 'bars'), set('brkTrackR', 'tires'), set('brkGlow', true),
+    
     set('apexCenter', 'map'), set('apexColor', 'amber'), set('apexSport', false), set('apexMode', true)].concat(['oil', 'batt', 'evrange', 'epower', 'trip', 'odo', 'tires'].map((v, i) => set('apexR' + (i + 1), v)), [
-    set('glassCenter', 'map'), set('glassLT', 'fuel'), set('glassLB', 'boost'), set('glassRT', 'batt'), set('glassRB', 'epower'), set('glassSub', 'oil'), set('glassColorL', 'sapphire'), set('glassColorR', 'crimson'), set('ringDial', 'white'), set('ringNeedle', 'blue'), set('ringBezel', 'silver'), set('ringLT', 'coolant'), set('ringLB', 'fuel'), set('ringRT', 'oil'), set('ringRB', 'batt'), set('ringWell', 'lap'), set('merAccent', 'copper'), set('merMileage', true), set('glassCover', true), set('glassBadge', true),
+    set('ringDial', 'white'), set('ringNeedle', 'blue'), set('ringBezel', 'silver'), set('ringLT', 'coolant'), set('ringLB', 'fuel'), set('ringRT', 'oil'), set('ringRB', 'batt'), set('ringWell', 'lap'), set('merAccent', 'copper'), set('merMileage', true), 
     // through COMFORT (Horizon), so that the Ring starts closed; then SPORT+, which has the Ring
     { action: 'mode', value: 4 }, wait(1500), { action: 'mode', value: 2 }, { action: 'scenario', value: 'drive' }, { action: 'at', value: 20 }]);
 
@@ -44,21 +44,15 @@ const reset = [{ action: 'fault', value: 'stock', on: false }, { action: 'fault'
 const ring = (car, hv, more) => [{ action: 'hybrid', value: Object.assign({ soc: 72, range: 19, power: 0 }, hv) },
     { action: 'manual', value: Object.assign({ rpm: 0, speed: 0, gear: 0, stage: 'D', oil: 95, coolant: 92, fuelL: 33, range: 480 }, car) }, { action: 'scenario', value: 'manual' }, wait(1600)].concat(more || []);
 const R = (page) => ({ showing: true, design: 'mtrack', page: page || 'off' });
-/** The Glass Wing, chosen for SPORT. */
-const glass = (car, hv, more) => [set('modeSport', 'glass'), { action: 'mode', value: 1 }].concat(ring(car, hv, [wait(1600)].concat(more || [])));
-const G = (page) => ({ showing: true, design: 'glass', page });
 /** Apex, chosen for SPORT. */
 const apex = (car, hv, more) => [set('modeSport', 'apex'), { action: 'mode', value: 1 }].concat(ring(car, hv, [wait(1600)].concat(more || [])));
 const A = (page) => ({ showing: true, design: 'apex', page });
 /** Vista, chosen for COMFORT (its own color) or SPORT (blue). */
 const vista = (car, hv, more, sport) => [set(sport ? 'modeSport' : 'modeComfort', 'vista'), { action: 'mode', value: sport ? 1 : 17 }].concat(ring(car, hv, [app({ do: 'limit', value: { value: 65, us: true } }), wait(2600)].concat(more || [])));
 const V = (page) => ({ showing: true, design: 'vista', page });
-/** Brackets, chosen for COMFORT (its own color) or SPORT (amber). */
-const brackets = (car, hv, more, sport) => [set(sport ? 'modeSport' : 'modeComfort', 'brackets'), { action: 'mode', value: sport ? 1 : 17 }, { action: 'boost', value: 0.58 }].concat(ring(car, hv, [app({ do: 'limit', value: { value: 65, us: true } }), wait(2600)].concat(more || [])));
 /** Boomerang, chosen for SPORT. */
 const boom = (car, hv, more) => [set('modeSport', 'boomerang'), { action: 'mode', value: 1 }, set('clock24', false), { action: 'boost', value: 1.06 }].concat(ring(car, hv, [app({ do: 'limit', value: { value: 65, us: true } }), wait(2600)].concat(more || [])));
 const W = (page) => ({ showing: true, design: 'boomerang', page });
-const K = (page) => ({ showing: true, design: 'brackets', page });
 const LANES = app({ do: 'turn', value: { icon: 'turnR', dist: '400 ft', road: 'Harbor Ave', left: '12 min · 8.2 mi', at: '2:52', lanes: [{ way: 'straight', on: false }, { way: 'straight', on: false }, { way: 'turnR', on: true }] } });
 const TURN = app({ do: 'turn', value: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave', left: '14 min · 6.2 mi', at: '11:16' } });
 const SONG = { action: 'song', value: { title: 'Midnight Drive', artist: 'The Night Run' } };
@@ -84,24 +78,6 @@ const SCENARIOS = [
     ['ring-black', ring(cruise, { power: 30 }, [set('ringDial', 'black'), set('ringNeedle', 'red'), set('ringBezel', 'black'), set('ringWell', 'range'), wait(1500)]), R(), '17-ring-black.png', 'A black dial and bezel, a red needle, the fuel range under the gear'],
     ['ring-gauges', ring(cruise, {}, [{ action: 'boost', value: 1.1 }, set('ringLT', 'boost'), set('ringLB', 'oil'), set('ringRT', 'fuel'), set('ringRB', 'coolant'), set('ringBezel', 'gold'), set('ringNeedle', 'green'), set('ringWell', 'trip'), wait(1500)]), R(), '18-ring-gauges.png', 'Other gauges on the wings, a gold bezel, a green needle, this trip under the gear'],
     ['ring-no-hybrid', ring(cruise, {}, [{ action: 'hybrid', value: null }, wait(1500)]), R(), null, 'A car that sends no battery values: an empty battery arc, no range'],
-    ['glass-idle', glass({ oil: 98, coolant: 92 }), G('tpms'), '20-glass-idle.png', 'Glass Wing, stopped in D, no phone map: the tires in the center'],
-    ['glass-map', glass(cruise, { power: 22 }, [{ action: 'boost', value: 0.42 }, { action: 'map', value: true }, wait(2500)]), G('map'), '21-glass-map.png', 'The phone\'s live map under the wings (a stand-in here)'],
-    ['glass-green', glass({ rpm: 5800, speed: 109, gear: 3 }, { power: 80 }, [{ action: 'boost', value: 1.1 }, { action: 'map', value: true }, wait(2500)]), G('map'), '22-glass-shift-green.png', '5,800 rpm: the right wing glows green'],
-    ['glass-cut', glass({ rpm: 6500, speed: 122, gear: 3, oil: 141 }, { power: 100 }, [{ action: 'boost', value: 1.3 }, { action: 'map', value: true }, wait(2500)]), G('map'), '23-glass-fuel-cut.png', 'The 6,500 rpm fuel cut: red, pulsing twice a second; oil over 140 degC in red'],
-    ['glass-trip', glass(cruise, { power: -38 }, [{ action: 'bc' }, wait(1200)]), G('trip'), '24-glass-trip.png', 'BC button: the trip; regenerating'],
-    ['glass-song', glass(cruise, {}, [SONG, { action: 'bc' }, wait(1200), { action: 'bc' }, wait(2500)]), G('media'), '25-glass-song.png', 'BC button twice: the song'],
-    ['glass-cover', glass(cruise, {}, [{ action: 'bc' }, wait(1200), { action: 'bc' }, wait(800), COVERED(3), wait(3500)]), G('media'), '27-glass-cover.png', 'A song with its cover: the center takes the cover\'s colors, the wings keep their own'],
-    ['glass-hybrid', [set('modeComfort', 'glass'), { action: 'mode', value: 17 }].concat(ring({ speed: 58 }, { soc: 64, range: 17, power: -38 }, [wait(1600)])), G('tpms'), '28-glass-hybrid.png', 'The car in HYBRID (it follows the setting of COMFORT): the badge says so; on the battery, regenerating'],
-    ['glass-cards', glass(cruise, {}, [SONG, set('glassLT', 'tpms'), set('glassLB', 'media'), set('glassRT', 'oil'), set('glassRB', 'trip'), set('glassSub', 'coolant'), { action: 'tyreLow', value: true }, wait(11000)]), G('tpms'), '26-glass-cards.png', 'Other cards: tires (one low), song, oil, trip; coolant under the speed'],
-    ['glass-tires', glass(cruise, {}, [set('glassLT', 'tpms'), set('glassLB', 'tpms'), set('glassRT', 'tpms'), set('glassRB', 'tpms'), { action: 'tyreLow', value: true }, wait(11000)]), G('tpms'), '29-glass-tires.png', 'The tires on all four cards: the same grid on both wings'],
-    ['glass-colors', glass({ rpm: 6300, speed: 116, gear: 3 }, { power: 60 }, [{ action: 'boost', value: 1.1 }, set('glassColorL', 'emerald'), set('glassColorR', 'violet'), wait(1500)]), G('tpms'), '30-glass-emerald-violet.png', 'Wing colors: emerald and violet; the red zone of the revs stays red'],
-    ['glass-ice', glass(cruise, { power: 22 }, [{ action: 'boost', value: 0.42 }, { action: 'map', value: true }, set('glassColorL', 'ice'), set('glassColorR', 'graphite'), wait(2500)]), G('map'), '31-glass-ice-graphite.png', 'Wing colors: ice and graphite'],
-    ['glass-amber', glass(cruise, {}, [set('glassColorL', 'amber'), set('glassColorR', 'amber'), set('glassLB', 'none'), set('glassBadge', false), wait(1500)]), G('tpms'), '32-glass-amber.png', 'Both wings amber, one card left empty, no badge'],
-    ['glass-hidden-oil', glass({ rpm: 3200, speed: 100, gear: 5, oil: 134 }, {}, [set('glassSub', 'none'), wait(1500)]), G('tpms'), '33-glass-oil-hot.png', 'Hot oil that the driver has taken off: it comes back under the speed'],
-    ['glass-map-gone', glass(cruise, {}, [{ action: 'map', value: true }, wait(2500), { action: 'map', value: false }, wait(900)]), G('tpms'), null, 'The phone\'s map ends: the tires'],
-    ['glass-no-hybrid', glass(cruise, {}, [{ action: 'hybrid', value: null }, wait(1500)]), G('tpms'), null, 'A car that sends no battery values: dashes'],
-    ['glass-check-control', glass(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
-    ['glass-to-ring', glass(cruise, {}, [{ action: 'mode', value: 2 }, wait(3000)]), R(), null, 'SPORT to SPORT+: the Glass Wing goes, the Ring comes'],
     ['apex-map', apex(cruise, { power: 22 }, [{ action: 'boost', value: 0.42 }, { action: 'map', value: true }, TURN, wait(2500)]), A('map'), '40-apex-map.png', 'Apex: the phone\'s live map (a stand-in here), the next turn over it'],
     ['apex-ramp', apex({ rpm: 1000, speed: 24, gear: 2 }, { power: -18 }), A('tpms'), '41-apex-tires.png', 'No phone map: the tires; the blade square to the climb'],
     ['apex-speed', apex({ rpm: 5200, speed: 112, gear: 5 }, { power: 80 }, [set('apexCenter', 'speed'), { action: 'boost', value: 1.1 }, wait(1500)]), A('speed'), '42-apex-speed.png', 'The speed in the center, the average use in its old place'],
@@ -118,24 +94,6 @@ const SCENARIOS = [
     ['apex-night', apex(cruise, {}, [{ action: 'night', value: true }, wait(900)]), A('tpms'), null, 'Night: dimmed'],
     ['apex-check-control', apex(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
     ['apex-to-ring', apex(cruise, {}, [{ action: 'mode', value: 2 }, wait(3000)]), R(), null, 'SPORT to SPORT+: Apex goes, the Ring comes'],
-    ['brackets-car', brackets({ rpm: 1400, speed: 68, gear: 5, coolant: 95, oil: 101 }, { power: 18 }, [COVERED(3), { action: 'g', value: [0.06, 0.12] }, wait(3500)]), K('vehicle'), '70-brackets-car.png', 'Brackets: the car and what no gauge shows'],
-    ['brackets-map', brackets({ rpm: 1400, speed: 68, gear: 5 }, { power: 18 }, [set('brkCenter', 'map'), { action: 'map', value: true }, COVERED(3), wait(4500)]), K('map'), '71-brackets-map.png', 'The phone\'s live map between the brackets, the song beside them'],
-    ['brackets-song', brackets(cruise, { power: 18 }, [set('brkCenter', 'media'), COVERED(3), wait(4500)]), K('media'), '72-brackets-song.png', 'The song in its cover\'s light'],
-    ['brackets-tires', brackets(cruise, { power: 18 }, [set('brkCenter', 'tpms'), { action: 'tyreLow', value: true }, { action: 'g', value: [-0.22, 0.31] }, wait(11500)]), K('tpms'), '73-brackets-tires.png', 'Tires, with one low'],
-    ['brackets-sport', brackets({ rpm: 6200, speed: 112, gear: 3, oil: 118 }, { power: 100 }, [{ action: 'boost', value: 1.2 }, { action: 'g', value: [-0.22, 0.31] }, wait(1500)], true), K('vehicle'), '74-brackets-sport.png', 'SPORT, over 6,000 revs'],
-    ['brackets-power', brackets({ rpm: 0, speed: 41, gear: 4 }, { power: -45 }, [set('brkCenter', 'tpms'), set('brkDial', 'power'), set('brkBar1', 'power'), set('brkCornerL', 'battery'), set('brkColor', 'violet'), set('brkLowL', 'trip'), set('brkLowR', 'temps'), set('brkGlow', false), wait(1500)]), K('tpms'), '75-brackets-power.png', 'Electric gauges, braking puts power back'],
-    ['brackets-petrol', brackets({ rpm: 3200, speed: 72, gear: 6, fuelL: 6, range: 66 }, {}, [set('powertrain', 'petrol'), set('brkColor', 'red'), { action: 'g', value: [-0.22, 0.31] }, wait(1500)]), K('vehicle'), '76-brackets-petrol.png', 'The petrol variant, low on fuel'],
-    ['brackets-round', brackets({ rpm: 3400, speed: 74, gear: 6 }, { power: 40 }, [set('brkShape', 'arc'), COVERED(3), { action: 'g', value: [0.06, 0.12] }, wait(2500)]), K('vehicle'), '77-brackets-round.png', 'The round shape, with teeth'],
-    ['brackets-boomerang', brackets({ rpm: 3400, speed: 74, gear: 6 }, { power: 40 }, [set('brkShape', 'boom'), COVERED(3), { action: 'g', value: [0.06, 0.12] }, wait(2500)]), K('vehicle'), '78-brackets-boomerang.png', 'The boomerang shape'],
-    ['brackets-plain', brackets({ rpm: 3400, speed: 74, gear: 6 }, { power: 40 }, [set('brkShape', 'plain'), COVERED(3), { action: 'g', value: [0.4, 0.0] }, wait(2500)]), K('vehicle'), '79-brackets-plain.png', 'The curve without marks'],
-    ['brackets-door', brackets({ rpm: 0, speed: 0, gear: 0, stage: 'P' }, { power: 0 }, [{ action: 'open', value: ['FL', 'RR', 'trunk'] }, COVERED(3), wait(2500)]), K('vehicle'), '69-brackets-door.png', 'Two doors and the trunk stand open'],
-    ['brackets-chevrons', brackets({ rpm: 3400, speed: 74, gear: 6 }, { power: 40 }, [set('brkShape', 'curve'), COVERED(3), wait(2500)]), K('vehicle'), '68-brackets-chevrons.png', 'The curve with chevrons'],
-    ['brackets-track', brackets({ rpm: 5200, speed: 112, gear: 4, oil: 112 }, { power: 80 }, [set('brkCenter', 'track'), { action: 'boost', value: 1.1 }, { action: 'g', value: [-0.35, 0.42] }, wait(2500)], true), K('track'), '66-brackets-track.png', 'The track page: gear, speed and revs in the middle'],
-    ['brackets-wings', brackets({ rpm: 2600, speed: 88, gear: 6, oil: 108 }, { power: -30 }, [set('brkCenter', 'track'), set('brkTrackL', 'hybrid'), set('brkTrackR', 'values'), COVERED(3), wait(2500)]), K('track'), '64-brackets-wings.png', 'The track page with other wings'],
-    ['brackets-track-g', brackets({ rpm: 3200, speed: 116, gear: 6, oil: 104 }, { power: 40 }, [set('brkCenter', 'track'), set('brkTrackL', 'eco'), set('brkTrackR', 'g'), { action: 'g', value: [0.35, 0.22] }, COVERED(3), wait(2500)]), K('track'), '82-brackets-track-g.png', 'The track page with the G meter, trip and average'],
-    ['brackets-shift', brackets({ rpm: 6300, speed: 168, gear: 5, oil: 116 }, { power: 100 }, [set('brkCenter', 'track'), { action: 'boost', value: 1.3 }, wait(2500)], true), K('track'), '65-brackets-shift.png', 'The track page at 6,300 revs'],
-    ['brackets-wing-left', brackets({ rpm: 5200, speed: 112, gear: 4, oil: 112 }, { power: 80 }, [set('brkCenter', 'track'), set('brkTrackL', 'map'), { action: 'map', value: true }, app({ do: 'turn', value: { icon: 'turnL', dist: '0.2 mi', road: 'Birch St', left: '14 min · 6.2 mi', at: '11:16' } }), { action: 'boost', value: 1.1 }, wait(4500)], true), K('track'), '80-brackets-map-left.png', 'The track page with the phone\'s map in the left wing'],
-    ['brackets-wing-right', brackets({ rpm: 3200, speed: 116, gear: 6, oil: 104 }, { power: 40 }, [set('brkCenter', 'track'), set('brkTrackR', 'map'), { action: 'map', value: true }, TURN, COVERED(3), wait(4500)]), K('track'), '81-brackets-map-right.png', 'The same in the right wing'],
     // the phone's map stands still, or its layer is gone, while its connection stays: never BMW's map in the window, in any design; and back when it moves
     ['boom', boom({ rpm: 5200, speed: 116, gear: 4, coolant: 95, oil: 101, fuelL: 24 }, { power: 60 }, [{ action: 'tyreLow', value: true }, wait(11000)]), W('scales'), '83-boomerang.png', 'Boomerang: two scales, the tires, a gauge in each corner'],
     ['boom-g', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, { power: 24 }, [set('bmrL', 'trip'), set('bmrR', 'g'), { action: 'g', value: [0.35, 0.22] }, wait(2500)]), W('g'), '84-boomerang-g.png', 'This trip, and the G meter'],
@@ -147,21 +105,13 @@ const SCENARIOS = [
     ['boom-button', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, {}, [{ action: 'bc' }, wait(700), { action: 'bc' }, wait(700), { action: 'bc' }, wait(1500)]), W('trip'), null, 'BC button, three quick presses from the scales: tires, G meter, trip'],
     ['boom-map-stuck', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, {}, [set('bmrR', 'map'), { action: 'map', value: true }, wait(3000), { action: 'mapFault', value: 'stuck' }, wait(12500)]), W('scales'), '89-boomerang-map-stuck.png', 'The map stands still while the car moves: the scales in its place'],
     ['redline-ring', ring({ rpm: 4800, speed: 96, gear: 3 }, {}, [set('redline', 5250), wait(1500)]), R('off'), '90-redline-ring.png', 'The redline at 5,250: the yellow line before it, and the red, in every design'],
-    ['redline-glass', glass({ rpm: 4800, speed: 96, gear: 3 }, {}, [set('redline', 5250), wait(2500)]), { showing: true, design: 'glass' }, '91-redline-glass.png', 'The same'],
     ['redline-apex', apex({ rpm: 4800, speed: 96, gear: 3 }, {}, [set('redline', 5250), wait(2500)]), { showing: true, design: 'apex' }, '92-redline-apex.png', 'The same'],
     ['redline-vista', vista({ rpm: 4800, speed: 96, gear: 3 }, {}, [set('redline', 5250), wait(2500)]), { showing: true, design: 'vista' }, '93-redline-vista.png', 'The same'],
-    ['redline-brackets', brackets({ rpm: 4800, speed: 96, gear: 3 }, {}, [set('redline', 5250), set('brkShape', 'curve'), wait(2500)]), { showing: true, design: 'brackets' }, '94-redline-brackets.png', 'The same'],
     ['redline-boom', boom({ rpm: 4800, speed: 96, gear: 3 }, {}, [set('redline', 5250), wait(2500)]), W('scales'), '95-redline-boomerang.png', 'The same'],
     ['redline-horizon', [{ action: 'at', value: null }, set('modeSport', 'meridian'), { action: 'mode', value: 1 }, set('redline', 5250), wait(9000)], { showing: true, design: 'meridian' }, '96-redline-horizon.png', 'The same'],
     ['ring-map-stuck', ring(cruise, {}, [{ action: 'map', value: true }, wait(500), { action: 'bc' }, wait(2500), { action: 'mapFault', value: 'stuck' }, wait(12500)]), R('trip'), null, 'Ring: the map stands still while the car moves: This Trip'],
-    ['glass-map-stuck', glass(cruise, {}, [{ action: 'map', value: true }, wait(3000), { action: 'mapFault', value: 'stuck' }, wait(12500)]), G('tpms'), null, 'Glass Wing: the same: the tires'],
     ['apex-map-stuck', apex(cruise, {}, [{ action: 'map', value: true }, wait(3000), { action: 'mapFault', value: 'stuck' }, wait(12500)]), A('tpms'), null, 'Apex: the same'],
     ['vista-map-stuck', vista(cruise, {}, [{ action: 'map', value: true }, wait(3000), { action: 'mapFault', value: 'stuck' }, wait(12500)]), V('tpms'), null, 'Vista: the same'],
-    ['brackets-map-stuck', brackets(cruise, {}, [set('brkCenter', 'map'), { action: 'map', value: true }, wait(3000), { action: 'mapFault', value: 'stuck' }, wait(12500)]), K('tpms'), null, 'Brackets: the same'],
-    ['brackets-map-gone', brackets(cruise, {}, [set('brkCenter', 'map'), { action: 'map', value: true }, wait(3000), { action: 'mapFault', value: 'gone' }, wait(6500)]), K('tpms'), null, 'Its layer is taken off: the tires at once, not BMW\'s map'],
-    ['brackets-map-back', brackets(cruise, {}, [set('brkCenter', 'map'), { action: 'map', value: true }, wait(3000), { action: 'mapFault', value: 'stuck' }, wait(12500), { action: 'mapFault', value: '' }, wait(5000)]), K('map'), null, 'It moves again: the map is back'],
-    ['brackets-carbon', brackets({ rpm: 3400, speed: 74, gear: 6 }, { power: 40 }, [set('brkShape', 'carbon'), COVERED(3), wait(2500)]), K('vehicle'), '67-brackets-carbon.png', 'Carbon'],
-    ['brackets-check-control', brackets(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
     ['vista-map', vista({ rpm: 1400, speed: 68, gear: 5 }, { power: 62 }, [{ action: 'map', value: true }, COVERED(3), wait(4500)]), V('map'), '50-vista-map.png', 'Vista: the phone\'s live map (a stand-in here) between the wings, electric power and revs on one arch'],
     ['vista-song', vista(cruise, { power: -30 }, [set('vistaCenter', 'media'), COVERED(3), wait(4500)]), V('media'), '51-vista-song.png', 'The song, in its cover\'s light; braking puts power back'],
     ['vista-turn', vista(cruise, { power: 20 }, [set('vistaCenter', 'media'), set('vistaColor', 'emerald'), COVERED(2), LANES, wait(4500)]), V('media'), '52-vista-turn.png', 'The next turn with its lanes over the song (Apple Maps; on the map page the phone draws its own), emerald'],
@@ -179,7 +129,6 @@ const SCENARIOS = [
     ['vista-check-control', vista(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
     ['horizon-hybrid', [{ action: 'at', value: null }, set('powertrain', 'hybrid'), { action: 'mode', value: 4 }, wait(9000)], { showing: true, design: 'meridian' }, '63-horizon-hybrid.png', 'Horizon for a plug-in hybrid: battery and electric range where the mileage was'],
     ['petrol-ring', ring(cruise, {}, [set('powertrain', 'petrol'), wait(1200)]), R(), '60-petrol-ring.png', 'The Ring for a petrol car: boost instead of the battery, no electric range'],
-    ['petrol-glass', glass(cruise, {}, [set('powertrain', 'petrol'), wait(1200)]), G('tpms'), '61-petrol-glass.png', 'The Glass Wing for a petrol car: trip and coolant instead of the battery and E-Power'],
     ['petrol-apex', apex(cruise, {}, [set('powertrain', 'petrol'), wait(1200)]), A('tpms'), '62-petrol-apex.png', 'Apex for a petrol car: average use, outside and the next turn instead of the electric rows'],
     ['horizon-sport', [{ action: 'at', value: null }, { action: 'mode', value: 1 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'SPORT (default): Horizon, here with no phone, so no map and no song (screenshots/horizon-states.png has them)'],
     ['horizon-accent', [{ action: 'at', value: null }, COVERED(2), { action: 'mode', value: 1 }, set('merAccent', 'sapphire'), set('merMileage', false), wait(9000)], { showing: true, design: 'meridian' }, '12-horizon-sapphire.png', 'Horizon in sapphire, without the mileage'],
@@ -204,7 +153,7 @@ const SCENARIOS = [
     ['restore', [app({ do: 'restore' }), wait(1200)], { showing: false, reason: 'restore' }, null, '"BMW display now" on the centre screen'],
     ['demo', [{ action: 'scenario', value: 'parked' }, wait(1500), app({ do: 'demo' }), { action: 'mode', value: 4 }, wait(9000)], { showing: true }, '14-ring-demo.png', 'Parked demo (simulated drive, marked DEMO), shown even in COMFORT'],
     ['test-pattern', [{ action: 'scenario', value: 'parked' }, wait(1500), app({ do: 'test' }), wait(2500)], { showing: true }, '15-test-pattern.png', 'Parked test pattern: grid, hood line (X3 measurement), BMW strip, gear window, seat-belt light'],
-    ['watchdog-fade', [{ action: 'scenario', value: 'parked' }, wait(2500), app({ do: 'watchdog' }), wait(3700)], { showing: true }, null, 'Diagnostics > Watchdog test, parked: re-arming paused, so a KOMBI that plays renderer animations fades the theme out (the app still decides to show)'],
+    ['watchdog-fade', [{ action: 'scenario', value: 'parked' }, wait(2500), app({ do: 'watchdog' }), wait(3700)], { showing: true }, null, 'System > Watchdog test, parked: re-arming paused, so a KOMBI that plays renderer animations fades the theme out (the app still decides to show)'],
     ['check-control', [{ action: 'cc' }, wait(1200)], { showing: false, reason: 'cc' }, '16-check-control.png', 'A new Check Control message: Luma hides at once, the KOMBI\'s pop-up (drawn under the panel) shows'],
 ];
 
@@ -239,8 +188,8 @@ async function main() {
         const app = await page.evaluate(() => window.__emu.app);
         const scene = await page.evaluate(() => window.__emu.scene && window.__emu.scene.panel);
         const exp = sc[2];
-        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'glass' ? app.glass : app.design === 'vista' ? app.vista : app.design === 'brackets' ? app.brackets : app.design === 'boomerang' ? app.boomerang : app.design === 'apex' ? app.apex : app.ring).page === exp.page);
-        if (!ok) fails.push(sc[0] + ': expected ' + JSON.stringify(exp) + ', app says ' + JSON.stringify(app && { showing: app.showing, reason: app.reason, text: app.text, design: app.design, ring: app.ring, glass: app.glass, apex: app.apex, boomerang: app.boomerang, renderer: app.renderer }));
+        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'vista' ? app.vista : app.design === 'boomerang' ? app.boomerang : app.design === 'apex' ? app.apex : app.ring).page === exp.page);
+        if (!ok) fails.push(sc[0] + ': expected ' + JSON.stringify(exp) + ', app says ' + JSON.stringify(app && { showing: app.showing, reason: app.reason, text: app.text, design: app.design, ring: app.ring, apex: app.apex, boomerang: app.boomerang, renderer: app.renderer }));
         if (sc[3]) await page.screenshot({ path: path.join(OUT, sc[3]) });
         report.push({ name: sc[0], ok, file: sc[3], note: sc[4], app: app ? app.text : '-', reason: app ? app.reason : '-', panel: scene ? scene.state : '-' });
         console.log((ok ? 'ok   ' : 'FAIL ') + sc[0] + ' - ' + (app ? app.text : 'no status') + ' (panel ' + (scene ? scene.state : '-') + ')');

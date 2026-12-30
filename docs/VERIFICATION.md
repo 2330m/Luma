@@ -21,7 +21,7 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 |---|---|---|
 | Package build (kit `build.py`, RHMI screens, manifest, signals) | built and parsed; flags match those other installed apps use | the Store's build on the head unit with its own oap-sdk; installation; the tile |
 | Node 8 compatibility | every app file compiled and the whole app run on Node 8.16.2; 123 automated tests on 8.16.2 and 22 | — |
-| cluster-render messages (assets, fonts, effect and text layers, uniforms, values, links, animations) | exact message stream checked against the protocol, layer and asset limits, field ranges, refs and frames as the real service checks them, pixel memory (Ring 44 layers of 64, Glass Wing 47) | the real service accepting every message (0.9.0+) |
+| cluster-render messages (assets, fonts, effect and text layers, uniforms, values, links, animations) | exact message stream checked against the protocol, layer and asset limits, field ranges, refs and frames as the real service checks them, pixel memory (Ring 44 layers of 64, Apex, Vista and Boomerang fewer) | the real service accepting every message (0.9.0+) |
 | Shaders (GLSL ES 1.00) | compiled and drawn in WebGL 1; budgets inside the KOMBI marks (≤ 2 texture reads, ≤ 22 uniform vectors, small fixed loops, under 4,000 tokens) | the KOMBI's GPU compiling them, frame rate, no restarts (cluster-render's loss guard would quarantine) |
 | Text layers (distance-field fonts) | laid out as the service does, drawn in WebGL | the service's own SDF text shader on the KOMBI |
 | Geometry: 1920 × 720, hood line, BMW gear window, seat-belt light | every layer checked against the X3 measurements; test pattern | **this car's real visible area** (photograph the test pattern) and where BMW's gear letter really sits |
@@ -44,37 +44,33 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 You need cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer. Photograph the cluster at each step.
 
 1. **First start.** Open Luma. Home says *Horizon is showing* in COMFORT and SPORT, *Ring is showing* in SPORT+, *BMW display in this
-   driving mode* in ECO PRO. If not, Diagnostics says why.
-2. **Signals.** Diagnostics → Signals: speed, rpm, oil, coolant, mode, stage `P` present. Note what is `missing`.
-3. **Test pattern.** *Ring preview → Test pattern*. BMW's gear letter must sit in the red box at the bottom right; if not, set
+   driving mode* in ECO PRO. If not, System says why.
+2. **Signals.** System → Signals: speed, rpm, oil, coolant, mode, stage `P` present. Note what is `missing`.
+3. **Test pattern.** *System → Test pattern*. BMW's gear letter must sit in the red box at the bottom right; if not, set
    *Ring → BMW gear letter position*. Check the top corners against the amber hood line.
 4. **Changing designs (another drive mode while driving):** the old design stays until the new one is there (BMW's cluster for a moment only to or from
-   Horizon, and between Glass Wing and Vista). **Ring (SPORT+).** Gear letter whole, no black box round it, with the ring centered and slid aside; AUTO H and the (P) whole.
+   Horizon, and between Apex and Vista). **Ring (SPORT+).** Gear letter whole, no black box round it, with the ring centered and slid aside; AUTO H and the (P) whole.
 5. **In D on the battery** (engine off, foot on the brake): **EV** must show. If BMW's cluster comes back instead, the car sends an
-   invalid rpm with the engine off: photograph Diagnostics. Luma treats an invalid rpm as a lost signal.
+   invalid rpm with the engine off: photograph System → Status. Luma treats an invalid rpm as a lost signal.
 6. **Battery %, electric range, power, tires:** compare with BMW's own displays. Dashes: the car does not send that signal.
 7. **BC button:** Tires / This Trip. With a CarPlay or Android Auto map: the live map, inside its frame, clear of the ring. End the
    map: Tires / This Trip within a second.
 8. **Horizon (SPORT):** the checks above. Switch SPORT ↔ SPORT+ a few times.
-   **Glass Wing** (choose it for a mode): the scales' top ends clear of the dash, AUTO H and the (P) whole, no half dial of BMW's under the
-   wings, boost against BMW's Sport displays, the map between the wings, song and turn right.
    **Apex** (choose it for a mode): the rpm box clear of AUTO H and whole under the dash's edge, the eleven lights whole, the lowest row and the
    letters P R N D M above BMW's bottom row, the odometer against BMW's. *Sport rows*: does G-Force show a number? On a short drive in an
    empty place, with a passenger: braking moves the dot down, a right turn moves it right. If a right turn moves it left, *G dot, swap left and right*.
-   **Brackets** (choose it for a mode): the G meter's dot against the way you turn (*G meter mirrored* if it goes the wrong way), an open door in red on the right side of the car (parked), AUTO H and the (P) clear of the right side, the
-   phone's map between the brackets.
    **Vista** (choose it for a mode): the right wing's gear and revs clear of the (P), the wings and pills above BMW's bottom row, no line where the
    picture ends. With a map from the phone, photograph all three of *Vista: phone map*: are the phone's own direction cards clear of the wings and
    the pills? If not, *Small* or *Pills moved inward*. With Apple Maps: the next turn over the song page, and none over the map.
-   **Hybrid or petrol** on Automatic: *Display* must say *now: plug-in hybrid* a few seconds after the start in a 530e.
+   **Hybrid or petrol** on Automatic: *Settings > Car* must say *Shown as a plug-in hybrid* a few seconds after the start in a 530e.
 9. **Warnings.** In every design: open a door (BMW's warning must show), unbuckle the belt (the telltale must show).
 10. **Ways back.** ECO PRO, *BMW display now*, *Luma OFF*: BMW's cluster each time.
-11. **Watchdog test** (Ring, Diagnostics): a fade and return after 4 s means this KOMBI would also fade out a hung app.
+11. **Watchdog test** (System): a fade and return after 4 s means this KOMBI would also fade out a hung app.
 
 Only after all of this works parked, try a short drive on an empty road, with a passenger watching the cluster. Never change
 settings while driving.
 
 ## What to send back
 
-The photos, Diagnostics' lines, and the app log `data/luma.log` (the MGU Store's log tools or the
+The photos, System → Status, and the app log `data/luma.log` (the MGU Store's log tools or the
 community Car Logs app collect it). They decide the next version's geometry and defaults.

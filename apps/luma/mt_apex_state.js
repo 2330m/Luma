@@ -3,13 +3,13 @@
  * mt_apex_state.js - what the Apex design shows, apart from how it looks (mt_apex.js): the seven rows on the right, the Default and Sport
  * layouts, the center's pages, the power flow. Pure, Node 8. A value the car does not send is a dash, never a number.
  *
- *   signalsOf(t, extra)        the Glass Wing's signals, and what only Apex shows
+ *   signalsOf(t, extra)        the shared signals (mt_shared.js), and what only Apex shows
  *   row(id, s)                 { label, parts: [[text, colour]], level: 0 | 1 amber | 2 red, kind }
  *   rowsOf(get), sportRows(had)  the seven chosen rows; the Sport layout for a car that has sent `had`
  *   power(s)                   what the engine and the motor are doing
  */
 const C = require('./mt_config');
-const Gs = require('./mt_glass_state');
+const Gs = require('./mt_shared');
 const { swap } = require('./mt_power');
 
 const num = (v) => typeof v === 'number' && isFinite(v);

@@ -8,7 +8,7 @@
  *   shownOf(cfg, s, page)      { left, right }: what the wings show now. Only oil or coolant that is too hot and that nothing else on the
  *                              cluster shows changes the driver's choice; a tire does not (BMW warns of it, and it can stay low for days)
  */
-const Gs = require('./mt_glass_state');
+const Gs = require('./mt_shared');
 const Ax = require('./mt_apex_state');
 
 const num = (v) => typeof v === 'number' && isFinite(v);

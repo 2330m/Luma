@@ -1,8 +1,8 @@
 'use strict';
 /**
- * mt_cluster.js - the Ring, Glass Wing, Apex and Vista designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
+ * mt_cluster.js - the Ring, Apex, Vista and Boomerang designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
  *
- *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default), mt_glass.js, mt_apex.js or mt_vista.js
+ *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default), mt_apex.js, mt_vista.js or mt_boomerang.js
  *   out.start()                 connect; assets, fonts and every layer are made hidden at once (the client
  *                               sends them when the socket opens, text once the service says it takes text)
  *   out.apply(view)             send what changed since the last view (uniforms, strings, colours, places)
@@ -26,8 +26,8 @@ const SH = require('./mt_ring_shaders');
 const Ring = require('./mt_ring');
 
 /**
- * What is drawn comes from a theme, mt_ring.js, mt_glass.js, mt_apex.js or mt_vista.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
- * effect's R8 sheet, and `art` (sheet name -> a function drawing it). The Glass Wing also has PICTURES (RGBA, `painted()` once a
+ * What is drawn comes from a theme, mt_ring.js, mt_apex.js, mt_vista.js or mt_boomerang.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
+ * effect's R8 sheet, and `art` (sheet name -> a function drawing it). Vista also has PICTURES (RGBA, `painted()` once a
  * connection, others with a view) and text layers that get their place and size with their string.
  */
 let ClusterRender = null;
@@ -52,12 +52,13 @@ const ARRAY_TYPE = { u_dst: 'vec4', u_src: 'vec4', u_lines: 'vec4' };
 /** The background's windows onto BMW's drawing: the test pattern outlines them where they are. */
 const WINDOWS = ['u_gearWin', 'u_holdWin', 'u_parkWin'];
 
-/** The still art as last drawn, one of each sheet of each design: coming back to a design draws nothing again. Never written to after. */
+/** The still art as last drawn, of each sheet of each design (theme.KEEP of them, or one): coming back to a design or a widget draws nothing again. Never written to after. */
 const drawn = {};
 function sheetData(theme, name, key, get) {
     const id = (theme.id || 'ring') + ' ' + name;
-    if (!drawn[id] || drawn[id].key !== key) drawn[id] = { key, data: theme.art[name](get).data };
-    return drawn[id].data;
+    const L = drawn[id] || (drawn[id] = []), was = L.filter((d) => d.key === key)[0]; if (was) return was.data;
+    L.unshift({ key, data: theme.art[name](get).data }); L.length = Math.min(L.length, theme.KEEP || 1);
+    return L[0].data;
 }
 /** What a design needs before its first picture, in steps that can wait for a quiet moment: fonts, pictures, sheets. */
 function prepare(theme, get) {
@@ -65,8 +66,12 @@ function prepare(theme, get) {
     return steps.concat(theme.paintSteps ? theme.paintSteps(get) : [],
         Object.keys(theme.art).map((k) => () => sheetData(theme, k, own[k] ? own[k](get) : theme.artKey ? theme.artKey(get) : 'drawn', get)));
 }
+/** The art of the widgets the BC button can bring next, in steps too: then a press only has to send it. */
+function ahead(theme, get) {
+    return (theme.next ? theme.next(get) : []).map((n) => () => sheetData(theme, n[0], theme.artKeys[n[0]](n[1]), n[1]));
+}
 /** The texts that must not stand still on the cluster if Luma hangs. */
-const LIVE_TEXTS = ['speed', 'gear', 'rpm', 'rpmr0'];       // rpmr0: Glass Wing's rpm (its speed and gear, as the Ring's, are effects)
+const LIVE_TEXTS = ['speed', 'gear', 'rpm'];
 
 const NUMBER = /^[-–+]?\s?\d[\d.,]*(\s?[a-zA-Z%°]{1,4})?$/;      // '2,150', '8.4 psi', '–18 %'
 
@@ -119,6 +124,8 @@ class ClusterOut extends EventEmitter {
         this.retired = false;
         this.hidden = [];        // layers with nothing to draw in this view: they cost nothing then
         this.lastView = null;    // the view last sent
+        this.lastBase = null;    // and the one it is a variation of (view.base)
+        this.follow = {};        // the theme's shared values: name -> { ref, v, on: { layer: true } }
         this.staying = null;     // a ground that waits for the next one: _stay()
         this.paintJob = null;
         this.held = false;       // a number of it still waits to be written
@@ -268,6 +275,7 @@ class ClusterOut extends EventEmitter {
         });
         // the watchdog: one shared value every layer's u_alive follows; its own value 1
         this.alive = add('value:alive', cr.value({ target, type: 'float', v: 1 }));
+        Object.keys(theme.SHARED || {}).forEach((k) => { this.follow[k] = { ref: add('value:' + k, cr.value({ target, type: 'float', v: theme.SHARED[k] })), v: null, on: {} }; });
         const shaders = theme.shaders();
         theme.EFFECTS.forEach((e) => {
             const r = e.rect;
@@ -335,22 +343,25 @@ class ClusterOut extends EventEmitter {
         // the renderer has not taken what was sent before: this picture waits, and the next one that goes is the newest, not the oldest
         if (this.shown && this.cr.sock && this.cr.sock.bufferSize > 32768) return 0;
         if (!this.cr) return 0;      // the engine hands out the same view while nothing changes
-        this.lastView = view;
-        let n = 0;
+        // a view that says what it changes of one that was sent whole: only that is looked at
+        const part = !!view.base && view.base === this.lastBase && !this.held && !this.staying;
+        this.lastView = view; this.lastBase = view.base || view;
+        let n = this._follow(view.shared);
         const U = view.uniforms;
-        Object.keys(U).forEach((layer) => {
+        (part ? view.only : Object.keys(U)).forEach((layer) => {
             const ref = this.refs[layer];
             if (!ref) return;
             const sent = this.sent[layer] || (this.sent[layer] = {});
             const u = U[layer];
             Object.keys(u).forEach((name) => {
-                if (sameNums(sent[name], u[name])) return;
-                sent[name] = u[name].slice();
+                if (sent[name] === u[name] || sameNums(sent[name], u[name]) || this._follows(view.shared, layer, name)) return;
+                sent[name] = u[name];
                 const type = ARRAY_TYPE[name];
                 this.cr.uniform(ref, name, u[name], type ? { type } : undefined);
                 n++;
             });
         });
+        if (part) return n;
         const hide = (view.hide || []).join(); if (hide !== this.hidden.toString()) { this._stay(view.hide || []); this.hidden = view.hide || []; this._visibility(); n++; }
         if (this.staying) { if (this._there()) { this.staying = null; this._visibility(); n++; } }
         // a picture that came with the view (the song's cover); 0: none, the one there is not drawn
@@ -399,6 +410,25 @@ class ClusterOut extends EventEmitter {
         });
         return n;
     }
+
+    /**
+     * Shared values: uniforms of several layers that are always the same number follow one value of the service, so that one message moves them all, in the
+     * same frame. shared: { name: { v: [x], to: [layers], name: the uniform } }. A service without values gets each uniform by itself.
+     */
+    _follow(shared) {
+        let n = 0; if (!shared || !this.features.values) return n;
+        Object.keys(shared).forEach((k) => {
+            const f = this.follow[k], w = shared[k]; if (!f || !f.ref) return;
+            if (f.v !== w.v[0]) { f.v = w.v[0]; this.cr.setValue(f.ref, w.v); n++; }
+            this.theme.EFFECTS.forEach((e) => {
+                const on = w.to.indexOf(e.name) >= 0; if (on === !!f.on[e.name] || !this.refs[e.name]) return;
+                f.on[e.name] = on; this.cr.link(this.refs[e.name], w.name, on ? f.ref : 0); n++;
+                if (!on && this.sent[e.name]) delete this.sent[e.name][w.name];      // its own number again
+            });
+        });
+        return n;
+    }
+    _follows(shared, layer, name) { return !!shared && Object.keys(this.follow).some((k) => shared[k] && shared[k].name === name && !!this.follow[k].on[layer]); }
 
     /** Whether a number that runs waits a moment before it is written again: the same place, size and colour, only other digits. */
     _waits(name, sent, want, text, now) {
@@ -574,4 +604,4 @@ class ClusterOut extends EventEmitter {
     }
 }
 
-module.exports = { ClusterOut, prepare };
+module.exports = { ClusterOut, prepare, ahead };

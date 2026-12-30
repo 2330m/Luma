@@ -13,10 +13,10 @@ const Fm = require('./mt_format');
 const G = require('./mt_boomerang_geom');
 const SH = require('./mt_boomerang_shaders');
 const St = require('./mt_boomerang_state');
-const Bt = require('./mt_brackets_state');
+const Bt = require('./mt_gauges');
 const Vs = require('./mt_vista_state');
 const Ax = require('./mt_apex_state');
-const Gs = require('./mt_glass_state');
+const Gs = require('./mt_shared');
 const { ICON, SIZE } = require('./mt_ring_sheets');
 const jpeg = require('./mer_jpeg');
 const { Sheet } = require('./mt_raster');
@@ -34,7 +34,9 @@ const TXT = '#eef0f4', DIM = Bt.DIM, DASH = Gs.DASH;
 
 const WINGS = [G.wing(0), G.wing(1)];
 const EFFECTS = [
-    { name: 'bg', shader: 'ground', rect: { x: 0, y: 0, w: G.W, h: G.GROUND }, z: 0 },
+    // the ground in parts: only the wings have something to work out
+    { name: 'bg', shader: 'edge', rect: G.BACK.foot, z: 0 }, { name: 'bgSigns', shader: 'edge', rect: G.BACK.signs, z: 0 }, { name: 'bgTop', shader: 'flat', rect: G.BACK.top, z: 0 }, { name: 'bgMid', shader: 'flat', rect: G.BACK.mid, z: 0 },
+    { name: 'bgOut', shader: 'flat', rect: G.BACK.out, z: 0 }, { name: 'bgL', shader: 'ground', rect: G.BACK.left, z: 0 }, { name: 'bgR', shader: 'ground', rect: G.BACK.right, z: 0 }, { name: 'line', shader: 'middle', rect: G.LINE_RECT, z: 1 },
     { name: 'shadeL', shader: 'shade', rect: G.SHADE, z: 5, pictures: { u_cover: 'thumb' } }, { name: 'shadeR', shader: 'shade', rect: G.SHADE_R, z: 5, pictures: { u_cover: 'thumb' } },
     { name: 'brkL', shader: 'bracket', rect: G.RECT_L, z: 8, sheet: 'brkL' },
     { name: 'brkR', shader: 'bracket', rect: G.RECT_R, z: 8, sheet: 'brkR' },
@@ -44,6 +46,8 @@ const EFFECTS = [
     { name: 'cornR', shader: 'corner', rect: G.CORNER_R, z: 10, sheet: 'cornR' },
     { name: 'sign', shader: 'sign', rect: G.SIGN_RECT, z: 11, sheet: 'sign' },
 ];
+/** What the brackets share, and its first value (mt_cluster.js). */
+const SHARED = { revs: -1 };
 const PICTURES = { thumb: { w: G.THUMB.px, h: G.THUMB.px } };
 
 /** Text layers: each is written from its left end and gets its place and size with its string. */
@@ -148,15 +152,17 @@ function build(input) {
 
     /* the ground */
     const win = (r) => [r.x, r.y, r.w, r.h], side = St.mapSide(cfg), badge = Gs.resolveBadge(s.mode), named = cfg.mode && badge.label !== DASH;
-    U.bg = { u_bright: B1, u_base: [black, black, r3(black * 1.15)], u_gearWin: C.stripWindow(get), u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow), u_map: [side === 'left' ? 1 : side === 'right' ? 2 : 0] };
+    const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }, signs = { u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
+    U.bg = U.bgSigns = Object.assign({ u_gearWin: C.stripWindow(get) }, base, signs); U.bgTop = U.bgMid = U.bgOut = base; U.line = { u_bright: B1 };
+    U.bgL = Object.assign({ u_map: [side === 'left' ? 1 : 0] }, base, signs); U.bgR = Object.assign({ u_map: [side === 'right' ? 1 : 0] }, base, signs);
     if (named) put('mode', badge.label, 960, G.MODE, 'center', 26, Ax.SPORT_MODES.indexOf(s.slot) >= 0 ? Bt.RED : '#e2e8f0', 300);
     if (input.demo) put('demo', 'DEMO', 960, 130, 'center', 16, '#f58b1f');
 
     /* the brackets */
     const mph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH, rpm = num(s.rpm) ? Math.max(0, Math.round(s.rpm / 10) * 10) : null;
     const lit = (v, max) => [num(v) ? r4(clamp(v / max, 0, 1)) : -1], fill = vec(St.FILLS[cfg.fill][1]), line = vec(St.FILLS[cfg.fill][2]), needle = vec(St.NEEDLES[cfg.needle][1]), look = { u_bright: B1, u_fill: fill, u_line: line, u_needle: needle }, foot = { u_hot: [cfg.foot ? 1 : 0] };
-    const revs = Object.assign({ u_val: lit(rpm, G.REV.max), u_zone: Rl.zone(get, G.REV.max), u_revs: [1, input.flash ? 0.25 : 1] }, look, foot);
-    U.brkR = revs; U.brkL = cfg.arc === 'speed' ? Object.assign({ u_val: lit(mph === DASH ? null : s.speedMph, G.SPEED.max), u_zone: revs.u_zone, u_revs: [0, 1] }, look, foot) : revs;
+    const revs = Object.assign({ u_val: lit(rpm, G.REV.max), u_zone: Rl.zone(get, G.REV.max), u_revs: [1, input.flash ? 0.25 : 1] }, look, foot), both = cfg.arc !== 'speed';
+    U.brkR = revs; U.brkL = both ? revs : Object.assign({ u_val: lit(mph === DASH ? null : s.speedMph, G.SPEED.max), u_zone: revs.u_zone, u_revs: [0, 1] }, look, foot);
 
     /* the gear and the speed */
     const gear = s.gear || DASH, M = G.MID, first = cfg.big === 'gear', where = (up) => (up ? M.big : M.low), sp = where(!first), ge = where(first);
@@ -224,15 +230,32 @@ function build(input) {
 
     // what has nothing to draw is taken off, not drawn empty
     U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; if (!cover || cfg.left !== 'media') hide.push('shadeL'); if (!cover || cfg.right !== 'media') hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign');
-    return { uniforms: U, texts: X, bright, hide, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
+    // both brackets follow one value: one message moves them, in the same frame
+    return { uniforms: U, texts: X, bright, hide, shared: { revs: { v: revs.u_val, to: both ? ['brkL', 'brkR'] : ['brkR'], name: 'u_val' } }, pictures: { thumb: { key: cover && (cfg.left === 'media' || cfg.right === 'media') ? cover.id : 0, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } } };
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'tires' || k === 'g' || k === 'trip' || k === 'values' || k === 'setup' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];
 const artKeys = { brkL: (get) => St.shownOf(get).arc, brkR: () => 'revs', wingL: wingKey(0), wingR: wingKey(1), cornL: corner(0), cornR: corner(1), sign: () => 'once' };
+/**
+ * The same view at other revs (rounded to 10; null: not known). They run thirty times a second, and nothing else here comes from them: so nothing else is
+ * made, compared or sent again (`base`, `only`: mt_cluster.js, apply()).
+ */
+function withRevs(base, rpm, flash) {
+    const U = base.uniforms, both = U.brkL === U.brkR || base.shared.revs.to.length > 1, val = [num(rpm) ? r4(clamp(Math.max(0, Math.round(rpm / 10) * 10) / G.REV.max, 0, 1)) : -1];
+    const R = Object.assign({}, U.brkR, { u_val: val, u_revs: [1, flash ? 0.25 : 1] });
+    return Object.assign({}, base, { base, only: both ? ['brkL', 'brkR'] : ['brkR'], uniforms: Object.assign({}, U, { brkR: R, brkL: both ? R : U.brkL }), shared: { revs: Object.assign({}, base.shared.revs, { v: val }) } });
+}
+
+/** The sheets of the widgets that are switched on, as they would be at each side: [sheet, the settings with it there]. */
+function next(get) {
+    const at = (side, w) => (k) => (k === '_bmrLive' ? true : k === '_bmrLast' ? (side ? 'R' : 'L') : side && k === '_bmrR' ? w : !side && k === 'bmrL' ? w : get(k)), use = St.enabled(get);
+    return use.map((w) => ['wingR', at(1, w)]).concat(use.map((w) => ['wingL', at(0, w)]));
+}
 module.exports = {
-    id: 'boomerang', SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
+    KEEP: 9, next,
+    id: 'boomerang', withRevs, SHARED, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
     get FACES() { return { b: F.narrow, r: F.narrowlight, w: F.wide }; },
-    shaders: () => ({ ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
+    shaders: () => ({ flat: SH.flat(), edge: SH.edge(), middle: SH.middle(), ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
     sheetSize: (e) => e.rect,
     painted: () => ({}), paintSteps: () => [], paintKey: () => 'once',
     art: { brkL: (get) => bracketSheet(false, get), brkR: (get) => bracketSheet(true, get), wingL: (get) => wingSheet(0, get), wingR: (get) => wingSheet(1, get), cornL: (get) => cornerSheet(false, get), cornR: (get) => cornerSheet(true, get), sign: () => signSheet() },

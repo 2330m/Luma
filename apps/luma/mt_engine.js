@@ -24,18 +24,13 @@ const Rl = require('./mt_redline');
 const RingLooks = require('./mt_ring_looks');
 const Ring = require('./mt_ring');
 const Geom = require('./mt_ring_geom');
-const Glass = require('./mt_glass');
-const GlassGeom = require('./mt_glass_geom');
-const GlassState = require('./mt_glass_state');
+const Shared = require('./mt_shared');
 const Apex = require('./mt_apex');
 const ApexGeom = require('./mt_apex_geom');
 const ApexState = require('./mt_apex_state');
 const Vista = require('./mt_vista');
 const VistaGeom = require('./mt_vista_geom');
 const VistaState = require('./mt_vista_state');
-const Brackets = require('./mt_brackets');
-const BracketsGeom = require('./mt_brackets_geom');
-const BracketsState = require('./mt_brackets_state');
 const Boomerang = require('./mt_boomerang');
 const BoomerangGeom = require('./mt_boomerang_geom');
 const BoomerangState = require('./mt_boomerang_state');
@@ -47,21 +42,20 @@ const { Spring } = require('./mt_smooth');
 const { DriveSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
 const { Signals } = Sg;
-const { ClusterOut, prepare } = require('./mt_cluster');
+const { ClusterOut, prepare, ahead } = require('./mt_cluster');
 const { MeridianCore, MeridianOut, lettering } = require('./mt_meridian');
 const { RingState, Slide, badge: ringBadge } = require('./mt_ring_state');
 const { MapFeed, MapWatch } = require('./mt_map');
 
 /** The designs with pages in the center: their theme, their map's place (e: the engine), the setting with the page they open on. */
-const PAGED = { glass: { theme: Glass, map: () => GlassGeom.MAP, first: 'glassCenter' }, apex: { theme: Apex, map: () => ApexGeom.MAP, first: 'apexCenter' },
+const PAGED = { apex: { theme: Apex, map: () => ApexGeom.MAP, first: 'apexCenter' },
     vista: { theme: Vista, map: (e) => VistaGeom.mapSlot(e.get('vistaMap'), e.wide, e.get('vistaSharp') === true), first: 'vistaCenter' },
-    brackets: { theme: Brackets, map: (e) => e._brkSlot(), first: 'brkCenter' },
-    boomerang: { theme: Boomerang, map: (e) => e._brkSlot(), first: 'bmrR' } };
+    boomerang: { theme: Boomerang, map: (e) => e._wingSlot(), first: 'bmrR' } };
 /** What the BC button steps at the left (bcMode 'left' and 'both'): [the setting, its choices]. e: the engine. */
-const LEFT = { mtrack: () => ['ringLT', Object.keys(RingLooks.GAUGES)], glass: () => ['glassLT', GlassState.SIDE_WIDGETS], apex: () => ['apexR1', ApexState.ROW_IDS], vista: () => ['vistaLeft', VistaState.LEFTS],
-    brackets: (e) => (e.brackets.shown === 'track' ? ['brkTrackL', BracketsState.WINGS_L] : ['brkBar1', BracketsState.GAUGES]), boomerang: () => ['bmrL', BoomerangState.WIDGETS] };
+const LEFT = { mtrack: () => ['ringLT', Object.keys(RingLooks.GAUGES)], apex: () => ['apexR1', ApexState.ROW_IDS], vista: () => ['vistaLeft', VistaState.LEFTS],
+    boomerang: (e) => ['bmrL', BoomerangState.enabled(e.get)] };
 /** Settings that must differ: `not`: choices that may stand twice, `only`: the ones that may not. */
-const PAIRS = [{ keys: ['bmrL', 'bmrR'], not: ['none', 'scales'] }, { keys: ['bmrL1', 'bmrL2', 'bmrR1', 'bmrR2'] }, { keys: ['brkLowL', 'brkLowR'] }, { keys: ['brkTrackL', 'brkTrackR'], only: ['map'], lists: { brkTrackL: BracketsState.WINGS_L, brkTrackR: BracketsState.WINGS_R } }];
+const PAIRS = [{ keys: ['bmrL', 'bmrR'], not: ['none', 'scales'] }, { keys: ['bmrL1', 'bmrL2', 'bmrR1', 'bmrR2'] }];
 /** Horizon's accents, for its miniature. */
 const ACCENT = { copper: '#e0a478', sapphire: '#5c9dff', emerald: '#4fdca0', violet: '#b48cff', ice: '#6fe3f5', silver: '#cfd8e6' };
 const num = (v) => typeof v === 'number' && isFinite(v);
@@ -77,7 +71,7 @@ class Engine extends EventEmitter {
         this.source = o.signals;
         this.OutClass = o.Out || ClusterOut;
         this.MeridianClass = o.MeridianOut || MeridianOut;
-        this.design = 'mtrack';    // which design this.out draws: 'mtrack' (Ring) | 'glass' (Glass Wing) | 'apex' (Apex) | 'vista' (Vista) | 'brackets' (Brackets) | 'boomerang' (Boomerang) | 'meridian' (Horizon)
+        this.design = 'mtrack';    // which design this.out draws: 'mtrack' (Ring) | 'apex' (Apex) | 'vista' (Vista) | 'boomerang' (Boomerang) | 'meridian' (Horizon)
         this.mer = null;           // Meridian's reader of the car and the phone, once a mode uses that design
         this.socketPath = o.socket || null;
         this.get = (k) => (k === '_petrol' ? this.petrol() : k === '_bmrR' ? this.boomerang.at : k === '_bmrLive' ? this.boomerang.live : k === '_bmrLast' ? this.boomerang.last : this.over && this.over[k] !== undefined ? this.over[k] : this.settings.get(k));
@@ -95,12 +89,10 @@ class Engine extends EventEmitter {
         this.guard.onError(() => { if (this.out) { try { this.out.setShown(false); this.out.testPattern(false); } catch (e) { /* hiding anyway */ } } });
         this.tickGuarded = this.guard.guard('tick', () => this._tick());
         this.ring = new RingState();       // the Ring's panel, glows and lap timer
-        this.glass = new GlassState.Pages();   // the Glass Wing's center page
-        this.apex = new GlassState.Pages(ApexState.CENTERS, 'speed');   // and Apex's
+        this.apex = new Shared.Pages(ApexState.CENTERS, 'speed');   // and Apex's
         this.apexGet = (k) => this.get(k);     // the settings as Apex has them: with the rows it shows now
         this.apexGet.rows = ApexState.DEFAULT_ROWS;
-        this.vista = new GlassState.Pages(VistaState.CENTERS, 'trip');
-        this.brackets = new GlassState.Pages(BracketsState.CENTERS, 'vehicle');
+        this.vista = new Shared.Pages(VistaState.CENTERS, 'trip');
         this.boomerang = new BoomerangState.Sides(this.get);      // Boomerang has no pages: the button changes its right widget
         this.vistaGet = (k) => this.get(k);    // the settings as Vista has them: with the row its right wing shows now
         this.vistaGet.right = 'temps';
@@ -158,8 +150,8 @@ class Engine extends EventEmitter {
 
     /** Meridian's side of the car and the phone: started once, when a driving mode first asks for that design. */
     _meridian() {
-        // the Glass Wing, Apex and Vista read the song and the next turn from it too
-        if (this.mer || !this.source || (!this.themeOver && !M.uses(this.get, ['meridian', 'glass', 'apex', 'vista', 'brackets', 'boomerang']))) return;
+        // Apex, Vista and Boomerang read the song and the next turn from it too
+        if (this.mer || !this.source || (!this.themeOver && !M.uses(this.get, ['meridian', 'apex', 'vista', 'boomerang']))) return;
         this.mer = new MeridianCore({ log: this.log, settings: this.settings, signals: this.source, guard: this.guard.guard,
             clock: () => this.tele.get('clock'), mapFps: () => this.mapFps(), mapLive: () => this.design === 'vista' && !!(this.out && (this.out.mapHeld || this.out.mapLive)),
             electric: () => (this.petrol() ? null : { soc: this.tele.get('soc'), rangeKm: this.tele.get('evRangeKm') }) });
@@ -366,6 +358,7 @@ class Engine extends EventEmitter {
     /** The BC button at a design's left widget: every choice of its setting in turn, until the setting itself is changed or another design comes. */
     _nextLeft() {
         const L = LEFT[this.design](this), key = L[0], gone = this.petrol() ? ['batt', 'battery', 'epower', 'power', 'evrange', 'hybrid'] : [], list = L[1].filter((x) => x !== 'none' && gone.indexOf(x) < 0 && (x !== 'map' || (this._mapPlaying() && !this.mapWatch.why)));
+        if (!list.length) return;
         const next = list[(list.indexOf(this.get(key)) + 1) % list.length]; this.over[key] = next; if (key === 'bmrL') this.boomerang.last = 'L';
         this.log.info('BC button: ' + M.THEME_LABEL[this.design] + ' left ' + next);
     }
@@ -396,15 +389,17 @@ class Engine extends EventEmitter {
         this.busyAt = this.now();
         if (key === '_electric') return;                    // its own note, not a choice
         delete this.over[key]; if (key === 'bmrL') this.boomerang.last = 'L'; if (key === 'bmrR') this.boomerang.last = 'R';
+        // a widget that is chosen for a side is switched on with it
+        const sw = (key === 'bmrL' || key === 'bmrR') && BoomerangState.SWITCH[this.settings.get(key)]; if (sw && this.settings.get(sw) === false && this.settings.set) this.settings.set(sw, true);
         this._differ(key);
         if (key === 'oneTheme' || key === 'bcMode' || /^mode[A-Z]/.test(key)) this.themeOver = null;
         if (key === 'apexCenter') this.apex.reset();
         if (key === 'vistaCenter') this.vista.reset();
-        if (key === 'brkCenter') this.brackets.reset();
         if (key === 'bmrR') this.boomerang.reset();
         if (key === 'powertrain' && this.apex.want === 'power') this.apex.reset();
-        if (key === 'glassCenter') this.glass.reset();      // the page chosen now, not the one the button went to before
-        if (key === 'oneTheme' || key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) { this._meridian(); this.ready = false; this.steps = null; }
+        if (key === 'oneTheme' || key === 'followMode' || key === 'fixedTheme' || /^mode[A-Z]/.test(key)) { this._meridian(); this.ready = false; this.steps = null; this.widgetSteps = false; }
+        // other widgets, other art: drawn ahead anew
+        if (/^bmr/.test(key)) { this.ready = false; this.widgetSteps = false; }
         // Horizon's accent and the redline are in its layers and shaders: made again, at once
         if ((key === 'merAccent' || key === 'redline') && this.out && this.out.meridian) { this.out.stop(); this.out = null; }
         if (key === 'bcMode') this.peek.cancel();
@@ -449,7 +444,7 @@ class Engine extends EventEmitter {
             if (this.out) { this.out.stop(); this.out = null; }
             this.sup.swap(now); this.over = {};
             this.ring.panel = new Slide();     // the Ring always starts closed
-            this.glass.reset(); this.apex.reset(); this.vista.reset(); this.brackets.reset(); this.boomerang.reset();      // and the others on their chosen page
+            this.apex.reset(); this.vista.reset(); this.boomerang.reset();      // and the others on their chosen page
             this.log.info('design: ' + M.THEME_LABEL[design]);
         }
         const mer = this.design === 'meridian';
@@ -593,8 +588,9 @@ class Engine extends EventEmitter {
         if (!this.steps) {
             const gets = { apex: this.apexGet, vista: this.vistaGet };
             this.steps = this.design !== 'meridian' && M.uses(this.get, ['meridian']) ? [lettering] : [];
-            [['mtrack', Ring], ['glass', Glass], ['apex', Apex], ['vista', Vista], ['brackets', Brackets], ['boomerang', Boomerang]].forEach((d) => { if (d[0] !== this.design && M.uses(this.get, [d[0]])) this.steps = this.steps.concat(prepare(d[1], gets[d[0]] || this.get)); });
+            [['mtrack', Ring], ['apex', Apex], ['vista', Vista], ['boomerang', Boomerang]].forEach((d) => { if (d[0] !== this.design && M.uses(this.get, [d[0]])) this.steps = this.steps.concat(prepare(d[1], gets[d[0]] || this.get)); });
         }
+        if (!this.widgetSteps) { this.widgetSteps = true; if (PAGED[this.design]) this.steps = ahead(PAGED[this.design].theme, this.get).concat(this.steps); }
         this.stepAt = now;
         const next = this.steps.shift(), from = Date.now();
         if (next && this.out && this.out.watchdog && this.decision.show && !this.test && !(this.wdPauseUntil && now < this.wdPauseUntil) && this.get('watchdog') !== false) { this.out.watchdog(true); this.lastArm = now; }      // the fade starts from here, not in the middle of the step
@@ -638,12 +634,6 @@ class Engine extends EventEmitter {
         const dn = this.get('nightDim') || 'auto';
         const night = dn === 'on' || (dn === 'auto' && t.dayNight === 'night');
         const live = this._mapLive(now), glow = this.ring.glow.update(rpm, now, this.get('ringGreen') !== false, Rl.of(this.get));
-        if (this.design === 'glass') {
-            this.glass.update(now, this._first('glass'), this._mapPlaying(), live, !!t.tyreP);
-            const lent = this._lent(now), m = lent && lent.media;
-            return this._same([petrol, t, rpm, night, glow, this.glass.shown, !!this.demo, lent && lent.turn, m && [m.title, m.artist, Math.round(m.progress * 640), m.cover && m.cover.id], Glass.SETTINGS.map(this.get)],
-                () => this._glassView(t, rpm, night, glow, now));
-        }
         if (this.design === 'apex') {
             this.apex.update(now, this._first('apex'), this._mapPlaying(), live, !!t.tyreP);
             const lent = this._lent(now), m = lent && lent.media;
@@ -660,19 +650,14 @@ class Engine extends EventEmitter {
             return this._same([Object.assign({}, t, { rpm: 0, clock: null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.vista.shown, this.wide, !!this.demo, lent && [lent.turn, lent.limit], m && [m.title, m.artist, Math.round(m.progress * 700), Math.floor(m.pos), m.len, m.cover && m.cover.id], Vista.SETTINGS.map(this.get)],
                 () => this._vistaView(t, rpm, night, now));
         }
-        if (this.design === 'brackets') {
-            if (this.sig) this.sig.want('doors');
-            this.brackets.update(now, this._first('brackets'), this._mapPlaying(), live && this._brkSlot() === BracketsGeom.MAP, !!t.tyreP);
-            const lent = this._lent(now), m = lent && lent.media;
-            return this._same([petrol, Object.assign({}, t, { rpm: 0, clock: null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.brackets.shown, this._shiftFlash(rpm, now), this._wingLive(now), !!this.demo, lent && [lent.limit, lent.turn], m && [m.title, m.artist, Math.round(m.progress * 56), Math.floor(m.pos), m.len, m.cover && m.cover.id], Brackets.SETTINGS.map(this.get)],
-                () => this._bracketsView(t, rpm, night, now));
-        }
         if (this.design === 'boomerang') {
             this.boomerang.live = this._wingLive(now);
-            // only what its widgets show: a value that nothing shows makes no new view
-            const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w;
-            return this._same([Object.assign({}, t, { rpm: 0, clock: cfg.rail ? t.clock : null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this._shiftFlash(rpm, now), !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
+            // only what its widgets show: a value that nothing shows makes no new view. The revs come last, by themselves: they run thirty times a second
+            const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w, flash = this._shiftFlash(rpm, now);
+            const base = this._same([Object.assign({}, t, { rpm: 0, clock: cfg.rail ? t.clock : null }), num(rpm), has('setup') && num(rpm) && rpm >= 5, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
                 () => this._boomerangView(t, rpm, night, now));
+            const r = num(rpm) ? Math.round(rpm / 10) : null, was = this.revView;
+            return was && was.base === base && was.r === r && was.flash === flash ? was.view : (this.revView = { base, r, flash, view: Boomerang.withRevs(base, rpm, flash) }).view;
         }
         const panel = this.ring.panel.update(now, this._mapPlaying(), live);
         return this._same([petrol, t, rpm, night, panel, glow, this.ring.lap.text(now), this.ring.lap.running, !!this.demo, Ring.SETTINGS.map(this.get)],
@@ -719,44 +704,27 @@ class Engine extends EventEmitter {
     _lent(now) {
         return this.demo ? { media: { title: 'Demo song', artist: 'Demo artist', progress: 0.4, pos: 84, len: 210 }, turn: null, limit: null } : this.mer && this.mer.lend && PAGED[this.design] ? this.mer.lend(now) : null;
     }
-    _glassView(t, rpm, night, glow, now) {
-        const lent = this._lent(now);
-        const signals = GlassState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, mapActive: this.glass.shown === 'map' });
-        return Glass.build({ state: GlassState.buildGlassState(GlassState.configOf(this.get), signals, this.glass.shown), signals, glow, demo: !!this.demo, night, get: this.get });
-    }
-
-    _bracketsView(t, rpm, night, now) {
-        const lent = this._lent(now), page = this.brackets.shown;
-        return Brackets.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: page === 'map' }),
-            page, cfg: BracketsState.configOf(this.get), wingMap: this._wingLive(now), demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
-    }
     _boomerangView(t, rpm, night, now) {
         const lent = this._lent(now);
         return Boomerang.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false }),
             cfg: BoomerangState.shownOf(this.get), clock: t.clock, demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
     }
-    /** Where Boomerang has the phone's map: in the wing that is to have it. Where Brackets has it: between the brackets, or on the track page in the wing that is to have it. */
-    _brkSlot() {
-        if (this.design === 'boomerang') return BoomerangGeom.WING_MAP[BoomerangState.mapSide(BoomerangState.wantOf(this.get)) || 'right'];
-        const p = this.brackets, wing = p.shown === 'track' && p.wanted(this._first('brackets')) !== 'map' ? BracketsState.mapWing(BracketsState.configOf(this.get)) : null;
-        return wing ? BracketsGeom.WING_MAP[wing] : BracketsGeom.MAP;
-    }
+    /** Where Boomerang has the phone's map: in the wing that is to have it. */
+    _wingSlot() { return BoomerangGeom.WING_MAP[BoomerangState.mapSide(BoomerangState.wantOf(this.get)) || 'right']; }
     /** Whether the map has been in its place for a moment: a hole is never opened onto a place that it has not reached, where BMW's gauges would show. */
-    _brkSettled(now) {
-        const slot = this._brkSlot();
-        if (slot !== this.brkSlot || !this._mapPlaying() || !this.mapGood || now < this.brkSlotAt) { this.brkSlot = slot; this.brkSlotAt = now; }
-        return now - this.brkSlotAt >= GlassState.MAP_SETTLE_MS;
+    _wingSettled(now) {
+        const slot = this._wingSlot();
+        if (slot !== this.wingSlot || !this._mapPlaying() || !this.mapGood || now < this.wingSlotAt) { this.wingSlot = slot; this.wingSlotAt = now; }
+        return now - this.wingSlotAt >= Shared.MAP_SETTLE_MS;
     }
-    _wingLive(now) { return (this.design === 'brackets' || (this.design === 'boomerang' && BoomerangState.mapSide(BoomerangState.wantOf(this.get)) !== null)) && this._brkSettled(now) && this._brkSlot() !== BracketsGeom.MAP && this._mapPlaying() && !!this.mapGood; }
+    _wingLive(now) { return this.design === 'boomerang' && BoomerangState.mapSide(BoomerangState.wantOf(this.get)) !== null && this._wingSettled(now) && this._mapPlaying() && !!this.mapGood; }
     /** The shift marks go dark in turn, under three times a second, from just below the cut on. */
-    _shiftFlash(rpm, now) { return (this.design === 'boomerang' || this.brackets.shown === 'track') && num(rpm) && rpm >= Rl.of(this.get).flash && Math.floor(now / 200) % 2 === 1; }
+    _shiftFlash(rpm, now) { return this.design === 'boomerang' && num(rpm) && rpm >= Rl.of(this.get).flash && Math.floor(now / 200) % 2 === 1; }
     /** Whether a g meter is on the cluster now: only then are its values asked for, many times a second. */
     _wantsG() {
         if (this.design === 'apex') return this.apexGet.rows.indexOf('gforce') >= 0;
         if (this.design === 'boomerang') { const c = BoomerangState.shownOf(this.get); if (c.left !== 'g' && c.right !== 'g') return false; if (this.sig) this.sig.want('g'); return true; }
-        if (this.design !== 'brackets' || (['vehicle', 'tpms', 'track'].indexOf(this.brackets.shown) < 0) || BracketsState.configOf(this.get)[this.brackets.shown === 'track' ? 'trackR' : 'dial'] !== 'g') return false;
-        if (this.sig) this.sig.want('g');
-        return true;
+        return false;
     }
 
     _vistaView(t, rpm, night, now) {
@@ -787,7 +755,7 @@ class Engine extends EventEmitter {
     _mapSeen(now) {
         const pages = PAGED[this.design] ? this[this.design] : null;
         if (!pages) return true;
-        if (pages.wantsMap(this._first(this.design), true) || (this.design === 'brackets' && this._brkSlot() !== BracketsGeom.MAP)) { this.mapSeenAt = now; this.mapSeenBy = this.design; }
+        if (pages.wantsMap(this._first(this.design), true)) { this.mapSeenAt = now; this.mapSeenBy = this.design; }
         return this.mapSeenBy === this.design && now >= this.mapSeenAt && now - this.mapSeenAt < T.mapKeepMs;
     }
 
@@ -812,7 +780,7 @@ class Engine extends EventEmitter {
     }
 
     /* ---------------- demo, restore, test ---------------- */
-    /** design: which one plays it, 'mtrack' (the Ring, the default), 'glass', 'apex', 'vista', 'brackets' or 'boomerang'. */
+    /** design: which one plays it, 'mtrack' (the Ring, the default), 'apex', 'vista' or 'boomerang'. */
     startDemo(design) {
         if (!this._parked()) return 'The demo plays only while the car is parked';
         if (this.out) this.out.setShown(false);
@@ -846,9 +814,9 @@ class Engine extends EventEmitter {
         return '';
     }
     simulateBc() { this._bcClick(); this._tick(); }
-    /** The centre screen's own button for the next page (Glass Wing, Apex, Vista) or the slide panel (Ring): it works whatever the BC button is set to. */
+    /** The centre screen's own button for the next page (Apex, Vista, Boomerang) or the slide panel (Ring): it works whatever the BC button is set to. */
     nextPage() {
-        if (!this.decision.show || this.design === 'meridian') return 'Show the Ring, the Glass Wing, Apex, Vista, Brackets or Boomerang first (its driving mode, or Play demo)';
+        if (!this.decision.show || this.design === 'meridian') return 'Show the Ring, Apex, Vista or Boomerang first (its driving mode, or Play demo)';
         if (PAGED[this.design]) this._press(); else this.ring.panel.press(this._mapPlaying());
         this._tick();
         return '';
@@ -861,8 +829,8 @@ class Engine extends EventEmitter {
      */
     watchdogTest() {
         if (!this._parked()) return 'The watchdog test runs only while the car is parked';
-        if (!this.decision.show) return 'Show the Ring, the Glass Wing, Apex, Vista, Brackets or Boomerang first (its driving mode, or Play demo)';
-        if (this.design === 'meridian') return 'The watchdog belongs to the Ring, the Glass Wing, Apex, Vista, Brackets and Boomerang: pick a mode that shows one';
+        if (!this.decision.show) return 'Show the Ring, Apex, Vista or Boomerang first (its driving mode, or Play demo)';
+        if (this.design === 'meridian') return 'The watchdog belongs to the Ring, Apex, Vista and Boomerang: pick a mode that shows one';
         if (this.get('watchdog') === false) return 'Turn the renderer watchdog on first';
         if (this.out && this.out.watchdog) this.out.watchdog(true, true);      // every text's fade short, for this once
         this.wdPauseUntil = this.now() + 4000;
@@ -870,7 +838,7 @@ class Engine extends EventEmitter {
         return 'Watch the cluster: a fade means this KOMBI plays the watchdog';
     }
 
-    /** What the centre screen's live preview draws (design: 'glass', 'apex', 'vista', else the Ring): the view the cluster gets, built on demand. */
+    /** What the centre screen's live preview draws (design: 'apex', 'vista', else the Ring): the view the cluster gets, built on demand. */
     previewModel(design) {
         const now = this.now(), t = this._plain(this.demo ? this._demoSnap(now) : this._snap(now));
         // the panel as the cluster has it, and no glows: the preview's own look must not advance their state
@@ -880,20 +848,10 @@ class Engine extends EventEmitter {
             return { apex: true, view: this._apexView(t, t.rpm, false, now), rows: this.apexGet.rows, page: this.apex.shown, rpm: t.rpm, get: this.get };
         }
         if (design === 'meridian') return { horizon: true, t, page: '', map: !!(this.out && this.out.theme && this.out.theme.live), accent: ACCENT[this.get('merAccent')] || ACCENT.copper, get: this.get };
-        if (design === 'brackets') {
-            if (this.design !== 'brackets') { const p = GlassState.resolveCenterSlot(this._first('brackets'), { mapActive: false, tpms: !!t.tyreP }); this.brackets.shown = BracketsState.CENTERS.indexOf(p) >= 0 ? p : 'vehicle'; }
-            return { brackets: true, view: this._bracketsView(t, t.rpm, false, now), page: this.brackets.shown, t, rpm: t.rpm, get: this.get };
-        }
         if (design === 'boomerang') return { boomerang: true, view: this._boomerangView(t, t.rpm, false, now), page: '', t, rpm: t.rpm, get: this.get };
         if (design === 'vista') {
-            if (this.design !== 'vista') this.vista.shown = GlassState.resolveCenterSlot(this._first('vista'), { mapActive: false, tpms: !!t.tyreP });
+            if (this.design !== 'vista') this.vista.shown = Shared.resolveCenterSlot(this._first('vista'), { mapActive: false, tpms: !!t.tyreP });
             return { vista: true, view: this._vistaView(t, t.rpm, false, now), page: this.vista.shown, t, rpm: t.rpm, get: this.vistaGet };
-        }
-        if (design === 'glass') {
-            // not on the cluster now: the page it would open with
-            if (this.design !== 'glass') this.glass.shown = GlassState.resolveCenterSlot(this._first('glass'), { mapActive: false, tpms: !!t.tyreP });
-            const view = this._glassView(t, t.rpm, false, { green: 0, red: 0, halo: 0, haloGreen: 0, wedge: 0 }, now);
-            return { glass: true, view, t, gear: GlassState.formatGear(t), rpm: t.rpm, page: this.glass.shown, get: this.get };
         }
         const p = this.ring.panel, panel = { page: p.shown, slide: p.slide.value(now), trip: p.trip.value(now), map: p.shown === 'map' ? 1 : 0 };
         const view = this._ringView(now, t, t.rpm, false, panel, { green: 0, red: 0, halo: 0, haloGreen: 0, wedge: 0 });
@@ -916,7 +874,7 @@ class Engine extends EventEmitter {
             renderer: o, signals: sigs,
             // fresh as each is meant to be: speed and rpm by their guard timeouts, the tyres by their 10 s reads
             telemetry: this.tele.table({ speed: 1000, rpm: 1500, tyreP: 2.5 * T.tyrePollMs, tyreT: 2.5 * T.tyrePollMs, tyreTarget: 2.5 * T.tyrePollMs }),
-            glass: { page: this.glass.shown }, apex: { page: this.apex.shown, rows: this.apexGet.rows }, vista: { page: this.vista.shown, wide: this.wide }, brackets: { page: this.brackets.shown }, boomerang: { page: this.boomerang.shown }, petrol: this.petrol(),
+            apex: { page: this.apex.shown, rows: this.apexGet.rows }, vista: { page: this.vista.shown, wide: this.wide }, boomerang: { page: this.boomerang.shown }, petrol: this.petrol(),
             ring: { page: this.ring.panel.shown, map: this.map.playing, mapLive: !!(this.out && this.out.mapLive), lapRunning: this.ring.lap.running },
             bc: { mode: this.get('bcMode'), clicks: this.bc.clicks, source: this.bc.lastSource,
                 available: this.bc.available(), lastAt: this.lastBc || null, peekLeft: this.peek.left(now) },

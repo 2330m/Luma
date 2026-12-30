@@ -28,7 +28,7 @@ it adds nothing to the head unit's system partition and codes nothing in the car
 4. Open **Luma** from the Apps menu once, parked. Then follow the parked test in
    [VERIFICATION.md](VERIFICATION.md).
 
-Luma starts with the car by itself from then on (Diagnostics → *Start with the car* turns that off).
+Luma starts with the car by itself from then on (System → Safety → *Start with the car* turns that off).
 
 ## Update
 
@@ -42,7 +42,7 @@ the new one: two copies would both try to draw on the cluster. Its settings star
 
 1. Choose **ECO PRO** (BMW's cluster by default; every other mode shows a design of Luma's).
 2. Luma → Home → **BMW display now** (until Resume or the next mode change), or **Luma OFF**.
-3. Create an empty file named `DISABLE` in the app's data folder (its path is on Diagnostics: *Kill file*).
+3. Create an empty file named `DISABLE` in the app's data folder (its path is on System → Status: *Kill file*).
    Luma closes its connection within a second and stays off while the file exists. Delete it to allow it again.
 
 ## Remove
@@ -53,7 +53,7 @@ GPU renderer stay (other apps may use them); remove them in the Store if you wan
 ## Recovery
 
 - **The cluster shows nothing of Luma, or shows it when it should not:** BMW's own cluster always comes back
-  when Luma hides or exits. Check Diagnostics → Decision for the reason.
+  when Luma hides or exits. Check System → Status → Decision for the reason.
 - **Luma's layers stay on screen and nothing responds** (not seen; listed for completeness): restart the head
   unit (hold the volume knob about 30 s). The KOMBI drops every app's content when the renderer goes.
 - **The tile is gone after a crash:** the platform removes an app that exits unexpectedly twice. Reinstall from the

@@ -31,17 +31,15 @@
 | `mt_modes.js`, `mt_bc.js` | the design each driving mode gets; BC button detection, peek |
 | `mt_cluster.js` | the Ring's cluster-render transport: build, diff, show/hide, preload, watchdog, test pattern, events |
 | `mt_raster.js` | draws static art into R8 coverage sheets |
-| `mt_fonts.js`, `mt_font_*.js` | the distance-field faces of the Ring and the Glass Wing (baked by `tools/bake_font.py`) |
+| `mt_fonts.js`, `mt_font_*.js` | the distance-field faces of the designs (baked by `tools/bake_font.py`) |
 | `mt_engine.js` | ties it together; demo, restore, test pattern, watchdog test, status |
 | `mt_page.js`, `mt_preview.js` | the centre-screen app and the Ring's live miniature |
 | `mt_ring.js` | the Ring as data: its layers and texts, one frame from the values |
 | `mt_ring_state.js` | what the Ring decides: slide-out panel, glows and their flash limit, badge, lap timer |
 | `mt_ring_geom.js`, `mt_ring_looks.js`, `mt_ring_shaders.js`, `mt_ring_sheets.js` | the Ring's measures, what of it the driver chooses, effect shaders and static art |
 | `mt_meridian.js`, `mer_*.js`, `mer_art/` | Horizon: Meridian's own code, its settings and supervisor side |
-| `mt_glass.js`, `mt_glass_state.js`, `mt_glass_geom.js`, `mt_glass_shaders.js`, `mt_glass_cover.js`, `mt_glass_colors.js`, `mt_glass_art.js` | Glass Wing: its layers and art, what its cards and pages say, its measures and shaders, the colors of a cover and of the wings, and the painted parts that never change (baked by `tools/bake_glass.js`: the car reads a picture instead of working out blurs). The song and the next turn come from Horizon's reader (`mt_meridian.js` `lend()`) |
-| `mt_apex.js`, `mt_apex_state.js`, `mt_apex_geom.js`, `mt_apex_shaders.js` | Apex: its layers and sheets, what its rows and pages say, its measures and shaders. It borrows the Glass Wing's signals, pages (`Pages`), badge and cover colors |
+| `mt_apex.js`, `mt_apex_state.js`, `mt_apex_geom.js`, `mt_apex_shaders.js` | Apex: its layers and sheets, what its rows and pages say, its measures and shaders. The signals, pages (`Pages`), badge and turn are in `mt_shared.js`, a cover's colors in `mt_cover.js`, Boomerang's gauges in `mt_gauges.js` |
 | `mt_vista.js`, `mt_vista_state.js`, `mt_vista_geom.js`, `mt_vista_shaders.js`, `mt_vista_art.js` | Vista: its layers, sheets and the painted dusk; its choices, pages and warnings; its measures and the map's places; its shaders; the car from above (baked by `tools/bake_vista.js` from `tools/vista/car.svg`). It borrows Apex's signals and the Glass Wing's pages, badge and cover colors |
-| `mt_brackets.js`, `mt_brackets_state.js`, `mt_brackets_geom.js`, `mt_brackets_shaders.js` | Brackets: its layers and sheets; its choices, gauges and what goes where so that nothing shows twice; its measures; its shaders. It borrows Vista's signals and car |
 | `mt_boomerang.js`, `mt_boomerang_state.js`, `mt_boomerang_geom.js`, `mt_boomerang_shaders.js` | Boomerang: its layers and sheets; its choices, the BC button's steps; its measures; its shaders |
 | `mt_redline.js` | the redline setting: where the yellow line, the red and the fuel cut's mark are, for every design |
 | `mt_power.js` | plug-in hybrid or petrol: the choice, and which gauge takes an electric one's place |
@@ -49,7 +47,7 @@
 | `mt_smooth.js` | the needle's spring |
 | `mt_format.js` | how each readout is written (speed, clock, dashes) |
 | `mt_sim.js` | the deterministic drive model (demo and emulator) |
-| `mt_probe.js` | Diagnostics → Car signals: reads the head unit's own interface list for names that may carry the speed limit (read-only) |
+| `mt_probe.js` | System → Speed limit signals, Drive signals: reads the head unit's own interface list for names that may carry the speed limit (read-only) |
 | `mt_emufeed.js` | emulator only, loaded only when `MTRACK_EMU_FEED` is set |
 | `cluster_render_client.js` | cluster-render's own Node client (vendored, unmodified, MPL-2.0) |
 
@@ -66,9 +64,6 @@
 44 layers (of 64 per client; 45 with the parked test pattern), 4 assets (the font atlas and 3 sheets), 4 shaders. An rpm change
 costs one uniform message. The phone's map is hosted from these layers (`host` into `panel`), at 1088 × 480, cropped to the slot.
 
-**Glass Wing** has 54 layers: a ground, the center panel, the two wings (one shader, the right folded onto the left; translucent, so
-the hosted map shows through their tips) and 50 text layers. Its sheets are drawn again when the cards change.
-
 **Apex** has 55 layers: a ground, the tachometer (one shader, one sheet for numerals and ticks), the center (one shader for its six pages), five small
 ones, and 47 text layers. Of its sheets only the rows' labels change with the settings (`artKeys`), so another row draws and sends 126 kB, not everything.
 The power flow's moving dashes are one uniform (`Engine._flow`): the rest of the view is not made again. The acceleration (`mt_signals.LATER`) is
@@ -78,10 +73,6 @@ subscribed only once a row shows it, because the car sends it many times a secon
 onto the left), the arch, the speed limit's sign, the next turn with the pager, the pills, and 48 text layers. It asks for the phone's map in the size
 `luma/wide` (Horizon's), so it uses the newer client; `MeridianCore.lend().wide` says when the large picture is there, and the map moves to the place made
 for it. The right wing can show another row than the chosen one (a warning), so its view is made before its sheet is drawn.
-
-**Brackets** has 63 layers: a ground (on the map's page four strips round the map instead, so that nothing is drawn over it), the center, the two brackets (one shader,
-mirrored), a group of gauges at each side, the speed limit's sign (two places), the pager, the boxes, and 49 text layers. Rpm and speed are one uniform each. The six shapes
-are in the one shader (`u_boom`, `u_look`; the forged one's three edges are curves over y, `FORGED`); what stands beside them has its place in `PLACES`.
 
 **Hybrid or petrol:** a design asks its settings reader for `_petrol` (`Engine.petrol()`), and the engine leaves the electric values out of a petrol car's
 snapshot. `_electric` is the app's own note that the car has sent an electric value; like `_merCruise` it has no row.

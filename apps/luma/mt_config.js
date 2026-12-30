@@ -93,7 +93,7 @@ const RENDERER = {
 };
 
 /**
- * What Glass Wing, Apex and Vista leave open at the bottom: BMW's gear letter and, left of it, the driving mode in up to two lines ("COMFORT /
+ * What Apex, Vista and Boomerang leave open at the bottom: BMW's gear letter and, left of it, the driving mode in up to two lines ("COMFORT /
  * BATTERY C."). Its upper line begins at y 657 (530e photos, December 2026), above the strip itself; and over that, from y 648 to 653, runs a
  * bright line of BMW's cluster, which must stay covered: a piece of it stood over the driving mode.
  */

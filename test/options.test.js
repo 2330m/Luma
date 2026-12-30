@@ -37,37 +37,39 @@ const values = (s) => (s.type === 'bool' ? [true, false] : s.type === 'choice' ?
 const SHARED = ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal'];
 /** What has to be so before a choice can be seen at all. */
 const NEEDS = {
-    glassCenter: { map: true }, apexCenter: { map: true }, vistaCenter: { map: true }, brkCenter: { map: true }, brkTrackL: { brkCenter: 'track', map: true }, brkTrackR: { brkCenter: 'track', map: true }, brkCover: { brkCenter: 'media' }, glassCover: { glassCenter: 'media' }, apexCover: { apexCenter: 'media' }, apexFlipG: { apexR1: 'gforce' }, vistaCover: { vistaCenter: 'media' }, vistaMap: { vistaCenter: 'map', map: true }, vistaTurn: { vistaCenter: 'map', map: true }, vistaSharp: { vistaCenter: 'map', map: true },
+    apexCenter: { map: true }, vistaCenter: { map: true }, apexCover: { apexCenter: 'media' }, apexFlipG: { apexR1: 'gforce' }, vistaCover: { vistaCenter: 'media' }, vistaMap: { vistaCenter: 'map', map: true }, vistaTurn: { vistaCenter: 'map', map: true }, vistaSharp: { vistaCenter: 'map', map: true },
     bmrL: { map: true }, bmrR: { map: true }, bmrL1: { bmrL: 'scales' }, bmrL2: { bmrL: 'scales' }, bmrFlipG: { bmrR: 'g' },
-    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, brkSport: { mode: 'sport' }, ringGreen: { rpm: 5800 },
+    apexSport: { mode: 'sport' }, vistaSport: { mode: 'sport' }, ringGreen: { rpm: 5800 },
 };
 
 module.exports = {
-    'Ring, Glass Wing, Apex, Vista, Brackets, Boomerang: every option of every setting registers at once, also with a low tire'() {
+    'Ring, Apex, Vista, Boomerang: every option of every setting registers at once, also with a low tire'() {
         const dead = [];
-        [['mtrack', /^ring/], ['glass', /^glass/], ['apex', /^apex/], ['vista', /^vista/], ['brackets', /^brk/], ['boomerang', /^bmr/]].forEach((d) => app.settings.filter((s) => d[1].test(s.key) || SHARED.indexOf(s.key) >= 0 || s.key === 'powertrain').forEach((s) => {
+        [['mtrack', /^ring/], ['apex', /^apex/], ['vista', /^vista/], ['boomerang', /^bmr/]].forEach((d) => app.settings.filter((s) => d[1].test(s.key) || SHARED.indexOf(s.key) >= 0 || s.key === 'powertrain').forEach((s) => {
             const need = Object.assign({}, NEEDS[s.key]), mode = need.mode, rpm = need.rpm; delete need.mode; delete need.rpm;
             const e = engine(Object.assign({ modeComfort: d[0], modeSport: d[0], nightDim: 'on' }, need), mode, rpm), seen = {};
             values(s).forEach((x) => { const g = e.choose(s.key, x); if (seen[g] !== undefined) dead.push(d[0] + ' ' + s.key + ': ' + x + ' looks like ' + seen[g]); seen[g] = x; }); e.end();
         }));
         // the same on purpose: automatic is one of the two; the light sensor in the dark is always; 1 % of 68 mph and an eighth of a tank round; on the map no turn is no turn
         // with nothing electric chosen a petrol car's looks the same
-        assert.deepStrictEqual(dead.filter((x) => !/^boomerang powertrain: petrol| powertrain: hybrid looks like auto$| nightDim: on looks like auto$| speedCal: (2|5) looks | apex tankLitres|^apex tankLitres|vistaTurn: off looks like pages$/.test(x)), []);
+        assert.deepStrictEqual(dead.filter((x) => !/^boomerang bmrOn|^boomerang powertrain: petrol| powertrain: hybrid looks like auto$| nightDim: on looks like auto$| speedCal: (2|5) looks | apex tankLitres|^apex tankLitres|vistaTurn: off looks like pages$/.test(x)), []);
     },
     'two places that must differ: the new choice always counts, and the other place gets what this one had'() {
         const pair = (d, a, b, x, more) => { const e = engine(Object.assign({ modeComfort: d, modeSport: d }, more)), was = [e.v[a], e.v[b]]; e.choose(b, x); const now = [e.v[a], e.v[b]]; e.end(); return [was, now]; };
         assert.deepStrictEqual(pair('boomerang', 'bmrL', 'bmrR', 'tires'), [['tires', 'scales'], ['scales', 'tires']]); assert.deepStrictEqual(pair('boomerang', 'bmrL', 'bmrR', 'g'), [['tires', 'scales'], ['tires', 'g']]);
-        assert.deepStrictEqual(pair('boomerang', 'bmrR1', 'bmrR2', 'coolant'), [['coolant', 'boost'], ['boost', 'coolant']]); assert.deepStrictEqual(pair('brackets', 'brkLowL', 'brkLowR', 'range'), [['range', 'trip'], ['trip', 'range']]);
-        assert.deepStrictEqual(pair('brackets', 'brkTrackL', 'brkTrackR', 'map', { brkCenter: 'track', brkTrackL: 'map', map: true }), [['map', 'tires'], ['bars', 'map']], 'the left one has no tires: its first choice');
+        assert.deepStrictEqual(pair('boomerang', 'bmrR1', 'bmrR2', 'coolant'), [['coolant', 'boost'], ['boost', 'coolant']]);
     },
     'the BC button: every page and every widget has its turn in every design, right, left, both or the designs themselves'() {
         const cycle = (set, look, n) => { const e = engine(Object.assign({ map: true, bcMode: 'mtrack' }, set)), seen = {}; for (let i = 0; i < n; i++) { e.eng.simulateBc(); e.run(30); seen[look(e.eng)] = 1; } const errors = e.eng.guard.count(); e.end(); assert.strictEqual(errors, 0); return Object.keys(seen).sort(); };
-        const st = require(A + 'mt_glass_state'), lists = { glass: st.CENTER_WIDGETS, apex: require(A + 'mt_apex_state').CENTERS, vista: require(A + 'mt_vista_state').CENTERS, brackets: require(A + 'mt_brackets_state').CENTERS, boomerang: require(A + 'mt_boomerang_state').WIDGETS.filter((w) => w !== 'none') };
-        Object.keys(lists).forEach((d) => { const first = { glass: 'glassCenter', apex: 'apexCenter', vista: 'vistaCenter', brackets: 'brkCenter', boomerang: 'bmrR' }[d]; byKey[first].options.map((o) => o[0]).filter((x) => x !== 'none').forEach((f) => assert.deepStrictEqual(cycle({ modeComfort: d, [first]: f }, (e) => e[d].shown, lists[d].length), lists[d].slice().sort(), d + ' from ' + f)); });
+        const lists = { apex: require(A + 'mt_apex_state').CENTERS, vista: require(A + 'mt_vista_state').CENTERS, boomerang: require(A + 'mt_boomerang_state').WIDGETS.filter((w) => w !== 'none') };
+        Object.keys(lists).forEach((d) => { const first = { apex: 'apexCenter', vista: 'vistaCenter', boomerang: 'bmrR' }[d]; byKey[first].options.map((o) => o[0]).filter((x) => x !== 'none').forEach((f) => assert.deepStrictEqual(cycle({ modeComfort: d, [first]: f }, (e) => e[d].shown, lists[d].length), lists[d].slice().sort(), d + ' from ' + f)); });
         assert.deepStrictEqual(cycle({ modeComfort: 'mtrack' }, (e) => e.ring.panel.shown, 3), ['map', 'off', 'trip']);
-        [['mtrack', 'ringLT'], ['glass', 'glassLT'], ['apex', 'apexR1'], ['vista', 'vistaLeft'], ['brackets', 'brkBar1'], ['boomerang', 'bmrL']].forEach((x) => { const all = byKey[x[1]].options.map((o) => o[0]).filter((q) => q !== 'none').sort(); assert.deepStrictEqual(cycle({ modeComfort: x[0], bcMode: 'left' }, (e) => e.get(x[1]), all.length), all, x[1]); });
+        [['mtrack', 'ringLT'], ['apex', 'apexR1'], ['vista', 'vistaLeft'], ['boomerang', 'bmrL']].forEach((x) => { const all = byKey[x[1]].options.map((o) => o[0]).filter((q) => q !== 'none').sort(); assert.deepStrictEqual(cycle({ modeComfort: x[0], bcMode: 'left' }, (e) => e.get(x[1]), all.length), all, x[1]); });
+        // Boomerang's widgets that are switched off are passed over, at the right and at the left; with one left it stays, with none nothing breaks
+        const off = { bmrOnG: false, bmrOnSetup: false, bmrOnValues: false, bmrOnMap: false }; assert.deepStrictEqual(cycle(Object.assign({ modeComfort: 'boomerang' }, off), (e) => e.boomerang.shown, 9), ['media', 'scales', 'tires', 'trip']); assert.deepStrictEqual(cycle(Object.assign({ modeComfort: 'boomerang', bcMode: 'left' }, off), (e) => e.get('bmrL'), 9), ['media', 'scales', 'tires', 'trip']);
+        const most = Object.assign({ modeComfort: 'boomerang', bmrOnTires: false, bmrOnTrip: false, bmrOnMedia: false }, off); assert.deepStrictEqual(cycle(most, (e) => e.boomerang.shown, 4), ['scales']); ['mtrack', 'left', 'both'].forEach((bcMode) => assert.deepStrictEqual(cycle(Object.assign({}, most, { bmrOnScales: false, bcMode }), (e) => e.boomerang.shown, 4), ['none']));
         assert.strictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'both' }, (e) => e.get('bmrL') + ' ' + e.boomerang.shown, 4).length, 4);
-        assert.deepStrictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'theme' }, (e) => e.design, 6), ['apex', 'boomerang', 'brackets', 'glass', 'mtrack', 'vista']); assert.deepStrictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'off' }, (e) => e.boomerang.shown, 4), ['scales']);
+        assert.deepStrictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'theme' }, (e) => e.design, 6), ['apex', 'boomerang', 'mtrack', 'vista']); assert.deepStrictEqual(cycle({ modeComfort: 'boomerang', bcMode: 'off' }, (e) => e.boomerang.shown, 4), ['scales']);
     },
     'Horizon: every one of its settings reaches it'() {
         const v = {}, get = reader((k) => v[k]), all = ['unit_speed', 'unit_distance', 'unit_temp', 'unit_fuel', 'speed', 'clock', 'map', 'map_size', 'turns', 'cold', 'messages', 'accent', 'show_limit', 'show_range', 'show_use', 'show_temps', 'show_outside', 'show_mileage', 'show_electric', 'show_song', 'show_sum', 'welcome', 'tank_l'];

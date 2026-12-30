@@ -1,11 +1,11 @@
 'use strict';
 /**
- * mt_fonts.js - the distance-field faces of the Ring and the Glass Wing (tools/bake_font.py): measuring, layout, and the glyph table
+ * mt_fonts.js - the distance-field faces of the designs (tools/bake_font.py): measuring, layout, and the glyph table
  * in cluster-render's font format. Node 8.
  *
  *   const F = require('./mt_fonts');
  *   F.ring                       Inter SemiBold, tabular figures: { name, size, line, ascent, capHeight, sdf, w, h, glyphs, kerning, pixels() }
- *   F.bold, F.regular            the Glass Wing's: Inter Bold and Regular
+ *   F.bold, F.regular            Apex's and Vista's: Inter Bold and Regular
  *   F.wide, F.narrow, F.narrowlight   Boomerang's: Saira ExtraBold at its widest, Barlow Semi Condensed Bold and Medium
  *   F.width(face, str, capPx, spacing)        the string's width in px when its capitals are capPx tall
  *   F.textBox(face, capPx, baseline)          { size, top }: a text layer's size (line height) and rect top
@@ -31,7 +31,7 @@ function prepare(f) {
     return f;
 }
 const ring = prepare(require('./mt_font_ring'));
-/** The Glass Wing's faces, read only when it is first used: Inter Bold and Regular. */
+/** Read only when first used: Inter Bold and Regular. */
 const later = {};
 const face = (name, load) => () => later[name] || (later[name] = prepare(load()));
 

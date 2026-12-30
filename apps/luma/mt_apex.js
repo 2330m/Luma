@@ -13,8 +13,8 @@ const Fm = require('./mt_format');
 const G = require('./mt_apex_geom');
 const SH = require('./mt_apex_shaders');
 const St = require('./mt_apex_state');
-const Gs = require('./mt_glass_state');
-const Cv = require('./mt_glass_cover');
+const Gs = require('./mt_shared');
+const Cv = require('./mt_cover');
 const jpeg = require('./mer_jpeg');
 const { Sheet } = require('./mt_raster');
 

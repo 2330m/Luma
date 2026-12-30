@@ -13,9 +13,9 @@ it should, and never shows numbers it does not have.
   shows is always visible.
 - **BMW's parking-brake light** (the red (P) at the top right) is always left uncovered, in a window of its own. AUTO H
   beside it has a window too (*Ring → BMW's AUTO H* can close that one, never the (P)'s).
-- **BMW's recognized speed-limit sign and LIM ASSIST do not show under the Ring, the Glass Wing, Apex, Vista, Brackets or Boomerang** (it covers their places and says nothing in
+- **BMW's recognized speed-limit sign and LIM ASSIST do not show under the Ring, Apex, Vista or Boomerang** (it covers their places and says nothing in
   their stead). Horizon shows the limit it reads from the car.
-- **Diagnostics → Car signals** only reads a file on the head unit (its list of interfaces). It subscribes to nothing.
+- **System → Speed limit signals, Drive signals** only reads a file on the head unit (its list of interfaces). It subscribes to nothing.
 - **Nothing is written to the car.** Every signal is a read-only subscription or getter. There is no coding, no
   UDS (diagnostic) request, and no change to firmware or to other apps' configuration.
 
@@ -25,7 +25,7 @@ It checks every 33 ms while showing (4 times a second otherwise). The first cond
 every layer in the same tick: cluster-render flushes a target's changes together, so the theme goes whole. After
 the conditions all hold again, it waits 1 s before showing.
 
-| Reason (as shown on Home / Diagnostics) | Condition | Can it be switched off? |
+| Reason (as shown on Home / System) | Condition | Can it be switched off? |
 |---|---|---|
 | Luma is switched off | Home → Luma OFF. The renderer connection closes and cluster-render drops every layer at once | it is the switch |
 | Off: the DISABLE file is in the app's data folder | a file named `DISABLE` exists (checked every second; a failed check counts as found) | no |
@@ -47,7 +47,7 @@ Speed and rpm are notified by the car only when they change. When no notificatio
 asks the car (the getter, one request at a time, backing off after failures). A speed that stops completely is
 therefore released, not frozen on screen.
 
-**The Ring, the Glass Wing, Apex, Vista, Brackets, Boomerang and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). When the speed falls silent on the road, Horizon asks the car, but believes an unchanged answer for 5 s at most after the last number the car sent by itself: a sensor that stopped must not leave an old speed standing. The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
+**The Ring, Apex, Vista, Boomerang and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). When the speed falls silent on the road, Horizon asks the car, but believes an unchanged answer for 5 s at most after the last number the car sent by itself: a sensor that stopped must not leave an old speed standing. The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
 to its own place when BMW's cluster returns. Slid aside, the ring stays clear of BMW's gear letter, and nothing in it flashes
 more than twice a second.
 
@@ -63,7 +63,7 @@ more than twice a second.
   0,0,0,0: transparent, not a colour drawn added on top.) A G01's
   KOMBI was seen not to play renderer animations (adam_shiftlights, adam_mtrack). On such a car the own value 1
   keeps the theme drawn, so it never goes blank by mistake, and only a crash or exit removes it. Whether this
-  car's KOMBI plays them is a car check (VERIFICATION.md). Setting: Diagnostics → Renderer watchdog.
+  car's KOMBI plays them is a car check (VERIFICATION.md). Setting: System → Safety → Renderer watchdog.
 - **cluster-render dies:** the KOMBI drops its content within about 10 s (its per-client watchdog), and the
   service restarts. Luma reconnects, rebuilds and checks every guard again before showing.
 

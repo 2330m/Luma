@@ -1,8 +1,8 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for BMW iDrive 7 with seven designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Glass Wing: speed and gear on two smoked-glass wings with four cards of your choice, and the phone's map, tires, trip or song between them. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Brackets: speed and revs on two heavy brackets with teeth that light up, between them the car, the phone's map, the song or the tires, and four gauges of your choice. Boomerang, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.11.2",
+  "description": "A digital cluster for BMW iDrive 7 with five designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Boomerang, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "version": "2.12.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -10,7 +10,7 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit sieben Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Glass Wing: Tempo und Gang auf zwei Glasflügeln mit vier wählbaren Karten, dazwischen Karte, Reifen, Fahrt oder Musik. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Brackets: Tempo und Drehzahl auf zwei kräftigen Bögen mit leuchtenden Zähnen, dazwischen Auto, Karte, Musik oder Reifen, dazu vier wählbare Anzeigen. Boomerang, das schlichte: zwei Klammern, die sich mit der Drehzahl füllen, Gang und Geschwindigkeit dazwischen, je Seite eine Anzeige Ihrer Wahl und in jeder unteren Ecke ein Instrument. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit fünf Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Boomerang, das schlichte: zwei Klammern, die sich mit der Drehzahl füllen, Gang und Geschwindigkeit dazwischen, je Seite eine Anzeige Ihrer Wahl und in jeder unteren Ecke ein Instrument. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
     }
   },
   "signals": {
@@ -77,7 +77,7 @@
       "VehicleCondition": "s"
     },
     "de.bmw.body.DoorsWindowsRoofMirrors": {
-      "_optional": "Horizon and Brackets designs: a sign for an open door, tailgate or hood",
+      "_optional": "Horizon design: a sign for an open door, tailgate or hood",
       "CentralLockingSystemAndPanelStatus": "s"
     },
     "org.genivi.am.commandinterface.CommandControl": {
@@ -185,6 +185,10 @@
       ]
     }
   ],
+  "config": {
+    "target": "panel"
+  },
+  "license": "GPL-3.0-or-later",
   "settings": [
     {
       "key": "enabled",
@@ -213,20 +217,12 @@
           "Ring"
         ],
         [
-          "glass",
-          "Glass Wing"
-        ],
-        [
           "apex",
           "Apex"
         ],
         [
           "vista",
           "Vista"
-        ],
-        [
-          "brackets",
-          "Brackets"
         ],
         [
           "boomerang",
@@ -259,20 +255,12 @@
           "Ring"
         ],
         [
-          "glass",
-          "Glass Wing"
-        ],
-        [
           "apex",
           "Apex"
         ],
         [
           "vista",
           "Vista"
-        ],
-        [
-          "brackets",
-          "Brackets"
         ],
         [
           "boomerang",
@@ -299,20 +287,12 @@
           "Ring"
         ],
         [
-          "glass",
-          "Glass Wing"
-        ],
-        [
           "apex",
           "Apex"
         ],
         [
           "vista",
           "Vista"
-        ],
-        [
-          "brackets",
-          "Brackets"
         ],
         [
           "boomerang",
@@ -339,20 +319,12 @@
           "Ring"
         ],
         [
-          "glass",
-          "Glass Wing"
-        ],
-        [
           "apex",
           "Apex"
         ],
         [
           "vista",
           "Vista"
-        ],
-        [
-          "brackets",
-          "Brackets"
         ],
         [
           "boomerang",
@@ -379,20 +351,12 @@
           "Ring"
         ],
         [
-          "glass",
-          "Glass Wing"
-        ],
-        [
           "apex",
           "Apex"
         ],
         [
           "vista",
           "Vista"
-        ],
-        [
-          "brackets",
-          "Brackets"
         ],
         [
           "boomerang",
@@ -419,20 +383,12 @@
           "Ring"
         ],
         [
-          "glass",
-          "Glass Wing"
-        ],
-        [
           "apex",
           "Apex"
         ],
         [
           "vista",
           "Vista"
-        ],
-        [
-          "brackets",
-          "Brackets"
         ],
         [
           "boomerang",
@@ -459,20 +415,12 @@
           "Ring"
         ],
         [
-          "glass",
-          "Glass Wing"
-        ],
-        [
           "apex",
           "Apex"
         ],
         [
           "vista",
           "Vista"
-        ],
-        [
-          "brackets",
-          "Brackets"
         ],
         [
           "boomerang",
@@ -499,20 +447,12 @@
           "Ring"
         ],
         [
-          "glass",
-          "Glass Wing"
-        ],
-        [
           "apex",
           "Apex"
         ],
         [
           "vista",
           "Vista"
-        ],
-        [
-          "brackets",
-          "Brackets"
         ],
         [
           "boomerang",
@@ -539,20 +479,12 @@
           "Ring"
         ],
         [
-          "glass",
-          "Glass Wing"
-        ],
-        [
           "apex",
           "Apex"
         ],
         [
           "vista",
           "Vista"
-        ],
-        [
-          "brackets",
-          "Brackets"
         ],
         [
           "boomerang",
@@ -1057,342 +989,6 @@
         30
       ],
       "unit": "s"
-    },
-    {
-      "key": "glassCenter",
-      "label": "Glass Wing: center",
-      "type": "choice",
-      "default": "map",
-      "options": [
-        [
-          "map",
-          "Phone map (tires without one)"
-        ],
-        [
-          "tpms",
-          "Tires"
-        ],
-        [
-          "trip",
-          "This trip"
-        ],
-        [
-          "media",
-          "Song"
-        ]
-      ]
-    },
-    {
-      "key": "glassLT",
-      "label": "Glass Wing: left, upper card",
-      "type": "choice",
-      "default": "fuel",
-      "options": [
-        [
-          "fuel",
-          "Fuel and range"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "batt",
-          "Battery and electric range"
-        ],
-        [
-          "epower",
-          "Electric power"
-        ],
-        [
-          "oil",
-          "Oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "trip",
-          "Trip"
-        ],
-        [
-          "ambient",
-          "Outside temperature"
-        ],
-        [
-          "tpms",
-          "Tires"
-        ],
-        [
-          "media",
-          "Song"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
-    },
-    {
-      "key": "glassLB",
-      "label": "Glass Wing: left, lower card",
-      "type": "choice",
-      "default": "boost",
-      "options": [
-        [
-          "fuel",
-          "Fuel and range"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "batt",
-          "Battery and electric range"
-        ],
-        [
-          "epower",
-          "Electric power"
-        ],
-        [
-          "oil",
-          "Oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "trip",
-          "Trip"
-        ],
-        [
-          "ambient",
-          "Outside temperature"
-        ],
-        [
-          "tpms",
-          "Tires"
-        ],
-        [
-          "media",
-          "Song"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
-    },
-    {
-      "key": "glassRT",
-      "label": "Glass Wing: right, upper card",
-      "type": "choice",
-      "default": "batt",
-      "options": [
-        [
-          "fuel",
-          "Fuel and range"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "batt",
-          "Battery and electric range"
-        ],
-        [
-          "epower",
-          "Electric power"
-        ],
-        [
-          "oil",
-          "Oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "trip",
-          "Trip"
-        ],
-        [
-          "ambient",
-          "Outside temperature"
-        ],
-        [
-          "tpms",
-          "Tires"
-        ],
-        [
-          "media",
-          "Song"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
-    },
-    {
-      "key": "glassRB",
-      "label": "Glass Wing: right, lower card",
-      "type": "choice",
-      "default": "epower",
-      "options": [
-        [
-          "fuel",
-          "Fuel and range"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "batt",
-          "Battery and electric range"
-        ],
-        [
-          "epower",
-          "Electric power"
-        ],
-        [
-          "oil",
-          "Oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "trip",
-          "Trip"
-        ],
-        [
-          "ambient",
-          "Outside temperature"
-        ],
-        [
-          "tpms",
-          "Tires"
-        ],
-        [
-          "media",
-          "Song"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
-    },
-    {
-      "key": "glassSub",
-      "label": "Glass Wing: under the speed",
-      "type": "choice",
-      "default": "oil",
-      "options": [
-        [
-          "oil",
-          "Oil temperature"
-        ],
-        [
-          "coolant",
-          "Coolant temperature"
-        ],
-        [
-          "none",
-          "Nothing"
-        ]
-      ]
-    },
-    {
-      "key": "glassColorL",
-      "label": "Glass Wing: left wing color",
-      "type": "choice",
-      "default": "sapphire",
-      "options": [
-        [
-          "sapphire",
-          "Sapphire (blue)"
-        ],
-        [
-          "crimson",
-          "Crimson (red)"
-        ],
-        [
-          "emerald",
-          "Emerald (green)"
-        ],
-        [
-          "violet",
-          "Violet"
-        ],
-        [
-          "ice",
-          "Ice (cyan)"
-        ],
-        [
-          "amber",
-          "Amber"
-        ],
-        [
-          "graphite",
-          "Graphite (silver)"
-        ]
-      ]
-    },
-    {
-      "key": "glassColorR",
-      "label": "Glass Wing: right wing color",
-      "type": "choice",
-      "default": "crimson",
-      "options": [
-        [
-          "sapphire",
-          "Sapphire (blue)"
-        ],
-        [
-          "crimson",
-          "Crimson (red)"
-        ],
-        [
-          "emerald",
-          "Emerald (green)"
-        ],
-        [
-          "violet",
-          "Violet"
-        ],
-        [
-          "ice",
-          "Ice (cyan)"
-        ],
-        [
-          "amber",
-          "Amber"
-        ],
-        [
-          "graphite",
-          "Graphite (silver)"
-        ]
-      ]
-    },
-    {
-      "key": "glassCover",
-      "label": "Glass Wing: colors from the album cover",
-      "type": "bool",
-      "default": true
-    },
-    {
-      "key": "glassBadge",
-      "label": "Glass Wing: driving mode badge",
-      "type": "bool",
-      "default": true
     },
     {
       "key": "apexCenter",
@@ -2258,360 +1854,50 @@
       "default": true
     },
     {
-      "key": "brkCenter",
-      "label": "Brackets: center",
-      "type": "choice",
-      "default": "vehicle",
-      "options": [
-        [
-          "vehicle",
-          "The car"
-        ],
-        [
-          "map",
-          "Phone map (tires without one)"
-        ],
-        [
-          "media",
-          "Song"
-        ],
-        [
-          "tpms",
-          "Tires"
-        ],
-        [
-          "track",
-          "Track: gear, speed, revs"
-        ]
-      ]
-    },
-    {
-      "key": "brkShape",
-      "label": "Brackets: shape",
-      "type": "choice",
-      "default": "forged",
-      "options": [
-        [
-          "forged",
-          "Forged, with wings"
-        ],
-        [
-          "carbon",
-          "Carbon"
-        ],
-        [
-          "curve",
-          "Curved, with chevrons"
-        ],
-        [
-          "plain",
-          "Curved, plain"
-        ],
-        [
-          "boom",
-          "Bent"
-        ],
-        [
-          "arc",
-          "Round, with teeth"
-        ]
-      ]
-    },
-    {
-      "key": "brkColor",
-      "label": "Brackets: color",
-      "type": "choice",
-      "default": "blue",
-      "options": [
-        [
-          "blue",
-          "Blue"
-        ],
-        [
-          "ice",
-          "Ice"
-        ],
-        [
-          "amber",
-          "Amber"
-        ],
-        [
-          "red",
-          "Red"
-        ],
-        [
-          "green",
-          "Green"
-        ],
-        [
-          "violet",
-          "Violet"
-        ]
-      ]
-    },
-    {
-      "key": "brkBar1",
-      "label": "Brackets: upper bar",
-      "type": "choice",
-      "default": "coolant",
-      "options": [
-        [
-          "coolant",
-          "Coolant"
-        ],
-        [
-          "oil",
-          "Oil"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "fuel",
-          "Fuel"
-        ],
-        [
-          "battery",
-          "Battery"
-        ],
-        [
-          "power",
-          "E-Power"
-        ]
-      ]
-    },
-    {
-      "key": "brkBar2",
-      "label": "Brackets: lower bar",
-      "type": "choice",
-      "default": "boost",
-      "options": [
-        [
-          "coolant",
-          "Coolant"
-        ],
-        [
-          "oil",
-          "Oil"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "fuel",
-          "Fuel"
-        ],
-        [
-          "battery",
-          "Battery"
-        ],
-        [
-          "power",
-          "E-Power"
-        ]
-      ]
-    },
-    {
-      "key": "brkCornerL",
-      "label": "Brackets: left corner",
-      "type": "choice",
-      "default": "fuel",
-      "options": [
-        [
-          "coolant",
-          "Coolant"
-        ],
-        [
-          "oil",
-          "Oil"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "fuel",
-          "Fuel"
-        ],
-        [
-          "battery",
-          "Battery"
-        ]
-      ]
-    },
-    {
-      "key": "brkCornerR",
-      "label": "Brackets: right corner",
-      "type": "choice",
-      "default": "oil",
-      "options": [
-        [
-          "coolant",
-          "Coolant"
-        ],
-        [
-          "oil",
-          "Oil"
-        ],
-        [
-          "boost",
-          "Boost"
-        ],
-        [
-          "fuel",
-          "Fuel"
-        ],
-        [
-          "battery",
-          "Battery"
-        ]
-      ]
-    },
-    {
-      "key": "brkLowL",
-      "label": "Brackets: left box",
-      "type": "choice",
-      "default": "range",
-      "options": [
-        [
-          "range",
-          "Range"
-        ],
-        [
-          "trip",
-          "This trip"
-        ],
-        [
-          "tires",
-          "Tires"
-        ],
-        [
-          "temps",
-          "Oil and coolant"
-        ]
-      ]
-    },
-    {
-      "key": "brkLowR",
-      "label": "Brackets: right box",
-      "type": "choice",
-      "default": "trip",
-      "options": [
-        [
-          "range",
-          "Range"
-        ],
-        [
-          "trip",
-          "This trip"
-        ],
-        [
-          "tires",
-          "Tires"
-        ],
-        [
-          "temps",
-          "Oil and coolant"
-        ]
-      ]
-    },
-    {
-      "key": "brkDial",
-      "label": "Brackets: right dial",
-      "type": "choice",
-      "default": "g",
-      "options": [
-        [
-          "g",
-          "G meter"
-        ],
-        [
-          "power",
-          "E-Power"
-        ]
-      ]
-    },
-    {
-      "key": "brkTrackL",
-      "label": "Brackets: track page, left",
-      "type": "choice",
-      "default": "bars",
-      "options": [
-        [
-          "bars",
-          "The two bars"
-        ],
-        [
-          "hybrid",
-          "Battery and E-Power"
-        ],
-        [
-          "eco",
-          "Trip and average"
-        ],
-        [
-          "map",
-          "Phone map"
-        ]
-      ]
-    },
-    {
-      "key": "brkTrackR",
-      "label": "Brackets: track page, right",
-      "type": "choice",
-      "default": "tires",
-      "options": [
-        [
-          "tires",
-          "Tires"
-        ],
-        [
-          "g",
-          "G meter"
-        ],
-        [
-          "values",
-          "Four more values"
-        ],
-        [
-          "power",
-          "E-Power"
-        ],
-        [
-          "map",
-          "Phone map"
-        ]
-      ]
-    },
-    {
-      "key": "brkFlipG",
-      "label": "Brackets: G meter mirrored",
-      "type": "bool",
-      "default": false
-    },
-    {
-      "key": "brkGlow",
-      "label": "Brackets: red glow at the foot",
+      "key": "bmrOnScales",
+      "label": "Boomerang: use Scales",
       "type": "bool",
       "default": true
     },
     {
-      "key": "brkSport",
-      "label": "Brackets: amber in Sport modes",
-      "type": "bool",
-      "default": false
-    },
-    {
-      "key": "brkLimit",
-      "label": "Brackets: speed limit",
+      "key": "bmrOnTires",
+      "label": "Boomerang: use Tires",
       "type": "bool",
       "default": true
     },
     {
-      "key": "brkCover",
-      "label": "Brackets: song page in the cover's colors",
+      "key": "bmrOnG",
+      "label": "Boomerang: use G meter",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bmrOnTrip",
+      "label": "Boomerang: use This trip",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bmrOnSetup",
+      "label": "Boomerang: use Drive setup",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bmrOnValues",
+      "label": "Boomerang: use Four more values",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bmrOnMedia",
+      "label": "Boomerang: use Song",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "bmrOnMap",
+      "label": "Boomerang: use Phone map",
       "type": "bool",
       "default": true
     },
@@ -3174,9 +2460,5 @@
       "type": "bool",
       "default": true
     }
-  ],
-  "config": {
-    "target": "panel"
-  },
-  "license": "GPL-3.0-or-later"
+  ]
 }

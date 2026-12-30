@@ -2,22 +2,20 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with seven designs, Ring, Glass Wing, Apex, Vista, Brackets, Boomerang and Horizon, chosen per driving mode.</b><br>
+<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with five designs, Ring, Apex, Vista, Boomerang and Horizon, chosen per driving mode.</b><br>
 An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a US 530e. Built on <a href="https://github.com/markwwd/BMW-Apps">M Track</a> by markwwd and <a href="https://github.com/Drake1804/meridian-cluster">Meridian</a> by Drake1804.</p>
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
 > **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.11.0 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
-## Six designs
+## Five designs
 
 Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
 
 - **Ring**, a white rev counter with the speed and gear inside. Default in SPORT INDIVIDUAL and SPORT+.
-- **Glass Wing**, speed and gear on two smoked-glass wings, the phone's map between them. Choose it for any mode: no mode has it by default.
 - **Apex**, a tachometer that climbs and then runs across the whole cluster, with seven rows of your choice. For any mode; by default none.
 - **Vista**, the phone's map, the song, the tires or the dusk over the whole width, between two wings of glass. For any mode; by default none.
-- **Brackets**, speed and revs on two heavy brackets of carbon and silver or lighter, the car or the phone's map between them. For any mode; by default none.
 - **Boomerang**, the simple one: two brackets that fill with the revs, gear and speed between them, a widget of your choice at each side. For any mode; by default none.
 - **Horizon**, the phone's map across the screen. Default in COMFORT, SPORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
@@ -27,7 +25,7 @@ One white 0 to 8 dial round a dark center, in mph, °F and psi, for a petrol plu
 
 - **The dial:** the red zone from 6,000 rpm, a white line at the 6,500 cut. From 5,600 to 5,999 it glows green (*Ring: green
   shift glow*); from 6,000 the red wedge pulses gently; at the cut the whole ring is red and pulses twice a second, never faster.
-- **The center:** speed, gear, a lap timer (started from the app's *Ring preview* page), and a badge: **EV** at a valid 0 rpm out
+- **The center:** speed, gear, a lap timer (started from *Themes > Ring*), and a badge: **EV** at a valid 0 rpm out
   of Park, **OIL TEMP HIGH** amber from 130 °C (266 °F) and red from 140 °C (284 °F), **COOLANT HOT** from 112 and 118 °C (234 and 244 °F).
 - **The wings:** coolant and fuel; oil temperature, the **hybrid battery's charge**, electric range and electric power.
 - **The BC button** slides the ring aside: the phone's live map when *Maps on cluster* has one, then Tires / This Trip, then
@@ -42,33 +40,11 @@ One white 0 to 8 dial round a dark center, in mph, °F and psi, for a petrol plu
 | **Black, with a red needle** | **Other gauges, gold bezel** |
 | ![Black](screenshots/17-ring-black.png) | ![Gauges](screenshots/18-ring-gauges.png) |
 
-**Yours to choose** (*Ring* on the center screen): what each of the four gauges shows (coolant, fuel, oil, battery, boost, nothing), what stands under
+**Yours to choose** (*Themes > Ring* on the center screen): what each of the four gauges shows (coolant, fuel, oil, battery, boost, nothing), what stands under
 the gear (lap timer, this trip, fuel range, nothing), the dial, the needle, the bezel, and whether the outside temperature, the clock and the
 electric range are there.
 
 Every emulator scenario is in [screenshots/REPORT.md](screenshots/REPORT.md).
-
-## Glass Wing
-
-![Glass Wing with the phone's map (a stand-in here)](screenshots/21-glass-map.png)
-
-- **The wings:** speed, with the oil or coolant temperature under it; gear, rpm and a badge with the driving mode the car reports
-  (HYBRID, ELECTRIC, SPORT, ...; a dash when it reports none). The bent scales outside run to 180 mph and 8,000 rpm. The right wing
-  glows green from 5,600 to 5,999 rpm and red at the 6,500 cut, its bright middle pulsing twice a second at most.
-- **Four cards** of your choice: fuel, boost, battery, electric power (in %: the car sends no kW), oil, coolant, trip, outside
-  temperature, tires, song, or nothing.
-- **Colors:** sapphire and crimson, or each wing in emerald, violet, ice, amber or graphite. The red zone, the shift lights and warnings stay
-  as they are. The driving mode badge and the colors from the album cover can be switched off.
-- **The center:** the phone's live map with the next turn and the arrival, or tires, trip or song. The BC button steps them. Without a
-  map it shows the tires. The song page takes its colors from the album cover; the wings keep their own colors.
-
-| On the battery, in HYBRID | The shift light |
-|---|---|
-| ![Hybrid](screenshots/28-glass-hybrid.png) | ![Green](screenshots/22-glass-shift-green.png) |
-| **The song, with its cover's colors** | **Trip** |
-| ![Song](screenshots/27-glass-cover.png) | ![Trip](screenshots/24-glass-trip.png) |
-| **Emerald and violet** | **Ice and graphite** |
-| ![Emerald and violet](screenshots/30-glass-emerald-violet.png) | ![Ice and graphite](screenshots/31-glass-ice-graphite.png) |
 
 ## Apex
 
@@ -122,53 +98,13 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 | **The clean view, violet** | **For a petrol car** |
 | ![Clean](screenshots/55-vista-clean.png) | ![Petrol](screenshots/56-vista-petrol.png) |
 
-## Brackets
-
-![Brackets with the car between them](screenshots/70-brackets-car.png)
-
-- **Six shapes:** forged, a silver spine with spikes on carbon and a wing of dark glass at each side (the default; a spike every 20 mph and 1,000 revs), carbon with silver notches, a strip of light and a fine scale (a notch every 10 mph and 500 revs), a lit curve with chevrons along the inner edge (one every 10 mph and 500 revs, lit as it is passed, no numerals), the same without them, boomerangs with numerals, or round with numerals and teeth that light up.
-- **Speed** to 160 mph on the left, **revs** to 7,000 on the right, red from 6,000 and a white line at the 6,500 cut.
-- **Five pages** on the BC button: the track page with the gear and the speed large in the middle, the revs on both sides with yellow and red shift marks, and the four tires with their temperatures; the car with four values that no gauge shows, the phone's map at its own size, the song in its cover's light, and the tires.
-- **An open door, trunk or hood** is named in red at the top and shown on the car, once BMW's own message has gone.
-- **Four gauges of your choice** (two bars, two corners): coolant, oil, boost, fuel, battery or electric power. **Two boxes** at the foot: ranges, this trip, tires or temperatures.
-- **At the right:** a g meter (rings at 0.4 and 0.8 g) or electric power; beside the map the song.
-- **Colors:** blue, ice, amber, red, green or violet; a red glow at the foot of the brackets, which you can switch off, and amber in SPORT modes if you want it.
-
-| The phone's map (a stand-in here) | The song |
-|---|---|
-| ![Map](screenshots/71-brackets-map.png) | ![Song](screenshots/72-brackets-song.png) |
-| **A low tire** | **SPORT, 6,200 rpm** |
-| ![Tires](screenshots/73-brackets-tires.png) | ![Sport](screenshots/74-brackets-sport.png) |
-| **Charging, violet, no red glow** | **For a petrol car, red** |
-| ![Charging](screenshots/75-brackets-power.png) | ![Petrol](screenshots/76-brackets-petrol.png) |
-
-**Two doors and the trunk open**
-
-![Open doors](screenshots/69-brackets-door.png)
-
-| The track page | At 6,300 revs | With other sides |
-|---|---|---|
-| ![Track](screenshots/66-brackets-track.png) | ![Shift](screenshots/65-brackets-shift.png) | ![Sides](screenshots/64-brackets-wings.png) |
-
-**Carbon**
-
-![Carbon](screenshots/67-brackets-carbon.png)
-
-**The curve with chevrons**
-
-![Chevrons](screenshots/68-brackets-chevrons.png)
-
-| Round, with teeth | Boomerang |
-|---|---|
-| ![Round](screenshots/77-brackets-round.png) | ![Boomerang](screenshots/78-brackets-boomerang.png) |
-
 ## Boomerang
 
 ![Boomerang: two scales, the tires, a gauge in each corner](screenshots/83-boomerang.png)
 
-Two brackets filled with the revs, the gear over the speed, one widget at each side, a gauge in each lower corner, and nothing else. The BC button changes the right widget, or what *Display > BC button controls* says. Its page has all
+Two brackets filled with the revs, the gear over the speed, one widget at each side, a gauge in each lower corner, and nothing else. The BC button changes the right widget, or what *Settings > BC button* says. Its page has all
 of it to choose: the widgets, the scales, the corners, the colors, revs or speed on the left bracket, gear or speed large. What BMW's own strip shows already (range, clock, outside
-temperature) is off, and comes with *Boomerang: top and foot*. Its widgets: scales, tires, G meter, trip computer, vehicle setup, four values, song, and the phone's map.
+temperature) is off, and comes with *Boomerang: top and foot*. Its widgets: scales, tires, G meter, trip computer, vehicle setup, four values, song, and the phone's map. Each has a switch: one that is off shows nowhere, and the BC button passes it over.
 
 ![The song on the whole wing](screenshots/85-boomerang-song.png)
 
@@ -176,7 +112,7 @@ temperature) is off, and comes with *Boomerang: top and foot*. Its widgets: scal
 
 ## The redline
 
-*Display > Redline* moves the red in every design, with the shift lights and the warnings, and a yellow line in the 500 rpm before it. 6,000 is the default (a 530e's B48 cuts its fuel at 6,500).
+*Settings > Car > Redline* moves the red in every design, with the shift lights and the warnings, and a yellow line in the 500 rpm before it. 6,000 is the default (a 530e's B48 cuts its fuel at 6,500).
 
 ## Horizon
 
@@ -186,7 +122,7 @@ temperature) is off, and comes with *Boomerang: top and foot*. Its widgets: scal
 
 Horizon shows the phone's map, speed with the limit and the next one, cruise control, revs with a limit while the oil is
 cold, range, fuel use, temperatures, the next turn with its lanes, the song with its cover, calls, tires and doors, the
-volume, and a welcome and goodbye light. Its accent color, what it leaves out, are under *Horizon* on the center screen, its units (US by default) under *Display*.
+volume, and a welcome and goodbye light. Its accent color, what it leaves out, are under *Themes > Horizon* on the center screen, its units (US by default) under *Settings > Units and clock*.
 The map needs [Maps on cluster](https://github.com/robertnisipeanu/idrive-apps), which the Store installs with Luma.
 
 *Horizon: phone map size* is *Large, smooth*: the phone's own picture, drawn larger. *Full width* asks for one with twice the pixels, which can lag.
@@ -201,16 +137,14 @@ Horizon is based on [Meridian](https://github.com/Drake1804/meridian-cluster) by
 
 ## Plug-in hybrid or petrol
 
-*Hybrid or petrol* (on every design's page and under *Display*) counts for all seven designs. **Automatic** shows the petrol variant until the car sends a
+*Hybrid or petrol* (*Settings > Car*) counts for all five designs. **Automatic** shows the petrol variant until the car sends a
 battery charge, an electric range or electric power that is not zero, and the hybrid one from then on, also after the next start. Or choose one yourself.
 
 | | Plug-in hybrid | Petrol |
 |---|---|---|
 | Ring | battery gauge, electric range and power, EV badge | another gauge (boost), nothing electric |
-| Glass Wing | battery and electric power cards | trip and coolant, or others that are not there yet |
 | Apex | battery, electric range and power rows, the power flow page | average mpg, outside, next turn; no power flow |
 | Vista | power and revs on one arch, two range bars | revs over the whole arch, one wide fuel bar |
-| Brackets | battery and electric power beside the car, electric range | outside, mileage, average speed and the tank |
 | Horizon | battery and electric range in place of the mileage | the mileage |
 
 The gauges, cards and rows you chose stay saved: switch back and they are there again.
@@ -221,7 +155,7 @@ The gauges, cards and rows you chose stay saved: switch back and they are there 
 
 ## Driving modes
 
-Each mode chooses Ring, Glass Wing, Apex, Vista, Brackets, Boomerang, Horizon or BMW's cluster:
+Each mode chooses Ring, Apex, Vista, Boomerang, Horizon or BMW's cluster:
 
 | ECO PRO | COMFORT | SPORT | SPORT INDIVIDUAL | SPORT+ | ADAPTIVE |
 |---|---|---|---|---|---|
@@ -242,14 +176,16 @@ not send and never invents values. It is read-only: no coding, no diagnostics, n
 
 <p align="center"><img src="screenshots/centre/home.png" width="100%" alt="Luma Home on the centre screen"></p>
 
-Home, Driving modes, Ring preview (a live miniature, the slide panel and the lap timer), Ring, Glass Wing, Apex, Vista, Brackets, Boomerang, Horizon, Display, Diagnostics
-(the decision and its reason, renderer state, every signal, a test pattern and a watchdog test for the car),
-and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's
-All settings list). Parked only: **Play demo** (a simulated drive in the Ring, the Glass Wing, Apex, Vista, Brackets or Boomerang, marked DEMO) and the **test pattern**.
+Five sections. **Home**: what shows, Luma on and off, and the theme of the driving mode you are in, a tap away. **Themes**: a picture of each; a tap opens its settings beside a live miniature.
+**Driving modes**: one table, a tap chooses. **Settings**: screen, car, BC button, units. **System**: the decision and its reason, the renderer's state, every signal, a test pattern and a watchdog
+test for the car, the safety settings, and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's All settings list). Parked only: **Play demo**
+(a simulated drive in the Ring, Apex, Vista or Boomerang, marked DEMO) and the **test pattern**.
 
-| Driving modes | Ring | Vista | Display |
-|---|---|---|---|
-| ![Modes](screenshots/centre/modes.png) | ![Ring](screenshots/centre/ring.png) | ![Vista](screenshots/centre/vista.png) | ![Display](screenshots/centre/display.png) |
+| Themes | Boomerang's widgets |
+|---|---|
+| ![Themes](screenshots/centre/themes.png) | ![Boomerang](screenshots/centre/boomerang.png) |
+| **Driving modes** | **Settings** |
+| ![Modes](screenshots/centre/modes.png) | ![Settings](screenshots/centre/settings.png) |
 
 ## Install
 
@@ -273,7 +209,7 @@ npm run build                                    # the Store's build, locally (i
 | [`emulator`](emulator) | stand-in cluster-render, simulated signals, the WebGL cluster page, scenario runner ([docs/EMULATOR.md](docs/EMULATOR.md)) |
 | [`test`](test) | dependency-free tests, Node 8 and current Node |
 | [`kit`](kit) | the MGU App Kit (MIT), vendored; `kit/tools/build.py` also packs `cluster-map-layouts.json` and names the app's license ([kit/NOTICE.md](kit/NOTICE.md)) |
-| [`tools`](tools) | `bake_font.py` (glyph atlases), `bake_glass.js` (the Glass Wing's painted parts, from `glass/design.html`), `luma_icon.py` (the icon), font sources |
+| [`tools`](tools) | `bake_font.py` (glyph atlases), `bake_vista.js` (Vista's car), `luma_icon.py` (the icon), font sources |
 | [`docs`](docs) | research, BC menu, safety, verification, install, emulator, architecture |
 | `mgu-repo.json` | how the Store builds the app (repo tree, the kit's `build.py`) |
 
