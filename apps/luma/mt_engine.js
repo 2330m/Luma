@@ -42,6 +42,7 @@ const { Telemetry } = require('./mt_telemetry');
 const { Spring } = require('./mt_smooth');
 const { DriveSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
+const { EngineBoost } = require('./mt_dme');
 const { Signals } = Sg;
 const { ClusterOut, prepare, ahead } = require('./mt_cluster');
 const { MeridianCore, MeridianOut, lettering } = require('./mt_meridian');
@@ -169,6 +170,7 @@ class Engine extends EventEmitter {
         if (this.killTimer) clearInterval(this.killTimer);
         this.timer = this.killTimer = null;
         if (this.sig) this.sig.stop();
+        if (this.dme) this.dme.stop();
         this.map.stop();
         if (this.out) this.out.stop();
         this.out = null; this._hudOff();
@@ -535,7 +537,7 @@ class Engine extends EventEmitter {
                 ['tyreP', 'tyreT', 'tyreTarget'].forEach((k) => this.sig.poll(k, now));
             }
         }
-        this._freshen(now);
+        this._freshen(now); this._askBoost(now);
         const s = this._state(now);
         if (this.design !== 'meridian') this.map.start(); else this.map.stop();     // Horizon asks for its own
         const d = this.decision = this.sup.decide(s, now);
@@ -628,6 +630,7 @@ class Engine extends EventEmitter {
         const t = this.tele.snapshot(), c = t.clock;
         ['speed', 'rpm'].forEach((k) => { if (t[k] === null && this._goodAt(k, now) !== null) t[k] = this.tele.last[k]; });
         if (this.fresh) Object.keys(Sg.FRESH).forEach((g) => { if (this.fresh.lost[g]) Sg.FRESH[g].keys.forEach((k) => { t[k] = null; }); });
+        if (t.boost === null && this.dme) t.boost = this.dme.value(now);
         if (c && num(c.at)) {
             const ms = ((c.h * 60 + c.m) * 60 + (c.s || 0)) * 1000 + Math.max(0, now - c.at);
             const min = Math.floor(ms / 60000) % 1440;
@@ -778,6 +781,24 @@ class Engine extends EventEmitter {
     /** The shift marks go dark in turn, under three times a second, from just below the cut on. */
     _shiftFlash(rpm, now) { return this.design === 'boomerang' && num(rpm) && rpm >= Rl.of(this.get).flash && Math.floor(now / 200) % 2 === 1; }
     /** Whether a g meter is on the cluster now: only then are its values asked for, many times a second. */
+    /** Whether a gauge that is on the panel or the head-up display now shows boost. */
+    _showsBoost() {
+        const h = Hud.configOf(this.get); if (this.hudOut && this.hudOut.shown && (h.a === 'boost' || h.b === 'boost')) return true;
+        if (!this.out || !this.out.shown) return false;
+        if (this.design === 'mtrack') return RingLooks.configOf(this.get).gauges.indexOf('boost') >= 0;
+        if (this.design === 'apex') return this.apexGet.rows.indexOf('boost') >= 0;
+        if (this.design === 'vista') return this.vistaGet.right === 'boost';
+        if (this.design !== 'boomerang') return false;
+        const c = BoomerangState.shownOf(this.get); return c.corners.indexOf('boost') >= 0 || c.left === 'values' || c.right === 'values' || (c.left === 'scales' && c.l.indexOf('boost') >= 0) || (c.right === 'scales' && c.r.indexOf('boost') >= 0);
+    }
+    /** Boost from the engine's unit (mt_dme.js), only if that is switched on, something shows it, the car itself sends none, and the car is awake. */
+    _askBoost(now) {
+        const on = this.get('dmeBoost') === true; if (!on && !this.dme) return;
+        if (!this.dme) this.dme = new EngineBoost({ source: this.source, log: this.log, now: this.now, link: this.dmeLink });
+        const T = C.TIMING, alive = ['speed', 'rpm'].every((k) => { const at = this._goodAt(k, now); return at !== null && now >= at && now - at <= T.speedStaleMs * 2; });
+        this.dme.tick(on && alive && !this.demo && !this.killed && this.get('enabled') !== false && (this.tele.get('boost') === null || (this.fresh && this.fresh.lost.boost === true)) && this._showsBoost(), now);
+    }
+
     _wantsG() {
         if (this.design === 'apex') return this.apexGet.rows.indexOf('gforce') >= 0;
         if (this.design === 'boomerang') { const c = BoomerangState.shownOf(this.get); if (c.left !== 'g' && c.right !== 'g') return false; if (this.sig) this.sig.want('g'); return true; }
@@ -938,7 +959,7 @@ class Engine extends EventEmitter {
                 available: this.bc.available(), lastAt: this.lastBc || null, peekLeft: this.peek.left(now) },
             hud: { on: this.get('hudOn') === true, why: this.hudWhy || 'Off', shown: !!(this.hudOut && this.hudOut.shown), errors: this.hudOut && this.hudOut.errors ? this.hudOut.errors.slice(-2) : [] },
             phoneMap: (this.map.playing ? 'the phone sends one' : 'none from Maps on cluster') + (this.map.playing && this.out && this.out.hostInfo ? ' \u00b7 window: ' + this.out.hostInfo() : '') + (this.mapWatch && this.mapWatch.why ? ' \u00b7 picture ' + this.mapWatch.why : ''),
-            boost: { n: this.boostRaw ? this.boostRaw.n : 0, raw: this.boostRaw ? this.boostRaw.raw : null, most: this.boostRaw ? this.boostRaw.most : null, unit: this.pressUnit || null },
+            boost: { n: this.boostRaw ? this.boostRaw.n : 0, raw: this.boostRaw ? this.boostRaw.raw : null, most: this.boostRaw ? this.boostRaw.most : null, unit: this.pressUnit || null, engine: this.get('dmeBoost') === true ? (this.dme ? this.dme.info() : 'engine unit: not asked now') : null },
             errors: this.guard.count(), tripped: this.guard.tripped(), killed: this.killed, killPath: this.killPath,
             pace: this.drivePace || (this.pace && this.pace.last) || null, budget: (this.out && this.out.budget) || null,
             msgRate: Math.round(rate), engine: this.tele.get('engine'),

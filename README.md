@@ -194,7 +194,9 @@ until you resume or change mode.
 BMW's warning lights stay above the theme, and the KOMBI takes the theme off for its own warnings. Luma gives
 way at once to each new Check Control message, to a missing speed (1 s) or rpm (1.5 s), to renderer errors or a
 quarantine, to its own errors, and to a `DISABLE` file in its data folder. It shows `--` for anything the car does
-not send and never invents values. It is read-only: no coding, no diagnostics, no firmware changes. Details:
+not send and never invents values. It is read-only: no coding, no firmware changes, and no diagnostic
+request as delivered. One setting, *Boost from the engine computer* (Settings > Car, off), reads the boost pressure from the engine's unit in a car that
+sends none; it can only read. Details:
 [docs/SAFETY.md](docs/SAFETY.md).
 
 ## The centre-screen app

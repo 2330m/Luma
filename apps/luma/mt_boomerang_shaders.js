@@ -291,7 +291,7 @@ if (u_song.y >= 0.0) { float y = p.y - ${f(N.y)}, x = p.x + ${f(N.w / 2)}, w = m
     } else if (u_mark.x > 0.5) {
         vec2 q = p - vec2(u_rect.x > 960.0 ? ${f(T.x[1])} : ${f(T.x[0])}, ${f(T.y)});
         acc = over(acc, ${rgb('#08090d')}, 0.86 * cov(box(q - ${v2(T.w / 2, T.h / 2)}, ${v2(T.w / 2, T.h / 2)}, 12.0)));
-        if (dot(u_mark.yz, u_mark.yz) > 0.5 && q.x < 56.0) acc = over(acc, vec3(1.0), cov(arrow((q - vec2(30.0, 34.0)) * 0.70, u_mark.yz) * 1.42));
+        if (dot(u_mark.yz, u_mark.yz) > 0.5 && q.x < 50.0) acc = over(acc, vec3(1.0), cov(arrow((q - vec2(27.0, 28.0)) * 0.78, u_mark.yz) * 1.28));
     }
     if (u_kind < 4.5 || u_kind > 6.5) acc = over(acc, (u_kind < 1.5 && p.x < -54.0 && dot(step(abs(vec3(p.y + 28.0) - u_rows), vec3(22.0)), u_mark.xyz) > 0.5) || u_kind > 7.5 && p.y > ${f(G.CELL.icon[1] - 8)} && p.x < ${f(G.CELL.icon[0] + 42)} ? ${rgb('#6fd0ee')} : ${rgb('#dcdcd9')}, texture2D(u_sheet, v_uv).r);
     ${OUT}

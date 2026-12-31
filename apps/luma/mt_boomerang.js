@@ -210,7 +210,7 @@ function build(input) {
     put('speed', mph, 960, sp[0], 'center', sp[1], Vs.tooFast(s) ? Bt.RED : dim(mph, TXT)); put('mph', 'mph', M.unit[0], first ? M.unit[1] : sp[0], 'right', 28, '#b0b0ad');
 
     /* the speed limit, as the car reads it */
-    const L = cfg.limit && s.limit && num(s.limit.value) ? s.limit : null, px = cfg.left === 'map' ? G.TURN.plate : G.PLATE.x;      // beside the map's turn card
+    const L = cfg.limit && cfg.left !== 'map' && s.limit && num(s.limit.value) ? s.limit : null, px = G.PLATE.x;      // never on the map: it would hide some of it
     U.sign = { u_bright: B1, u_kind: [L ? (L.us ? 1 : 2) : 0] };
     if (L) put('limit', String(L.value), px + G.SIGN.w / 2, G.PLATE.y + (L.us ? 66 : 49), 'center', L.us || L.value <= 99 ? 31 : 25, '#10151d');
 
@@ -260,8 +260,8 @@ function build(input) {
         } else if (kind === 'map') {
             // the next turn over it, as the phone says it. Without a route only the map
             const n = s.turn, dist = n && n.dist ? String(n.dist) : '', road = n && n.road ? String(n.road) : ''; if (!dist && !road) return u;
-            const way = Ax.arrowOf(n.icon), a = way === null ? 0 : way * Math.PI / 180, x = c + G.TURN.x[i] + (way === null ? 16 : 58), room = G.TURN.w - (way === null ? 30 : 70);
-            if (dist) put(N('b0'), dist, x, G.TURN.y + (road ? 32 : 44), 'left', 31, SOFT, room); if (road) put(N('r0'), road, x, G.TURN.y + (dist ? 56 : 42), 'left', 23, dist ? '#b3b3b0' : SOFT, room);
+            const way = Ax.arrowOf(n.icon), a = way === null ? 0 : way * Math.PI / 180, x = c + G.TURN.x[i] + (way === null ? 14 : 50), room = G.TURN.w - (way === null ? 28 : 62);
+            if (dist) put(N('b0'), dist, x, G.TURN.y + (road ? 26 : 38), 'left', 28, SOFT, room); if (road) put(N('r0'), road, x, G.TURN.y + (dist ? 48 : 36), 'left', 22, dist ? '#b3b3b0' : SOFT, room);
             u.u_mark = way === null ? [1, 0, 0, 0] : [1, r3(Math.cos(a)), Math.abs(way) === 180 ? (way < 0 ? -0.001 : 0.001) : r3(Math.sin(a)), 0];
         }
         return u;
@@ -281,7 +281,7 @@ function build(input) {
     U.shift = { u_bright: B1, u_base: base.u_base, u_val: revs.u_val, u_zone: revs.u_zone, u_revs: revs.u_revs }; const lights = cfg.shift && rpm !== null && rpm > Rl.of(get).red - G.SHIFT.from - 1500; if (!lights) hide.push('shift');
     if (cfg.strip === 'all' || input.fresh) hide.push('stripMid'); if (cfg.strip !== 'least') hide.push('stripEnd');
     // both brackets follow one value: one message moves them, in the same frame
-    return { uniforms: U, texts: X, bright, hide, move: { sign: G.SIGN_RECT.x + px - G.PLATE.x, stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
+    return { uniforms: U, texts: X, bright, hide, move: { stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'g' ? k + c.gFull : k === 'tires' || k === 'trip' || k === 'values' || k === 'setup' || k === 'cell' || k === 'wait' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];

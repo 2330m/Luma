@@ -14,12 +14,12 @@ const RECT_L = { x: 488, y: 66, w: 304, h: 564 }, RECT_R = { x: W - 792, y: 66, 
 /** The scale's five numbers, from the foot up: where each stands (its middle, its baseline), their size; and the words under the right one. */
 const NUMBERS = [[701, 612], [665, 495], [636, 357], [669, 226], [731, 117]], NUMBER = 41.5, UNDER = [543, 571];
 /** A widget's box; c: its middle. */
-const WING = { w: 320, y: 156, h: 416, c: [358, 1562] };
+const WING = { w: 392, y: 112, h: 380, c: [358, 1562] };
 /** Every widget but the song and the map is drawn this much larger about (c, y): as long as BMW's scales between the same brackets, and as near to them (two photos, December 2026). */
 const ZOOM = { k: 1.12, tires: 0.95, y: 350 }, zoomOf = (kind) => (kind === 'media' || kind === 'map' ? 1 : kind === 'tires' ? ZOOM.tires : ZOOM.k), zoomY = (y, k) => ZOOM.y + (y - ZOOM.y) * k;
 const wing = (i) => ({ x: WING.c[i] - WING.w / 2, y: WING.y, w: WING.w, h: WING.h });
 /** Scales: three, or two; tires: the cross and its two rows, each a pressure over a temperature. */
-const BAR = { w: 194, three: [245, 346, 447], two: [266, 376] }, DIAL = { y: 340, r: 104 }, CROSS = { y: 371, dx: 60, dy: [323, 417], under: 34 }, THUMB = { size: 172, px: 240, y: 180 }, LINE = { y: 438, w: 230 }, TURN = { x: [-70, -126], y: 500, w: 228, h: 66, plate: 216 };
+const BAR = { w: 194, three: [245, 346, 447], two: [266, 376] }, DIAL = { y: 340, r: 104 }, CROSS = { y: 371, dx: 60, dy: [323, 417], under: 34 }, THUMB = { size: 172, px: 240, y: 180 }, LINE = { y: 438, w: 230 }, TURN = { x: [-26, -192], y: 116, w: 218, h: 56 };
 /** This trip: its left end, where its units begin (from the middle), and its lines. */
 const TRIP = { x0: -124, unit: 56, total: 258, line: 278, head: 314, y: [352, 392, 432] };
 /** The drive's four rows: where the words and the steps begin, their baselines, a step's width. */

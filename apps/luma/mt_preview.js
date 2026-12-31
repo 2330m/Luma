@@ -135,7 +135,7 @@ function drawBoomerang(cv, x0, y0, k, m) {
     });
     if (cfg.top === 'emblem') [-1, 1].forEach((e) => cv.quad([[960 + e * 28, 150], [960 + e * 40, 167], [960 + e * 27, 188], [960 + e * 18, 188]].map((q) => P(q[0], q[1])), fill));
     if (U.bars.u_at[2]) { const x = m.view.move.bars, z = U.bars.u_at[1], b = U.bars.u_at[0]; [0, 17, 34].forEach((q) => rect(x, b - (47 - q) * z, 48 * z, 12 * z, 1, 3 - q / 17 <= U.bars.u_at[2] ? white : '#3a3f48')); }
-    line([[712, Mg.MID.line], [1208, Mg.MID.line]], 4, '#aab3c0'); if (U.sign.u_kind[0]) rect(m.view.move.sign + Mg.PLATE.x - Mg.SIGN_RECT.x, Mg.PLATE.y, Mg.SIGN.w, Mg.SIGN.h, 8, '#eef1f5');
+    line([[712, Mg.MID.line], [1208, Mg.MID.line]], 4, '#aab3c0'); if (U.sign.u_kind[0]) rect(Mg.PLATE.x, Mg.PLATE.y, Mg.SIGN.w, Mg.SIGN.h, 8, '#eef1f5');
     Mr.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Mr.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 

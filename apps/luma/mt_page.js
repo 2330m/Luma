@@ -41,12 +41,13 @@ const PARTS = {
     boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrWait', 'bmrRail']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
     hud: [['Parts', ['hudOn', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
-    settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal']], ['BC button', ['bcMode', 'bcPeekSec']],
+    settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal', 'dmeBoost']], ['BC button', ['bcMode', 'bcPeekSec']],
         ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']]],
     system: [['Status', 'status'], ['Signals', 'signals'], ['Safety', ['autoStart', 'watchdog', 'preload', 'ccGuard', 'speedTimeout']], ['About', 'about']],
 };
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
+    dmeBoost: 'For a car that sends no boost. It only reads. Off while a scan tool or a coding app is connected.',
     hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
     hudA: 'Over BMW\'s speed, at the right.', hudB: 'Under the first one.', hudZoom: 'How large all of it is.', hudSide: 'Below zero is to the left.', hudRise: 'Below zero is up.',
     bmrWait: 'For two minutes. Then another widget takes the map\'s place until the phone sends one.',
@@ -408,7 +409,7 @@ class Page {
         this[part[1]](cv, bottom, st);
     }
     /** What the car says of its boost, as it comes: 255 is its word for none. */
-    boostInfo(b) { return !b || !b.n ? 'the car has sent nothing' : (b.raw === 255 ? 'the car says it has no value (255)' : 'now ' + b.raw) + ' \u00b7 highest ' + (b.most === null ? '-' : b.most) + ' \u00b7 came ' + b.n + ' times \u00b7 unit ' + (b.unit || 'not known'); }
+    boostInfo(b) { if (b && b.engine) return (b.raw === 255 || !b.n ? 'the car has none \u00b7 ' : '') + b.engine; return !b || !b.n ? 'the car has sent nothing' : (b.raw === 255 ? 'the car says it has no value (255)' : 'now ' + b.raw) + ' \u00b7 highest ' + (b.most === null ? '-' : b.most) + ' \u00b7 came ' + b.n + ' times \u00b7 unit ' + (b.unit || 'not known'); }
     /** For a photo: everything that says why Luma shows or does not, and how it keeps up. */
     status(cv, bottom, st) {
         const eng = this.eng, r = st.renderer || {}, p = st.pace;
@@ -452,7 +453,7 @@ class Page {
         cv.text('Luma ' + this.version(), CX, TOP + 30, 32, '#ffffff', { font: 'bold', literal: true });
         [
             'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with five designs, Ring, Apex, Vista, Boomerang and Horizon, drawn through cluster-render.',
-            'Read-only: Luma never writes to the car, codes nothing and changes no firmware.',
+            'Read-only: Luma never writes to the car, codes nothing and changes no firmware. One setting, off as delivered, reads boost from the engine\'s unit.',
             'BMW\'s warning lights stay above the theme. Luma steps aside for Check Control messages, warnings, missing speed or rpm, and renderer errors.',
             'Unofficial. Not made, approved or supported by BMW. Use at your own risk; set it up parked.',
             '',

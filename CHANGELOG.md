@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.20.4, test bench (2026-12-30)
+
+- **Boost from the engine computer** (new, Settings > Car, off as delivered): for a car that sends none, as a 530e, which answers "no value" every time. It reads the pressure from the engine's unit, only while a gauge
+  shows boost, and can do nothing but read. Not seen in a car yet; *System > Status > Boost* says what the unit answers. This is the first diagnostic request in Luma: docs/SAFETY.md.
+- **The next turn on Boomerang's map** is a slimmer card at its very top. **No speed limit sign on the map** when it is at the left.
+
 ## Luma 2.20.3, test bench (2026-12-30)
 
 - **The head-up display is no longer cut off** at its left and at the blocks' tops: measured on a photo of 2.20.2 on the glass, it stands 47 px further right, a little lower, and is 5 % smaller.

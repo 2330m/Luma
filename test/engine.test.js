@@ -4,6 +4,7 @@
  * Node 8 compatible.
  */
 const assert = require('assert');
+require('./kit_path');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -292,8 +293,17 @@ module.exports = {
     'boost: asked for while the car has sent no good one, read in the car\'s own unit, and the page says what came'() {
         const FES = 'de.bmw.infotainment.drivingexcitement.FES', VEH = 'de.bmw.infotainment.vehicle.Vehicle', r = rig(), eng = r.eng, asked = [], boost = () => eng._snap(r.now()).boost; eng.sig = { poll: (k) => asked.push(k), want() {}, stop() {}, status: () => ({}) };
         const send = (raw, polled) => eng._signal(FES, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: raw }, polled); r.show();
-        send(255); r.run(6000, 60, 'D'); const n = asked.filter((k) => k === 'boost').length; assert.ok(n >= 2 && n <= 5, 'asked ' + n + ' times in 6 s'); assert.strictEqual(boost(), null); assert.deepStrictEqual(eng.status().boost, { n: 1, raw: 255, most: null, unit: null });
+        send(255); r.run(6000, 60, 'D'); const n = asked.filter((k) => k === 'boost').length; assert.ok(n >= 2 && n <= 5, 'asked ' + n + ' times in 6 s'); assert.strictEqual(boost(), null); assert.deepStrictEqual(eng.status().boost, { n: 1, raw: 255, most: null, unit: null, engine: null });
         send(100, true); assert.strictEqual(boost(), 1); eng._signal(VEH, 'statusNewCurrentUnitsStatusExt', { unitOfMeasurementAirPressure: 3 }); assert.ok(Math.abs(boost() * 14.5038 - 10) < 0.01, 'the unit came after it'); assert.strictEqual(eng.status().boost.most, 100);
+    },
+    async 'boost from the engine\'s unit: only with its setting, only while a gauge shows it, and never in the place of the car\'s own'() {
+        const FES = 'de.bmw.infotainment.drivingexcitement.FES', r = rig(), eng = r.eng, asked = []; let made = 0; eng.sig = { poll() {}, want() {}, stop() {}, status: () => ({}) };
+        eng.dmeLink = () => { made++; return { error: null, init: () => Promise.resolve(), cancel() {}, physical: (e, sid, d) => { asked.push(d[1]); return Promise.resolve(sid === 0x22 && d[1] === 0x33 ? [0x62, 0xF4, 0x33, 100] : sid === 0x22 && d[1] === 0x0B ? [0x62, 0xF4, 0x0B, 150] : null); } }; };
+        const go = async (n) => { for (let i = 0; i < n; i++) { r.run(100, 60, 'D'); await new Promise((q) => setTimeout(q, 1)); } }; let shows = true; eng._showsBoost = () => shows;
+        r.show(); eng._signal(FES, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: 255 }); await go(20); assert.strictEqual(made, 0, 'off as delivered: no link at all');
+        eng.settings.set('dmeBoost', true); await go(20); assert.strictEqual(eng._snap(r.now()).boost, 0.5); assert.ok(/0\.50 bar/.test(eng.status().boost.engine));
+        shows = false; await go(3); const n = asked.length; await go(20); assert.strictEqual(asked.length, n); assert.strictEqual(eng._snap(r.now()).boost, null); shows = true;
+        eng._signal(FES, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: 20 }); await go(3); assert.strictEqual(eng._snap(r.now()).boost, 0.2, 'the car\'s own comes first'); eng.stop();
     },
     'Luma held up for a moment does not hand the cluster to BMW; a speed that really stops does'() {
         const r = rig(), eng = r.eng; r.show(); r.run(1500, 60, 'D'); assert.strictEqual(eng.decision.show, true);

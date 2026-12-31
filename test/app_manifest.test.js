@@ -29,7 +29,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.20.3');
+        assert.strictEqual(app.version, '2.20.4');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);
@@ -46,6 +46,9 @@ module.exports = {
         }));
         Object.keys(fromCode).forEach((i) => fromCode[i].sort());
         const fromApp = {};
+        // the one interface Luma sends a request through: its method and its answer, no field (mt_dme.js; test/dme.test.js)
+        const TASU = 'com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu'; assert.deepStrictEqual([app.signals[TASU]._methods, app.signals[TASU]._broadcasts, typeof app.signals[TASU]._optional], [['sendTasuRequest'], ['sendTasuResponse'], 'string']); fromCode[TASU] = [];
+        Object.keys(app.signals).forEach((i) => assert.ok(i === TASU || !app.signals[i]._methods || MERIDIAN[i], i));
         Object.keys(app.signals).forEach((i) => { fromApp[i] = Object.keys(app.signals[i]).filter((f) => f[0] !== '_').sort(); });
         assert.deepStrictEqual(fromApp, fromCode);
         Object.keys(app.signals).forEach((i) => Object.keys(app.signals[i]).filter((f) => f[0] !== '_').forEach((f) => {

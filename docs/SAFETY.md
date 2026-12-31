@@ -16,8 +16,14 @@ it should, and never shows numbers it does not have.
 - **BMW's recognized speed-limit sign and LIM ASSIST do not show under the Ring, Apex, Vista or Boomerang** (it covers their places and says nothing in
   their stead). Horizon shows the limit it reads from the car.
 - **System → Speed limit signals, Drive signals** only reads a file on the head unit (its list of interfaces). It subscribes to nothing.
-- **Nothing is written to the car.** Every signal is a read-only subscription or getter. There is no coding, no
-  UDS (diagnostic) request, and no change to firmware or to other apps' configuration.
+- **Nothing is written to the car.** Every signal is a read-only subscription or getter. There is no coding, and no
+  change to firmware or to other apps' configuration.
+- **No diagnostic request as delivered. One setting makes an exception:** *Settings → Car → Boost from the engine computer* (off). Some cars send no boost
+  (a 530e answers 255, "none", every time); with it on, Luma reads the pressure from the engine's unit as an OBD scanner does (UDS service 22 and OBD
+  service 01, seven identifiers, `mt_dme.js`). The kit's `readonly-diag.js` throws on anything but a read before it leaves the head unit: no session, no
+  write, no routine, no clearing of faults. It asks only while a gauge shows boost, the car sends none, and speed and revs are alive; one request
+  at a time, a round every 0.4 s, and without an answer after 2, 5, 30 and then 300 s. No answer is a dash. Keep it off while a scan tool or a coding app
+  is connected: they share one link.
 
 ## When Luma releases the cluster
 
