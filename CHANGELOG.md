@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.20.3, test bench (2026-12-30)
+
+- **The head-up display is no longer cut off** at its left and at the blocks' tops: measured on a photo of 2.20.2 on the glass, it stands 47 px further right, a little lower, and is 5 % smaller.
+- **The next turn on Boomerang's map is at its foot,** behind the car, where it hides neither the route nor the street's name; the speed limit makes room beside it.
+
 ## Luma 2.20.2, test bench (2026-12-30)
 
 - **The phone's map no longer hangs on "waiting for the phone".** It did whenever another widget had been in the map's place first: the renderer says that a map is live only when that changes, and Luma waited to be

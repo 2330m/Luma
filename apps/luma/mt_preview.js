@@ -135,7 +135,7 @@ function drawBoomerang(cv, x0, y0, k, m) {
     });
     if (cfg.top === 'emblem') [-1, 1].forEach((e) => cv.quad([[960 + e * 28, 150], [960 + e * 40, 167], [960 + e * 27, 188], [960 + e * 18, 188]].map((q) => P(q[0], q[1])), fill));
     if (U.bars.u_at[2]) { const x = m.view.move.bars, z = U.bars.u_at[1], b = U.bars.u_at[0]; [0, 17, 34].forEach((q) => rect(x, b - (47 - q) * z, 48 * z, 12 * z, 1, 3 - q / 17 <= U.bars.u_at[2] ? white : '#3a3f48')); }
-    line([[712, Mg.MID.line], [1208, Mg.MID.line]], 4, '#aab3c0'); if (U.sign.u_kind[0]) rect(Mg.PLATE.x, Mg.PLATE.y, Mg.SIGN.w, Mg.SIGN.h, 8, '#eef1f5');
+    line([[712, Mg.MID.line], [1208, Mg.MID.line]], 4, '#aab3c0'); if (U.sign.u_kind[0]) rect(m.view.move.sign + Mg.PLATE.x - Mg.SIGN_RECT.x, Mg.PLATE.y, Mg.SIGN.w, Mg.SIGN.h, 8, '#eef1f5');
     Mr.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Mr.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 
@@ -225,7 +225,7 @@ function draw(cv, x0, y0, k, m) {
 function drawHud(cv, x0, y0, k0, m) {
     const w = 1920 * k0, k = w / 640, h = 384 * k, S = m.place, col = Hd.COLORS[m.cfg.color][1], U = m.view.uniforms.rev, faint = '66';
     cv.roundRect(x0, y0, w, h, 10, '#0d1014'); shape(cv, [[x0 + w * 0.44, y0 + 8], [x0 + w * 0.56, y0 + 8], [x0 + w * 0.92, y0 + h - 4], [x0 + w * 0.08, y0 + h - 4]], '#15191f');
-    const G0 = (p) => [x0 + (p[0] - 40) * k, y0 + (p[1] - 62) * k], P = (p) => G0([S.x + p[0] * S.k, S.y + p[1] * S.k]), text = (s, p, size, c, align) => cv.text(s, p[0], p[1], Math.max(6, size * k), c, { align, font: 'bold', literal: true });
+    const G0 = (p) => [x0 + (p[0] - 78) * k, y0 + (p[1] - 62) * k], P = (p) => G0([S.x + p[0] * S.k, S.y + p[1] * S.k]), text = (s, p, size, c, align) => cv.text(s, p[0], p[1], Math.max(6, size * k), c, { align, font: 'bold', literal: true });
     const along = (a, b, d0, d1, c) => { const s = Hd.strip(a, b, d0, d1), n = s.length / 2; for (let i = 0; i + 1 < n; i++) cv.quad([P(s[i]), P(s[i + 1]), P(s[s.length - 2 - i]), P(s[s.length - 1 - i])], c); };
     if (m.cfg.revs) {
         along(1, Hd.lengthOf(8), -2.15, 2.15, col); for (let i = 0; i <= 8; i++) along(Hd.lengthOf(i) - 2.4, Hd.lengthOf(i) + 2.4, 0, 6.8, col);
@@ -238,7 +238,7 @@ function drawHud(cv, x0, y0, k0, m) {
     say('gear', Hd.GEAR.x, Hd.GEAR.y, 41, 'center'); say('gearNo', Hd.GEAR.x - 23, Hd.GEAR.y, 32, 'right');
     ['a', 'b'].forEach((n, i) => ['', 'arrow'].forEach((how) => { const x = Hd.SIDE.x + (how ? Hd.SIDE.arrow[i] + 8 : 0); say(n + 'Big' + how, x, Hd.SIDE.y[i][0], Hd.SIDE.cap[i][0] * 1.38, 'left'); say(n + 'Low' + how, x, Hd.SIDE.y[i][1], Hd.SIDE.cap[i][1] * 1.38, 'left'); if (how && T[n + 'Big' + how].text) { const c = P([Hd.SIDE.x + 10, Hd.SIDE.y[i][1] - 18]); cv.polyline([[c[0], c[1] + 10], [c[0], c[1] - 3], [c[0] + 12, c[1] - 3]], 2.5, col); shape(cv, [[c[0] + 11, c[1] - 8], [c[0] + 17, c[1] - 3], [c[0] + 11, c[1] + 2]], col); } }));
     // BMW's own, where it stands
-    const b = G0([120, 324]); cv.strokeRoundRect(b[0], b[1], 55 * k, 64 * k, 3, 1, '#ffffff' + faint); text('25', [b[0] + 27 * k, b[1] + 48 * k], 24, '#ffffff' + faint, 'center'); text('BMW\'s speed', [b[0] + 68 * k, b[1] + 48 * k], 18, '#ffffff' + faint, 'left');
+    const b = G0([160, 322]); cv.strokeRoundRect(b[0], b[1], 55 * k, 64 * k, 3, 1, '#ffffff' + faint); text('25', [b[0] + 27 * k, b[1] + 48 * k], 24, '#ffffff' + faint, 'center'); text('BMW\'s speed', [b[0] + 68 * k, b[1] + 48 * k], 18, '#ffffff' + faint, 'left');
 }
 
 module.exports = { draw };

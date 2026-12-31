@@ -8,8 +8,8 @@
  * The look: a line that climbs and then runs level, its marks and figures, the revs a band under it, eight slanted blocks over it that light up towards the
  * redline, the gear under it. BMW's own speed and speed limit stay where they are, at the foot on the left. Black is clear glass, so nothing has a ground.
  *
- * Measured on photos of a 530e (30 December 2026) with BMW's sign as the ruler: the sign at x 120..175, y 324..388, BMW's speed beside it to x 313 or, with three
- * digits, 352; seen for certain x 78..640, y 91 and down. The size and place at 100 % are those of a head-up display seen on the same glass.
+ * Measured on photos of a 530e (30 December 2026) with BMW's sign as the ruler: the sign at x 160..217, y 322..388, BMW's speed beside it
+ * to x 352. The glass ends at x 118 and y 99 (what was drawn beyond was cut off) and goes on to x 679 at least. The place at 100 % keeps inside it.
  *
  * All of it that stands still is one RGBA picture, read once a pixel. R: the line, its marks and figures; G: what is there in a colour (the dashes under the line,
  * the blocks' outlines); B: how far along the scale a pixel is (over the line's top: which block); A: what fills (the band, the blocks).
@@ -44,7 +44,7 @@ function configOf(get) {
         color: Object.prototype.hasOwnProperty.call(COLORS, get('hudColor')) ? get('hudColor') : 'white', a: have(a), b: have(b) === have(a) ? 'none' : have(b), warn: get('hudWarn') === true };
 }
 /** At 100 %: how large, where its left side is, and where the gear stands, just over BMW's speed. Another size keeps its middle and the gear's foot. */
-const HOME = { k: 1.43, x: 73, foot: 320 }, MID = 196;
+const HOME = { k: 1.36, x: 120, foot: 318 }, MID = 196;
 /** Where it stands: its size, and how far it is moved. */
 function placeOf(get) {
     const n = (k, d) => { const v = Number(get(k)); return get(k) === undefined || !isFinite(v) ? d : v; }, k = Math.round(HOME.k * clamp(n('hudZoom', 100), 60, 120) * 10) / 1000;

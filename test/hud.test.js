@@ -50,7 +50,7 @@ module.exports = {
         r.st.set('enabled', false); r.run(300); assert.strictEqual(r.hud(), undefined); r.st.set('enabled', true); r.run(3000); assert.strictEqual(r.hud().shown, true);
     },
     'another size or place is made anew; a display of another size is left alone'() {
-        const r = rig({ hudOn: true }); r.run(1000); const a = r.hud(); r.st.set('hudZoom', 80); r.run(200); assert(a.stopped); assert.strictEqual(r.hud().theme.place.k, 1.144);
+        const r = rig({ hudOn: true }); r.run(1000); const a = r.hud(); r.st.set('hudZoom', 80); r.run(200); assert(a.stopped); assert.strictEqual(r.hud().theme.place.k, 1.088);
         bad.hud = { features: { targets: 'panel:1920x720,hud:480x240' } }; r.run(500); assert.strictEqual(r.hud().shown, false);
     },
     'a fault of its own never reaches the cluster: after three it stays off until switched off and on'() {
@@ -86,6 +86,10 @@ module.exports = {
         Hud.SIZES.forEach((s) => { const t = Hud.make(Hud.placeOf(getter({ hudZoom: s }))), pic = t.painted().pic; assert.strictEqual(pic.length, t.PICTURES.pic.w * t.PICTURES.pic.h * 4); assert(t.EFFECTS.length + t.TEXTS.length <= 16); let n = 0; for (let i = 0; i < pic.length; i += 4) if (pic[i] > 200) n++; assert(n > 500, 'the line is there at ' + s); });
         const t = Hud.make(Hud.placeOf(getter())), S = t.shaders(); Object.keys(S).forEach((k) => { assert(S[k].length < 9000); assert(!/\b(for|while)\b/.test(S[k])); });
         assert.strictEqual(C.PANEL.target, 'panel');
+    },
+    'at 100 % nothing is cut off by the glass, and nothing lies on BMW\'s sign or speed'() {
+        const t = Hud.make(Hud.placeOf(getter())), p = t.place, cover = t.painted().pic, w = t.PICTURES.pic.w; let x0 = 1e9, x1 = 0, y0 = 1e9; for (let i = 0; i < cover.length; i += 4) if (Math.max(cover[i], cover[i + 1], cover[i + 3]) > 8) { const x = (i / 4) % w, y = Math.floor(i / 4 / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); }
+        assert(p.x + x0 >= 119 && p.x + x1 <= 670 && p.y + y0 >= 102, [p.x + x0, p.x + x1, p.y + y0].join()); assert(p.y + Hud.GEAR.y * p.k <= 320); assert(p.x + Hud.SIDE.x * p.k >= 360);
     },
     'only the revs change: only their layer is looked at'() {
         const base = Object.assign(build(), { cfg: Hud.configOf(getter()) }), v = Hud.withRevs(base, 5000, 6000, false); assert.deepStrictEqual(v.only, ['rev']); assert.strictEqual(v.base, base); assert.strictEqual(v.texts, base.texts); assert.strictEqual(v.uniforms.rev.u_revs[0], 0.625);

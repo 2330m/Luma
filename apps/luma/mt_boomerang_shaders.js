@@ -353,10 +353,9 @@ function sign() {
     const S = G.SIGN;
     return HEAD + BOX + `
 uniform float u_kind;    // 0 none, 1 the plate, 2 the ring
-uniform vec2 u_off;      // where it stands
 uniform sampler2D u_sheet;
 void main() {
-    vec2 q = u_rect.xy + v_uv * u_rect.zw - u_off - ${v2(S.x + S.w / 2, S.y + S.h / 2)};
+    vec2 q = (v_uv - 0.5) * u_rect.zw;      // the layer is moved, its middle is the sign's
     vec4 acc = vec4(0.0);
     if (u_kind > 0.5) {
         float d = u_kind < 1.5 ? box(q, ${v2(S.w / 2, S.h / 2)}, 8.0) : length(q) - 34.0;

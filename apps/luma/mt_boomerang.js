@@ -202,7 +202,7 @@ function build(input) {
     const gw = put('gear', shift ? gear.slice(1) : one ? gear : gear.charAt(0), 960, ge[0], 'center', ge[1], dim(gear, TXT)), level = cfg.bars ? St.levelOf(s.slot) : 0, size = first ? 1 : M.low[1] / M.big[1]; if (split) put('gearNo', split, 960 - gw / 2 - 9 * size, ge[0], 'right', ge[1] * 0.62, '#c4c4c1');
     U.emblem = { u_bright: B1, u_fill: fill }; U.bars = { u_bright: B1, u_at: [ge[0], r3(size), level] };
     /* the floor under the brackets, in their colour; the wings' glass */
-    const tint = (b) => (cfg.floor === 'white' || (cfg.fill === 'white' && b.u_fill === fill) ? vec('#9a97b4') : b.u_fill.map((v) => r3(Math.min(1, v * 1.25)))), lies = [cfg.floor === 'none' ? 0 : 1];
+    const tint = (b) => (cfg.floor === 'white' || (cfg.fill === 'white' && b.u_fill === fill) ? vec('#a3a29e') : b.u_fill.map((v) => r3(Math.min(1, v * 1.25)))), lies = [cfg.floor === 'none' ? 0 : 1];
     U.floorL = { u_bright: B1, u_glow: tint(U.brkL), u_on: lies }; U.floorR = { u_bright: B1, u_glow: tint(U.brkR), u_on: lies };
     // with the bracket's shadow on it the glass is lit: only then is a shadow seen
     const W = St.WINGS[cfg.wing], glass = (b) => { const g = pane(b); return cfg.shade ? { u_wing: g.u_wing.map((v) => r3(Math.min(v * 0.58, 0.20))), u_rim: g.u_rim } : g; }, pane = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
@@ -210,9 +210,9 @@ function build(input) {
     put('speed', mph, 960, sp[0], 'center', sp[1], Vs.tooFast(s) ? Bt.RED : dim(mph, TXT)); put('mph', 'mph', M.unit[0], first ? M.unit[1] : sp[0], 'right', 28, '#b0b0ad');
 
     /* the speed limit, as the car reads it */
-    const L = cfg.limit && s.limit && num(s.limit.value) ? s.limit : null, off = [G.PLATE.x - G.SIGN.x, G.PLATE.y - G.SIGN.y];
-    U.sign = { u_bright: B1, u_kind: [L ? (L.us ? 1 : 2) : 0], u_off: off };
-    if (L) put('limit', String(L.value), G.PLATE.x + G.SIGN.w / 2, G.PLATE.y + (L.us ? 66 : 49), 'center', L.us || L.value <= 99 ? 31 : 25, '#10151d');
+    const L = cfg.limit && s.limit && num(s.limit.value) ? s.limit : null, px = cfg.left === 'map' ? G.TURN.plate : G.PLATE.x;      // beside the map's turn card
+    U.sign = { u_bright: B1, u_kind: [L ? (L.us ? 1 : 2) : 0] };
+    if (L) put('limit', String(L.value), px + G.SIGN.w / 2, G.PLATE.y + (L.us ? 66 : 49), 'center', L.us || L.value <= 99 ? 31 : 25, '#10151d');
 
     /* the corners */
     [['cornL', 'valL'], ['cornR', 'valR']].forEach((n, i) => {
@@ -281,7 +281,7 @@ function build(input) {
     U.shift = { u_bright: B1, u_base: base.u_base, u_val: revs.u_val, u_zone: revs.u_zone, u_revs: revs.u_revs }; const lights = cfg.shift && rpm !== null && rpm > Rl.of(get).red - G.SHIFT.from - 1500; if (!lights) hide.push('shift');
     if (cfg.strip === 'all' || input.fresh) hide.push('stripMid'); if (cfg.strip !== 'least') hide.push('stripEnd');
     // both brackets follow one value: one message moves them, in the same frame
-    return { uniforms: U, texts: X, bright, hide, move: { stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
+    return { uniforms: U, texts: X, bright, hide, move: { sign: G.SIGN_RECT.x + px - G.PLATE.x, stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'g' ? k + c.gFull : k === 'tires' || k === 'trip' || k === 'values' || k === 'setup' || k === 'cell' || k === 'wait' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];
