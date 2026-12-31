@@ -440,13 +440,13 @@ class FakeClusterRender extends EventEmitter {
         }
         // hosts from layers: live while the panel is on screen and a visible layer of the client lies over the rect
         this.clients.forEach((c) => {
-            if (!c.host) return;
+            if (!c.host) { c.hostSaid = undefined; return; }
             const h = c.host;
             let over = false;
             c.layers.forEach((l) => { if (l.visible && !l.error && l.x < h.x + h.w && l.x + l.w > h.x && l.y < h.y + h.h && l.y + l.h > h.y) over = true; });
             const st = p.state !== 'shown' && p.state !== 'lingering' ? 'panel is not on screen (' + p.state + ')' : over ? 'live' : 'no layer of the client is drawn over its rect on panel';
-            if (st === h.state) return;
-            h.state = st;
+            h.state = st; if (st === c.hostSaid) return;      // as the service: told only when it changes, whatever was sent in between
+            c.hostSaid = st;
             this._send(c, { ev: 'hosting', target: 'map', into: 'panel', state: st === 'live' ? 'live' : 'waiting', reason: st === 'live' ? '' : st, by: '' });
             this._scene();
         });

@@ -31,7 +31,8 @@ const face = (k) => (k === 'w' ? F.wide : k === 'b' ? F.narrow : F.narrowlight);
 /** Sizes are given for capitals 0.727 as tall, whatever the face: that is `cap`; `fit`: how much larger or smaller the face itself has to be for it. */
 const cap = (k, px) => 0.727 * px, fit = (k) => 0.727 * face(k).size / face(k).capHeight;
 const width = (k, s, px) => F.width(face(k), s, cap(k, px), 0);
-const TXT = '#eef0f4', DIM = Bt.DIM, DASH = Gs.DASH;
+const TXT = '#f0f0ee', SOFT = '#e0e0dd',      // the gear and the speed; what the widgets say, which BMW has a good deal calmer
+     DIM = Bt.DIM, DASH = Gs.DASH;
 
 const WINGS = [G.wing(0), G.wing(1)];
 const EFFECTS = [
@@ -88,16 +89,16 @@ function bracketWords(right, get) {
     return s;
 }
 /** A sheet that is drawn on G.ZOOM larger, about the widget's middle. */
-const zoomed = (s, cx) => { const k = G.ZOOM.k, X = (x) => cx + (x - cx) * k, Y = G.zoomY, at = (p) => [X(p[0]), Y(p[1])]; return { fill: (p) => s.fill(p.map(at)), poly: (p, w) => s.poly(p.map(at), w * k), line: (a, b, c, d, w) => s.line(X(a), Y(b), X(c), Y(d), w * k), disc: (x, y, r) => s.disc(X(x), Y(y), r * k), ring: (x, y, r, w) => s.ring(X(x), Y(y), r * k, w * k), text: (f, str, x, y, c, o) => s.text(f, str, X(x), Y(y), c * k, o) }; };
+const zoomed = (s, cx, k) => { const X = (x) => cx + (x - cx) * k, Y = (y) => G.zoomY(y, k), at = (p) => [X(p[0]), Y(p[1])]; return { fill: (p) => s.fill(p.map(at)), poly: (p, w) => s.poly(p.map(at), w * k), line: (a, b, c, d, w) => s.line(X(a), Y(b), X(c), Y(d), w * k), disc: (x, y, r) => s.disc(X(x), Y(y), r * k), ring: (x, y, r, w) => s.ring(X(x), Y(y), r * k, w * k), text: (f, str, x, y, c, o) => s.text(f, str, X(x), Y(y), c * k, o) }; };
 const barY = (ids) => (ids.length > 2 ? G.BAR.three : G.BAR.two);
 function wingSheet(i, get) {
-    const cfg = St.shownOf(get), kind = i ? cfg.right : cfg.left, c = G.WING.c[i], x = c - G.BAR.w / 2, whole = sheet(WINGS[i]), s = zoomed(whole, c);
+    const cfg = St.shownOf(get), kind = i ? cfg.right : cfg.left, c = G.WING.c[i], x = c - G.BAR.w / 2, whole = sheet(WINGS[i]), s = zoomed(whole, c, G.zoomOf(kind));
     if (kind === 'scales') { const ids = i ? cfg.r : cfg.l; ids.forEach((id, n) => {
         const g = St.gauge(id, {}), y = barY(ids)[n], z = SIZE[id === 'battery' ? 'batt' : id] || [20, 24], k = 0.70;
         if (id === 'oil') MARKS.oil(s, x + 21, y - 28); else icon(s, id, x + 1, y - (id === 'boost' ? 23 : 16) - (id === 'power' ? 22 : id === 'mpg' ? 26 : z[1] * k), k); words(s, 'r', unitOf(id), x + G.BAR.w + 2, y - 17, 25, 'right', 0.66);
         g.scale.forEach((t, j) => words(s, 'b', t, x + 3 + G.BAR.w * j / 2, y + 28, 22, 'center'));
     }); }
-    if (kind === 'g') { const D = G.DIAL, full = St.shownOf(get).gFull; [[1, 1], [2 / 3, 0.64]].forEach((q) => words(s, 'b', (full * q[0]).toFixed(1) + ' g', c, D.y - D.r * q[1] + 6, 20, 'center')); }
+    if (kind === 'g') { const D = G.DIAL, full = St.shownOf(get).gFull; [[1, 1], [2 / 3, 0.64]].forEach((q) => words(s, 'b', (full * q[0]).toFixed(1) + ' g', c, D.y - D.r * q[1] + 7, 23, 'center')); }
     if (kind === 'setup') {
         // a gauge, a selector, an engine, a wheel
         const Y = G.SETUP.y.map((v) => v + 2), x = c + G.SETUP.x0 - 32, turn = (cx, cy, r, a, z, w) => { const p = []; for (let j = 0; j <= 20; j++) { const q = (a + (z - a) * j / 20) * Math.PI / 180; p.push([cx + r * Math.cos(q), cy + r * Math.sin(q)]); } s.poly(p, w); };
@@ -198,7 +199,7 @@ function build(input) {
     const gear = s.gear || DASH, M = G.MID, first = cfg.big === 'gear', where = (up) => (up ? M.big : M.low), sp = where(!first), ge = where(first);
     // BMW's way: the number small, before the letter, which stays in the middle; in manual the number alone, large
     const shift = cfg.gear !== 'one' && /^M\d+$/.test(gear), one = shift || cfg.gear === 'one' || !/^[A-Z]\d+$/.test(gear), split = !one && (cfg.gear === 'small' || /^S/.test(gear)) ? gear.slice(1) : '';      // 'sport': in D the letter alone, the number in S
-    const gw = put('gear', shift ? gear.slice(1) : one ? gear : gear.charAt(0), 960, ge[0], 'center', ge[1], dim(gear, TXT)), level = cfg.bars ? St.levelOf(s.slot) : 0, size = first ? 1 : M.low[1] / M.big[1]; if (split) put('gearNo', split, 960 - gw / 2 - 9 * size, ge[0], 'right', ge[1] * 0.62, '#c3c6cf');
+    const gw = put('gear', shift ? gear.slice(1) : one ? gear : gear.charAt(0), 960, ge[0], 'center', ge[1], dim(gear, TXT)), level = cfg.bars ? St.levelOf(s.slot) : 0, size = first ? 1 : M.low[1] / M.big[1]; if (split) put('gearNo', split, 960 - gw / 2 - 9 * size, ge[0], 'right', ge[1] * 0.62, '#c4c4c1');
     U.emblem = { u_bright: B1, u_fill: fill }; U.bars = { u_bright: B1, u_at: [ge[0], r3(size), level] };
     /* the floor under the brackets, in their colour; the wings' glass */
     const tint = (b) => (cfg.floor === 'white' || (cfg.fill === 'white' && b.u_fill === fill) ? vec('#9a97b4') : b.u_fill.map((v) => r3(Math.min(1, v * 1.25)))), lies = [cfg.floor === 'none' ? 0 : 1];
@@ -206,7 +207,7 @@ function build(input) {
     // with the bracket's shadow on it the glass is lit: only then is a shadow seen
     const W = St.WINGS[cfg.wing], glass = (b) => { const g = pane(b); return cfg.shade ? { u_wing: g.u_wing.map((v) => r3(Math.min(v * 0.58, 0.20))), u_rim: g.u_rim } : g; }, pane = (b) => (W[1] ? { u_wing: vec(W[1]), u_rim: vec(W[2]) } : b.u_fill === fill && cfg.fill === 'white' ? { u_wing: vec('#1c1c24'), u_rim: vec('#c9ccd6') } : { u_wing: b.u_fill.map((v) => r3(v * 0.26)), u_rim: b.u_line });
     U.bgL = Object.assign({}, U.bgL, glass(U.brkL)); U.bgR = Object.assign({}, U.bgR, glass(U.brkR));
-    put('speed', mph, 960, sp[0], 'center', sp[1], Vs.tooFast(s) ? Bt.RED : dim(mph, TXT)); put('mph', 'mph', M.unit[0], first ? M.unit[1] : sp[0], 'right', 28, '#a9abb8');
+    put('speed', mph, 960, sp[0], 'center', sp[1], Vs.tooFast(s) ? Bt.RED : dim(mph, TXT)); put('mph', 'mph', M.unit[0], first ? M.unit[1] : sp[0], 'right', 28, '#b0b0ad');
 
     /* the speed limit, as the car reads it */
     const L = cfg.limit && s.limit && num(s.limit.value) ? s.limit : null, off = [G.PLATE.x - G.SIGN.x, G.PLATE.y - G.SIGN.y];
@@ -218,49 +219,49 @@ function build(input) {
         const id = cfg.corners[i], g = St.gauge(id, s), at = G.CORNER.value;
         const u = g.at === null ? 0 : r3(g.at), tip = G.edgePoint(u, 18.5), m = G.rise(u), l = Math.sqrt(1 + m * m);
         U[n[0]] = { u_bright: B1, u_val: [g.at === null ? -1 : u], u_at: [r3(tip[0]), r3(tip[1]), r3(1 / l), r3(-m / l)], u_level: [g.level], u_fill: vec(cfg.fill === 'white' ? '#a9a9b0' : St.FILLS[cfg.fill][1]), u_needle: needle, u_hot: vec(cfg.needle === 'red' ? '#ff4a3c' : St.FILLS.white[2]) };
-        if (cfg.numbers || g.at === null) put(n[1], g.text, i ? G.W - at[0] : at[0], at[1], 'center', 26, dim(g.text, tone(g.level, TXT)));
+        if (cfg.numbers || g.at === null) put(n[1], g.text, i ? G.W - at[0] : at[0], at[1], 'center', 26, dim(g.text, tone(g.level, SOFT)));
     });
 
     /* the widgets */
     const song = s.media && s.media.title ? s.media : null, cover = song && song.cover ? song.cover : null, album = !!cover && (cfg.left === 'media' || cfg.right === 'media');
     const write = put, widget = (kind, ids, i) => {
-        const c = G.WING.c[i], z = G.ZOOM.k, put = kind === 'media' || kind === 'map' ? write : (n, str, x, y, al, px, color, room) => write(n, str, c + (x - c) * z, G.zoomY(y), al, px * z, color, room && room * z) / z, N = (k) => (i ? 'R' : 'L') + k, u = { u_bright: B1, u_kind: [KIND[kind]], u_bars: [0, -1, 0, -1], u_at: [-1, -1], u_hotAt: [2, 2], u_level: [0, 0, 0], u_third: [0, -1, -1, 2], u_rows: [0, 0, 0], u_mark: [0, 0, 0, 0], u_song: [0, -1], u_needle: needle };
+        const c = G.WING.c[i], z = G.zoomOf(kind), put = z === 1 ? write : (n, str, x, y, al, px, color, room) => write(n, str, c + (x - c) * z, G.zoomY(y, z), al, px * z, color, room && room * z) / z, N = (k) => (i ? 'R' : 'L') + k, u = { u_bright: B1, u_kind: [KIND[kind]], u_bars: [0, -1, 0, -1], u_at: [-1, -1], u_hotAt: [2, 2], u_level: [0, 0, 0], u_third: [0, -1, -1, 2], u_rows: [0, 0, 0], u_mark: [0, 0, 0, 0], u_song: [0, -1], u_needle: needle };
         if (kind === 'scales') {
             const q = ids.map((id) => St.gauge(id, s)), span = (g) => (g.at === null ? [0, -1] : [r3(Math.min(g.from, g.at)), r3(Math.max(g.from, g.at))]);
             const at = q.map((g) => (g.at === null ? -1 : r3(g.at))), hot = ids.map((id) => { const z = St.zoneOf(id)[1]; return z === null ? 2 : r3(z); }), Y = barY(ids);
             u.u_bars = span(q[0]).concat(span(q[1])); u.u_at = at.slice(0, 2); u.u_level = q.map((g) => (g.back ? -1 : g.level)).concat(0).slice(0, 3); u.u_hotAt = hot.slice(0, 2); u.u_rows = [Y[0], Y[1], q[2] ? Y[2] : 0]; u.u_mark = ids.map((id) => (id === 'battery' || id === 'power' ? 1 : 0)).concat(0, 0).slice(0, 4); if (q[2]) u.u_third = span(q[2]).concat(at[2], hot[2]);
             // the figure itself if it is wanted; a dash, always, when the car sends none
-            q.forEach((g, k) => { if (cfg.numbers || g.at === null || ids[k] === 'mpg') put(N('b' + k), g.text, c + G.BAR.w / 2 - 5 - width('r', unitOf(ids[k]), 25), Y[k] - 17, 'right', 28, dim(g.text, tone(g.level, TXT))); });
+            q.forEach((g, k) => { if (cfg.numbers || g.at === null || ids[k] === 'mpg') put(N('b' + k), g.text, c + G.BAR.w / 2 - 5 - width('r', unitOf(ids[k]), 25), Y[k] - 17, 'right', 28, dim(g.text, tone(g.level, SOFT))); });
         } else if (kind === 'tires') {
             const W = Vs.wheels(s); u.u_mark = W.map((w) => (w && num(w.psi) ? Ax.tireLevel(w) : 3));
-            W.forEach((w, k) => { const t = Ax.show(w && w.psi, ''), x = c + (k % 2 ? 1 : -1) * G.CROSS.dx, y = G.CROSS.dy[k >> 1]; put(N('b' + k), t, x, y, 'center', 33, dim(t, tone(Ax.tireLevel(w), TXT))); const deg = Ax.show(w && w.temp, ''); put(N('b' + (k + 4)), deg, x, y + G.CROSS.under, 'center', 33, dim(deg, TXT)); });
+            W.forEach((w, k) => { const t = Ax.show(w && w.psi, ''), x = c + (k % 2 ? 1 : -1) * G.CROSS.dx, y = G.CROSS.dy[k >> 1]; put(N('b' + k), t, x, y, 'center', 33, dim(t, tone(Ax.tireLevel(w), SOFT))); const deg = Ax.show(w && w.temp, ''); put(N('b' + (k + 4)), deg, x, y + G.CROSS.under, 'center', 33, dim(deg, SOFT)); });
         } else if (kind === 'g') {
             const D = G.DIAL, on = num(s.gLat) && num(s.gLon), g = on ? Math.sqrt(s.gLat * s.gLat + s.gLon * s.gLon) : 0, k = D.r / cfg.gFull * Math.min(1, cfg.gFull / Math.max(g, 0.001)), lat = cfg.flip ? -s.gLat : s.gLat;
             if (on) u.u_mark = [Math.round(lat * k * 2) / 2, Math.round(-s.gLon * k * 2) / 2, 1, 0]; else put(N('b0'), DASH, c, D.y + 9, 'center', 30, DIM);
         } else if (kind === 'trip') {
-            const T = G.TRIP; [[Ax.show(s.odoMi, ''), T.total], [Vs.miles(s.tripMi), T.y[0]], [Ax.show(s.tripAvgMph, ''), T.y[1]], [Ax.show(s.tripMpg, '', 1), T.y[2]]].forEach((q, n) => put(N('b' + n), q[0], c + T.unit - 9, q[1], 'right', 27, dim(q[0], TXT)));
+            const T = G.TRIP; [[Ax.show(s.odoMi, ''), T.total], [Vs.miles(s.tripMi), T.y[0]], [Ax.show(s.tripAvgMph, ''), T.y[1]], [Ax.show(s.tripMpg, '', 1), T.y[2]]].forEach((q, n) => put(N('b' + n), q[0], c + T.unit - 9, q[1], 'right', 27, dim(q[0], SOFT)));
         } else if (kind === 'setup') {
-            const rows = St.setup(s); u.u_mark = rows.map((q) => q[1]); rows.forEach((q, n) => put(N('b' + n), q[0], c + G.SETUP.x0, G.SETUP.y[n], 'left', 28, dim(q[0], q[0] === 'TIRE LOW' ? Bt.AMBER : TXT), 210));
+            const rows = St.setup(s); u.u_mark = rows.map((q) => q[1]); rows.forEach((q, n) => put(N('b' + n), q[0], c + G.SETUP.x0, G.SETUP.y[n], 'left', 28, dim(q[0], q[0] === 'TIRE LOW' ? Bt.AMBER : SOFT), 210));
         } else if (kind === 'cell') {
             // as BMW's: a live figure (the electric power: the car sends no live use), the average over its mark on the bar; under it the battery's charge and how far it goes
             const B = G.CELL, p = s.ePowerPct, on = num(p), left = c + B.x0, use = s.tripMpg, known = num(use), at = known ? Math.round((B.zero + (B.x1 - B.zero) * clamp(use / B.full, 0, 1.06)) * 2) / 2 : -999, unit = '#a9a8bb';
             u.u_at = [at, on && p < 0 ? Math.round((B.zero - 3 + (B.zero - 3 - B.x0) * clamp(p, -100, 0) / 100) * 2) / 2 : -999]; u.u_mark = [on && p < 0 ? 1 : 0, 0, 0, 0];
-            const text = on ? String(Math.abs(Math.round(p))) : DASH, w = put(N('b0'), text, left, B.power, 'left', 42, dim(text, TXT)); put(N('r0'), on ? (p < 0 ? '% charging' : '% electric') : 'electric', left + w + 8, B.power, 'left', 30, unit);
-            const mean = Ax.show(use, '', 1), wide = width('b', 'Ø' + mean, 32), x = clamp(at - wide / 2, B.x0 + 40, B.x1 - wide - 38); put(N('b1'), 'Ø' + mean, c + (known ? x : -30), B.average, 'left', 32, dim(mean, TXT)); put(N('r1'), 'mpg', c + (known ? x : -30) + wide + 6, B.average, 'left', 25, unit);
-            const full = Ax.show(s.battSocPct, ' %'), far = Ax.show(s.evRangeMi, ' mi'), k = put(N('b2'), full, left, B.charge, 'left', 28, dim(full, TXT)); put(N('r2'), far, left + k + 16, B.charge, 'left', 28, dim(far, '#d5d3e0'));
+            const text = on ? String(Math.abs(Math.round(p))) : DASH, w = put(N('b0'), text, left, B.power, 'left', 42, dim(text, SOFT)); put(N('r0'), on ? (p < 0 ? '% charging' : '% electric') : 'electric', left + w + 8, B.power, 'left', 30, unit);
+            const mean = Ax.show(use, '', 1), wide = width('b', 'Ø' + mean, 32), x = clamp(at - wide / 2, B.x0 + 40, B.x1 - wide - 38); put(N('b1'), 'Ø' + mean, c + (known ? x : -30), B.average, 'left', 32, dim(mean, SOFT)); put(N('r1'), 'mpg', c + (known ? x : -30) + wide + 6, B.average, 'left', 25, unit);
+            const full = Ax.show(s.battSocPct, ' %'), far = Ax.show(s.evRangeMi, ' mi'), k = put(N('b2'), full, left, B.charge, 'left', 28, dim(full, SOFT)); put(N('r2'), far, left + k + 16, B.charge, 'left', 28, dim(far, '#b9b9b6'));
         } else if (kind === 'values') {
             const rows = St.spare(cfg, s); u.u_mark = [rows.length, 0, 0, 0];
-            rows.forEach((g, k) => { const y = G.ROWS.y[k]; put(N('r' + k), g.label, c - G.ROWS.w / 2, y, 'left', 23, '#c2c9d4'); put(N('b' + k), g.text + (g.text === DASH ? '' : g.unit), c + G.ROWS.w / 2, y + 1, 'right', 30, dim(g.text, g.back ? Bt.GREEN : tone(g.level, TXT)), G.ROWS.w - 104); });
+            rows.forEach((g, k) => { const y = G.ROWS.y[k]; put(N('r' + k), g.label, c - G.ROWS.w / 2, y, 'left', 23, '#a9a9a6'); put(N('b' + k), g.text + (g.text === DASH ? '' : g.unit), c + G.ROWS.w / 2, y + 1, 'right', 30, dim(g.text, g.back ? Bt.GREEN : tone(g.level, SOFT)), G.ROWS.w - 104); });
         } else if (kind === 'media') {
             if (!song) { u.u_kind = [0]; put(N('b0'), 'No media', c, 350, 'center', 27, DIM); return u; }
             u.u_song = [cover ? 1 : 0, num(song.pos) && num(song.len) && song.len > 0 ? Math.round(clamp(song.pos / song.len, 0, 1) * 200) / 200 : num(song.progress) ? Math.round(clamp(song.progress, 0, 1) * 200) / 200 : -1];
-            put(N('b0'), song.title, c, 384, 'center', 28, TXT, 270); if (song.artist) put(N('r2'), song.artist, c, 413, 'center', 27, '#d5dbe4', 270);
-            if (num(song.pos) && num(song.len) && song.len > 0) { put(N('r0'), Vs.mmss(song.pos), c - G.LINE.w / 2, 467, 'center', 23, TXT); put(N('r1'), Vs.mmss(song.len), c + G.LINE.w / 2, 467, 'center', 23, TXT); }
+            put(N('b0'), song.title, c, 384, 'center', 28, SOFT, 270); if (song.artist) put(N('r2'), song.artist, c, 413, 'center', 27, '#b9b9b6', 270);
+            if (num(song.pos) && num(song.len) && song.len > 0) { put(N('r0'), Vs.mmss(song.pos), c - G.LINE.w / 2, 467, 'center', 23, SOFT); put(N('r1'), Vs.mmss(song.len), c + G.LINE.w / 2, 467, 'center', 23, SOFT); }
         } else if (kind === 'map') {
             // the next turn over it, as the phone says it. Without a route only the map
             const n = s.turn, dist = n && n.dist ? String(n.dist) : '', road = n && n.road ? String(n.road) : ''; if (!dist && !road) return u;
             const way = Ax.arrowOf(n.icon), a = way === null ? 0 : way * Math.PI / 180, x = c + G.TURN.x[i] + (way === null ? 16 : 58), room = G.TURN.w - (way === null ? 30 : 70);
-            if (dist) put(N('b0'), dist, x, G.TURN.y + (road ? 32 : 44), 'left', 31, TXT, room); if (road) put(N('r0'), road, x, G.TURN.y + (dist ? 56 : 42), 'left', 23, dist ? '#c9ced8' : TXT, room);
+            if (dist) put(N('b0'), dist, x, G.TURN.y + (road ? 32 : 44), 'left', 31, SOFT, room); if (road) put(N('r0'), road, x, G.TURN.y + (dist ? 56 : 42), 'left', 23, dist ? '#b3b3b0' : SOFT, room);
             u.u_mark = way === null ? [1, 0, 0, 0] : [1, r3(Math.cos(a)), Math.abs(way) === 180 ? (way < 0 ? -0.001 : 0.001) : r3(Math.sin(a)), 0];
         }
         return u;

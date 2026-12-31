@@ -133,7 +133,7 @@ For a plug-in hybrid the left bracket can be BMW's eDrive gauge (*Layout > Left 
 Off as delivered; *HUD* on the center screen. An rpm line, blocks that fill towards your redline and the gear, over BMW's own speed and speed limit, which stay. Every part can be switched off by itself, and two
 places at the right take the next turn, the battery, the electric power, oil, coolant, boost, fuel, range or the lowest tire. It goes with every design and with BMW's cluster.
 
-It needs a car with BMW's large head-up display (800 × 480), and only one app can use it at a time. Not seen in a car yet: set its size and place from the driver's seat, parked.
+It needs a car with BMW's large head-up display (800 × 480), and only one app can use it at a time. Its size and place come from photos of one 530e: adjust them from the driver's seat, parked.
 
 ## The redline
 

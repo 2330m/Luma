@@ -70,6 +70,16 @@ module.exports = {
         out.mapRate(15); assert.strictEqual(fps().length, 0); out.mapRate(30); out.mapRate(30); assert.strictEqual(fps().length, V.EFFECTS.length); assert.ok(fps().every((x) => x[2].others_fps === 30));
         const slot = { x: 0, y: 0, w: 100, h: 100, whole: true }; out.hostMap(slot, true); out.hostAgain(); assert.deepStrictEqual(hosts, ['shown', 'none', 'shown']); assert.strictEqual(out.hosted, slot);
     },
+    'the map comes back though the service says nothing: it speaks only when something changes'() {
+        let t = 1000; const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient }); out.start(); const c = MockClient.last; c.hostLayers = c.hostHide = true; let asked = 0; c.host = () => asked++; c.unhost = () => {};
+        const slot = { x: 0, y: 0, w: 100, h: 100, whole: true }, tick = (ms, seen) => { t += ms; out.hostMap(slot, seen); };
+        tick(0, true); tick(5000, true); assert.strictEqual(out.mapLive, false, 'never live: not guessed'); c.emit('hosting', 'map', { state: 'live' }); assert.strictEqual(out.mapLive, true);
+        tick(5000, false); assert.strictEqual(out.mapLive, false); tick(9000, true); assert.strictEqual(out.mapLive, false, 'a moment for its word'); tick(800, true); assert.strictEqual(out.mapLive, true, 'none came: as before');
+        out.hostAgain(); assert.strictEqual(out.mapLive, false); tick(800, true); assert.strictEqual(out.mapLive, true, 'asked for anew');
+        out.hostAgain(); c.emit('hosting', 'map', { state: 'waiting', reason: 'hosted by another' }); tick(5000, true); assert.strictEqual(out.mapLive, false); assert.ok(/another/.test(out.hostInfo()));
+        t += 100; out.hostMap(null); t += 5000; tick(0, true); tick(5000, true); assert.strictEqual(out.mapLive, false, 'a new one starts from nothing');
+        c.emit('refused', 'host', 0, 'no'); const n = asked; tick(1000, true); assert.strictEqual(asked, n); assert.ok(/refused/.test(out.hostInfo())); tick(10000, true); assert.strictEqual(asked, n + 1, 'and again after a while');
+    },
     'a changed widget: its art comes a piece at a time while the design shows, all at once before; one ground stays until the next is drawn'() {
         let t = 0; const slow = () => { const s = Date.now(); while (Date.now() - s < 30) { /* a slow head unit */ } }, drawn = [], T = Object.assign(Object.create(V), { id: 'slow', EFFECTS: V.EFFECTS.filter((e) => e.z), PICTURES: null, artKey: (g) => 'k' + g('x'), artKeys: null, art: {} });
         T.EFFECTS = [{ name: 'g1', shader: V.EFFECTS[0].shader, rect: { x: 0, y: 0, w: 8, h: 8 }, z: 0, sheet: 'a' }, { name: 'g2', shader: V.EFFECTS[0].shader, rect: { x: 0, y: 0, w: 8, h: 8 }, z: 0, sheet: 'b' }]; T.sheetSize = () => ({ w: 8, h: 8 }); T.TEXTS = [];

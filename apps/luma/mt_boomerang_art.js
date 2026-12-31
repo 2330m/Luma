@@ -230,7 +230,7 @@ function corner(right, zone, words) {
     eachPixel((x, y, qx, qy) => {
         gauge(qx, qy, zone, acc); const at = y * W + (right ? W - 1 - x : x), o = at * 4, t = words.data[at] / 255;
         const a = acc[3] * (1 - t) + t; if (a < 0.003) return;
-        if (acc[3] > 0.003) { const v = Math.max(acc[0], acc[1], acc[2]) / acc[3], grey = Math.min(acc[0], acc[1], acc[2]) / acc[3] > v * 0.8, m = calm(v, grey ? 0.76 : 0.92) / Math.max(v, 0.001); for (let i = 0; i < 3; i++) acc[i] *= m; }
+        if (acc[3] > 0.003) { const v = Math.max(acc[0], acc[1], acc[2]) / acc[3], grey = Math.min(acc[0], acc[1], acc[2]) / acc[3] > v * 0.8, m = calm(v, grey ? 0.68 : 0.88) / Math.max(v, 0.001); for (let i = 0; i < 3; i++) acc[i] *= m; }
         for (let i = 0; i < 3; i++) out[o + i] = byte((acc[i] * (1 - t) + t) / a); out[o + 3] = byte(a);
     });
     return { data: out };

@@ -84,7 +84,7 @@ uniform vec2 u_revs;     // 1: it shows the revs, with shift marks; how bright t
 uniform sampler2D u_sheet;
 // a round wire: lit along its middle, dark at its sides, white where it catches the light
 vec3 wire(vec3 c, float d, float r) { float h = sqrt(max(1.0 - d * d / (r * r), 0.0)); return c * (0.30 + 0.80 * h) + 0.42 * smoothstep(0.90, 1.0, h); }
-vec3 metal(float v) { return mix(vec3(0.860, 0.850, 1.0), vec3(0.975, 0.980, 1.0), smoothstep(0.40, 0.80, v)); }
+vec3 metal(float v) { return mix(vec3(0.945, 0.940, 0.955), vec3(0.990, 0.990, 0.980), smoothstep(0.40, 0.80, v)); }
 void main() {
     vec4 t = texture2D(u_sheet, v_uv);
     if (t.b < 0.002) { gl_FragColor = vec4(0.0); return; }
@@ -111,8 +111,8 @@ void main() {
     if (d < ${f(WIRE - 0.05)}) { c *= 1.0 - 0.55 * smoothstep(2.4, -0.5, line); c = mix(c, wire(along, d, R + 0.4) * (R > 3.0 ? 1.0 : 0.80), on_); }
     if (u_val >= 0.0) {
         // the needle, and the light it throws up the face
-        float glow = clamp(1.0 - past / 58.0, 0.0, 1.0) * (1.0 - on);
-        c = mix(c, u_needle * 0.8, 0.34 * glow * glow * step(0.0, past) * step(u_from, u_val) * face * min(0.30 + 0.73 * t.g, 1.0));
+        float glow = clamp(1.0 - past / 92.0, 0.0, 1.0) * (1.0 - on);
+        c = mix(c, u_needle * 0.8, 0.62 * glow * glow * step(0.0, past) * step(u_from, u_val) * face * min(0.30 + 0.73 * t.g, 1.0));
         // a round bar that stands off the face: its shadow under it, a lit crest, a dark belly, a thin rim
         c *= 1.0 - 0.60 * face * smoothstep(-15.0, -4.0, past) * step(past, 0.0);
         float n = (past - 2.0) / 6.2, r = sqrt(max(1.0 - n * n, 0.0)), k = max(1.0 - abs(n - 0.42) * 3.2, 0.0);
@@ -229,7 +229,7 @@ uniform sampler2D u_sheet;
 uniform sampler2D u_thumb;
 void main() {
     vec2 p = vec2((v_uv.x - 0.5) * u_rect.z, u_rect.y + v_uv.y * u_rect.w);
-    if (u_kind < 4.5 || u_kind > 6.5) p = vec2(p.x, p.y - ${f(G.ZOOM.y)}) * ${f(1 / G.ZOOM.k)} + vec2(0.0, ${f(G.ZOOM.y)});
+    if (u_kind < 4.5 || u_kind > 6.5) p = vec2(p.x, p.y - ${f(G.ZOOM.y)}) * (u_kind > 1.5 && u_kind < 2.5 ? ${f(1 / G.ZOOM.tires)} : ${f(1 / G.ZOOM.k)}) + vec2(0.0, ${f(G.ZOOM.y)});
     vec4 acc = vec4(0.0);
     if (u_kind < 0.5) { gl_FragColor = acc; return; }
     if (u_kind < 1.5) {
@@ -238,29 +238,29 @@ void main() {
         if (abs(y) < 16.0) {
             vec2 e = two > 0.5 ? u_third.xy : one > 0.5 ? u_bars.zw : u_bars.xy, a = two > 0.5 ? u_third.zw : one > 0.5 ? vec2(u_at.y, u_hotAt.y) : vec2(u_at.x, u_hotAt.x);
             float l = two > 0.5 ? u_level.z : one > 0.5 ? u_level.y : u_level.x, k = max(-x, x - ${f(b.w)}) * 0.80, m = abs(x - ${f(b.w / 2)}), end_ = min(abs(x - 4.0), min(abs(x - ${f(b.w - 1)}), m)), span = e.y - e.x;
-            acc = over(acc, mix(${rgb('#908f99')}, ${rgb('#d01e29')}, step(a.y * ${f(b.w)}, x)), cov(max(abs(y + 4.2) - 2.8, k)));
-            acc = over(acc, ${rgb('#a09fa8')}, cov(max(end_ - 1.0, abs(y - 3.2) - 2.0)));
-            if (e.y >= 0.0 && span > 0.03) acc = over(acc, (l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : l < -0.5 ? ${rgb('#34e39a')} : vec3(1.0)) * mix(0.50, 0.90, clamp((x - e.x * ${f(b.w)}) / (span * ${f(b.w)}), 0.0, 1.0)), cov(max(abs(y + 0.8) - 6.2, max(k, max(e.x * ${f(b.w)} - x, x - e.y * ${f(b.w)}) * 0.80))));
+            acc = over(acc, mix(${rgb('#a3a2a0')}, ${rgb('#d01e29')}, step(a.y * ${f(b.w)}, x)), cov(max(abs(y + 4.2) - 2.8, k)));
+            acc = over(acc, ${rgb('#a8a7a5')}, cov(max(end_ - 1.0, abs(y - 3.2) - 2.0)));
+            if (e.y >= 0.0 && span > 0.03) acc = over(acc, (l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#fbb024')} : l < -0.5 ? ${rgb('#34e39a')} : vec3(1.0)) * mix(0.48, 0.90, clamp((x - e.x * ${f(b.w)}) / (span * ${f(b.w)}), 0.0, 1.0)), cov(max(abs(y + 0.8) - 6.2, max(k, max(e.x * ${f(b.w)} - x, x - e.y * ${f(b.w)}) * 0.80))));
             else if (a.x >= 0.0) acc = over(acc, ${rgb('#f02434')}, cov(max(abs(y + 1.6) - 5.4, abs(x - clamp(a.x * ${f(b.w)}, 7.0, ${f(b.w - 7)})) * 0.80 - 5.5)));
             acc = over(acc, vec3(0.02), 0.75 * cov(max(m * 0.80 - 0.7, abs(y + 4.2) - 3.0)));
         }
     } else if (u_kind < 2.5) {
         // a cross of hairlines, and in its middle a small car: each wheel green, amber, red, or grey without a value
         vec2 c = (p - vec2(0.0, ${f(G.CROSS.y)})), w = abs(c) - vec2(10.4, 14.5); float k = box(c, vec2(9.6 - 0.0022 * c.y * c.y, 25.0), 5.5), l = c.y < 0.0 ? (c.x < 0.0 ? u_mark.x : u_mark.y) : (c.x < 0.0 ? u_mark.z : u_mark.w);
-        acc = over(acc, vec3(1.0), 0.44 * cov(min(max(abs(c.x) - 0.9, abs(abs(c.y) - 56.0) - 22.0), max(abs(c.y) - 0.9, abs(abs(c.x) - 52.0) - 30.0))));
-        acc = over(acc, l > 2.5 ? ${rgb('#5b5957')} : l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#f2ae2e')} : ${rgb('#4fae5b')}, cov(box(w, vec2(1.7, 4.6), 1.0)));
-        acc = over(acc, mix(${rgb('#5a5c62')}, ${rgb('#b9bbc1')}, 1.0 - abs(c.x) * 0.10), cov(k)); acc = over(acc, ${rgb('#0d0e11')}, cov(max(box(c - vec2(0.0, 3.0), vec2(7.0 - 0.09 * abs(c.y - 3.0), 13.5), 4.0), 0.9 - abs(abs(c.y - 3.0) - 7.6)))); acc = over(acc, ${rgb('#8f9197')}, cov(box(c - vec2(0.0, 3.0), vec2(5.0, 6.4), 1.6)));
+        acc = over(acc, vec3(1.0, 1.0, 0.97), 0.62 * cov(min(max(abs(c.x) - 0.9, abs(abs(c.y) - 56.0) - 22.0), max(abs(c.y) - 0.9, abs(abs(c.x) - 52.0) - 30.0))));
+        acc = over(acc, l > 2.5 ? ${rgb('#5b5957')} : l > 1.5 ? ${RED} : l > 0.5 ? ${rgb('#f2ae2e')} : ${rgb('#43c433')}, cov(box(w, vec2(1.7, 4.6), 1.0)));
+        acc = over(acc, mix(${rgb('#424242')}, ${rgb('#929290')}, 1.0 - abs(c.x) * 0.10), cov(k)); acc = over(acc, ${rgb('#0d0e11')}, cov(max(box(c - vec2(0.0, 3.0), vec2(7.0 - 0.09 * abs(c.y - 3.0), 13.5), 4.0), 0.9 - abs(abs(c.y - 3.0) - 7.6)))); acc = over(acc, ${rgb('#757573')}, cov(box(c - vec2(0.0, 3.0), vec2(5.0, 6.4), 1.6)));
     } else if (u_kind < 3.5) {
         // two rings, after BMW's: the outer one in four long arcs, open for its number; in the inner one a broad arc over and under the line at each side; a cross that stands out, and the dot
         vec2 q = p - vec2(0.0, ${f(D.y)}), a = abs(q); float r = length(q), t = atan(a.x, -q.y), I = ${f(D.r * 0.64)};
         if (r < ${f(D.r + 34)}) {
-            float side = abs(t - 1.5708), broad = max(max(abs(r - I) - 4.4, 3.4 - a.y), (side - 0.72) * r);
-            acc = over(acc, ${rgb('#a9aab6')}, cov(max(abs(r - ${f(D.r)}) - 1.0, max((0.27 - t) * r, 4.0 - min(abs(t - 0.70), abs(t - 2.44)) * r))));
-            acc = over(acc, ${rgb('#a9aab6')}, cov(max(abs(r - I) - 1.0, max((0.42 - t) * r, 4.0 - (side - 0.72) * r))));
-            acc = over(acc, ${rgb('#74757f')}, cov(broad));
+            float side = abs(t - 1.5708), broad = max(max(abs(r - I + 5.0) - 6.0, 3.4 - a.y), (side - 0.80) * r);
+            acc = over(acc, ${rgb('#c9c9cc')}, cov(max(abs(r - ${f(D.r)}) - 1.0, max((0.27 - t) * r, 4.0 - min(abs(t - 0.70), abs(t - 2.44)) * r))));
+            acc = over(acc, ${rgb('#c9c9cc')}, cov(max(abs(r - I) - 1.0, max((0.42 - t) * r, 4.0 - (side - 0.80) * r))));
+            acc = over(acc, ${rgb('#d3d2d6')}, cov(broad));
             float words = step(q.y, 0.0) * step(a.x, 3.0) * max(cov(abs(-q.y - ${f(D.r)}) - 11.0), cov(abs(-q.y - I) - 11.0));
-            acc = over(acc, ${rgb('#a9aab6')}, cov(max(min(a.x, a.y) - 0.7, r - ${f(D.r + 30)})) * (1.0 - words));
-            if (u_mark.z > 0.5) { float k = length(q - u_mark.xy); acc = over(acc, u_needle, 0.30 * exp(-max(k - 7.0, 0.0) * max(k - 7.0, 0.0) * 0.06)); acc = over(acc, mix(u_needle, vec3(1.0, 0.45, 0.25), 0.25), cov(k - 7.5)); }
+            acc = over(acc, ${rgb('#a6a6aa')}, cov(max(min(a.x, a.y) - 0.7, r - ${f(D.r + 25)})) * (1.0 - words));
+            if (u_mark.z > 0.5) { float k = length(q - u_mark.xy); acc = over(acc, u_needle, 0.30 * exp(-max(k - 8.5, 0.0) * max(k - 8.5, 0.0) * 0.06)); acc = over(acc, mix(u_needle, vec3(1.0, 0.45, 0.25), 0.25), cov(k - 9.0)); }
         }
     } else if (u_kind < 4.5) {
         // a hairline between two rows
@@ -275,7 +275,7 @@ if (u_song.y >= 0.0) { float y = p.y - ${f(N.y)}, x = p.x + ${f(N.w / 2)}, w = m
         float y = p.y - ${f(G.CELL.y)}, x = p.x - y * ${f(G.CELL.lean)}, g = (x - ${f(G.CELL.zero)}) * ${f(4 / (G.CELL.x1 - G.CELL.zero))};
         if (abs(y) < 16.0) {
             float body = max(max(abs(y) - 6.0, ${f(G.CELL.zero)} - x), x - ${f(G.CELL.x1 + 15)} + abs(y) * 0.9 + max(y, 0.0) * 0.45), m = abs(x - u_at.x);
-            acc = over(acc, mix(${rgb('#6f6c86')}, vec3(1.0), clamp(g * 0.36, 0.0, 1.0)), cov(body));
+            acc = over(acc, mix(${rgb('#5f5d72')}, vec3(0.80), clamp(g * 0.36, 0.0, 1.0)), cov(body));
             acc = over(acc, vec3(0.02), 0.9 * cov(max(max(abs(abs(fract(g + 0.5) - 0.5) * ${f((G.CELL.x1 - G.CELL.zero) / 4)}) - 0.8, 0.5 - g), body)));
             if (u_at.x > -900.0) { acc = over(acc, vec3(0.02), 0.9 * cov(max(m - 5.6, body))); acc = over(acc, vec3(1.0), cov(max(m - 4.2, max(-10.0 - y, y - 6.0)))); }
             acc = over(acc, ${rgb('#a5a2bd')}, cov(max(abs(y + 3.6) - 2.4, max(${f(G.CELL.x0)} - x, x - ${f(G.CELL.zero - 3)}))));
@@ -286,17 +286,17 @@ if (u_song.y >= 0.0) { float y = p.y - ${f(N.y)}, x = p.x + ${f(N.w / 2)}, w = m
         float k = floor((p.y - ${f(G.SETUP.y[0] - 30)}) / 60.0), y = p.y - ${f(G.SETUP.y[0] + 15)} - k * 60.0, x = p.x - ${f(G.SETUP.x0)} + y * 1.1, i = floor(x / ${f(G.SETUP.step)});
         if (k > -0.5 && k < 3.5 && x > 0.0) {
             float n = k < 0.5 ? u_mark.x : k < 1.5 ? u_mark.y : k < 2.5 ? u_mark.z : u_mark.w, of = k < 1.5 ? 3.0 : 2.0;
-            if (i < of) acc = over(acc, abs(i - n + 1.0) < 0.5 ? ${rgb('#e8202a')} : ${rgb('#96959f')}, cov(max(abs(y) - 3.6, max(x - i * ${f(G.SETUP.step)} - ${f(G.SETUP.step - 5)}, 0.5 - x + i * ${f(G.SETUP.step)}) * 0.67)));
+            if (i < of) acc = over(acc, abs(i - n + 1.0) < 0.5 ? ${rgb('#cc1e28')} : ${rgb('#85848a')}, cov(max(abs(y) - 3.6, max(x - i * ${f(G.SETUP.step)} - ${f(G.SETUP.step - 5)}, 0.5 - x + i * ${f(G.SETUP.step)}) * 0.67)));
         }
     } else if (u_mark.x > 0.5) {
         vec2 q = p - vec2(u_rect.x > 960.0 ? ${f(T.x[1])} : ${f(T.x[0])}, ${f(T.y)});
         acc = over(acc, ${rgb('#08090d')}, 0.86 * cov(box(q - ${v2(T.w / 2, T.h / 2)}, ${v2(T.w / 2, T.h / 2)}, 12.0)));
         if (dot(u_mark.yz, u_mark.yz) > 0.5 && q.x < 56.0) acc = over(acc, vec3(1.0), cov(arrow((q - vec2(30.0, 34.0)) * 0.70, u_mark.yz) * 1.42));
     }
-    if (u_kind < 4.5 || u_kind > 6.5) acc = over(acc, (u_kind < 1.5 && p.x < -54.0 && dot(step(abs(vec3(p.y + 28.0) - u_rows), vec3(22.0)), u_mark.xyz) > 0.5) || u_kind > 7.5 && p.y > ${f(G.CELL.icon[1] - 8)} && p.x < ${f(G.CELL.icon[0] + 42)} ? ${rgb('#6fd0ee')} : ${rgb('#f2f4f8')}, texture2D(u_sheet, v_uv).r);
+    if (u_kind < 4.5 || u_kind > 6.5) acc = over(acc, (u_kind < 1.5 && p.x < -54.0 && dot(step(abs(vec3(p.y + 28.0) - u_rows), vec3(22.0)), u_mark.xyz) > 0.5) || u_kind > 7.5 && p.y > ${f(G.CELL.icon[1] - 8)} && p.x < ${f(G.CELL.icon[0] + 42)} ? ${rgb('#6fd0ee')} : ${rgb('#dcdcd9')}, texture2D(u_sheet, v_uv).r);
     ${OUT}
 }
-`.replace(/ *\/\/ [^\n]*/g, '');
+`.replace(/ *\/\/ [^\n]*/g, '').replace(/\n +/g, '\n');
 }
 
 /** The song's cover, large, like a shadow on the wing's glass: darkened, its colours half gone, fading towards the bracket, the edge and the foot. */

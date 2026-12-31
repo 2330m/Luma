@@ -1,5 +1,15 @@
 # Changelog
 
+## Luma 2.20.2, test bench (2026-12-30)
+
+- **The phone's map no longer hangs on "waiting for the phone".** It did whenever another widget had been in the map's place first: the renderer says that a map is live only when that changes, and Luma waited to be
+  told again. The simulator told it again each time, which hid this; it now keeps to the renderer's rule. A map that was refused once is asked for again after ten seconds. *System > Status* has a line **Phone map**.
+- **Boomerang beside photos of BMW's own cluster at night:** neutral grays in place of bluish ones, wider and lighter letters in the widgets, white kept for the gear, the speed and the scales' numbers, a red light
+  over the needle as strong as BMW's, the tires a sixth smaller with a darker car, and a G meter with BMW's broad light arcs, a larger ring and a larger dot.
+- **The head-up display is 43 % larger and its middle 34 px further right:** measured on two photos of a 530e's windscreen with BMW's speed limit sign as the ruler. Another size keeps the middle and the gear's
+  place over BMW's speed. The gear's number is larger beside its letter, and brighter. The next turn at its right is about twice as large as before, with a
+  larger arrow. The settings for size and place start again at 100 %, 0 and 0, as they are counted from the new place.
+
 ## Luma 2.20.1, test bench (2026-12-30)
 
 - **Boost:** Luma now asks the car for it when no good value has come (it only asked again after a first one, so a car that sends none by itself showed a dash for ever). The same for the oil, the coolant and the fuel.

@@ -8,8 +8,8 @@
  * The look: a line that climbs and then runs level, its marks and figures, the revs a band under it, eight slanted blocks over it that light up towards the
  * redline, the gear under it. BMW's own speed and speed limit stay where they are, at the foot on the left. Black is clear glass, so nothing has a ground.
  *
- * What a driver sees of the 800 x 480 is about x 120..605, y 100..378, BMW's speed in x 116..352 from y 320 on (measured on other cars, by the projects
- * bimmer-lab/apps and cauliflowermossgrape/idrive7-apps, both MIT; to be confirmed in a 530e: hence the settings for size and place).
+ * Measured on photos of a 530e (30 December 2026) with BMW's sign as the ruler: the sign at x 120..175, y 324..388, BMW's speed beside it to x 313 or, with three
+ * digits, 352; seen for certain x 78..640, y 91 and down. The size and place at 100 % are those of a head-up display seen on the same glass.
  *
  * All of it that stands still is one RGBA picture, read once a pixel. R: the line, its marks and figures; G: what is there in a colour (the dashes under the line,
  * the blocks' outlines); B: how far along the scale a pixel is (over the line's top: which block); A: what fills (the band, the blocks).
@@ -34,8 +34,8 @@ const COLORS = { white: ['White', '#ffffff'], amber: ['Amber', '#ffb43a'], blue:
 const WHENS = ['always', 'sport', 'luma'], LIGHTS = ['always', 'climb', 'off'], GEARS = ['small', 'letter', 'off'];
 /** What can stand at the right, in two places. */
 const SIDES = ['none', 'turn', 'battery', 'power', 'oil', 'coolant', 'boost', 'fuel', 'range', 'tires'];
-const SIZES = [70, 80, 90, 100, 110, 120, 130], STEPX = [-60, -40, -30, -20, -10, 0, 10, 20, 30, 40, 60, 80, 100], STEPY = [-120, -90, -60, -40, -30, -20, -10, 0, 10, 20, 30, 40, 60];
-const KEYS = ['hudOn', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudA', 'hudB', 'hudWarn', 'hudSize', 'hudX', 'hudY'];
+const SIZES = [60, 70, 80, 90, 100, 110, 120], STEPX = [-60, -40, -30, -20, -10, 0, 10, 20, 30, 40, 60, 80, 100], STEPY = [-120, -90, -60, -40, -30, -20, -10, 0, 10, 20, 30, 40, 60];
+const KEYS = ['hudOn', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudA', 'hudB', 'hudWarn', 'hudZoom', 'hudSide', 'hudRise'];
 const SETTINGS = KEYS.concat('redline', '_petrol');
 function configOf(get) {
     const pick = (L, k, d) => (L.indexOf(get(k)) >= 0 ? get(k) : d), a = pick(SIDES, 'hudA', 'none'), b = pick(SIDES, 'hudB', 'none'), gone = get('_petrol') === true ? ['battery', 'power'] : [];
@@ -43,10 +43,12 @@ function configOf(get) {
     return { on: get('hudOn') === true, when: pick(WHENS, 'hudWhen', 'always'), revs: get('hudRevs') !== false, lights: pick(LIGHTS, 'hudLights', 'always'), gear: pick(GEARS, 'hudGear', 'small'),
         color: Object.prototype.hasOwnProperty.call(COLORS, get('hudColor')) ? get('hudColor') : 'white', a: have(a), b: have(b) === have(a) ? 'none' : have(b), warn: get('hudWarn') === true };
 }
-/** Where it stands: size (1: as on the glass of the cars that were measured), and how far it is moved. */
+/** At 100 %: how large, where its left side is, and where the gear stands, just over BMW's speed. Another size keeps its middle and the gear's foot. */
+const HOME = { k: 1.43, x: 73, foot: 320 }, MID = 196;
+/** Where it stands: its size, and how far it is moved. */
 function placeOf(get) {
-    const n = (k, d) => { const v = Number(get(k)); return get(k) === undefined || !isFinite(v) ? d : v; }, k = clamp(n('hudSize', 100), 70, 130) / 100;
-    return { k, x: Math.round(clamp(125 + clamp(n('hudX', 0), -60, 100), 4, SCENE.w - W * k - 4)), y: Math.round(clamp(152 + clamp(n('hudY', 0), -120, 60), 4, SCENE.h - H * k - 4)) };
+    const n = (k, d) => { const v = Number(get(k)); return get(k) === undefined || !isFinite(v) ? d : v; }, k = Math.round(HOME.k * clamp(n('hudZoom', 100), 60, 120) * 10) / 1000;
+    return { k, x: Math.round(clamp(HOME.x + (HOME.k - k) * MID + clamp(n('hudSide', 0), -60, 100), 4, SCENE.w - W * k - 4)), y: Math.round(clamp(HOME.foot - GEAR.y * k + clamp(n('hudRise', 0), -120, 60), 4, SCENE.h - H * k - 4)) };
 }
 const placeKey = (p) => [p.k, p.x, p.y].join();
 
@@ -55,7 +57,7 @@ const W = 400, H = 200;      // all of it
 const REV = { w: 400, h: 126, split: 26.4 };
 const PATH = [[3.2, 98.4], [24.1, 79.2], [40.7, 63.2], [50.9, 53.2], [60.6, 44.5], [71.8, 37.7], [83.3, 33.4], [95.8, 30.8], [112, 29.4], [136, 28.9], [184, 28.9], [237, 28.9], [287, 28.9], [338, 28.9], [389.6, 28.9]];
 const AT = [5.6, 44.9, 86.1, 136, 186, 237, 287, 338, 388], NUMBERS = [[0, 23.6, 119], [2, 93.5, 62.6], [4, 187, 62.6], [6, 287.5, 62.6], [8, 388, 62.6]];
-const GEAR = { x: 103, y: 156.6, cap: 29.6, small: 17.6 }, SIDE = { x: 232, w: 160, y: [[128, 146], [178, 196]], cap: [15, 10.5], arrow: 30 };
+const GEAR = { x: 103, y: 156.6, cap: 29.6, small: 23 }, SIDE = { x: 202, w: 196, y: [[99, 119], [148, 165]], cap: [[20.5, 13], [16.5, 11]], arrow: [42, 34] };
 /** The line as many short pieces, its length at each, and a point of it with what points away from it (down). */
 const LINE = (() => {
     // through the points, smoothly (Catmull-Rom)
@@ -172,7 +174,7 @@ uniform vec2 u_dir;
 uniform vec3 u_line;
 void main() {
     vec2 q = (v_uv - 0.5) * 28.0;
-    float a = cov(arrow(q, u_dir) * ${f(SIDE.arrow * k / 28)});
+    float a = cov(arrow(q, u_dir) * u_rect.z / 28.0);
     if (a < 0.004) discard;
     vec3 c = u_line;
     ${END}
@@ -186,8 +188,8 @@ function make(place) {
     const k = place.k, X = (x) => Math.round(place.x + x * k), Y = (y) => Math.round(place.y + y * k), TEXTS = [];
     const text = (name, face, cap, base, x, w, align, max) => { const b = F.textBox(F[face], cap * k, place.y + base * k), ww = Math.round(w * k), x0 = align === 'right' ? X(x) - ww : align === 'center' ? X(x) - Math.round(ww / 2) : X(x); TEXTS.push({ name, face, align, max, spacing: 0, psize: b.size, cap: cap * k, room: ww, rect: { x: x0, y: Math.round(b.top), w: ww, h: Math.ceil(b.size) } }); };
     text('gear', 'wide', GEAR.cap, GEAR.y, GEAR.x, 96, 'center', 3); text('gearNo', 'wide', GEAR.small, GEAR.y, GEAR.x - 23, 60, 'right', 2);
-    ['a', 'b'].forEach((s, i) => ['', 'arrow'].forEach((how) => { const x = SIDE.x + (how ? SIDE.arrow + 6 : 0), w = SIDE.w - (how ? SIDE.arrow + 6 : 0); text(s + 'Big' + how, 'narrow', SIDE.cap[0], SIDE.y[i][0], x, w, 'left', 16); text(s + 'Low' + how, 'narrow', SIDE.cap[1], SIDE.y[i][1], x, w, 'left', 40); }));
-    const rev = { x: place.x, y: place.y, w: Math.round(REV.w * k), h: Math.round(REV.h * k) }, arrow = (i) => ({ x: X(SIDE.x), y: Y(SIDE.y[i][1] - SIDE.arrow + 1), w: Math.round(SIDE.arrow * k), h: Math.round(SIDE.arrow * k) });
+    ['a', 'b'].forEach((s, i) => ['', 'arrow'].forEach((how) => { const x = SIDE.x + (how ? SIDE.arrow[i] + 8 : 0), w = SIDE.w - (how ? SIDE.arrow[i] + 8 : 0); text(s + 'Big' + how, 'narrow', SIDE.cap[i][0], SIDE.y[i][0], x, w, 'left', 16); text(s + 'Low' + how, 'narrow', SIDE.cap[i][1], SIDE.y[i][1], x, w, 'left', 40); }));
+    const rev = { x: place.x, y: place.y, w: Math.round(REV.w * k), h: Math.round(REV.h * k) }, arrow = (i) => ({ x: X(SIDE.x), y: Y(SIDE.y[i][1] - SIDE.arrow[i] + 1), w: Math.round(SIDE.arrow[i] * k), h: Math.round(SIDE.arrow[i] * k) });
     const EFFECTS = [{ name: 'rev', shader: 'rev', rect: rev, z: 10, pictures: { u_pic: 'pic' } }, { name: 'aWay', shader: 'arrow', rect: arrow(0), z: 12 }, { name: 'bWay', shader: 'arrow', rect: arrow(1), z: 12 }];
     const t = { id: 'hud ' + key, target: SCENE.target, place, EFFECTS, TEXTS, FACES: { wide: F.wide, narrow: F.narrow }, PICTURES: { pic: { w: rev.w, h: rev.h, exact: true } }, art: {}, sheetSize: () => ({ w: 0, h: 0 }),
         paintKey: () => String(k), paintSteps: () => [() => picture(k)], painted: () => ({ pic: picture(k) }), shaders: () => shaders(k) };
@@ -225,7 +227,7 @@ function build(input) {
     if (!cfg.revs && cfg.lights === 'off') hide.push('rev');
     // the gear as on the cluster: the number small, before the letter; in manual the number alone
     const gear = s.gear || DASH, manual = /^M\d+$/.test(gear), split = /^[A-Z]\d+$/.test(gear) && !manual;
-    if (cfg.gear !== 'off' && gear !== DASH) { put('gear', manual ? gear.slice(1) : split ? gear.charAt(0) : gear, line); if (split && cfg.gear === 'small') put('gearNo', gear.slice(1), line.map((v) => r4(v * 0.78))); }
+    if (cfg.gear !== 'off' && gear !== DASH) { put('gear', manual ? gear.slice(1) : split ? gear.charAt(0) : gear, line); if (split && cfg.gear === 'small') put('gearNo', gear.slice(1), line.map((v) => r4(v * 0.9))); }
     // the right side: what was chosen, or first of all what is wrong
     const bad = cfg.warn ? warning(s) : null, Q = [side(cfg.a, s), side(cfg.b, s)]; if (bad) { if (Q[0] && cfg.a === 'turn' && cfg.b !== 'turn') Q[1] = bad; else Q[0] = bad; }
     ['a', 'b'].forEach((n, i) => { const q = Q[i], how = q && q.dir ? 'arrow' : ''; if (how) U[n + 'Way'].u_dir = q.dir; else hide.push(n + 'Way'); if (!q) return; if (q.big) put(n + 'Big' + how, q.big, q.level ? tone(q.level, PLAIN) : line); if (q.low) put(n + 'Low' + how, q.low, q.level ? tone(q.level, PLAIN) : line.map((v) => r4(v * 0.8))); });

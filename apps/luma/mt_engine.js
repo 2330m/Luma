@@ -937,6 +937,7 @@ class Engine extends EventEmitter {
             bc: { mode: this.get('bcMode'), clicks: this.bc.clicks, source: this.bc.lastSource,
                 available: this.bc.available(), lastAt: this.lastBc || null, peekLeft: this.peek.left(now) },
             hud: { on: this.get('hudOn') === true, why: this.hudWhy || 'Off', shown: !!(this.hudOut && this.hudOut.shown), errors: this.hudOut && this.hudOut.errors ? this.hudOut.errors.slice(-2) : [] },
+            phoneMap: (this.map.playing ? 'the phone sends one' : 'none from Maps on cluster') + (this.map.playing && this.out && this.out.hostInfo ? ' \u00b7 window: ' + this.out.hostInfo() : '') + (this.mapWatch && this.mapWatch.why ? ' \u00b7 picture ' + this.mapWatch.why : ''),
             boost: { n: this.boostRaw ? this.boostRaw.n : 0, raw: this.boostRaw ? this.boostRaw.raw : null, most: this.boostRaw ? this.boostRaw.most : null, unit: this.pressUnit || null },
             errors: this.guard.count(), tripped: this.guard.tripped(), killed: this.killed, killPath: this.killPath,
             pace: this.drivePace || (this.pace && this.pace.last) || null, budget: (this.out && this.out.budget) || null,

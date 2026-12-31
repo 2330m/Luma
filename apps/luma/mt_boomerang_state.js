@@ -15,7 +15,7 @@ const Vs = require('./mt_vista_state');
 
 const WIDGETS = ['scales', 'tires', 'g', 'trip', 'setup', 'cell', 'values', 'media', 'map', 'none'];
 const GAUGES = Bt.GAUGES.concat('mpg'), CORNERS = Bt.CORNERS, TOPS = ['emblem', 'luma', 'drive', 'range', 'clock', 'mode', 'none'], ARCS = ['revs', 'speed', 'edrive'], BIG = ['gear', 'speed'];
-const FILLS = { white: ['White', '#7d8087', '#e2e3e7'], blue: ['Blue', '#2f7fd6', '#8fd0ff'], amber: ['Amber', '#c9781a', '#ffd48a'], red: ['Red', '#b5262b', '#ff9a94'], green: ['Green', '#1f9a68', '#9df5cf'], violet: ['Violet', '#7049d0', '#d3c3ff'] };
+const FILLS = { white: ['White', '#7f7f7d', '#e4e4e1'], blue: ['Blue', '#2f7fd6', '#8fd0ff'], amber: ['Amber', '#c9781a', '#ffd48a'], red: ['Red', '#b5262b', '#ff9a94'], green: ['Green', '#1f9a68', '#9df5cf'], violet: ['Violet', '#7049d0', '#d3c3ff'] };
 const NEEDLES = { red: ['Red', '#e81c1f'], white: ['White', '#ffffff'], amber: ['Amber', '#ffb02e'], blue: ['Blue', '#38bdf8'] };
 /** The wings' glass: [its name, its light, its edge]; match: in the brackets' own colour. */
 const WINGS = { grey: ['Grey', '#23242d', '#aab2be'], black: ['Black', '#000000', '#7b828e'], blue: ['Blue', '#0d2140', '#6aa6e8'], red: ['Red', '#330d12', '#d98288'], green: ['Green', '#0a2b20', '#6fc7a5'], violet: ['Violet', '#1f1640', '#a896e0'], amber: ['Amber', '#30200a', '#d9ab6a'], match: ['Same as the boomerang', null, null] };

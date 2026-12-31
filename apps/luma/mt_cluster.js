@@ -85,6 +85,8 @@ function bytesOf(t) {
 }
 
 
+const T_SETTLE = 700, T_AGAIN = 10000;      // a map placed again: how long a word from the service may take; one refused: when it is asked for again
+
 class ClusterOut extends EventEmitter {
     constructor(o) {
         super();
@@ -135,7 +137,9 @@ class ClusterOut extends EventEmitter {
         this.mapLive = false;    // cluster-render draws the map there now
         this.mapHeld = false;    // it is ours, drawn or kept hidden
         this.mapSeen = true;
-        this.hostRefused = false;   // refused: not asked again on this connection
+        this.hostRefused = null;    // when it was refused: asked for again after a while
+        this.hostSaid = '';         // what the service last said of it: 'live', or why not
+        this.hostAt = null; this.unhostAt = null;
         this.fps = C.MAP_FPS;       // the map's pictures a second now
     }
 
@@ -162,7 +166,7 @@ class ClusterOut extends EventEmitter {
             this.link = 'connecting'; this.target = 'idle'; this.connectAt = this.now();
             // the client makes every layer again: their errors and refusals are judged afresh
             this.effectErrors = {}; this.refusal = ''; this._layerError();
-            this.mapLive = this.mapHeld = false; this.hostRefused = false;
+            this.mapLive = this.mapHeld = false; this.hostRefused = null; this.hostSaid = ''; this.hostAt = this.unhostAt = null;
             this.log.warn('cluster-render connection lost: reconnecting');
             this.emit('change');
         });
@@ -189,7 +193,8 @@ class ClusterOut extends EventEmitter {
         });
         cr.on('hosting', (target, ev) => {
             if (target !== 'map') return;
-            this.mapHeld = !!this.hosted && !!ev && ev.state === 'live';
+            this.hostSaid = ev && ev.state === 'live' ? 'live' : (ev && ev.reason) || 'waiting';
+            this.mapHeld = !!this.hosted && this.hostSaid === 'live';
             const live = this.mapHeld && this.mapSeen;
             if (live !== this.mapLive) { this.mapLive = live; this.log.info('map slot ' + (live ? 'live' : 'waiting' + (ev && ev.reason ? ': ' + ev.reason : ''))); this.emit('change'); }
         });
@@ -198,7 +203,7 @@ class ClusterOut extends EventEmitter {
         cr.on('budget', (cap, max, reason) => { this.budget = { cap, max, reason }; });
         cr.on('refused', (op, ref, reason) => {
             const name = this.names[ref] || '';
-            if (op === 'host') { this.hosted = null; this.mapLive = this.mapHeld = false; this.hostRefused = true; }   // no slot: Tires / This Trip stays
+            if (op === 'host') { this.hosted = null; this.mapLive = this.mapHeld = false; this.hostRefused = this.now(); this.hostSaid = 'refused: ' + (reason || ''); }   // no slot: Tires / This Trip stays
             this._err(op + (name ? ' ' + name : ''), reason);
             if (/not supported on this car/.test(reason || '')) this.link = 'unsupported';
             // an effect layer, its sheet or a font the service would not make: the theme would be incomplete
@@ -539,11 +544,13 @@ class ClusterOut extends EventEmitter {
      * covers it and would go on sending its video to the cluster, on the link the gauges need: it is kept, but hidden (one picture a second). Another slot: the map moves there. A service that cannot (before 0.9) is never asked.
      */
     hostMap(slot, seen) {
-        if (!this.cr || !this.cr.hostLayers || typeof this.cr.host !== 'function' || (slot && this.hostRefused)) return;
+        if (!this.cr || !this.cr.hostLayers || typeof this.cr.host !== 'function' || (slot && this.hostRefused !== null && this.now() - this.hostRefused < T_AGAIN && this.now() >= this.hostRefused)) return;
+        this._hostSettle();
         const see = seen !== false || !this.cr.hostHide;
         if ((slot || null) === this.hosted && (!slot || see === this.mapSeen)) return;
         if (slot && see !== this.mapSeen) this.mapLive = false;      // hidden, or to be drawn again: the page waits for it
-        this.mapSeen = see;
+        this.mapSeen = see; const t = this.now();
+        if (!slot) this.unhostAt = t; else { this.hostAt = t; if (!this.hosted && (this.unhostAt === null || t - this.unhostAt > T_SETTLE)) this.hostSaid = ''; }
         // from one place to another it goes on being drawn: only a map that comes or goes is waited for
         if (!slot || !this.hosted) this.mapLive = this.mapHeld = false;
         this.hosted = slot || null;
@@ -552,6 +559,17 @@ class ClusterOut extends EventEmitter {
                 slot.whole ? {} : { src_x: slot.src.x, src_y: slot.src.y, src_w: slot.src.w, src_h: slot.src.h }));
         } else this.cr.unhost('map');
     }
+
+    /**
+     * The service says `live` when that changes, not again when a host that was live goes on: hidden and then shown (another widget had the map's place for
+     * a while), or ended and sent anew at once, it says nothing. So with no other word for a moment, what it said last holds.
+     */
+    _hostSettle() {
+        if (!this.hosted || !this.mapSeen || this.mapLive || this.hostSaid !== 'live' || this.hostAt === null || (this.now() - this.hostAt < T_SETTLE && this.now() >= this.hostAt)) return;
+        this.mapLive = this.mapHeld = true; this.log.info('map slot live, as before'); this.emit('change');
+    }
+    /** What stands between the map and its window, for the status page. */
+    hostInfo() { return !this.cr || !this.cr.hostLayers ? 'the renderer cannot place it' : !this.hosted ? (this.hostSaid.indexOf('refused') === 0 ? this.hostSaid : 'not asked for') : (this.mapSeen ? '' : 'kept hidden, ') + (this.hostSaid || 'no answer yet'); }
 
     /** How many of the phone map's pictures a second the gauges leave it. */
     mapRate(n) {

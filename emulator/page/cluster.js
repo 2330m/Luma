@@ -291,10 +291,10 @@
     function drawBackdrop() {
         const ctx = bctx;
         ctx.clearRect(0, 0, W, H);
-        if (HUD) {      // a grey road, and what BMW shows itself at the foot (measured on other cars)
+        if (HUD) {      // a grey road, and what BMW shows itself at the foot (measured on photos of a 530e)
             ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, 0, 0, 480); g.addColorStop(0, '#2b2f35'); g.addColorStop(1, '#17191c'); ctx.fillStyle = g; ctx.fillRect(0, 0, 800, 480);
-            ctx.strokeStyle = '#ffffff30'; ctx.setLineDash([6, 6]); ctx.strokeRect(120, 100, 485, 278); ctx.setLineDash([]); ctx.fillStyle = '#e8eaee'; ctx.fillRect(124, 324, 34, 42); ctx.fillStyle = '#111'; ctx.font = '600 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('LIMIT', 141, 336); ctx.font = '600 20px sans-serif'; ctx.fillText('65', 141, 358);
-            ctx.fillStyle = '#e8eaee'; ctx.font = '600 40px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(String(Math.round((car ? car.sim.speed : 0) / 1.609)), 262, 364); ctx.font = '600 16px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('mph', 268, 346); return;
+            ctx.fillStyle = '#e8eaee'; ctx.fillRect(120, 324, 55, 64); ctx.fillStyle = '#111'; ctx.font = '600 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('LIMIT', 147, 342); ctx.font = '600 28px sans-serif'; ctx.fillText('65', 147, 374);
+            ctx.fillStyle = '#e8eaee'; ctx.font = '600 52px sans-serif'; ctx.fillText(String(Math.round((car ? car.sim.speed : 0) / 1.609)), 250, 380); ctx.font = '600 19px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('mph', 284, 354); return;
         }
         if (!document.getElementById('showBackdrop').checked) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
         const g = ctx.createLinearGradient(0, 0, 0, H);

@@ -40,7 +40,7 @@ const PARTS = {
     vista: [['Pages', ['vistaCenter', 'vistaTurn', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaLimit']], ['Look', ['vistaColor', 'vistaSport', 'vistaCover', 'vistaInset']], ['Phone map', ['vistaMap', 'vistaSharp']]],
     boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrWait', 'bmrRail']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
-    hud: [['Parts', ['hudOn', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudSize', 'hudX', 'hudY']]],
+    hud: [['Parts', ['hudOn', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal']], ['BC button', ['bcMode', 'bcPeekSec']],
         ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']]],
     system: [['Status', 'status'], ['Signals', 'signals'], ['Safety', ['autoStart', 'watchdog', 'preload', 'ccGuard', 'speedTimeout']], ['About', 'about']],
@@ -48,7 +48,7 @@ const PARTS = {
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
     hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
-    hudA: 'Over BMW\'s speed, at the right.', hudB: 'Under the first one.', hudSize: 'How large all of it is.', hudX: 'Below zero is to the left.', hudY: 'Below zero is up.',
+    hudA: 'Over BMW\'s speed, at the right.', hudB: 'Under the first one.', hudZoom: 'How large all of it is.', hudSide: 'Below zero is to the left.', hudRise: 'Below zero is up.',
     bmrWait: 'For two minutes. Then another widget takes the map\'s place until the phone sends one.',
     bmrCount: 'The third one is a value that nothing else shows.',
     bmrGear: 'Small puts the number in front of the letter, as BMW M cars do.', bmrGRange: '0.6 g suits normal driving. 1.2 g is for hard cornering.',
@@ -419,13 +419,14 @@ class Page {
             ['Speed', p ? (p.drive ? 'driving: ' : '') + 'Luma ' + p.ticks + '/s, longest gap ' + p.gap + ' ms, work ' + p.mean + ' / ' + p.most + ' ms \u00b7 car: rpm ' + p.rpm + '/s, speed ' + p.speed + '/s' : 'measuring'],
             ['Link', st.msgRate + ' messages/s \u00b7 ' + (st.budget ? st.budget.cap + ' of ' + st.budget.max + ' KB/s' + (st.budget.reason ? ' (' + st.budget.reason + ')' : '') : 'no limit reported')],
             ['HUD', st.hud ? st.hud.why + (st.hud.errors.length ? ' \u00b7 ' + st.hud.errors[0].what + ': ' + st.hud.errors[0].reason : '') : '-'],
+            ['Phone map', st.phoneMap || '-'],
             ['Boost', this.boostInfo(st.boost)],
             ['Errors', st.errors + (st.tripped ? ' (stopped: switch Luma off and on)' : '') + (r.layerError ? ' \u00b7 ' + r.layerError : '')],
             ['Kill file', (st.killed ? 'FOUND' : 'absent') + ' \u00b7 ' + (st.killPath || '')],
             ['This screen', this.screenInfo()],
         ].concat((r.errors || []).slice(-1).map((e) => ['Last error', e.what + ': ' + e.reason]));
-        this.panel(cv, CX, TOP - 6, CW, lines.length * 30 + 20);
-        lines.forEach((l, i) => { const y = TOP + 24 + i * 30; cv.text(l[0], CX + 20, y, 16, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, l[1], 16, CW - 180), CX + 150, y, 16, l[0] === 'Last error' ? COL.red : COL.text, { literal: true }); });
+        this.panel(cv, CX, TOP - 6, CW, lines.length * 26 + 14);
+        lines.forEach((l, i) => { const y = TOP + 18 + i * 26; cv.text(l[0], CX + 20, y, 16, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, l[1], 16, CW - 180), CX + 150, y, 16, l[0] === 'Last error' ? COL.red : COL.text, { literal: true }); });
         const by = bottom - 64, bw = (CW - 36) / 4;
         [st.test ? ['Test pattern off', () => { eng.testPattern(false); }, 'dtest', 'warn'] : ['Test pattern', () => eng.testPattern(true), 'dtest', ''], ['Watchdog test', () => eng.watchdogTest(), 'dwd', ''], ['Speed limit signals', () => this.carSignals(), 'dsig', ''], ['Drive signals', () => this.carSignals('drive'), 'ddrive', '']]
             .forEach((b, i) => this.button(cv, CX + i * (bw + 12), by, bw, 50, b[0], b[1], b[2], b[3]));

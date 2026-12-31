@@ -123,7 +123,7 @@ function drawBoomerang(cv, x0, y0, k, m) {
         Mg.NUMS[g.scale[1].length > 2 && g.scale[1] !== '1/2' ? 'long' : 'short'].forEach((q, j) => text(g.scale[j], X(q[0]), q[1], 33, white, 'center')); text(g.label, X(214), 610, 17, dim, 'center');
         // the widget
         const q = i ? U.wingR : U.wingL, kind = q.u_kind[0], c = Mg.WING.c[i], l = c - Mg.BAR.w / 2;
-        const zk = kind === 5 || kind === 6 ? 1 : Mg.ZOOM.k, ZX = (x) => c + (x - c) * zk, ZY = (y) => Mg.ZOOM.y + (y - Mg.ZOOM.y) * zk;
+        const zk = kind === 5 || kind === 6 ? 1 : kind === 2 ? Mg.ZOOM.tires : Mg.ZOOM.k, ZX = (x) => c + (x - c) * zk, ZY = (y) => Mg.ZOOM.y + (y - Mg.ZOOM.y) * zk;
         { const plain = { P, rect, text }, P2 = (x, y) => plain.P(ZX(x), ZY(y)), rect2 = (x, y, w, h, r, col) => plain.rect(ZX(x), ZY(y), w * zk, h * zk, r, col), text2 = (t, x, y, z, col, al) => plain.text(t, ZX(x), ZY(y), z * zk, col, al);
         if (kind === 1) (i ? cfg.r : cfg.l).forEach((id, j) => { const s = Ms.gauge(id, {}), h = q.u_rows[j], p = j > 1 ? q.u_third : q.u_bars.slice(j * 2, j * 2 + 2); text2(s.label, l, h - 17, 20, dim, 'left'); text2(s.unit.trim(), l + Mg.BAR.w, h - 17, 23, white, 'right'); rect2(l, h - 1, Mg.BAR.w, 3, 1, '#f0f0f0'); if (p[1] > p[0]) rect2(l + Mg.BAR.w * p[0], h - 9, Mg.BAR.w * (p[1] - p[0]), 9, 1, '#ffffff'); s.scale.forEach((t, e) => text2(t, l + Mg.BAR.w * e / 2, h + 31, 22, white, 'center')); });
         if (kind === 2) { text2('psi · °F', c, 272, 24, white, 'center'); rect2(c - 9, Mg.CROSS.y - 23, 18, 46, 7, '#a7a29c'); q.u_mark.forEach((v2, j) => rect2(c + (j % 2 ? 9 : -13), Mg.CROSS.y + (j > 1 ? 6 : -16), 4, 10, 1, ['#43d13a', Bt.AMBER, Bt.RED, '#5b5957'][v2])); }
@@ -223,9 +223,9 @@ function draw(cv, x0, y0, k, m) {
 
 /** The head-up display: the part of it a driver sees, on a dark road, with a stand-in for BMW's own speed. */
 function drawHud(cv, x0, y0, k0, m) {
-    const w = 1920 * k0, k = w / 560, h = 336 * k, S = m.place, col = Hd.COLORS[m.cfg.color][1], U = m.view.uniforms.rev, faint = '66';
+    const w = 1920 * k0, k = w / 640, h = 384 * k, S = m.place, col = Hd.COLORS[m.cfg.color][1], U = m.view.uniforms.rev, faint = '66';
     cv.roundRect(x0, y0, w, h, 10, '#0d1014'); shape(cv, [[x0 + w * 0.44, y0 + 8], [x0 + w * 0.56, y0 + 8], [x0 + w * 0.92, y0 + h - 4], [x0 + w * 0.08, y0 + h - 4]], '#15191f');
-    const G0 = (p) => [x0 + (p[0] - 80) * k, y0 + (p[1] - 76) * k], P = (p) => G0([S.x + p[0] * S.k, S.y + p[1] * S.k]), text = (s, p, size, c, align) => cv.text(s, p[0], p[1], Math.max(6, size * k), c, { align, font: 'bold', literal: true });
+    const G0 = (p) => [x0 + (p[0] - 40) * k, y0 + (p[1] - 62) * k], P = (p) => G0([S.x + p[0] * S.k, S.y + p[1] * S.k]), text = (s, p, size, c, align) => cv.text(s, p[0], p[1], Math.max(6, size * k), c, { align, font: 'bold', literal: true });
     const along = (a, b, d0, d1, c) => { const s = Hd.strip(a, b, d0, d1), n = s.length / 2; for (let i = 0; i + 1 < n; i++) cv.quad([P(s[i]), P(s[i + 1]), P(s[s.length - 2 - i]), P(s[s.length - 1 - i])], c); };
     if (m.cfg.revs) {
         along(1, Hd.lengthOf(8), -2.15, 2.15, col); for (let i = 0; i <= 8; i++) along(Hd.lengthOf(i) - 2.4, Hd.lengthOf(i) + 2.4, 0, 6.8, col);
@@ -235,10 +235,10 @@ function drawHud(cv, x0, y0, k0, m) {
     }
     if (m.cfg.lights !== 'off') Hd.BLOCKS.forEach((b, i) => { const c = i < 6 ? '#ffd21f' : '#ff3b30', q = b.map(P); if (i < U.u_lit[0]) cv.quad(q, c); else if (m.cfg.lights === 'always') cv.polyline(q.concat([q[0]]), 1.2, c + 'c0'); });
     const T = m.view.texts, say = (n, x, y, size, align) => { if (T[n] && T[n].text) text(T[n].text, P([x, y]), size * S.k, hex(T[n].color), align); };
-    say('gear', Hd.GEAR.x, Hd.GEAR.y, 41, 'center'); say('gearNo', Hd.GEAR.x - 23, Hd.GEAR.y, 24, 'right');
-    ['a', 'b'].forEach((n, i) => ['', 'arrow'].forEach((how) => { const x = Hd.SIDE.x + (how ? Hd.SIDE.arrow + 6 : 0); say(n + 'Big' + how, x, Hd.SIDE.y[i][0], 20, 'left'); say(n + 'Low' + how, x, Hd.SIDE.y[i][1], 14, 'left'); if (how && T[n + 'Big' + how].text) { const c = P([Hd.SIDE.x + 10, Hd.SIDE.y[i][1] - 14]); cv.polyline([[c[0], c[1] + 10], [c[0], c[1] - 3], [c[0] + 12, c[1] - 3]], 2.5, col); shape(cv, [[c[0] + 11, c[1] - 8], [c[0] + 17, c[1] - 3], [c[0] + 11, c[1] + 2]], col); } }));
+    say('gear', Hd.GEAR.x, Hd.GEAR.y, 41, 'center'); say('gearNo', Hd.GEAR.x - 23, Hd.GEAR.y, 32, 'right');
+    ['a', 'b'].forEach((n, i) => ['', 'arrow'].forEach((how) => { const x = Hd.SIDE.x + (how ? Hd.SIDE.arrow[i] + 8 : 0); say(n + 'Big' + how, x, Hd.SIDE.y[i][0], Hd.SIDE.cap[i][0] * 1.38, 'left'); say(n + 'Low' + how, x, Hd.SIDE.y[i][1], Hd.SIDE.cap[i][1] * 1.38, 'left'); if (how && T[n + 'Big' + how].text) { const c = P([Hd.SIDE.x + 10, Hd.SIDE.y[i][1] - 18]); cv.polyline([[c[0], c[1] + 10], [c[0], c[1] - 3], [c[0] + 12, c[1] - 3]], 2.5, col); shape(cv, [[c[0] + 11, c[1] - 8], [c[0] + 17, c[1] - 3], [c[0] + 11, c[1] + 2]], col); } }));
     // BMW's own, where it stands
-    const b = G0([120, 326]); cv.strokeRoundRect(b[0], b[1], 34 * k, 40 * k, 3, 1, '#ffffff' + faint); text('25', [b[0] + 17 * k, b[1] + 32 * k], 18, '#ffffff' + faint, 'center'); text('BMW\'s speed', [b[0] + 44 * k, b[1] + 30 * k], 15, '#ffffff' + faint, 'left');
+    const b = G0([120, 324]); cv.strokeRoundRect(b[0], b[1], 55 * k, 64 * k, 3, 1, '#ffffff' + faint); text('25', [b[0] + 27 * k, b[1] + 48 * k], 24, '#ffffff' + faint, 'center'); text('BMW\'s speed', [b[0] + 68 * k, b[1] + 48 * k], 18, '#ffffff' + faint, 'left');
 }
 
 module.exports = { draw };

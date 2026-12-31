@@ -26,7 +26,7 @@ const PORT = 8190 + Math.floor(Math.random() * 500);
 const app = (d) => ({ action: 'app', value: d });
 const wait = (ms) => ({ wait: ms });
 const set = (key, value) => app({ do: 'set', key, value });
-const reset = [set('hudOn', false), set('hudWhen', 'always'), set('hudRevs', true), set('hudLights', 'always'), set('hudGear', 'small'), set('hudColor', 'white'), set('hudA', 'none'), set('hudB', 'none'), set('hudWarn', false), set('hudSize', 100), set('hudX', 0), set('hudY', 0), { action: 'fault', value: 'hudlist', on: false },
+const reset = [set('hudOn', false), set('hudWhen', 'always'), set('hudRevs', true), set('hudLights', 'always'), set('hudGear', 'small'), set('hudColor', 'white'), set('hudA', 'none'), set('hudB', 'none'), set('hudWarn', false), set('hudZoom', 100), set('hudSide', 0), set('hudRise', 0), { action: 'fault', value: 'hudlist', on: false },
     { action: 'fault', value: 'stock', on: false }, { action: 'fault', value: 'lock', on: false }, { action: 'fault', value: 'quarantine', on: false },
     { action: 'lose', value: 'speed', on: false }, { action: 'lose', value: 'rpm', on: false }, { action: 'lose', value: 'mode', on: false }, { action: 'lose', value: 'kombi', on: false },
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'open', value: [] }, { action: 'noSign', value: false },
@@ -70,7 +70,7 @@ const HUDS = [
     ['hud-mix', hud({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, [set('hudA', 'turn'), set('hudB', 'battery'), set('hudColor', 'amber')], [TURN, wait(1500)]), H(), '114-hud-mix.png', 'Head-up display: next turn and battery, in amber'],
     ['hud-least', hud({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, [set('hudRevs', false), set('hudLights', 'climb'), set('hudGear', 'letter'), set('hudB', 'range')]), H(), '115-hud-least.png', 'Head-up display: the gear and the range alone'],
     ['hud-warn', hud({ rpm: 1900, speed: 105, gear: 7, oil: 134 }, [set('hudWarn', true), set('hudA', 'power'), set('hudB', 'tires')]), H(), '116-hud-warn.png', 'Head-up display: a warning takes the first place'],
-    ['hud-place', hud({ rpm: 3400, speed: 105, gear: 7, oil: 104 }, [set('hudSize', 80), set('hudX', 60), set('hudY', -30)]), H(), '117-hud-place.png', 'Head-up display: smaller, moved right and up'],
+    ['hud-place', hud({ rpm: 3400, speed: 105, gear: 7, oil: 104 }, [set('hudZoom', 80), set('hudSide', 60), set('hudRise', -30)]), H(), '117-hud-place.png', 'Head-up display: smaller, moved right and up'],
     ['hud-list', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }, [], [{ action: 'fault', value: 'hudlist', on: true }, wait(800)]), H({ hud: "Waiting for BMW's display", showing: true, design: 'boomerang' }), '118-hud-list.png', 'A list of BMW\'s on the head-up display goes first; the cluster stays as it is'],
     ['hud-bmw', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }, [], [app({ do: 'restore' }), wait(1500)]), { hud: 'BMW display chosen', showing: false }, null, '"BMW display now" takes Luma off the head-up display too'],
 ];
@@ -120,6 +120,7 @@ const SCENARIOS = [
     ['boom-setup', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, { power: 24 }, [set('bmrL', 'scales'), set('bmrR', 'setup'), wait(2500)]), W('setup'), '97-boomerang-setup.png', 'The drive as a list, and two scales'],
     ['boom-map', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, { power: 24 }, [set('bmrR', 'map'), { action: 'map', value: true }, TURN, wait(4500)]), W('map'), '86-boomerang-map.png', 'The phone\'s live map in the right wing, with the next turn'],
     ['boom-wait', boom({ rpm: 900, speed: 0, gear: 0, stage: 'P', oil: 87, coolant: 81 }, { power: 0 }, [set('bmrL', 'map'), wait(3500)]), W('scales'), '70-boomerang-wait.png', 'The phone sends no map yet: its place says so, for two minutes'],
+    ['boom-map-back', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, { power: 24 }, [set('bmrR', 'map'), { action: 'map', value: true }, wait(4000), set('bmrR', 'g'), wait(6000), set('bmrR', 'map'), wait(3500)]), W('map'), null, 'Another widget for a while, then the map again: it is there, without "waiting"'],
     ['boom-map-left', boom({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, { power: 24 }, [set('bmrL', 'map'), { action: 'map', value: true }, TURN, wait(4500)]), W('scales'), '87-boomerang-map-left.png', 'The same at the left'],
     ['boom-own', boom({ rpm: 6300, speed: 112, gear: 3, oil: 118 }, { power: -45 }, [set('bmrArc', 'speed'), set('bmrBig', 'speed'), set('bmrFill', 'blue'), set('bmrNeedle', 'white'), set('bmrL', 'scales'), set('bmrNumbers', true), set('bmrCornerL', 'battery'), set('bmrRail', true), set('bmrTop', 'drive'), set('bmrFoot', false), wait(2500)]), W('scales'), '88-boomerang-own.png', 'Made one\'s own: the speed on the left bracket, blue, with figures'],
     ['boom-edrive', boom({ rpm: 0, speed: 58, gear: 4, oil: 96 }, { power: 55, soc: 64, range: 17 }, [set('bmrArc', 'edrive'), wait(2500)]), W('scales'), '64-boomerang-edrive.png', 'The left bracket as BMW\'s eDrive gauge: driving on the electric motor, engine off'],

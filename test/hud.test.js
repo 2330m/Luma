@@ -50,7 +50,7 @@ module.exports = {
         r.st.set('enabled', false); r.run(300); assert.strictEqual(r.hud(), undefined); r.st.set('enabled', true); r.run(3000); assert.strictEqual(r.hud().shown, true);
     },
     'another size or place is made anew; a display of another size is left alone'() {
-        const r = rig({ hudOn: true }); r.run(1000); const a = r.hud(); r.st.set('hudSize', 80); r.run(200); assert(a.stopped); assert.strictEqual(r.hud().theme.place.k, 0.8);
+        const r = rig({ hudOn: true }); r.run(1000); const a = r.hud(); r.st.set('hudZoom', 80); r.run(200); assert(a.stopped); assert.strictEqual(r.hud().theme.place.k, 1.144);
         bad.hud = { features: { targets: 'panel:1920x720,hud:480x240' } }; r.run(500); assert.strictEqual(r.hud().shown, false);
     },
     'a fault of its own never reaches the cluster: after three it stays off until switched off and on'() {
@@ -82,8 +82,8 @@ module.exports = {
         const w = build({ hudWarn: true, hudA: 'turn' }, { signals: Object.assign({}, hot, { turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' } }) }); assert.strictEqual(w.texts.aBigarrow.text, '0.4 mi'); assert(/^Oil/.test(w.texts.bLow.text));
     },
     'all of it stays on the display at every size and place, and the picture and the layers are small enough'() {
-        Hud.SIZES.forEach((s) => Hud.STEPX.forEach((x) => Hud.STEPY.forEach((y) => { const p = Hud.placeOf(getter({ hudSize: s, hudX: x, hudY: y })); assert(p.x >= 0 && p.y >= 0 && p.x + Hud.W * p.k <= 800 && p.y + Hud.H * p.k <= 480, [s, x, y].join()); })));
-        Hud.SIZES.forEach((s) => { const t = Hud.make(Hud.placeOf(getter({ hudSize: s }))), pic = t.painted().pic; assert.strictEqual(pic.length, t.PICTURES.pic.w * t.PICTURES.pic.h * 4); assert(t.EFFECTS.length + t.TEXTS.length <= 16); let n = 0; for (let i = 0; i < pic.length; i += 4) if (pic[i] > 200) n++; assert(n > 500, 'the line is there at ' + s); });
+        Hud.SIZES.forEach((s) => Hud.STEPX.forEach((x) => Hud.STEPY.forEach((y) => { const p = Hud.placeOf(getter({ hudZoom: s, hudSide: x, hudRise: y })); assert(p.x >= 0 && p.y >= 0 && p.x + Hud.W * p.k <= 800 && p.y + Hud.H * p.k <= 480, [s, x, y].join()); })));
+        Hud.SIZES.forEach((s) => { const t = Hud.make(Hud.placeOf(getter({ hudZoom: s }))), pic = t.painted().pic; assert.strictEqual(pic.length, t.PICTURES.pic.w * t.PICTURES.pic.h * 4); assert(t.EFFECTS.length + t.TEXTS.length <= 16); let n = 0; for (let i = 0; i < pic.length; i += 4) if (pic[i] > 200) n++; assert(n > 500, 'the line is there at ' + s); });
         const t = Hud.make(Hud.placeOf(getter())), S = t.shaders(); Object.keys(S).forEach((k) => { assert(S[k].length < 9000); assert(!/\b(for|while)\b/.test(S[k])); });
         assert.strictEqual(C.PANEL.target, 'panel');
     },

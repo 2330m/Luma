@@ -421,7 +421,7 @@ module.exports = {
         assert.strictEqual(of('host').length, 1); assert.deepStrictEqual([of('host')[0][2].x, of('host')[0][2].target], [G.MAP.x, 'map']);
         assert.strictEqual(out.mapLive, false); c.emit('hosting', 'map', { state: 'live' }); assert.strictEqual(out.mapLive, true);
         c.emit('refused', 'host', 0, 'no'); assert.strictEqual(out.mapLive, false, 'refused');
-        c.sent = []; out.hostMap(G.MAP); assert.strictEqual(of('host').length, 0, 'not asked again');
+        c.sent = []; out.hostMap(G.MAP); assert.strictEqual(of('host').length, 0, 'not asked again at once');
         out.stop();
     },
     'files: Node 8 syntax, and small enough for the renderer'() {
