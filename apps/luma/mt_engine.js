@@ -235,7 +235,12 @@ class Engine extends EventEmitter {
             }
             case 'dataDisplayGearbox': t.set('program', D.program(v)); break;
             case 'statusFESVehicleDynamicSwitchHMI': t.set('mode', D.driveMode(v)); t.set('modeName', D.modeName(v)); break;
-            case 'statusSwitchDriveDynamicSport2': t.set('boost', D.boost(v)); break;
+            case 'statusSwitchDriveDynamicSport2': {
+                const b = this.boostRaw || (this.boostRaw = { n: 0, most: null }), raw = v && v.displayBoostPressure; b.last = v; b.raw = raw; b.n++; if (D.boost(v) !== null) b.most = Math.max(b.most || 0, raw);
+                t.set('boost', D.boost(v, this.pressUnit)); break;
+            }
+            // the unit the car is set to: boost comes in it, and may have come before it
+            case 'statusNewCurrentUnitsStatusExt': { const u = D.pressureUnit(v); if (u && u !== this.pressUnit) { this.pressUnit = u; if (this.boostRaw) t.set('boost', D.boost(this.boostRaw.last, u)); } break; }
             case 'statusLongitudinalAccelerationMassCenter': t.set('gLon', D.accel(v, 'longitudinal')); break;
             case 'statusLateralAccelerationMassCenter': t.set('gLat', D.accel(v, 'lateral')); break;
             case 'statusVehiclePartType': { const e = D.engineType(v); if (e) t.set('engine', e); break; }
@@ -613,8 +618,8 @@ class Engine extends EventEmitter {
         const f = this.fresh || (this.fresh = { asked: {}, answered: {}, lost: {} });
         Object.keys(Sg.FRESH).forEach((g) => {
             const keys = Sg.FRESH[g].keys, ms = Sg.FRESH[g].ms; let at = null; keys.forEach((k) => { const a = this.tele.validAt(k); if (a !== null && (at === null || a > at)) at = a; });
-            const age = at === null || now < at ? 0 : now - at, asked = f.asked[g];
-            if (this.sig && g.indexOf('tyre') < 0 && age > ms / 3 && (asked === undefined || now - asked >= ms / 3 || now < asked)) { f.asked[g] = now; this.sig.poll(g, now); }
+            const none = at === null, age = none || now < at ? 0 : now - at, asked = f.asked[g];      // never a good one: asked for too, or a car that only answers questions would show a dash for ever
+            if (this.sig && g.indexOf('tyre') < 0 && (none || age > ms / 3) && (asked === undefined || now - asked >= ms / 3 || now < asked)) { f.asked[g] = now; this.sig.poll(g, now); }
             f.lost[g] = !!f.answered[g] && age > ms;
         });
     }
@@ -932,6 +937,7 @@ class Engine extends EventEmitter {
             bc: { mode: this.get('bcMode'), clicks: this.bc.clicks, source: this.bc.lastSource,
                 available: this.bc.available(), lastAt: this.lastBc || null, peekLeft: this.peek.left(now) },
             hud: { on: this.get('hudOn') === true, why: this.hudWhy || 'Off', shown: !!(this.hudOut && this.hudOut.shown), errors: this.hudOut && this.hudOut.errors ? this.hudOut.errors.slice(-2) : [] },
+            boost: { n: this.boostRaw ? this.boostRaw.n : 0, raw: this.boostRaw ? this.boostRaw.raw : null, most: this.boostRaw ? this.boostRaw.most : null, unit: this.pressUnit || null },
             errors: this.guard.count(), tripped: this.guard.tripped(), killed: this.killed, killPath: this.killPath,
             pace: this.drivePace || (this.pace && this.pace.last) || null, budget: (this.out && this.out.budget) || null,
             msgRate: Math.round(rate), engine: this.tele.get('engine'),

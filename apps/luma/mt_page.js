@@ -407,6 +407,8 @@ class Page {
         if (Array.isArray(part[1])) { this.rows(cv, part[1], CX, CW); [HELP.ccGuard, HELP.watchdog, HELP.preload].forEach((t, i) => cv.text(t, CX, TOP + 3 * ROW.pitch + 24 + i * 26, 16, COL.dim, { literal: true })); return; }
         this[part[1]](cv, bottom, st);
     }
+    /** What the car says of its boost, as it comes: 255 is its word for none. */
+    boostInfo(b) { return !b || !b.n ? 'the car has sent nothing' : (b.raw === 255 ? 'the car says it has no value (255)' : 'now ' + b.raw) + ' \u00b7 highest ' + (b.most === null ? '-' : b.most) + ' \u00b7 came ' + b.n + ' times \u00b7 unit ' + (b.unit || 'not known'); }
     /** For a photo: everything that says why Luma shows or does not, and how it keeps up. */
     status(cv, bottom, st) {
         const eng = this.eng, r = st.renderer || {}, p = st.pace;
@@ -417,6 +419,7 @@ class Page {
             ['Speed', p ? (p.drive ? 'driving: ' : '') + 'Luma ' + p.ticks + '/s, longest gap ' + p.gap + ' ms, work ' + p.mean + ' / ' + p.most + ' ms \u00b7 car: rpm ' + p.rpm + '/s, speed ' + p.speed + '/s' : 'measuring'],
             ['Link', st.msgRate + ' messages/s \u00b7 ' + (st.budget ? st.budget.cap + ' of ' + st.budget.max + ' KB/s' + (st.budget.reason ? ' (' + st.budget.reason + ')' : '') : 'no limit reported')],
             ['HUD', st.hud ? st.hud.why + (st.hud.errors.length ? ' \u00b7 ' + st.hud.errors[0].what + ': ' + st.hud.errors[0].reason : '') : '-'],
+            ['Boost', this.boostInfo(st.boost)],
             ['Errors', st.errors + (st.tripped ? ' (stopped: switch Luma off and on)' : '') + (r.layerError ? ' \u00b7 ' + r.layerError : '')],
             ['Kill file', (st.killed ? 'FOUND' : 'absent') + ' \u00b7 ' + (st.killPath || '')],
             ['This screen', this.screenInfo()],

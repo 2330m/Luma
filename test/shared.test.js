@@ -25,6 +25,8 @@ module.exports = {
     'boost: 0.01 bar, 255 invalid'() {
         const b = (v) => D.boost({ displayBoostPressure: v });
         assert.strictEqual(b(110), 1.1); assert.strictEqual(b(0), 0); assert.strictEqual(b(255), null); assert.strictEqual(D.boost(null), null); assert.strictEqual(D.boost({}), null);
+        assert(Math.abs(D.boost({ displayBoostPressure: 200 }, 'psi') * 14.5038 - 20) < 0.01, 'a car set to psi: 0.1 psi a step'); assert.strictEqual(D.boost({ displayBoostPressure: 255 }, 'psi'), null);
+        assert.deepStrictEqual([1, 2, 3, 'PSI', 0, undefined].map((u) => D.pressureUnit({ unitOfMeasurementAirPressure: u })), ['bar', 'kpa', 'psi', 'psi', null, null]);
     },
     'center: the map only while it is really drawn, else tires, or the trip on a car without them'() {
         const p = new S.Pages(), u = (now, playing, live, tires) => p.update(now, 'map', playing, live, tires !== false);

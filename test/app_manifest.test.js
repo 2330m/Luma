@@ -14,7 +14,7 @@ const PROVEN = {
     statusCarSpeed2: 'rs', statusVehiclePartType: 'rs', statusEngineSpeed2: 'rs', statusEngineTemperature: 'rs', statusGearboxDrive: 's',
     DataPowerTrain2: 's', statusFESVehicleDynamicSwitchHMI: 'rs', statusSwitchDriveDynamicSport2: 'rs', basicList: 'rs', newCCMessage: 'rs', statusRangeTankStatus: 'rs',
     statusBordcomputerAverage: 'rs', statusBordcomputerTravelData: 'rs', statusShowTimeDate: 'rs', statusKombiSelection: 'rs',
-    ExteriorTemperature: 's', IndicatorSteeringColumn: 's', statusDayNightChangeOver: 'rs', dataDisplayGearbox: 's',
+    ExteriorTemperature: 's', IndicatorSteeringColumn: 's', statusDayNightChangeOver: 'rs', statusNewCurrentUnitsStatusExt: 'rs', dataDisplayGearbox: 's',
     // plug-in hybrid: as Cockpit+ declares them (built around a G30 530e)
     highVoltageStorageInfoToExternal: 's', statusChargeOfBatteryHybrid: 'rs', statusPowerRelativHybrid: 'rs', displayRangeElectricVehicle: 'rs',
     // TPMS: as cluster_themes (bimmer-lab) and Cockpit+ declare them; read through the getter (polled)
@@ -29,7 +29,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.20.0');
+        assert.strictEqual(app.version, '2.20.1');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);

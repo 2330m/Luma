@@ -284,10 +284,16 @@ module.exports = {
     'a value that stops coming: asked for, and a dash only from a car that has answered such a question before'() {
         const r = rig(), eng = r.eng, asked = [], oil = () => eng._snap(r.now()).oil; eng.sig = { poll: (k) => asked.push(k), want() {}, stop() {}, status: () => ({}) };
         const hot = (polled) => eng._signal(CDS, 'statusEngineTemperature', { temperatureEngineDrive: 140, temperatureEngineOilDrive: 150 }, polled);
-        r.show(); hot(); r.run(9000, 60, 'D'); assert.ok(asked.indexOf('temps') < 0); r.run(4000, 60, 'D'); assert.ok(asked.indexOf('temps') >= 0, 'quiet for 10 s: asked for');
+        r.show(); hot(); asked.length = 0; r.run(9000, 60, 'D'); assert.ok(asked.indexOf('temps') < 0); r.run(4000, 60, 'D'); assert.ok(asked.indexOf('temps') >= 0, 'quiet for 10 s: asked for');
         r.run(60000, 60, 'D'); assert.strictEqual(oil(), 102, 'this car never answers: its silence may mean that nothing changed');
         hot(true); r.run(29000, 60, 'D'); assert.strictEqual(oil(), 102); r.run(2000, 60, 'D'); assert.strictEqual(oil(), null, 'it has answered before: now the value is lost'); assert.ok(eng._snap(r.now()).speed > 50);
         hot(); r.run(200, 60, 'D'); assert.strictEqual(oil(), 102, 'and back at once'); const n = asked.filter((k) => k === 'temps').length; r.run(30000, 60, 'D'); assert.ok(asked.filter((k) => k === 'temps').length - n <= 3, 'not again and again');
+    },
+    'boost: asked for while the car has sent no good one, read in the car\'s own unit, and the page says what came'() {
+        const FES = 'de.bmw.infotainment.drivingexcitement.FES', VEH = 'de.bmw.infotainment.vehicle.Vehicle', r = rig(), eng = r.eng, asked = [], boost = () => eng._snap(r.now()).boost; eng.sig = { poll: (k) => asked.push(k), want() {}, stop() {}, status: () => ({}) };
+        const send = (raw, polled) => eng._signal(FES, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: raw }, polled); r.show();
+        send(255); r.run(6000, 60, 'D'); const n = asked.filter((k) => k === 'boost').length; assert.ok(n >= 2 && n <= 5, 'asked ' + n + ' times in 6 s'); assert.strictEqual(boost(), null); assert.deepStrictEqual(eng.status().boost, { n: 1, raw: 255, most: null, unit: null });
+        send(100, true); assert.strictEqual(boost(), 1); eng._signal(VEH, 'statusNewCurrentUnitsStatusExt', { unitOfMeasurementAirPressure: 3 }); assert.ok(Math.abs(boost() * 14.5038 - 10) < 0.01, 'the unit came after it'); assert.strictEqual(eng.status().boost.most, 100);
     },
     'Luma held up for a moment does not hand the cluster to BMW; a speed that really stops does'() {
         const r = rig(), eng = r.eng; r.show(); r.run(1500, 60, 'D'); assert.strictEqual(eng.decision.show, true);

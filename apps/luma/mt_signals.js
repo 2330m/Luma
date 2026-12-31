@@ -31,7 +31,7 @@ const SUBSCRIPTIONS = [
     ['de.bmw.infotainment.KombiIF', '1', ['statusRangeTankStatus', 'statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusShowTimeDate', 'statusKombiSelection', 'displayRangeElectricVehicle']],
     ['de.bmw.infrastructure.EnvironmentalInformation', '1', ['ExteriorTemperature']],
     ['de.bmw.body.Light', '1', ['IndicatorSteeringColumn']],
-    ['de.bmw.infotainment.vehicle.Vehicle', '1', ['statusDayNightChangeOver']],
+    ['de.bmw.infotainment.vehicle.Vehicle', '1', ['statusDayNightChangeOver', 'statusNewCurrentUnitsStatusExt']],
     ['de.bmw.infotainment.misc.MDrive', '1', ['dataDisplayGearbox']],
     ['de.bmw.infotainment.vehicle.TPMS', '1', ['statusTyrePressure', 'statusTyreTemperature', 'statusTargetTyrePressure']],
     ['de.bmw.infotainment.drivingexcitement.Efficiencytainment2', '1', ['statusChargeOfBatteryHybrid', 'statusPowerRelativHybrid']],

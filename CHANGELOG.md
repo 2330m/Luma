@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.20.1, test bench (2026-12-30)
+
+- **Boost:** Luma now asks the car for it when no good value has come (it only asked again after a first one, so a car that sends none by itself showed a dash for ever). The same for the oil, the coolant and the fuel.
+- **Boost in a car set to psi** was read as bar and shown about 45 % too high: the car's own unit is heard now.
+- *System > Status* has a line **Boost**: what the car sends, as it comes.
+
 ## Luma 2.20.0, test bench (2026-12-30)
 
 - **Luma on the head-up display** (new, off as delivered; *HUD* on the center screen): an rpm line that climbs and runs level, eight blocks over it that fill over the last 2,000 rpm before your

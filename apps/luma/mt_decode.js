@@ -146,8 +146,10 @@ function hvCharge(v) {
     return num(r) && r >= 0 && r <= 100 ? r : null;
 }
 
-/** FES.statusSwitchDriveDynamicSport2.displayBoostPressure: x0.01 bar, 255 invalid (Cockpit+, bimmer-lab). */
-function boost(v) { const b = member(v, 'displayBoostPressure'); return num(b) && b >= 0 && b < 255 ? b / 100 : null; }
+/** FES.statusSwitchDriveDynamicSport2.displayBoostPressure in bar; 255 invalid. A step is 0.01 bar (or 1 kPa), but 0.1 psi in a car that is set to psi (seen in cars by cauliflowermossgrape/idrive7-apps, issue 186). */
+function boost(v, unit) { const b = member(v, 'displayBoostPressure'); return num(b) && b >= 0 && b < 255 ? (unit === 'psi' ? b / 145.038 : b / 100) : null; }
+/** Vehicle.statusNewCurrentUnitsStatusExt.unitOfMeasurementAirPressure: 'bar' (1), 'kpa' (2), 'psi' (3), else null. */
+function pressureUnit(v) { const u = member(v, 'unitOfMeasurementAirPressure'), U = { 1: 'bar', 2: 'kpa', 3: 'psi', BAR: 'bar', KPA: 'kpa', PSI: 'psi' }; return Object.prototype.hasOwnProperty.call(U, u) ? U[u] : null; }
 
 /** CDS2: acceleration in g (raw x 0.002 - 65 m/s2, 65535 none; as the MGU App Kit reads it). side: 'longitudinal' | 'lateral'. Over 3 g: not a car. */
 function accel(v, side) {
@@ -352,7 +354,7 @@ function dayNight(v) {
 }
 
 module.exports = {
-    rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, modeName, engineType, tank, ambient, hvEnergy, hvCharge, evRange, showsMiles, evPower, boost, accel,
+    rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, modeName, engineType, tank, ambient, hvEnergy, hvCharge, evRange, showsMiles, evPower, boost, pressureUnit, accel,
     CORNERS, tyreUnit, tyreBar, tyrePressures, tyreTemps, anyCorner,
     toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,
 };
