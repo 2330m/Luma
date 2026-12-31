@@ -89,9 +89,18 @@ module.exports = {
     },
     'at 100 % nothing is cut off by the glass, and nothing lies on BMW\'s sign or speed'() {
         const t = Hud.make(Hud.placeOf(getter())), p = t.place, cover = t.painted().pic, w = t.PICTURES.pic.w; let x0 = 1e9, x1 = 0, y0 = 1e9; for (let i = 0; i < cover.length; i += 4) if (Math.max(cover[i], cover[i + 1], cover[i + 3]) > 8) { const x = (i / 4) % w, y = Math.floor(i / 4 / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); }
-        assert(p.x + x0 >= 119 && p.x + x1 <= 670 && p.y + y0 >= 102, [p.x + x0, p.x + x1, p.y + y0].join()); assert(p.y + Hud.GEAR.y * p.k <= 320); assert(p.x + Hud.SIDE.x * p.k >= 360);
+        assert(p.x + x0 >= 119 && p.x + x1 <= 670 && p.y + y0 >= 102, [p.x + x0, p.x + x1, p.y + y0].join()); assert(p.y + Hud.shapeFor(p).GEAR.y * p.k <= 320); assert(p.x + Hud.shapeFor(p).SIDE.x * p.k >= 360);
     },
     'only the revs change: only their layer is looked at'() {
         const base = Object.assign(build(), { cfg: Hud.configOf(getter()) }), v = Hud.withRevs(base, 5000, 6000, false); assert.deepStrictEqual(v.only, ['rev']); assert.strictEqual(v.base, base); assert.strictEqual(v.texts, base.texts); assert.strictEqual(v.uniforms.rev.u_revs[0], 0.625);
+    },
+    'the Arc style: even marks, the gear in the middle, inside the glass; the Line stays as it was, and is what one gets'() {
+        assert.strictEqual(Hud.configOf(getter()).style, 'line'); assert.strictEqual(Hud.configOf(getter({ hudStyle: 'odd' })).style, 'line');
+        const S = Hud.SHAPES.arc, step = S.MARK.map((m, i) => (i ? m - S.MARK[i - 1] : null)).slice(1); step.forEach((d) => assert(Math.abs(d - step[0]) < 0.3)); assert.strictEqual(S.BLOCKS.length, 8); assert.strictEqual(S.GEAR.x, Hud.W / 2);
+        const t = Hud.make(Hud.placeOf(getter({ hudStyle: 'arc' }))), p = t.place, pic = t.painted().pic, w = t.PICTURES.pic.w; assert.notStrictEqual(t, Hud.make(Hud.placeOf(getter()))); assert.strictEqual(t.EFFECTS.length, 3);
+        for (let i = 0; i < pic.length; i += 4) if (Math.max(pic[i], pic[i + 1], pic[i + 3]) > 8) { const x = p.x + (i / 4) % w, y = p.y + Math.floor(i / 4 / w); assert(x >= 119 && x <= 670 && y >= 100, x + ' ' + y); }
+        assert(p.y + S.GEAR.y * p.k <= 320, 'over BMW\'s speed'); assert(p.x + S.SIDE.x * p.k >= 360); const c = t.shaders().rev; assert(!/\b(for|while)\b/.test(c) && c.length < 9000);
+        const a = build({ hudStyle: 'arc' }).uniforms.rev, l = build().uniforms.rev; assert.deepStrictEqual([a.u_revs, a.u_lit, a.u_zone, a.u_line, a.u_look], [l.u_revs, l.u_lit, l.u_zone, l.u_line, l.u_look], 'the same values'); assert.ok(a.u_band[2] > a.u_band[0] && a.u_rest[0] < a.u_band[0] * 0.6, 'ice, then slate');
+        const g = build({ hudStyle: 'arc', hudColor: 'green' }).uniforms.rev; assert.deepStrictEqual(g.u_band, g.u_line, 'a chosen colour goes for the band too');
     },
 };

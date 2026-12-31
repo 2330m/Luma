@@ -1,5 +1,9 @@
 # Changelog
 
+## Luma 2.20.11, test bench (2026-12-31)
+
+- **Head-up display: a second style, Arc** (HUD > Style; Line stays the default). The revs run along a bow with eight shift blocks over it and the gear in the middle under it. With the color White the band is ice blue, then slate, amber and red. All other HUD settings go for both styles; BMW's own speed and speed limit stay where they are.
+
 ## Luma 2.20.10, test bench (2026-12-31)
 
 - **Ring, slid aside: no black box in it any more.** It is BMW's own, drawn over every theme at x 1420 to 1612 on some of its pages, so it cannot be painted over: the ring now ends before it. The left gauges move over with it, so the map and Tires / This Trip are as large as before.

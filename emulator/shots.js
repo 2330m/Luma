@@ -26,7 +26,7 @@ const PORT = 8190 + Math.floor(Math.random() * 500);
 const app = (d) => ({ action: 'app', value: d });
 const wait = (ms) => ({ wait: ms });
 const set = (key, value) => app({ do: 'set', key, value });
-const reset = [set('hudOn', false), set('hudWhen', 'always'), set('hudRevs', true), set('hudLights', 'always'), set('hudGear', 'small'), set('hudColor', 'white'), set('hudA', 'none'), set('hudB', 'none'), set('hudWarn', false), set('hudZoom', 100), set('hudSide', 0), set('hudRise', 0), { action: 'fault', value: 'hudlist', on: false },
+const reset = [set('hudOn', false), set('hudStyle', 'line'), set('hudWhen', 'always'), set('hudRevs', true), set('hudLights', 'always'), set('hudGear', 'small'), set('hudColor', 'white'), set('hudA', 'none'), set('hudB', 'none'), set('hudWarn', false), set('hudZoom', 100), set('hudSide', 0), set('hudRise', 0), { action: 'fault', value: 'hudlist', on: false },
     { action: 'fault', value: 'stock', on: false }, { action: 'fault', value: 'lock', on: false }, { action: 'fault', value: 'quarantine', on: false },
     { action: 'lose', value: 'speed', on: false }, { action: 'lose', value: 'rpm', on: false }, { action: 'lose', value: 'mode', on: false }, { action: 'lose', value: 'kombi', on: false },
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'open', value: [] }, { action: 'noSign', value: false },
@@ -71,6 +71,9 @@ const HUDS = [
     ['hud-least', hud({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, [set('hudRevs', false), set('hudLights', 'climb'), set('hudGear', 'letter'), set('hudB', 'range')]), H(), '115-hud-least.png', 'Head-up display: the gear and the range alone'],
     ['hud-warn', hud({ rpm: 1900, speed: 105, gear: 7, oil: 134 }, [set('hudWarn', true), set('hudA', 'power'), set('hudB', 'tires')]), H(), '116-hud-warn.png', 'Head-up display: a warning takes the first place'],
     ['hud-place', hud({ rpm: 3400, speed: 105, gear: 7, oil: 104 }, [set('hudZoom', 80), set('hudSide', 60), set('hudRise', -30)]), H(), '117-hud-place.png', 'Head-up display: smaller, moved right and up'],
+    ['hud-arc', hud({ rpm: 4650, speed: 105, gear: 5, oil: 104 }, [set('hudStyle', 'arc')]), H(), '120-hud-arc.png', 'Head-up display, the Arc style'],
+    ['hud-arc-red', hud({ rpm: 6200, speed: 74, gear: 3, oil: 104 }, [set('hudStyle', 'arc')]), H(), '121-hud-arc-red.png', 'Head-up display, the Arc style: at the redline'],
+    ['hud-arc-mix', hud({ rpm: 1900, speed: 105, gear: 7, oil: 104 }, [set('hudStyle', 'arc'), set('hudA', 'turn'), set('hudB', 'battery')], [TURN, wait(1500)]), H(), '122-hud-arc-mix.png', 'Head-up display, the Arc style: next turn and battery'],
     ['hud-list', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }, [], [{ action: 'fault', value: 'hudlist', on: true }, wait(800)]), H({ hud: "Waiting for BMW's display", showing: true, design: 'boomerang' }), '118-hud-list.png', 'A list of BMW\'s on the head-up display goes first; the cluster stays as it is'],
     ['hud-bmw', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }, [], [app({ do: 'restore' }), wait(1500)]), { hud: 'BMW display chosen', showing: false }, null, '"BMW display now" takes Luma off the head-up display too'],
 ];
