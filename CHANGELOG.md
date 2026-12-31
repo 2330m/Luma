@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.20.7, test bench (2026-12-31)
+
+- **The map at the left fills the whole wing**, as wide as the right one. At the right it still ends before BMW's own signs.
+- **The pattern in the wings' glass** is soft dots near the edge, as BMW's, no longer a net of lines.
+
 ## Luma 2.20.6, test bench (2026-12-31)
 
 - **Boomerang's layout is BMW's**, measured on two photos laid over each other: the brackets stand 35 px further apart at each side, the widgets moved outward with them, and the speed limit sign sits on the wing's lower line.
