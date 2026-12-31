@@ -89,6 +89,7 @@ const Car = {
     hybrid: { soc: 72, range: 19, power: 0 },   // { soc, range (as displayed), power (-100..100) }: a US 530e (mph and miles); null: not a hybrid
     boost: null,             // bar; null: the model's
     open: [],                // what stands open: FL FR RL RR trunk hood
+    heading: null,           // degrees, north 0, east 90; null: this car sends none
     g: null,                 // [lateral, longitudinal] in g; null: this car sends none
     song: null,              // { title, artist }
     map: false,              // a phone sends a map (Maps on cluster)
@@ -172,6 +173,7 @@ function sendSlow() {
         feed(IF.KIF, 'statusKombiSelection', { statusActivationInstrumentPackBC: Car.bcSel, statusActivationInstrumentPackContent: 3 });
     }
     feed(IF.FES, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: Math.round(Math.max(0, Math.min(2.5, Car.boost === null ? t.boost || 0 : Car.boost)) * 100) });
+    if (Car.heading !== null) feed('de.bmw.infotainment.GPSData', 'GPSPositionExtendedCAN', { statusHeadingGPSCAN: Math.round((360 - Car.heading) / 1.40625) % 256 % 255, statusHeightGPSCAN: 32800, statusQualityPositionGPSCAN: 384, speedGPSCAN: 32768 });
     if (Car.song) {
         feed(IF.HMI, 'mainMenuMetadata', { firstLineText: Car.song.title, secondLineText: Car.song.artist, thirdLineText: '' });
         feed(IF.HMI, 'playerMetadata', { firstLineText: Car.song.title, firstLineType: 3, secondLineText: Car.song.artist, secondLineType: 1, uiType: 'TWO_ROWS', trackId: 7 });
@@ -312,6 +314,7 @@ function control(m) {
     else if (a === 'hybrid') { Car.hybrid = m.value || null; sendSlow(); }
     else if (a === 'boost') Car.boost = m.value;
     else if (a === 'open') { Car.open = m.value || []; sendSlow(); }
+    else if (a === 'heading') { Car.heading = typeof m.value === 'number' ? m.value : null; if (Car.heading === null) feed('de.bmw.infotainment.GPSData', 'GPSPositionExtendedCAN', { statusHeadingGPSCAN: 255 }); sendSlow(); }
     else if (a === 'g') { Car.g = m.value; lastFast.g = undefined; }
     else if (a === 'song') { Car.song = m.value; sendSlow(); if (m.value && m.value.cover !== undefined) cover(m.value.cover); }
     else if (a === 'map') { Car.map = !!m.value; mapClients.forEach((s) => s.write(mapLine())); }

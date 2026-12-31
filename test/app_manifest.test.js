@@ -21,6 +21,8 @@ const PROVEN = {
     statusTyrePressure: 'rs', statusTyreTemperature: 'rs', statusTargetTyrePressure: 'rs',
     // acceleration: as the MGU App Kit's own G-Force, M Vitals and Warm-Up declare it
     statusLongitudinalAccelerationMassCenter: 'rs', statusLateralAccelerationMassCenter: 'rs',
+    // the heading: as ShakRadar and Live GPS declare it (the first was installed on a G01 with it)
+    GPSPositionExtendedCAN: 's',
 };
 
 function jsFiles() { return fs.readdirSync(APP).filter((f) => /^(mt_.*|mer_.*|main)\.js$/.test(f) && !/^mt_font_/.test(f)); }
@@ -29,7 +31,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.20.13');
+        assert.strictEqual(app.version, '2.20.14');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);

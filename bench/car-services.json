@@ -239,5 +239,12 @@
   ],
   "statusChargeOfBatteryHybrid": "rs",
   "statusPowerRelativHybrid": "rs"
+ },
+ "de.bmw.infotainment.GPSData": {
+  "_seen": "G01 G20 G30",
+  "_instances": [
+   "1"
+  ],
+  "GPSPositionExtendedCAN": "s"
  }
 }

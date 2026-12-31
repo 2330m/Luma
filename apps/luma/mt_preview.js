@@ -225,17 +225,26 @@ function draw(cv, x0, y0, k, m) {
 
 /** The head-up display: the part of it a driver sees, on a dark road, with a stand-in for BMW's own speed. */
 function drawHud(cv, x0, y0, k0, m) {
-    const w = 1920 * k0, k = w / 640, h = 384 * k, S = m.place, Q = Hd.shapeFor(S), col = Hd.COLORS[m.cfg.color][1], U = m.view.uniforms.rev, faint = '66', bow = Q.style === 'arc', ice = bow && m.cfg.color === 'white', band = ice ? Hd.ICE : col, YEL = bow ? '#f0b428' : '#ffd21f', RED = bow ? '#df3a40' : '#ff3b30';
+    const w = 1920 * k0, k = w / 640, h = 384 * k, S = m.place, Q = Hd.shapeFor(S), col = Hd.COLORS[m.cfg.color][1], U = m.view.uniforms.rev, faint = '66', bow = Q.shaded, ice = bow && m.cfg.color === 'white', hue = ice ? Hd.SHADES[Q.style] : null, band = ice ? hue.band : col, rail = ice ? hue.rail : col, marks = ice ? hue.marks : col, YEL = bow ? '#f0b428' : '#ffd21f', RED = bow ? '#df3a40' : '#ff3b30';
     cv.roundRect(x0, y0, w, h, 10, '#0d1014'); shape(cv, [[x0 + w * 0.44, y0 + 8], [x0 + w * 0.56, y0 + 8], [x0 + w * 0.92, y0 + h - 4], [x0 + w * 0.08, y0 + h - 4]], '#15191f');
     const G0 = (p) => [x0 + (p[0] - 78) * k, y0 + (p[1] - 62) * k], P = (p) => G0([S.x + p[0] * S.k, S.y + p[1] * S.k]), text = (s, p, size, c, align) => cv.text(s, p[0], p[1], Math.max(6, size * k), c, { align, font: 'bold', literal: true });
     const along = (a, b, d0, d1, c) => { const s = Q.strip(a, b, d0, d1), n = s.length / 2; for (let i = 0; i + 1 < n; i++) cv.quad([P(s[i]), P(s[i + 1]), P(s[s.length - 2 - i]), P(s[s.length - 1 - i])], c); };
-    if (m.cfg.revs) {
-        along(1, Q.lengthOf(8), -2.15, 2.15, col); for (let i = 0; i <= 8; i++) along(Q.lengthOf(i) - 2.4, Q.lengthOf(i) + 2.4, 0, 6.8, col);
-        const r = Math.max(0, U.u_revs[0]) * 8; if (bow) along(2, Q.lengthOf(7.95), 4, 12.5, (ice ? Hd.SLATE : col) + '66'); if (r > 0.1) along(2, Q.lengthOf(r), 4, 12.5, band + (ice ? '' : 'b0'));
+    const both = (pts, c) => [pts, Hd.mirror(pts)].forEach((p) => shape(cv, p.map(P), c));
+    if (m.cfg.revs && Q.twin) {
+        const r = Math.max(0, U.u_revs[0]) * 8, warn = U.u_zone[0] * 8, red = U.u_zone[1] * 8, part = (a, b, c) => { if (b - a > 0.05) both(Hd.plate(a, b), c); };
+        part(r, warn, (ice ? hue.rest : col) + '66'); part(0, Math.min(r, warn), band + (ice ? '' : 'b0')); part(warn, red, YEL + (r >= red ? '' : '70')); part(red, 8, RED + (r >= 7.9 ? '' : '70')); both(Q.strip(1, Q.lengthOf(8), 0, 3.4), rail);
+        Q.NUMBERS.forEach((n) => text(String(n[0]), P([n[1], n[2]]), 15 * S.k, col, 'center'));
+    } else if (m.cfg.revs) {
+        along(1, Q.lengthOf(8), -2.15, 2.15, rail); for (let i = 0; i <= 8; i++) along(Q.lengthOf(i) - 2.4, Q.lengthOf(i) + 2.4, 0, 6.8, rail);
+        const r = Math.max(0, U.u_revs[0]) * 8; if (bow) along(2, Q.lengthOf(7.95), 4, 12.5, (ice ? hue.rest : col) + '66'); if (r > 0.1) along(2, Q.lengthOf(r), 4, 12.5, band + (ice ? '' : 'b0'));
         [[U.u_zone[0] * 8, U.u_zone[1] * 8, YEL], [U.u_zone[1] * 8, 7.9, RED]].forEach((z) => { const a = Math.max(z[0], r); if (z[1] > a) along(Q.lengthOf(a), Q.lengthOf(z[1]), bow ? 4 : 2.9, bow ? 12.5 : 6.5, z[2]); });
         Q.NUMBERS.forEach((n) => text(String(n[0]), P([n[1], n[2]]), 18 * S.k, col, 'center'));
     }
-    if (m.cfg.lights !== 'off') Q.BLOCKS.forEach((b, i) => { const c = i < 6 ? YEL : RED, q = (b.corners || b.out).map(P); if (i < U.u_lit[0]) shape(cv, q, c); else if (m.cfg.lights === 'always') cv.polyline(q.concat([q[0]]), 1.2, c + 'c0'); });
+    if (m.cfg.lights !== 'off') Q.BLOCKS.forEach((b, i) => { const c = i < 6 ? YEL : RED, q = (b.corners || b.out).map(P); (Q.twin ? [q, (b.corners || b.out).map((p) => [400 - p[0], p[1]]).map(P)] : [q]).forEach((one) => { if (i < U.u_lit[0]) shape(cv, one, c); else if (m.cfg.lights === 'always') cv.polyline(one.concat([one[0]]), 1.2, c + 'c0'); }); });
+    if (Q.style === 'compass') {
+        const deg = m.view.uniforms.tape.u_head[0], T = Hd.TAPE; T.points.forEach((p, i) => { const off = ((i * 45 - deg) % 360 + 540) % 360 - 180; if (deg >= 0 && Math.abs(off) < 58) { text(p, P([200 + off * T.deg, 13]), (i % 2 ? 13 : 16) * S.k, col, 'center'); cv.polyline([P([200 + off * T.deg, 18]), P([200 + off * T.deg * 1.3, 32])], 1.5, marks); } });
+        cv.polyline([[186, 47], [200, 36], [214, 47]].map(P), 2.2, col);
+    }
     const T = m.view.texts, say = (n, x, y, size, align) => { if (T[n] && T[n].text) text(T[n].text, P([x, y]), size * S.k, hex(T[n].color), align); };
     say('gear', Q.GEAR.x, Q.GEAR.y, Q.GEAR.cap * 1.385, 'center'); say('gearNo', Q.GEAR.x - Q.GEAR.small, Q.GEAR.y, Q.GEAR.small * 1.39, 'right');
     ['a', 'b'].forEach((n, i) => ['', 'arrow'].forEach((how) => { const x = Q.SIDE.x + (how ? Q.SIDE.arrow[i] + 8 : 0); say(n + 'Big' + how, x, Q.SIDE.y[i][0], Q.SIDE.cap[i][0] * 1.38, 'left'); say(n + 'Low' + how, x, Q.SIDE.y[i][1], Q.SIDE.cap[i][1] * 1.38, 'left'); if (how && T[n + 'Big' + how].text) { const c = P([Q.SIDE.x + 10, Q.SIDE.y[i][1] - 18]); cv.polyline([[c[0], c[1] + 10], [c[0], c[1] - 3], [c[0] + 12, c[1] - 3]], 2.5, col); shape(cv, [[c[0] + 11, c[1] - 8], [c[0] + 17, c[1] - 3], [c[0] + 11, c[1] + 2]], col); } }));

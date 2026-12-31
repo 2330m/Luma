@@ -37,7 +37,9 @@ const SUBSCRIPTIONS = [
     ['de.bmw.infotainment.drivingexcitement.Efficiencytainment2', '1', ['statusChargeOfBatteryHybrid', 'statusPowerRelativHybrid']],
 ];
 /** Heard only once something shows them (want()): the acceleration comes many times a second. */
-const LATER = { g: ['de.bmw.infotainment.vehicle.CDS2', '1', ['statusLongitudinalAccelerationMassCenter', 'statusLateralAccelerationMassCenter']] };
+const LATER = { g: ['de.bmw.infotainment.vehicle.CDS2', '1', ['statusLongitudinalAccelerationMassCenter', 'statusLateralAccelerationMassCenter']],
+    // where the car points (the head-up display's Compass): this field has no position in it, and Luma asks for none
+    heading: ['de.bmw.infotainment.GPSData', '1', ['GPSPositionExtendedCAN']] };
 /**
  * Fields polled through their getter: speed and rpm when no notification came for a while; the tyres every
  * TIMING.tyrePollMs (the car is not known to notify them: BMW's own screens read them).

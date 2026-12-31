@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.20.14, test bench (2026-12-31)
+
+- **Head-up display: two more styles, Blades and Compass** (HUD > Style; Line stays the default). In Blades the revs fill two blades from their tips to the middle, with the shift blocks in a bar under them. In Compass they run along a tray, and over it the points of the compass turn past an arrow that stands for the car. Both are drawn as light in glass: clear at the far edge, bright at the near one, with a glow. With the color White, Blades is icy blue-white, and Compass has warm white letters, a coral line and teal marks. All other HUD settings go for both, as for the Arc.
+- **One more signal is read, for Compass alone:** the car's heading (`GPSData.GPSPositionExtendedCAN`). There is no position in it, and Luma asks for none. A car that lacks it, or sends none for 5 s on the road, gets a dash and no points. **Not yet checked in a car:** compare it with a real compass first (docs/VERIFICATION.md).
+
 ## Luma 2.20.13, test bench (2026-12-31)
 
 - **Boomerang's carbon weave can be seen again**, at the same overall shade.

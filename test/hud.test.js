@@ -103,4 +103,36 @@ module.exports = {
         const a = build({ hudStyle: 'arc' }).uniforms.rev, l = build().uniforms.rev; assert.deepStrictEqual([a.u_revs, a.u_lit, a.u_zone, a.u_line, a.u_look], [l.u_revs, l.u_lit, l.u_zone, l.u_line, l.u_look], 'the same values'); assert.ok(a.u_band[2] > a.u_band[0] && a.u_rest[0] < a.u_band[0] * 0.6, 'ice, then slate');
         const g = build({ hudStyle: 'arc', hudColor: 'green' }).uniforms.rev; assert.deepStrictEqual(g.u_band, g.u_line, 'a chosen colour goes for the band too');
     },
+    'Blades and Compass: built as the Arc is, inside the glass, clear of BMW\'s sign and speed, at every size'() {
+        assert.deepStrictEqual(app.settings.filter((s) => s.key === 'hudStyle')[0].options, Object.keys(Hud.STYLES).map((k) => [k, Hud.STYLES[k]]));
+        ['blades', 'compass'].forEach((style) => {
+            const g = getter({ hudStyle: style }), t = Hud.make(Hud.placeOf(g)), p = t.place, pic = t.painted().pic, w = t.PICTURES.pic.w, S = Hud.shapeFor(p); assert.strictEqual(S.style, style); assert.strictEqual(S.BLOCKS.length, 8); assert.strictEqual(S.GEAR.x, Hud.W / 2);
+            for (let i = 0; i < pic.length; i += 4) if (Math.max(pic[i], pic[i + 1], pic[i + 3]) > 8) { const x = p.x + (i / 4) % w, y = p.y + Math.floor(i / 4 / w); assert(x >= 119 && x <= 670 && y >= 100 && y < 262, style + ' ' + x + ' ' + y); }
+            t.EFFECTS.forEach((e) => assert(e.rect.x >= 119 && e.rect.y >= 100 && e.rect.x + e.rect.w <= 670, style + ' ' + e.name)); assert(p.y + S.GEAR.y * p.k <= 320); assert(p.x + S.SIDE.x * p.k >= 360);
+            const c = t.shaders(); t.EFFECTS.forEach((e) => { assert(c[e.shader], e.shader); assert(!/\b(for|while)\b/.test(c[e.shader]) && c[e.shader].length < 9000); });
+            Hud.SIZES.forEach((z) => { const q = Hud.make(Hud.placeOf(getter({ hudStyle: style, hudZoom: z }))), P = q.painted(); assert.deepStrictEqual(Object.keys(P).sort(), Object.keys(q.PICTURES).sort()); Object.keys(P).forEach((k) => { assert.strictEqual(P[k].length, q.PICTURES[k].w * q.PICTURES[k].h * 4); assert(q.PICTURES[k].w <= 2048); }); assert(q.EFFECTS.length + q.TEXTS.length <= 16); });
+            const a = build({ hudStyle: style }).uniforms.rev, l = build({ hudStyle: 'arc' }).uniforms.rev; assert.deepStrictEqual([a.u_revs, a.u_lit, a.u_zone, a.u_look], [l.u_revs, l.u_lit, l.u_zone, l.u_look], 'the same values as the Arc');
+            const c2 = build({ hudStyle: style, hudColor: 'green' }).uniforms.rev; assert.deepStrictEqual([c2.u_band, c2.u_line], [build({ hudStyle: 'arc', hudColor: 'green' }).uniforms.rev.u_band, build({ hudColor: 'green' }).uniforms.rev.u_line], 'a chosen colour goes for all of it');
+        });
+    },
+    'Blades: both sides are the same, and the marks are even'() {
+        const t = Hud.make(Hud.placeOf(getter({ hudStyle: 'blades' }))), pic = t.painted().pic, w = t.PICTURES.pic.w, h = t.PICTURES.pic.h; let off = 0, n = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w / 2; x++) { const a = pic[(y * w + x) * 4 + 3], b = pic[(y * w + w - 1 - x) * 4 + 3]; n++; if (Math.abs(a - b) > 100) off++; }
+        assert(off / n < 0.002, String(off)); const M = Hud.SHAPES.blades.AT, step = M[1] - M[0]; for (let i = 1; i < 9; i++) assert(Math.abs(M[i] - M[i - 1] - step) < 0.01);
+    },
+    'the heading as the car sends it: one byte that counts turning left, 255 none'() {
+        const D = require(A + 'mt_decode'), h = (v) => D.heading({ statusHeadingGPSCAN: v }); assert.deepStrictEqual([0, 64, 128, 192].map(h), [0, 270, 180, 90]); [255, 256, -1, '64', undefined, NaN].forEach((v) => assert.strictEqual(h(v), null)); assert.strictEqual(D.heading(null), null); assert.strictEqual(D.heading(64), null);
+        assert.deepStrictEqual([359.9, 0, 180.2, -90, null, undefined].map(Hud.headingOf), [0, 0, 180, 270, null, null]);
+    },
+    'Compass: no heading is a dash and no points; it shows by itself when every other part is off'() {
+        const v = build({ hudStyle: 'compass' }), w = build({ hudStyle: 'compass' }, { heading: 180 }); assert.strictEqual(v.uniforms.tape.u_head[0], -1); assert(v.texts.head.text && !/\d/.test(v.texts.head.text)); assert.strictEqual(w.uniforms.tape.u_head[0], 180); assert.strictEqual(w.texts.head.text, '');
+        assert.strictEqual(build({ hudStyle: 'arc' }).uniforms.tape, undefined); const off = { hudRevs: false, hudLights: 'off', hudGear: 'off' }, on = (style) => Hud.wanted(Hud.configOf(getter(Object.assign({ hudStyle: style }, off))), 'comfort', false); assert.deepStrictEqual([on('compass'), on('blades')], [true, false]);
+    },
+    'the engine: the compass turns the short way round, and lets go of a heading that has gone quiet on the road'() {
+        const GPS = 'de.bmw.infotainment.GPSData', r = rig({ hudOn: true, hudStyle: 'compass' }), asked = []; r.e.sig = { want: (k) => asked.push(k), poll() {}, stop() {}, status: () => ({}) }; const say = (v) => r.e._signal(GPS, 'GPSPositionExtendedCAN', { statusHeadingGPSCAN: v }), head = () => r.hud().lastBase.uniforms.tape.u_head[0];
+        r.run(1500); assert(asked.indexOf('heading') >= 0); assert.strictEqual(head(), -1);
+        say(4); r.run(500); assert(Math.abs(head() - 354.4) < 0.6); say(252); const seen = []; for (let i = 0; i < 20; i++) { r.run(100); seen.push(head()); } seen.forEach((x) => assert(x > 350 || x < 10, 'through north, not south: ' + x)); assert(Math.abs(head() - 5.6) < 0.6);
+        r.run(6000); assert.strictEqual(head(), -1, 'quiet for over 5 s at 50 km/h'); say(128); r.run(300); assert.strictEqual(head(), 180); say(255); r.run(300); assert.strictEqual(head(), -1, 'the car says none'); assert.strictEqual(r.hud().shown, true, 'the rest stays');
+        assert.strictEqual(r.e._snap(1e9).heading, null, 'the cluster\'s designs are not made again for it');
+        const o = rig({ hudOn: true, hudStyle: 'blades' }), other = []; o.e.sig = { want: (k) => other.push(k), poll() {}, stop() {}, status: () => ({}) }; o.run(1000); assert.strictEqual(other.indexOf('heading'), -1, 'nobody else asks for it');
+    },
 };

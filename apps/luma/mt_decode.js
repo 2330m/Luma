@@ -240,6 +240,12 @@ function ambient(v) {
     return num(r) && r >= 0 && r < 255 ? r * 0.5 - 40 : null;
 }
 
+/**
+ * GPSData.GPSPositionExtendedCAN.statusHeadingGPSCAN: where the car points, in degrees, north 0, east 90. One byte, 256 steps round, that counts turning
+ * LEFT (64 is west); 255 none. docs/RESEARCH.md has where that comes from; not yet seen on a car's display.
+ */
+function heading(v) { const r = v && typeof v === 'object' ? v.statusHeadingGPSCAN : null; return num(r) && r >= 0 && r < 255 ? (360 - r * 1.40625) % 360 : null; }
+
 /** The BC consumption unit as l/100 km from the car's enum (1 l/100 km, 2 mpg UK, 3 mpg US, 4 km/l, 7 invalid). */
 function toL100(value, unit) {
     if (!num(value) || value <= 0 || value >= 6553) return null;
@@ -353,7 +359,7 @@ function dayNight(v) {
     return null;
 }
 
-module.exports = {
+module.exports = { heading,
     rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, modeName, engineType, tank, ambient, hvEnergy, hvCharge, evRange, showsMiles, evPower, boost, pressureUnit, accel,
     CORNERS, tyreUnit, tyreBar, tyrePressures, tyreTemps, anyCorner,
     toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,
