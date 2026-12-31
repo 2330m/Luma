@@ -31,6 +31,8 @@ const CAR = {
      */
     holdWindow: { x: 1768, y: 166, w: 116, h: 39, fade: 3 },
     parkWindow: { x: 1833, y: 207, w: 80, h: 58, fade: 3 },
+    /** On some of BMW's pages an empty black box of its own, drawn over the panel (a 530e: a photo of the test pattern and one of the Ring slid aside, December 2026) */
+    box: { x: 1420, y: 318, w: 192, h: 118 },
     /** BMW's seat-belt telltale, drawn over the panel */
     belt: [587, 663, 626, 700],
 };

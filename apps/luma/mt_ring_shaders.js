@@ -57,6 +57,7 @@ uniform vec2 u_right;   // the right wing: opacity, x offset
 uniform vec2 u_trip;    // Tires / This Trip: opacity, x offset
 uniform vec2 u_map;     // the map slot: 1 open (what is under the panel shows), its frame's opacity
 uniform float u_dx;     // how far the ring has slid
+uniform float u_left;   // and the left wing
 float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, vec2(0.0))) + min(max(a.x, a.y), 0.0) - r; }
 // 0 inside a window onto the KOMBI's own drawing, 1 outside, the edge fading over f px
 float win(vec2 p, vec4 r, float f) {
@@ -81,9 +82,10 @@ void main() {
     vec3 col = vec3(0.0);
     vec2 q = vec2(1920.0 - p.x + u_right.y, p.y);
     // with the ring slid away the left housing fades out towards its open side
-    if (p.x < 741.0) col = wing(col, p, cov(p.x - 740.0) * mix(1.0 - smoothstep(520.0, 740.0, p.x), 1.0, u_right.x));
+    float lx = p.x - u_left;
+    if (lx < 741.0) col = wing(col, vec2(lx, p.y), cov(lx - 740.0) * mix(1.0 - smoothstep(520.0, 740.0, lx), 1.0, u_right.x));
     else if (p.x > 1179.0 && u_right.x > 0.0) col = wing(col, q, u_right.x * cov(q.x - 740.0));
-    if (u_trip.x > 0.0 && p.x > 500.0 && p.x < 900.0) {
+    if (u_trip.x > 0.0 && p.x > ${f(T.x - 68)} && p.x < ${f(T.x + 332)}) {
         vec2 s = p - vec2(${f(T.x)} + u_trip.y, ${f(T.y)});
         float line = cov(abs(s.x - 146.0) - 146.0) * (cov(abs(s.y - 14.0) - 0.5) + cov(abs(s.y - 232.0) - 0.5));
         col = mix(col, vec3(1.0), 0.12 * line * u_trip.x);

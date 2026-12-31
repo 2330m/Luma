@@ -85,19 +85,19 @@ function body(edrive, tails, rows) {
                         // each plane is brightest at its lower fold and falls away upward, so that the folds are edges, not lines
                         const plane = mix(mix(0.74 + 0.40 * clamp(1 + hi * 3.2), 0.82 + 0.34 * clamp(1 + lo * 5), cov(lo * L)), 0.52 + 0.20 * clamp(hi * 5), cov(-hi * L));
                         // a channel: light runs along both its sides and sinks towards the middle
-                        const left = Math.exp(-Math.max(s - 16, 0) * 0.075), right = Math.exp(-Math.max(-i - 3, 0) * 0.10), round = 0.70 + 0.06 * v + 0.46 * left + 0.62 * right, sheen = 0.60 * left * left * (0.55 + 0.45 * bend);
+                        const left = Math.exp(-Math.max(s - 16, 0) * 0.075), right = Math.exp(-Math.max(-i - 3, 0) * 0.10), edges = 0.46 * left + 0.62 * right, round = 0.70 + 0.06 * v + edges, sheen = 0.60 * left * left * (0.55 + 0.45 * bend);
                         // three slots near the top
                         const slot = hi > 0 ? 1 - 0.42 * smooth(0.10, 0.45, v) * [0.905, 0.930, 0.955].reduce((m, h) => Math.max(m, cov(abs(u - h - 0.012 * v) * L - 2.2)), 0) : 1;
                         // carbon: tows of thread over and under each other, each one round
                         const wx = qx / 4, warp = (Math.floor(wx) + row) % 4 < 2, weave = (warp ? 0.018 : -0.016) + 0.030 * (0.5 - (warp ? abs(frac(wx) - 0.5) : across) * 2);
-                        let b = (0.345 * plane * round + 0.180 * sheen * plane) * (1 + weave * 0.7);      // satin while it is empty: the weave comes out with the light
-                        if (hi <= 0) b += 0.05 * clamp(1 + hi * L * 0.35); if (lo <= 0) b += 0.05 * clamp(1 + lo * L * 0.35);
+                        let b = plane * (0.230 * (0.70 + 0.06 * v) + 0.300 * edges + 0.160 * sheen) * (1 + weave * 0.7);      // satin while it is empty: the weave comes out with the light
+                        if (hi <= 0) b += 0.035 * clamp(1 + hi * L * 0.35); if (lo <= 0) b += 0.035 * clamp(1 + lo * L * 0.35);
                         if (end === 2 && qy > F.foot) b *= 0.62 + 0.5 * clamp((qy - F.foot) / 15);
                         // the tail: the same ribbon, turned: dark in the fold, lighter outward
                         if (w > 0) { const back = end === 1 ? 0.24 + 0.20 * out : 0.06 + 0.40 * smooth(0, 1, out) + 0.10 * Math.exp(-Math.max(s - 3, 0) * 0.25); b = mix(b, back * (1 + weave * 0.7), w); }
                         b = Math.max(b, 0) * slot; over(b, b, face);
                         // filled: a satin light on the same shape, bright along both sides
-                        const lit = (0.20 + 0.72 * round + 0.16 * sheen) * (0.48 + 0.60 * plane) * slot * (1 + weave * 2), m = 0.92 * face * lies; f = f * (1 - m) + lit * m; k = k * (1 - m) + lit * m;
+                        const lit = (0.20 + 0.72 * round + 0.16 * sheen) * (0.48 + 0.60 * plane) * slot * (1 + weave * 2) * 0.94, m = 0.92 * face * lies; f = f * (1 - m) + lit * m; k = k * (1 - m) + lit * m;
                         // the line along the groove, or the wire of the redline: only how near its middle is, so that the shader can make either of it
                         l = !lies ? 0 : end === 1 ? clamp(1 - abs(n * c - 14.7) / WIRE) : clamp(1 - abs(s - groove - 0.7) / WIRE) * (1 - bare);      // straight on up to the 8, where the rail bends already if (!lies) f = e;
                         // the line at 0, across the face

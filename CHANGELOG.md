@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.20.10, test bench (2026-12-31)
+
+- **Ring, slid aside: no black box in it any more.** It is BMW's own, drawn over every theme at x 1420 to 1612 on some of its pages, so it cannot be painted over: the ring now ends before it. The left gauges move over with it, so the map and Tires / This Trip are as large as before.
+- **Boomerang's brackets are darker where they are not filled**, as BMW has them; the light along their edges stays.
+
 ## Luma 2.20.9, test bench (2026-12-31)
 
 - **The phone's map at the right fills the whole wing too.** Its corner then lies over BMW's AUTO H, which is covered while the map is there; the parking brake's sign stays open. With the map at the left both show.

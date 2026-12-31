@@ -330,7 +330,8 @@ module.exports = {
         assert.ok(corner(G.MAP, cx) >= G.OUTER + 10, 'map to bezel: ' + (corner(G.MAP, cx) - G.OUTER).toFixed(1));
         assert.deepStrictEqual([G.MAP.y, G.MAP.w, G.MAP.h], [160, 328, 400]);
         assert.ok(corner({ x: G.TRIP.x, y: G.TRIP.y, w: G.TRIP.w, h: 380 }, cx) >= G.OUTER, 'Tires / This Trip');
-        G.ICONS.L.forEach((b) => assert.ok(b[2] <= G.MAP.x, 'icon box ends at ' + b[2]));
+        G.ICONS.L.forEach((b) => assert.ok(b[2] - G.ASIDE <= G.MAP.x, 'icon box ends at ' + b[2]));
+        assert.ok(cx + G.OUTER < C.CAR.box.x, 'and the ring ends before BMW\'s black box');
         assert.ok(Math.abs(G.MAP.src.w / G.MAP.src.h - G.MAP.w / G.MAP.h) < 0.01, 'the map is not stretched');
         const u = build({}).uniforms;
         const strip = { x: 1190, y: 655, w: 270, h: 65 }; assert.ok(corner(strip, G.CX) > G.OUTER, 'in the middle: BMW\'s driving mode too');

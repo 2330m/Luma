@@ -175,19 +175,19 @@ function draw(cv, x0, y0, k, m) {
     const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;
     cv.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 14, '#0a0b0e');
     cv.roundRect(x0, y0, W * k, H * k, 10, '#000000');
-    const U = m.view.uniforms, dx = U.ring.u_dx[0];
+    const U = m.view.uniforms, dx = U.ring.u_dx[0], lx = U.bg.u_left[0];
     const arcPts = (r, a, b, cx) => { const o = [], n = Math.max(2, Math.ceil(Math.abs(b - a) / 4)); for (let i = 0; i <= n; i++) { const q = R.polar(r, a + (b - a) * i / n); o.push(P(q[0] - R.CX + cx, q[1])); } return o; };
     const text = (s, x, y, size, col, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(8, size * k), col, { align, font: 'bold', literal: true }); };
     const house = (side) => {
-        const at = (x, y) => P(side > 0 ? W - x : x, y);
+        const at = (x, y) => P(side > 0 ? W - x : x + lx, y);
         cv.quad([at(380, 86), at(740, 86), at(740, 634), at(380, 634)], '#0d1218');
         cv.quad([at(250, 250), at(380, 86), at(380, 634), at(250, 470)], '#0d1218');
     };
     const gauge = (side, lo, v, state) => {
         const a = side < 0 ? lo : 360 - lo, dir = side < 0 ? 1 : -1;
         if (v < -1.5) return;
-        cv.polyline(arcPts(R.ARC.r, a, a + 21 * dir, R.CX), Math.max(2, 16 * k), '#1e252e');
-        if (v > 0) cv.polyline(arcPts(R.ARC.r, a, a + 21 * v * dir, R.CX), Math.max(2, 14 * k), ['#dce7f2', '#f59e0b', '#ff2e2e'][state]);
+        cv.polyline(arcPts(R.ARC.r, a, a + 21 * dir, R.CX + (side < 0 ? lx : 0)), Math.max(2, 16 * k), '#1e252e');
+        if (v > 0) cv.polyline(arcPts(R.ARC.r, a, a + 21 * v * dir, R.CX + (side < 0 ? lx : 0)), Math.max(2, 14 * k), ['#dce7f2', '#f59e0b', '#ff2e2e'][state]);
     };
     const L = U.wingL.u_val, Q = U.wingR.u_val, look = Lk.configOf(m.get), metal = Lk.BEZELS[look.bezel], black = look.dial === 'black', ink = black ? '#f1f5fa' : '#171c24', tinted = (h) => hex([1, 3, 5].map((i, n) => Math.min(1, parseInt(h.substr(i, 2), 16) / 255 * metal[n])));
     house(-1); gauge(-1, 276, L[0], L[2]); gauge(-1, 243, L[1], L[3]);

@@ -25,10 +25,10 @@ const KM = 1.609344;
 const toF = (c) => c * 9 / 5 + 32;
 
 const WELL = { x: 840, y: 200, w: 240, h: 262 };
-/** The effect layers, bottom to top. `rides`: moves with the ring ('ring') or with the right wing ('right'). */
+/** The effect layers, bottom to top. `rides`: moves with the ring ('ring'), the right wing ('right') or the left one ('left'). */
 const EFFECTS = [
     { name: 'bg', shader: 'background', rect: { x: 0, y: 0, w: C.PANEL.w, h: C.PANEL.h }, z: 0 },
-    { name: 'wingL', shader: 'wing', rect: R.WING_L, z: 10, sheet: 'left' },
+    { name: 'wingL', shader: 'wing', rect: R.WING_L, z: 10, sheet: 'left', rides: 'left' },
     { name: 'wingR', shader: 'wing', rect: R.WING_R, z: 10, sheet: 'right', rides: 'right' },
     { name: 'ring', shader: 'ring', rect: R.RECT, z: 40, sheet: 'dial', rides: 'ring' },
     { name: 'well', shader: 'well', rect: WELL, z: 50, atlas: 'ring', rides: 'ring' },
@@ -57,8 +57,8 @@ STATS.forEach((c) => {
     TRIP_TEXTS.push(T('s' + c[0] + 'Unit', 15, TY + c[3] + 30, TX + c[2], 'left', 50, 4, 0, 'trip'));
 });
 const TEXTS = [
-    T('ambient', 36, 370, 338, 'right', 100, 4), T('ambientUnit', 24, 370, 346, 'left', 50, 2),
-    T('clockLeft', 22, 406, 342, 'center', 100, 5),
+    T('ambient', 36, 370, 338, 'right', 100, 4, 0, 'left'), T('ambientUnit', 24, 370, 346, 'left', 50, 2, 0, 'left'),
+    T('clockLeft', 22, 406, 342, 'center', 100, 5, 0, 'left'),
     T('clock', 36, 374, 1578, 'center', 150, 5, 0, 'right'),
     T('evLabel', 13, R.RANGE.label, R.RANGE.x, 'center', 120, 8, 1, 'right'),
     T('evRange', 26, R.RANGE.value, R.RANGE.x, 'center', 120, 6, 0, 'right'),
@@ -100,7 +100,7 @@ function build(input) {
     const bright = clamp((num(get('brightness')) ? get('brightness') : 100) / 100, 0.3, 1) *
         (input.night ? clamp((num(get('nightLevel')) ? get('nightLevel') : 55) / 100, 0.25, 1) : 1);
     const black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255;
-    const s = panel.slide, dx = Math.round(R.SLIDE * s), rightA = Math.max(0, 1 - 1.6 * s), rightDx = Math.round(60 * s);
+    const s = panel.slide, dx = Math.round(R.SLIDE * s), rightA = Math.max(0, 1 - 1.6 * s), rightDx = Math.round(60 * s), leftDx = Math.round(-R.ASIDE * s);
     const tripA = s * s * panel.trip, tripDx = Math.round(-28 * (1 - s));
     const win = (r) => [r.x, r.y, r.w, r.h];
     const gw = C.CAR.gearWindow, gx = num(get('gearWindowX')) && get('gearWindowX') > 0 ? get('gearWindowX') : gw.x;
@@ -113,7 +113,7 @@ function build(input) {
     U.bg = {
         u_rect: [0, 0, C.PANEL.w, C.PANEL.h], u_bright: [bright], u_base: [black, black, black * 1.15], u_gearWin: gearWin,
         u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow),
-        u_right: [r3(rightA), rightDx], u_trip: [r3(tripA), tripDx], u_map: [panel.map ? 1 : 0, r3(1 - panel.trip)], u_dx: [dx],
+        u_right: [r3(rightA), rightDx], u_trip: [r3(tripA), tripDx], u_map: [panel.map ? 1 : 0, r3(1 - panel.trip)], u_dx: [dx], u_left: [leftDx],
     };
     const look = Lk.configOf(get);
     const wing = (side, rect, ids, fade, power) => { const g = ids.map((id) => Lk.gauge(id, t, get)); return { u_rect: [rect.x, rect.y, rect.w, rect.h], u_bright: [bright], u_side: [side],
@@ -140,7 +140,7 @@ function build(input) {
     U.well = { u_rect: [WELL.x, WELL.y, WELL.w, WELL.h], u_bright: [bright], u_dst: flat('dst', 100), u_src: flat('src', 1e5),
         u_aa: [edge(94), edge(84)], u_badge: plate };
 
-    const at = { ring: dx, right: rightDx, trip: tripDx }, alpha = { ring: 1, right: rightA, trip: tripA };
+    const at = { ring: dx, right: rightDx, left: leftDx, trip: tripDx }, alpha = { ring: 1, right: rightA, left: 1, trip: tripA };
     const put = (name, text, colour, x) => {
         const l = TEXT[name], k = l.rides ? alpha[l.rides] : 1, c = rgba(colour);
         const fade = name === 'clockLeft' ? s : k;
@@ -176,7 +176,7 @@ function build(input) {
         const v = vals[c[0]], n = 's' + c[0];
         put(n + 'Label', c[1], '#6f7d8f'); put(n, v[0], shade(v[0], '#e8eef5')); put(n + 'Unit', v[1], '#7d8b9e', after(n, v[0], 7));
     });
-    return { uniforms: U, texts: X, bright, move: { wingR: R.WING_R.x + rightDx, ring: R.RECT.x + dx, well: WELL.x + dx } };
+    return { uniforms: U, texts: X, bright, move: { wingL: R.WING_L.x + leftDx, wingR: R.WING_R.x + rightDx, ring: R.RECT.x + dx, well: WELL.x + dx } };
 }
 
 const TEXT = {};

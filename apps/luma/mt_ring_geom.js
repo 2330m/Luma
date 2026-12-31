@@ -18,8 +18,11 @@ function degOf(rpm) {
 }
 function polar(r, deg) { const a = deg * Math.PI / 180; return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; }
 
-/** The bezel's outer radius: with SLIDE the ring stays left of BMW's gear letter (x 1380, y 656), as it must. */
-const OUTER = 339, SLIDE = 256;
+/**
+ * The bezel's outer radius. Slid aside by SLIDE the ring ends at x 1417, before the black box that BMW draws over the panel (mt_config.js, CAR.box), and is
+ * clear of BMW's gear letter. The left gauges give way by ASIDE meanwhile, so that the map between them is as large as it was.
+ */
+const OUTER = 339, SLIDE = 118, ASIDE = 138;
 /** The red wedge: its two edges, and its gradient's centre and half size (the design's: the wedge's own box). */
 const wedgeOf = (red) => {
     const from = degOf(red), to = degOf(MAX) + 12;
@@ -43,8 +46,8 @@ const RANGE = { x: 1572, label: 456, value: 486 };
  * The live map's slot: 11 px clear of the slid bezel, 8 px of the left wing's icons. `src`: the middle of the phone's 1088 x 480 map, in the slot's
  * own shape, so nothing is stretched.
  */
-const MAP = { x: 538, y: 160, w: 328, h: 400, r: 16, src: { x: 348, y: 0, w: 392, h: 480 } };
-const TRIP = { x: 568, y: 188, w: 292 };
+const MAP = { x: 400, y: 160, w: 328, h: 400, r: 16, src: { x: 348, y: 0, w: 392, h: 480 } };
+const TRIP = { x: 430, y: 188, w: 292 };
 const BADGE = { y: 444.5, h: 27 };
 
-module.exports = { CX, CY, MAX, RED, CUT, STOPS, degOf, polar, OUTER, SLIDE, wedgeOf, WEDGE, RECT, SHEET, ARC, WING_L, WING_R, ICONS, POWER, RANGE, MAP, TRIP, BADGE };
+module.exports = { CX, CY, MAX, RED, CUT, STOPS, degOf, polar, OUTER, SLIDE, ASIDE, wedgeOf, WEDGE, RECT, SHEET, ARC, WING_L, WING_R, ICONS, POWER, RANGE, MAP, TRIP, BADGE };
