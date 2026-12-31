@@ -59,7 +59,7 @@ const HELP = {
     redline: 'The red zone starts here in every theme. A yellow band comes 500 rpm before it.', mapRate: 'Smooth is best. Choose less if the gauges lag while a map shows.', speedCal: 'Adds a little, to match the speed BMW shows.',
     gearWindowX: 'Move this until BMW\'s gear letter at the bottom is whole.', blackLevel: 'Zero is true black.', preload: 'Themes change faster. Uses a little more memory.', watchdog: 'Takes the theme away if Luma ever hangs.',
     ccGuard: 'When Luma gives the cluster back to BMW for a warning.', speedTimeout: 'Missing for this long, the speed is a dash; 4 seconds later Luma leaves.', oneTheme: 'The same theme in every driving mode.', merMapSize: 'Full width sends twice as much to the cluster and can lag.',
-    bmrFill: 'The boomerang itself, as far as it is filled. Its shadow takes the same color.', bmrFloor: 'The light on the floor under the foot.',
+    bmrFill: 'The boomerang itself, as far as it is filled. Its shadow takes the same color; the corner gauges stay gray.', bmrFloor: 'The light on the floor under the foot.',
     bmrArc: 'eDrive: blue climbs as the electric motor drives, and drops below 0 as braking charges.',
     bmrNumbers: 'The exact value beside each scale.', bmrTop: 'What stands over the gear. Blank leaves the place empty.', bmrRail: 'BMW\'s own strip shows range and clock already.', vistaSharp: 'Asks the phone for a larger picture. It can lag.', tankLitres: 'For the fuel gauge.',
 };

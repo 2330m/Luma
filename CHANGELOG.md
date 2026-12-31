@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.20.12, test bench (2026-12-31)
+
+- **Boomerang's brackets are darker again**: the filled part under the needle, the glow along the edges and the tails, beside BMW's own on photos by day and by night.
+- **The fill color is the boomerangs' alone**: the fuel and oil gauges in the corners stay grey, and still turn amber or red when something is wrong.
+
 ## Luma 2.20.11, test bench (2026-12-31)
 
 - **Head-up display: a second style, Arc** (HUD > Style; Line stays the default). The revs run along a bow with eight shift blocks over it and the gear in the middle under it. With the color White the band is ice blue, then slate, amber and red. All other HUD settings go for both styles; BMW's own speed and speed limit stay where they are.

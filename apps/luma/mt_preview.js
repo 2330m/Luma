@@ -119,7 +119,7 @@ function drawBoomerang(cv, x0, y0, k, m) {
         else Mg.NUMBERS.forEach((q, j) => text(String(revs ? j * 2 : j * 40), X(q[0]), q[1], revs || j < 3 ? 40 : 32, white, 'center'));
         // the corner
         const g = Ms.gauge(cfg.corners[i], {}), w = i ? U.cornR : U.cornL, v2 = w.u_val[0], run = (a, z, e) => { const p = [], N = Math.max(2, Math.ceil((z - a) * 14)); for (let j = 0; j <= N; j++) p.push(Mg.toPanel(Mg.edgePoint(a + (z - a) * j / N, e))); return p; }, bar = (u, e, c, t) => { const p = Mg.toPanel(Mg.edgePoint(u, e)), h = Mg.rise(u); line([p, [p[0] + 40, p[1] - 40 * h]], t, c, X); };
-        if (v2 > 0.02) line(run(0, v2, 27), 13, w.u_level[0] > 1.5 ? Bt.RED : w.u_level[0] > 0.5 ? Bt.AMBER : fill, X);
+        if (v2 > 0.02) line(run(0, v2, 27), 13, w.u_level[0] > 1.5 ? Bt.RED : w.u_level[0] > 0.5 ? Bt.AMBER : hex(w.u_fill), X);
         line(run(0, 1, 0), 2, '#cfc9c4', X); line(run(0, 1, 5.7), 4, '#ffffff', X); const Z = Ms.zoneOf(cfg.corners[i]), end = Z[0] < 0 ? '#3f9bf0' : Z[0] > 0 ? '#f0202c' : '#a5a2a6';
         if (Z[0]) line(run(0, Math.abs(Z[0]), 5.7), 4, end, X); if (Z[1] <= 1) line(run(Z[1], 1, 5.7), 4, '#f0202c', X); bar(0, 10, end, 9); bar(0.5, 6, '#c9c6c3', 5); bar(1, 8, Z[1] <= 1 ? '#f0202c' : '#a5a2a6', 8); if (v2 >= 0) bar(v2, 18.5, needle, 9);
         Mg.NUMS[g.scale[1].length > 2 && g.scale[1] !== '1/2' ? 'long' : 'short'].forEach((q, j) => text(g.scale[j], X(q[0]), q[1], 33, white, 'center')); text(g.label, X(214), 610, 17, dim, 'center');
