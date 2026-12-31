@@ -294,16 +294,17 @@ ${bow ? `        a = t.a * (yel > 0.5 ? 0.86 + 0.12 * past : 0.60 + 0.38 * past)
         tape: HEAD + `
 uniform sampler2D u_pic;
 uniform float u_head;    // degrees, north 0, east 90; under 0: none
+uniform float u_glide;   // the same, played by the renderer on every picture; 0 and under: it plays nothing
 uniform vec3 u_line;
 uniform vec3 u_band;
 float mark(float deg, float each, float px, float half_w) { return clamp(half_w + 0.5 - abs(fract(deg / each + 0.5) - 0.5) * each * px, 0.0, 1.0); }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)); }
 void main() {
     vec2 p = v_uv * vec2(${f(TAPE.w)}, ${f(TAPE.h)}); p.x -= ${f(TAPE.w / 2)};
-    vec3 c = u_line; float a = 0.0, on = step(0.0, u_head);
-    float word = texture2D(u_pic, vec2(fract((u_head + p.x / ${f(TAPE.deg)} + 22.5) / 360.0), p.y / ${f(TAPE.letters)})).r * step(p.y, ${f(TAPE.letters)});
+    vec3 c = u_line; float a = 0.0, on = step(0.0, u_head), head = u_glide > 0.0 ? u_glide : u_head;
+    float word = texture2D(u_pic, vec2(fract((head + p.x / ${f(TAPE.deg)} + 22.5) / 360.0), p.y / ${f(TAPE.letters)})).r * step(p.y, ${f(TAPE.letters)});
     // the marks spread towards the driver
-    float wide = ${f(TAPE.deg)} * (1.0 + max(p.y - 18.0, 0.0) * 0.034), deg = u_head + p.x / wide, px = wide * ${f(k)}, from = step(18.0, p.y);
+    float wide = ${f(TAPE.deg)} * (1.0 + max(p.y - 18.0, 0.0) * 0.034), deg = head + p.x / wide, px = wide * ${f(k)}, from = step(18.0, p.y);
     float marks = max(mark(deg, 45.0, px, 1.7) * step(p.y, 32.0), max(mark(deg, 15.0, px, 1.2) * step(p.y, 27.0) * 0.85, mark(deg, 5.0, px, 0.9) * step(p.y, 23.0) * 0.7)) * from * clamp(0.30 + (p.y - 18.0) * 0.07, 0.0, 1.0);
     float rail = clamp(1.3 - abs(p.y - 35.0 + p.x * p.x * 0.00045) * ${f(k)}, 0.0, 1.0) * smoothstep(34.0, 84.0, abs(p.x)) * 0.75; marks = max(marks, rail);
     a = max(word, marks) * on * (1.0 - smoothstep(88.0, 130.0, abs(p.x)));
@@ -378,7 +379,7 @@ function build(input) {
     const U = { rev: { u_revs: [cfg.revs && rpm !== null ? r4(rpm / MAX) : -1], u_zone: [r4(z.warn / MAX), r4(z.red / MAX)], u_lit: [lit], u_line: line, u_look: [cfg.revs ? 1 : 0, cfg.lights === 'always' || (cfg.lights === 'climb' && lit > 0) ? 1 : 0, cfg.lights === 'off' || input.flash ? 0 : 1] }, aWay: { u_line: line, u_dir: [1, 0] }, bWay: { u_line: line, u_dir: [1, 0] } };
     // the shades of Arc, Blades and Compass
     const shape = shapeFor(theme.place), bow = shape.shaded, soft_ = shades ? vec(shades.marks) : line; if (bow) { if (shades) U.rev.u_line = vec(shades.rail); U.rev.u_band = shades ? vec(shades.band) : line; U.rev.u_rest = shades ? vec(shades.rest) : line.map((v) => r4(v * 0.38)); }
-    if (shape.style === 'compass') { const h = headingOf(input.heading); U.tape = { u_head: [h === null ? -1 : h], u_line: line, u_band: soft_ }; if (h === null) put('head', DASH, soft_); }
+    if (shape.style === 'compass') { const h = headingOf(input.heading); U.tape = { u_head: [h === null ? -1 : h], u_glide: [-1], u_line: line, u_band: soft_ }; if (h === null) put('head', DASH, soft_); }
     if (!cfg.revs && cfg.lights === 'off') hide.push('rev');
     // the gear as on the cluster: the number small, before the letter; in manual the number alone
     const gear = s.gear || DASH, manual = /^M\d+$/.test(gear), split = /^[A-Z]\d+$/.test(gear) && !manual;

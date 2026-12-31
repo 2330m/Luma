@@ -513,9 +513,15 @@ class FakeClusterRender extends EventEmitter {
                 });
                 return col;
             };
+            // an effect's uniforms as they are now, with what plays on them
+            const played = (l) => {
+                if (this.playAnims === false || l.kind === 'text') return l.uniforms; const o = Object.assign({}, l.uniforms);
+                Object.keys(l.anims).forEach((k) => { const a = l.anims[k]; if (a.property !== 'uniform') return; const t = now - a.start, ks = a.keys; let v = ks[ks.length - 1][1]; for (let i = 1; i < ks.length; i++) if (t < ks[i][0]) { const f = (t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]); v = ks[i - 1][1].map((x, j) => x + (ks[i][1][j] - x) * f); break; } o[a.name] = Array.isArray(o[a.name]) || o[a.name] === undefined ? v : Object.assign({}, o[a.name], { v }); });
+                return o;
+            };
             c.layers.forEach((l) => layers.push({
                 ref: l.ref, kind: l.kind, target: l.target, klass: l.klass, z: l.z, order: l.order, x: l.x, y: l.y, w: l.w, h: l.h,
-                visible: l.visible, state: l.state, error: l.error || l.glyphError || '', uniforms: l.uniforms, binds: l.binds,
+                visible: l.visible, state: l.state, error: l.error || l.glyphError || '', uniforms: played(l), binds: l.binds,
                 links: Object.keys(l.links).reduce((o, k) => { o[k] = values[l.links[k]]; return o; }, {}),
                 fsHash: l.fs ? hash(l.fs) : null, font: l.font, max: l.max, text: l.text, align: l.align, spacing: l.spacing, size: l.size, color: animColor(l), opacity: l.opacity,
             }));

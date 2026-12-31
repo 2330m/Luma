@@ -151,4 +151,19 @@ module.exports = {
     'Compass: the heading goes with the revs, at every tick, and nothing else is looked at'() {
         const g = getter({ hudStyle: 'compass' }), base = Object.assign(Hud.build({ signals: SIG, rpm: 2300, heading: 10, get: g }), { cfg: Hud.configOf(g) }), v = Hud.withRevs(base, 5000, 6000, false, 12.34); assert.deepStrictEqual(v.only, ['rev', 'tape']); assert.deepStrictEqual(v.uniforms.tape.u_head, [12.3]); assert.deepStrictEqual(base.uniforms.tape.u_head, [10]); assert.strictEqual(v.texts, base.texts); assert.deepStrictEqual(Hud.withRevs(base, 5000, 6000, false, null).uniforms.tape.u_head, [-1]);
     },
+    'the compass as the renderer plays it: every picture of 60 a second moves on, evenly, through north, and at rest nothing is sent'() {
+        const { Play } = require(A + 'mt_smooth'), short = (a, b) => ((a - b) % 360 + 540) % 360 - 180;
+        // the app's ticks come 33 to 55 ms apart; 20 degrees a second left, through north, then right, then straight
+        const rate = (s) => (s < 4 ? -20 : s < 8 ? 20 : 0), where = (s) => 30 + (s < 4 ? -20 * s : s < 8 ? -80 + 20 * (s - 4) : 0);
+        const P = new Play(); let next = 0, n = 0, sent = 0, rest = 0, still = 0, most = 0, off = 0, was = null, x = 0; const send = (k) => { sent++; if (x > 9.5) rest++; assert(k.every((q) => q[1] > 0 && q[1] < 800)); for (let i = 1; i < k.length; i++) assert(k[i][0] > k[i - 1][0]); return true; };
+        for (let i = 0; i < 720; i++) { const ms = i * 1000 / 60; while (next <= ms) { x = next / 1000; P.step(1e6 + next, (where(x) + 360) % 360, rate(x), send); next += 33 + (n++ * 7) % 23; }
+            const h = P.at(1e6 + ms), s = ms / 1000; if (was !== null && s > 0.3) { const d = Math.abs(short(h, was)); most = Math.max(most, d); if ((s > 0.5 && s < 3.9) || (s > 4.4 && s < 7.9)) { if (d < 0.15) still++; } off = Math.max(off, Math.abs(short(h, where(s)))); } was = h; }
+        assert.strictEqual(still, 0, 'no picture is shown twice'); assert(most < 0.8, 'a step of ' + most); assert(off < 3, 'off by ' + off); assert(sent / 12 < 9, 'lists a second: ' + sent / 12); assert.strictEqual(rest, 0);
+        const Q = new Play(); assert.strictEqual(Q.step(0, 10, 0, () => false), false); assert.strictEqual(Q.at(0), null, 'what did not go is not taken for played');
+    },
+    'the engine hands the compass to the renderer, and only while it shows with a heading; another style never'() {
+        const GPS = 'de.bmw.infotainment.GPSData', go = (style, heading) => { const r = rig({ hudOn: true, hudStyle: style }), got = []; r.run(300); r.hud().glide = (l, n, k) => { got.push([l, n, k]); return true; }; r.run(1200); const none = got.length; if (heading) r.e._signal(GPS, 'GPSPositionExtendedCAN', { statusHeadingGPSCAN: 64 }); r.run(1000); return { none, got, r }; };
+        const a = go('compass', true); assert.strictEqual(a.none, 0); assert(a.got.length >= 1 && a.got.length < 4, 'at rest it is sent once'); assert.deepStrictEqual(a.got[0].slice(0, 2), ['tape', 'u_glide']); assert.strictEqual(a.got[0][2][0][1], 630); assert.strictEqual(go('compass', false).got.length, 0); assert.strictEqual(go('arc', true).got.length, 0);
+        assert.deepStrictEqual(build({ hudStyle: 'compass' }, { heading: 5 }).uniforms.tape.u_glide, [-1], 'a car that plays none shows u_head');
+    },
 };

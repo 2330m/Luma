@@ -71,4 +71,28 @@ class Heading {
     }
 }
 
-module.exports = { Heading, Spring };
+/**
+ * The compass's movement as the renderer plays it by itself, on every picture it draws: a list of keys (ms, degrees) that runs a little ahead of the heading and
+ * comes to rest if no other follows. A new list begins where the one before has got to, so there is no jump; none is sent while the picture is right.
+ * The degrees go on past north and are always over 0: 0 and under means that nothing has been played.
+ *   step(now, x, v, send)   x: degrees, v: degrees a second; send(keys) returns whether they went
+ */
+class Play {
+    constructor() { this.reset(); }
+    reset() { this.keys = null; this.t = 0; }
+    /** Where the picture is now. */
+    at(now) {
+        const k = this.keys; if (!k) return null; const t = now - this.t; if (t <= 0) return k[0][1];
+        for (let i = 1; i < k.length; i++) if (t < k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]);
+        return k[k.length - 1][1];
+    }
+    step(now, x, v, send) {
+        const is = this.at(now), age = now - this.t;
+        if (is !== null && age >= 0) { const off = Math.abs(short(x, is)); if (age < 60 || (off < 0.1 && (Math.abs(v) < 0.1 || age < 180))) return false; }
+        const from = is === null ? x : is, a = from - 360 * Math.floor(from / 360) + 360, to = a + short(x, from), r = (n) => Math.round(n * 100) / 100;
+        const keys = [[0, r(a)], [100, r(to + v * 0.1)], [250, r(to + v * 0.25)], [400, r(to + v * 0.34)], [550, r(to + v * 0.36)]];
+        if (!send(keys)) return false; this.keys = keys; this.t = now; return true;
+    }
+}
+
+module.exports = { Play, Heading, Spring };

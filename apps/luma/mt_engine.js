@@ -39,7 +39,7 @@ const Power = require('./mt_power');
 const Gd = require('./mt_guard');
 const { BcButton, Peek } = require('./mt_bc');
 const { Telemetry } = require('./mt_telemetry');
-const { Heading, Spring } = require('./mt_smooth');
+const { Play, Heading, Spring } = require('./mt_smooth');
 const { DriveSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
 const { EngineBoost } = require('./mt_dme');
@@ -84,7 +84,7 @@ class Engine extends EventEmitter {
         this.tele = new Telemetry(this.now);
         this.bc = new BcButton();
         this.peek = new Peek();
-        this.hudSpring = new Spring(30); this.hudHead = new Heading(); this.hudOut = null; this.hudView = null; this.hudErrors = 0;      // the head-up display: a connection of its own
+        this.hudSpring = new Spring(30); this.hudHead = new Heading(); this.hudPlay = new Play(); this.hudOut = null; this.hudView = null; this.hudErrors = 0;      // the head-up display: a connection of its own
         this.drive = new Spring(18);       // the eDrive gauge's needle: the car sends it in whole percents
         this.spring = new Spring(30);      // it moves with the engine and passes no value the car sent
         this.sup = new Gd.Supervisor(T.showHoldMs);
@@ -190,7 +190,7 @@ class Engine extends EventEmitter {
             // are read first, once, for a moment; then the limits count as ever
             if (Date.now() - due > 300 && !this.late) { this.late = true; this._schedule(20); return; }
             this.late = false;
-            try { this.tickGuarded(); } finally { if (!this.stopped) this._schedule(this._nextMs()); }
+            try { this.tickGuarded(); } finally { if (!this.stopped) { const ms = this._nextMs(); this._schedule(ms === T.tickMs ? Math.max(12, ms - Math.max(0, Date.now() - due)) : ms); } }
         }, ms);
     }
     /** A frame at once, if the last one is a moment ago and the theme shows. */
@@ -198,7 +198,7 @@ class Engine extends EventEmitter {
         if (!this.timer || this.late || !this.decision.show || this.design === 'meridian' || now - this.lastTick < T.soonMs || now < this.lastTick) return;
         this._schedule(0);
     }
-    /** 30 a second while the theme shows or is about to; 4 a second otherwise. */
+    /** 30 a second while the theme shows or is about to (the time a tick takes is part of it); 4 a second otherwise. */
     _nextMs() {
         if (this.hudOut && this.hudOut.shown) return T.tickMs;      // its revs run whatever the cluster shows
         if (this.design === 'meridian' && !this.demo && !this.test) return 100;    // it moves by itself: only the guards run here
@@ -728,7 +728,7 @@ class Engine extends EventEmitter {
         if (d.reason === 'layerError' || (this.hudWait && now < this.hudWait.till && now >= this.hudWait.till - 60000)) { if (this.hudOut) this._hudOff(); if (d.reason === 'layerError') this.hudWait = { till: now + 8000, ms: 3000 }; this.hudWhy = 'Waiting for room beside the cluster'; return; }
         const place = Hud.placeOf(this.get), theme = Hud.make(place);
         if (this.hudOut && this.hudOut.theme !== theme) this._hudOff();      // another size or place: made anew
-        if (!this.hudOut) { this.hudOut = new this.OutClass({ log: this.log, now: this.now, socket: this.socketPath || undefined, theme }); this.hudOut.start(); this.hudArm = 0; }
+        if (!this.hudOut) { this.hudOut = new this.OutClass({ log: this.log, now: this.now, socket: this.socketPath || undefined, theme }); this.hudOut.start(); this.hudArm = 0; this.hudPlay.reset(); }
         const out = this.hudOut, o = out.state(), targets = o.features && o.features.targets;
         // only the display this was made for: a smaller one would show a corner of it
         if (o.link === 'ready' && targets && /hud:/.test(targets) && targets.indexOf('hud:' + Hud.SCENE.w + 'x' + Hud.SCENE.h) < 0) { out.setShown(false); this.hudWhy = 'This car\'s head-up display has another size'; return; }
@@ -751,6 +751,8 @@ class Engine extends EventEmitter {
             if (out.apply(this.hudView === view || out.lastBase === this.hudView ? view : this.hudView)) this._count(1, now);
         }
         out.setShown(show); if (o.target === 'shown') this.hudWait = null;
+        // the renderer moves the compass on every picture it draws; what apply() sent (30 a second at most) shows in a car that plays no animations
+        if (!compass || !show || !num(heading)) this.hudPlay.reset(); else if (out.glide && this.hudPlay.step(now, heading, this.demo ? 4 : this.hudHead.v, (keys) => out.glide('tape', 'u_glide', keys))) this._count(1, now);
         if (show && this.get('watchdog') !== false && (now - this.hudArm >= T.watchdogArmMs || now < this.hudArm)) { out.watchdog(true); this.hudArm = now; }
     }
 

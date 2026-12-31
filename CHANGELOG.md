@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.20.16, test bench (2026-12-31)
+
+- **Compass moves on every picture the head-up display draws.** Until now Luma sent each place of the compass, and the drawing service passes on 30 a second at most. Now it sends a short movement and the renderer plays it by itself, as Horizon's needles do. A car whose display plays no animations goes on as before.
+- **Steadier movement everywhere.** The time a tick took was added to the pause after it, so there were fewer than 30 a second, unevenly. It is now part of the pause.
+
 ## Luma 2.20.15, test bench (2026-12-31)
 
 - **Compass turns smoothly and at once.** The car says where it points only about once a second, in steps of 1.4 degrees, and the compass jumped after it. Now it moves with how fast the car turns (`CDS2.statusYawVelocityVehicle`, read-only, many times a second), and the heading only puts it right on a straight. It is drawn 30 times a second instead of 20, in steps of a tenth of a degree.

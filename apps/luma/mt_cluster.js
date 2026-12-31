@@ -117,7 +117,7 @@ class ClusterOut extends EventEmitter {
         this.shown = false;
         this.preload = false;
         this.test = false;
-        this.aliveAnim = 0;
+        this.aliveAnim = 0; this.glides = {};
         this.connectAt = 0;
         this.paintKey = null; this.pictureKeys = {};      // the pictures this connection has
         this.sheetKeys = {};
@@ -484,6 +484,12 @@ class ClusterOut extends EventEmitter {
         this._visibility();
         if (!on) this.watchdog(false);
         this.log.info(on ? 'theme shown' : 'theme hidden');
+    }
+
+    /** A movement of one uniform that the renderer plays by itself (keys: [[ms, value], ...]); one that plays is replaced where it is. False: not sent now. */
+    glide(layer, name, keys) {
+        const ref = this.refs[layer], key = layer + ':' + name; if (!this.cr || this.retired || !ref || !this.shown || (this.cr.sock && this.cr.sock.bufferSize > 32768)) return false;
+        const anim = this.cr.animate(ref, { property: 'uniform', name, anim: this.glides[key] || undefined, keys }); if (anim) this.glides[key] = anim; return !!anim;
     }
 
     setPreload(on) {
