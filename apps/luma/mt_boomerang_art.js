@@ -6,7 +6,7 @@
  * Pure, Node 8. All pictures are RGBA, a pixel of them a pixel of the panel; the left side is worked out, the right one is its mirror.
  *
  *   bracket(right, { edrive, tails, shade }, words)   R: how light it is empty; G: filled; B: 0..127 how opaque, 128..255 how near the middle of the line along the groove, 5 px round it (solid there); A: how much of G has the fill's colour
- *   glass(shade)                                      a wing. R: the glass; G: its edge. With the map in it: at the right B is the edge, at the left G; A: how opaque, 0 to 0.5 at the right's edge, 0.5 to 1 at the left's, which is further out
+ *   glass(shade)                                      a wing. R: the glass; G: its edge. A: how opaque with the map in it
  *   corner(right, zone, words)                        a corner gauge without a value, in its colours
  *   scale()                                           where its value goes. R: the fill, G: its bright line, B: how far inside of the edge, (e - 5) / 16; A: the grey sheen under it
  */
@@ -179,15 +179,14 @@ function glass(shade) {
         const py = y + 0.5 + R.y, t = py - O[2], xo = O[0] - O[3] * O[4] + O[1] * t + O[3] * root(t * t + O[4] * O[4]), light = 0.84 + 0.16 * smooth(330, 150, py), dark = xo - 79 - 0.00065 * (py - 330) * (py - 330), across = thread(py), upper = smooth(420, 250, py);
         for (let x = 0; x < W; x++) {
             const px = x + 0.5 + R.x, o = (y * W + x) * 4; out[o + 3] = 255; if (px >= xo + 8) continue;
-            const d = wingEdge(px, py), m = wingEdge(G.HUB - (G.HUB - px) * G.NARROW, py), near = shade ? smooth(48, -52, px - dark) : clamp((xo + 2 - px) / 10);
-            const run = (0.36 + 0.22 * upper) * smooth(mix(532, 604, upper), mix(478, 535, upper), px);
+            const d = wingEdge(px, py), near = shade ? smooth(48, -52, px - dark) : clamp((xo + 2 - px) / 10);
+            const run = (0.22 + 0.13 * upper) * smooth(mix(532, 604, upper), mix(478, 535, upper), px);
             if (px < xo) {
                 // the pattern is clearest along the edge and gone in the middle; the thin line round it fades before it meets the bracket
-                if (d < 1.5) { out[o] = byte(light * near * (1 - (0.27 * across * thread(px) + 0.03 * (across + thread(px))) * smooth(-85, -14, d)) * cov(d)); out[o + 1] = byte(run * cov(abs(d) - 0.7)); }
-                if (m < 1.5) out[o + 2] = byte(run * cov(abs(m) - 0.7));
+                if (d < 1.5) { out[o] = byte(light * near * (1 - 0.13 * across * thread(px) * smooth(-85, -14, d)) * cov(d)); out[o + 1] = byte(run * cov(abs(d) - 0.7)); }
             }
             // the map: all of the wing, up to its edge and to the bracket
-            if (py >= 103) out[o + 3] = byte(1 - 0.5 * (cov(m + 1.4) + cov(d + 1.4)) * clamp((xo + 6 - px) / 16));
+            if (py >= 103) out[o + 3] = byte(1 - cov(d + 1.4) * clamp((xo + 6 - px) / 16));
         }
     }
     return (glasses[key] = out);

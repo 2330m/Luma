@@ -143,8 +143,9 @@ module.exports = {
     'the wings\' outline: its corners where they belong, straight at the foot, a distance in pixels'() {
         const d = require('../apps/luma/mt_boomerang_art').wingEdge, on = (x, y) => assert.ok(Math.abs(d(x, y)) < 1.2, [x, y, d(x, y)].join());
         [[96.2, 330], [400, 122.3], [520, 110.4], [560, 108.4], [360, 579.4], [500, 579.4]].forEach((p) => on(p[0], p[1])); assert.ok(d(350, 350) < -100 && d(600, 345) < -50);
-        [[450, 589.4], [450, 569.4]].forEach((p, i) => assert.ok(Math.abs(d(p[0], p[1]) - (i ? -10 : 10)) < 0.5)); const G = require('../apps/luma/mt_boomerang_geom');
-        assert.ok(Math.abs(G.HUB - (G.HUB - 96.2) / G.NARROW - 155) < 1.5, 'with the map it ends before BMW\'s signs');
+        [[450, 589.4], [450, 569.4]].forEach((p, i) => assert.ok(Math.abs(d(p[0], p[1]) - (i ? -10 : 10)) < 0.5));
+        const G = require('../apps/luma/mt_boomerang_geom'), l = G.WING_MAP.left, r = G.WING_MAP.right; assert.ok(l.x <= 96 && l.w === r.w && r.x + r.w === 1920 - l.x, 'the map is as wide at the right as at the left'); assert.ok(r.x + r.w < C.CAR.parkWindow.x, 'and ends before BMW\'s (P)');
+        const open = (c) => { const u = build({}, {}, Object.assign({ _bmrLive: true }, c)).uniforms.bgR; assert.deepStrictEqual(u.u_parkWin, [1833, 207, 80, 58]); return u.u_holdWin[2] > 0; }; assert.ok(open({}) && open({ bmrL: 'map' }) && !open({ bmrR: 'map' }), 'AUTO H is covered only while the map lies there');
     },
     'the scale: a value and its height belong together, and only its middle is off the even one; no widget leaves its wing or reaches the bracket'() {
         const G = require('../apps/luma/mt_boomerang_geom'); [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1].forEach((v) => assert.ok(Math.abs(G.onScale(G.heightOf(v)) - v) < 1e-4, v)); let was = -1; for (let i = 0; i <= 50; i++) { const h = G.heightOf(i / 50); assert.ok(h > was); was = h; }

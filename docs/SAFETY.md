@@ -12,7 +12,8 @@ it should, and never shows numbers it does not have.
 - **BMW's gear letter** in the bottom row is left uncovered (a window in Luma's background), so the gear BMW
   shows is always visible.
 - **BMW's parking-brake light** (the red (P) at the top right) is always left uncovered, in a window of its own. AUTO H
-  beside it has a window too (*Ring → BMW's AUTO H* can close that one, never the (P)'s).
+  beside it has a window too (*Ring → BMW's AUTO H* can close that one, never the (P)'s). Under
+  Boomerang the phone's map in the right wing covers AUTO H while it is there; the (P) stays open.
 - **BMW's recognized speed-limit sign and LIM ASSIST do not show under the Ring, Apex, Vista or Boomerang** (it covers their places and says nothing in
   their stead). Horizon shows the limit it reads from the car.
 - **System → Speed limit signals, Drive signals** only reads a file on the head unit (its list of interfaces). It subscribes to nothing.

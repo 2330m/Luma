@@ -179,7 +179,8 @@ function build(input) {
 
     /* the ground */
     const win = (r) => [r.x, r.y, r.w, r.h], side = St.mapSide(cfg), badge = Gs.resolveBadge(s.mode);
-    const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }, signs = { u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
+    // the phone's map in the right wing lies over BMW's AUTO H: no window onto a corner of it; the (P)'s stays
+    const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }, signs = { u_holdWin: get('carHold') !== false && side !== 'right' && !input.mapRight ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
     U.bg = U.bgSigns = Object.assign({ u_gearWin: C.stripWindow(get) }, base, signs); U.note = { u_bright: B1 };
     // a message of BMW's: a hole for it in the ground's lowest part, where none of the signs' own windows is
     if (input.note) U.bg = Object.assign({}, U.bg, { u_holdWin: win(G.NOTE) });

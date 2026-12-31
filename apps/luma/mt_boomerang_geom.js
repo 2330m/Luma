@@ -68,10 +68,10 @@ const CORNER = { x: 0, y: 426, w: 232, h: 228, icon: [28, 602], unit: [21, 577],
 const SIGN = { x: 398, y: 62, w: 60, h: 76 }, PLATE = { x: 283, y: 516 }, SIGN_RECT = { x: 275, y: 508, w: 76, h: 92 };
 const MID = { big: [388, 139], line: 410, low: [511, 85], half: 250, dash: 188, unit: [1208, 470] }, MODE = 176, RAIL = { y: 570, left: 268, right: 1652 };
 /**
- * The phone's map across a whole wing, pixel for pixel, from behind the bracket to the wing's tip. With the map the right wing is drawn a little narrower
- * (NARROW, measured from HUB): its tip, and the map, then end at x 1768, where BMW's own signs begin.
+ * The phone's map across a whole wing, pixel for pixel, from behind the bracket to the wing's tip. At the right its
+ * corner lies over BMW's AUTO H (a map can only be a rectangle), which is covered while the map is there; the (P) beside it stays open (from x 1833).
  */
-const HUB = 640, NARROW = 544 / 485, map = (x, w, id) => ({ x, y: 102, w, h: 480, src: { x: 544 - w / 2, y: 0, w, h: 480 }, id }), WING_MAP = { left: map(92, 564, 'boomerang left'), right: map(W - 656, 504, 'boomerang right') };
+const map = (x, w, id) => ({ x, y: 102, w, h: 480, src: { x: 544 - w / 2, y: 0, w, h: 480 }, id }), WING_MAP = { left: map(92, 564, 'boomerang left'), right: map(W - 656, 564, 'boomerang right') };
 /** The song's cover, large, behind the widget. */
 const SHADE = { x: 112, y: 106, w: 480, h: 476 }, SHADE_R = { x: W - 592, y: 106, w: 480, h: 476 };
 
@@ -91,4 +91,4 @@ const EDRIVE = { zero: 0.25, at: (p) => (p < 0 ? 0.25 * (1 + p / 100) : 0.25 + 0
 const FLOOR_L = { x: 488 - OUT, y: 508, w: 312, h: 140 }, FLOOR_R = { x: W - 800 + OUT, y: 508, w: 312, h: 140 }, BARS = { x: 1080, y: 280, w: 56, h: 224, size: [50, 47], gap: 17 };
 /** Luma's own emblem over the gear: the two boomerangs, small. */
 const EMBLEM = { x: 912, y: 146, w: 96, h: 46 };
-module.exports = { NOTE, NOTE_LINE, middle, OUT, EVEN, onScale, heightOf, CELL, SHIFT, EMBLEM, FLOOR_L, FLOOR_R, BARS, EDRIVE, BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, ZOOM, zoomOf, zoomY, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };
+module.exports = { NOTE, NOTE_LINE, middle, OUT, EVEN, onScale, heightOf, CELL, SHIFT, EMBLEM, FLOOR_L, FLOOR_R, BARS, EDRIVE, BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, ZOOM, zoomOf, zoomY, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, SHADE, SHADE_R, WING_MAP };

@@ -781,7 +781,7 @@ class Engine extends EventEmitter {
     _boomerangView(t, rpm, night, now) {
         const lent = this._lent(now);
         return Boomerang.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false }),
-            cfg: BoomerangState.shownOf(this.get), fresh: this._fresh(now), note: this._noteNow(now), clock: t.clock, demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
+            cfg: BoomerangState.shownOf(this.get), fresh: this._fresh(now), note: this._noteNow(now), mapRight: this._mapPlaying() && this._wingSlot() === BoomerangGeom.WING_MAP.right && BoomerangState.mapSide(BoomerangState.wantOf(this.get)) === 'right', clock: t.clock, demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
     }
     /** Whether BMW's messages stand at the theme's foot, instead of having the whole cluster. */
     _noted() { return this.design === 'boomerang' && this.get('bmrMessages') !== false && (this.get('ccGuard') || 'new') === 'new'; }

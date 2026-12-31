@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.20.9, test bench (2026-12-31)
+
+- **The phone's map at the right fills the whole wing too.** Its corner then lies over BMW's AUTO H, which is covered while the map is there; the parking brake's sign stays open. With the map at the left both show.
+- **Boomerang's grey wings are much darker**, their pattern is hardly there and the line round them fainter: on photos of the car's screen they were too light and too busy, and the picture looked washed out.
+
 ## Luma 2.20.8, test bench (2026-12-31)
 
 - **BMW's messages in Boomerang**, such as "Refueling possible.", stand at the foot under a line, and the theme stays; before, BMW's whole cluster came back for 7 seconds. **Red warnings still get all of it.**

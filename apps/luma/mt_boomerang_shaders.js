@@ -59,7 +59,7 @@ uniform sampler2D u_glass;
 void main() {
     float x = u_rect.x + v_uv.x * u_rect.z, a = 1.0;
     vec4 t = vec4(0.0); if (u_map > -0.5) t = texture2D(u_glass, vec2(x > 960.0 ? 1.0 - v_uv.x : v_uv.x, v_uv.y));
-    if (u_map > 0.5) { t.a *= 2.0; t.r = 0.0; a = max(t.a - 1.0, 0.0); if (x > 960.0) { a = min(t.a, 1.0); t.g = t.b; } }
+    if (u_map > 0.5) { a = t.a; t.r = 0.0; }
     if (x > 1740.0) { vec2 p = vec2(x, u_rect.y + v_uv.y * u_rect.w); a *= win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0); }
     gl_FragColor = vec4(mix(u_base + u_wing * t.r, u_rim, t.g) * u_bright, a * u_alive);
 }
