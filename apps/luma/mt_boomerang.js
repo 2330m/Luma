@@ -224,8 +224,8 @@ function build(input) {
 
     /* the widgets */
     const song = s.media && s.media.title ? s.media : null, cover = song && song.cover ? song.cover : null, album = !!cover && (cfg.left === 'media' || cfg.right === 'media');
-    const write = put, widget = (kind, ids, i) => {
-        const c = G.WING.c[i], z = G.zoomOf(kind), put = z === 1 ? write : (n, str, x, y, al, px, color, room) => write(n, str, c + (x - c) * z, G.zoomY(y, z), al, px * z, color, room && room * z) / z, N = (k) => (i ? 'R' : 'L') + k, u = { u_bright: B1, u_kind: [KIND[kind]], u_bars: [0, -1, 0, -1], u_at: [-1, -1], u_hotAt: [2, 2], u_level: [0, 0, 0], u_third: [0, -1, -1, 2], u_rows: [0, 0, 0], u_mark: [0, 0, 0, 0], u_song: [0, -1], u_needle: needle };
+    const write = put, stands = (i) => G.middle(i, i ? cfg.right : cfg.left, ((i ? cfg.r : cfg.l) || []).length > 2), widget = (kind, ids, i) => {
+        const c = stands(i), z = G.zoomOf(kind), put = z === 1 ? write : (n, str, x, y, al, px, color, room) => write(n, str, c + (x - c) * z, G.zoomY(y, z), al, px * z, color, room && room * z) / z, N = (k) => (i ? 'R' : 'L') + k, u = { u_bright: B1, u_kind: [KIND[kind]], u_bars: [0, -1, 0, -1], u_at: [-1, -1], u_hotAt: [2, 2], u_level: [0, 0, 0], u_third: [0, -1, -1, 2], u_rows: [0, 0, 0], u_mark: [0, 0, 0, 0], u_song: [0, -1], u_needle: needle };
         if (kind === 'scales') {
             const q = ids.map((id) => St.gauge(id, s)), span = (g) => (g.at === null ? [0, -1] : [r3(Math.min(g.from, g.at)), r3(Math.max(g.from, g.at))]);
             const at = q.map((g) => (g.at === null ? -1 : r3(g.at))), hot = ids.map((id) => { const z = St.zoneOf(id)[1]; return z === null ? 2 : r3(z); }), Y = barY(ids);
@@ -281,7 +281,7 @@ function build(input) {
     U.shift = { u_bright: B1, u_base: base.u_base, u_val: revs.u_val, u_zone: revs.u_zone, u_revs: revs.u_revs }; const lights = cfg.shift && rpm !== null && rpm > Rl.of(get).red - G.SHIFT.from - 1500; if (!lights) hide.push('shift');
     if (cfg.strip === 'all' || input.fresh) hide.push('stripMid'); if (cfg.strip !== 'least') hide.push('stripEnd');
     // both brackets follow one value: one message moves them, in the same frame
-    return { uniforms: U, texts: X, bright, hide, move: { stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
+    return { uniforms: U, texts: X, bright, hide, move: { wingL: stands(0) - G.WING.w / 2, wingR: stands(1) - G.WING.w / 2, stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'g' ? k + c.gFull : k === 'tires' || k === 'trip' || k === 'values' || k === 'setup' || k === 'cell' || k === 'wait' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];

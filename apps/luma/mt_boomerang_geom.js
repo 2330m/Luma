@@ -7,19 +7,28 @@
 const W = 1920;
 /** An edge over y, two slants with a round bend: x = c + a (y - y0) + b (sqrt((y - y0)^2 + w^2) - w). */
 const forgedX = (c, y) => c[0] + c[1] * (y - c[2]) + c[3] * (Math.sqrt((y - c[2]) * (y - c[2]) + c[4] * c[4]) - c[4]);
+/** How much further apart the brackets stand than where they were first measured: as BMW has them with a widget in each wing (two photos laid over each other, December 2026). */
+const OUT = 35;
 /** The brackets, measured on a photo of BMW's M view beside this design in the same 530e (December 2026): as tall as BMW's, over the strip's letters. */
-const FORGED = { outer: [513.98, -0.1925, 313.2, 0.6904, 69.9], spine: [518.5, -0.1925, 313.2, 0.6904, 69.9], inner: [600.38, -0.1403, 310.8, 0.4758, 50.3], foot: 603, top: 100, y0: 80, y1: 625, sole: 618 }, LEN = FORGED.foot - FORGED.top, BENDS = 340, SHIFT = { x: 716, y: 124, w: 488, h: 92, top: 140, tall: 52, half: 226, slats: 7, step: 22.5, from: 1400 };
+const FORGED = { outer: [513.98 - OUT, -0.1925, 313.2, 0.6904, 69.9], spine: [518.5 - OUT, -0.1925, 313.2, 0.6904, 69.9], inner: [600.38 - OUT, -0.1403, 310.8, 0.4758, 50.3], foot: 603, top: 100, y0: 80, y1: 625, sole: 618 }, LEN = FORGED.foot - FORGED.top, BENDS = 340, SHIFT = { x: 716, y: 124, w: 488, h: 92, top: 140, tall: 52, half: 226, slats: 7, step: 22.5, from: 1400 };
 const REV = { max: 8000, step: 1000 }, SPEED = { max: 160, step: 20 }, STEPS = 8;
-const RECT_L = { x: 488, y: 66, w: 304, h: 564 }, RECT_R = { x: W - 792, y: 66, w: 304, h: 564 };
+/**
+ * Where a value v (0..1) stands on the scale, as a part of the height: BMW's marks are as far apart along the curve, so where it bends they are further apart in
+ * height than on the slant at the top. onScale(u): the value at a height; heightOf(v): the height of a value. The eDrive gauge's own scale is even.
+ */
+const EVEN = [0.126, -0.415], onScale = (u) => (u <= 0 || u >= 1 ? u : u + u * (1 - u) * (EVEN[0] + EVEN[1] * u)), heightOf = (v) => { if (v <= 0 || v >= 1) return v; let u = v; for (let i = 0; i < 12; i++) u += v - onScale(u); return u; };
+const RECT_L = { x: 488 - OUT, y: 66, w: 304, h: 564 }, RECT_R = { x: W - 792 + OUT, y: 66, w: 304, h: 564 };
 /** The scale's five numbers, from the foot up: where each stands (its middle, its baseline), their size; and the words under the right one. */
-const NUMBERS = [[701, 612], [665, 495], [636, 357], [669, 226], [731, 117]], NUMBER = 41.5, UNDER = [543, 571];
+const NUMBERS = [[665, 612], [630, 495], [606, 357], [640, 221], [693, 117]], NUMBER = 41.5, UNDER = [507, 607];
 /** A widget's box; c: its middle. */
-const WING = { w: 392, y: 112, h: 380, c: [358, 1562] };
+const WING = { w: 392, y: 112, h: 380, c: [296, 1624] };
+/** The broad ones stand this much nearer to the bracket, where the wing is tall enough for them; its layer moves there. BMW's own two scales and tires stand at c. */
+const NEARER = { media: 32, three: 34, trip: [24, 10], setup: [40, 18], values: 16, cell: 16, wait: 30, map: 62 }, middle = (i, kind, three) => { const n = NEARER[kind === 'scales' && three ? 'three' : kind] || 0; return WING.c[i] + (i ? -1 : 1) * (n.length ? n[i] : n); };
 /** Every widget but the song and the map is drawn this much larger about (c, y): as long as BMW's scales between the same brackets, and as near to them (two photos, December 2026). */
 const ZOOM = { k: 1.12, tires: 0.95, y: 350 }, zoomOf = (kind) => (kind === 'media' || kind === 'map' ? 1 : kind === 'tires' ? ZOOM.tires : ZOOM.k), zoomY = (y, k) => ZOOM.y + (y - ZOOM.y) * k;
 const wing = (i) => ({ x: WING.c[i] - WING.w / 2, y: WING.y, w: WING.w, h: WING.h });
 /** Scales: three, or two; tires: the cross and its two rows, each a pressure over a temperature. */
-const BAR = { w: 194, three: [245, 346, 447], two: [266, 376] }, DIAL = { y: 340, r: 104 }, CROSS = { y: 371, dx: 60, dy: [323, 417], under: 34 }, THUMB = { size: 172, px: 240, y: 180 }, LINE = { y: 438, w: 230 }, TURN = { x: [-26, -192], y: 116, w: 218, h: 56 };
+const BAR = { w: 194, three: [245, 346, 447], two: [298, 409] }, DIAL = { y: 340, r: 104 }, CROSS = { y: 371, dx: 60, dy: [323, 417], under: 34 }, THUMB = { size: 172, px: 240, y: 180 }, LINE = { y: 438, w: 230 }, TURN = { x: [-26, -192], y: 116, w: 218, h: 56 };
 /** This trip: its left end, where its units begin (from the middle), and its lines. */
 const TRIP = { x0: -124, unit: 56, total: 258, line: 278, head: 314, y: [352, 392, 432] };
 /** The drive's four rows: where the words and the steps begin, their baselines, a step's width. */
@@ -56,7 +65,7 @@ const FILL = 20.5, NUMS = { short: [[159, 621], [117, 566], [72, 480]], long: [[
 /** The gauge was measured at another size: from there onto the panel. */
 const SCALE = 1.15, toPanel = (p) => [5 + (p[0] - 12) * SCALE, 439 + (p[1] - 396) * SCALE];
 const CORNER = { x: 0, y: 426, w: 232, h: 228, icon: [28, 602], unit: [21, 577], value: [214, 516] }, CORNER_R = { x: W - 232, y: 426, w: 232, h: 228 };
-const SIGN = { x: 398, y: 62, w: 60, h: 76 }, PLATE = { x: 322, y: 474 }, SIGN_RECT = { x: 314, y: 466, w: 76, h: 92 };
+const SIGN = { x: 398, y: 62, w: 60, h: 76 }, PLATE = { x: 283, y: 516 }, SIGN_RECT = { x: 275, y: 508, w: 76, h: 92 };
 const MID = { big: [388, 139], line: 410, low: [511, 85], half: 250, dash: 188, unit: [1208, 470] }, MODE = 176, RAIL = { y: 570, left: 268, right: 1652 };
 /**
  * The phone's map across a whole wing, pixel for pixel, from behind the bracket to the wing's tip. With the map the wing is drawn a little narrower
@@ -77,7 +86,7 @@ const LINE_RECT = { x: 960 - MID.half - 4, y: MID.line - 6, w: MID.half * 2 + 8,
  */
 const EDRIVE = { zero: 0.25, at: (p) => (p < 0 ? 0.25 * (1 + p / 100) : 0.25 + 0.75 * p / 100), words: [['0', 0.25, 38], ['50', 0.625, 38], ['100', 1, 33], ['eDRIVE', 0.44, 27], ['CHARGE', 0.09, 27]] };
 /** The floor under a bracket's foot, with what lies on it; and the three bars beside the gear, which move with it (BARS.w, h: their size at the large gear). */
-const FLOOR_L = { x: 488, y: 508, w: 312, h: 140 }, FLOOR_R = { x: W - 800, y: 508, w: 312, h: 140 }, BARS = { x: 1080, y: 280, w: 56, h: 224, size: [50, 47], gap: 17 };
+const FLOOR_L = { x: 488 - OUT, y: 508, w: 312, h: 140 }, FLOOR_R = { x: W - 800 + OUT, y: 508, w: 312, h: 140 }, BARS = { x: 1080, y: 280, w: 56, h: 224, size: [50, 47], gap: 17 };
 /** Luma's own emblem over the gear: the two boomerangs, small. */
 const EMBLEM = { x: 912, y: 146, w: 96, h: 46 };
-module.exports = { CELL, SHIFT, EMBLEM, FLOOR_L, FLOOR_R, BARS, EDRIVE, BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, ZOOM, zoomOf, zoomY, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };
+module.exports = { middle, OUT, EVEN, onScale, heightOf, CELL, SHIFT, EMBLEM, FLOOR_L, FLOOR_R, BARS, EDRIVE, BACK, LINE_RECT, W, GROUND: require('./mt_config').GROUND, FORGED, forgedX, LEN, BENDS, REV, SPEED, STEPS, RECT_L, RECT_R, NUMBERS, NUMBER, UNDER, WING, ZOOM, zoomOf, zoomY, wing, BAR, DIAL, CROSS, THUMB, LINE, TURN, TRIP, SETUP, ROWS, EDGE, Z0, Z1, edgePoint, rise, FILL, NUMS, CORNER, CORNER_R, SIGN, PLATE, SIGN_RECT, SCALE, toPanel, MID, MODE, RAIL, HUB, NARROW, SHADE, SHADE_R, WING_MAP };

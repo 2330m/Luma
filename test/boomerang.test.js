@@ -81,7 +81,7 @@ module.exports = {
         const S0 = B.shaders(); assert.ok(B.EFFECTS.length <= 24 && B.EFFECTS.length + B.TEXTS.length <= 62);
         Object.keys(S0).forEach((k) => { const src = S0[k]; assert.ok(!/\b(for|while)\b/.test(src), k); assert.ok(Buffer.byteLength(src) < 9000, k + ' ' + src.length); assert.ok((src.match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok((src.match(/texture2D\(/g) || []).length <= 2, k); assert.ok(!/undefined|NaN/.test(src), k); });
         B.EFFECTS.forEach((e) => { if (e.z && !/^strip/.test(e.name)) assert.ok(e.rect.y + e.rect.h <= C.STRIP_TOP, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
-        assert.ok(G.wing(1).x + G.WING.w < C.CAR.holdWindow.x); PAIRS.forEach((p) => { const v = build(FLAT, { media: SONG, turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' }, limit: { value: 65, us: true } }, { bmrL: p[0], bmrR: p[1], bmrNumbers: true, bmrRail: true, bmrTop: 'clock' }); Object.keys(v.texts).forEach((k) => { const t = v.texts[k]; if (!t.text) return; assert.ok(t.y + t.size <= 640, k + ' ' + t.text); if (t.y < 265 && t.y + t.size > 166 && t.x > 960) assert.ok(t.x < 1700, k); }); });
+        assert.ok(G.WING.c[1] + 142 < C.CAR.holdWindow.x); PAIRS.forEach((p) => { const v = build(FLAT, { media: SONG, turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' }, limit: { value: 65, us: true } }, { bmrL: p[0], bmrR: p[1], bmrNumbers: true, bmrRail: true, bmrTop: 'clock' }); Object.keys(v.texts).forEach((k) => { const t = v.texts[k]; if (!t.text) return; assert.ok(t.y + t.size <= 640, k + ' ' + t.text); if (t.y < 265 && t.y + t.size > 166 && t.x > 960) assert.ok(t.x < 1700, k); }); });
     },
     'what stays the same is not sent again: a new speed is one text, a changed widget one sheet'() {
         class Client extends EventEmitter { constructor() { super(); this.n = 0; this.px = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'link', 'set', 'setText', 'textStyle', 'connect', 'close'].forEach((k) => { this[k] = () => {}; }); Client.last = this; } pixels() { this.px++; } host() {} unhost() {} }
@@ -145,6 +145,10 @@ module.exports = {
         [[96.2, 330], [400, 122.3], [520, 110.4], [560, 108.4], [360, 579.4], [500, 579.4]].forEach((p) => on(p[0], p[1])); assert.ok(d(350, 350) < -100 && d(600, 345) < -50);
         [[450, 589.4], [450, 569.4]].forEach((p, i) => assert.ok(Math.abs(d(p[0], p[1]) - (i ? -10 : 10)) < 0.5)); const G = require('../apps/luma/mt_boomerang_geom');
         assert.ok(Math.abs(G.HUB - (G.HUB - 96.2) / G.NARROW - 155) < 1.5, 'with the map it ends before BMW\'s signs');
+    },
+    'the scale: a value and its height belong together, and only its middle is off the even one; no widget leaves its wing or reaches the bracket'() {
+        const G = require('../apps/luma/mt_boomerang_geom'); [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1].forEach((v) => assert.ok(Math.abs(G.onScale(G.heightOf(v)) - v) < 1e-4, v)); let was = -1; for (let i = 0; i <= 50; i++) { const h = G.heightOf(i / 50); assert.ok(h > was); was = h; }
+        ['media', 'map', 'trip', 'setup', 'scales', 'tires', 'g', 'values', 'cell', 'wait', 'none'].forEach((k) => [0, 1].forEach((i) => { const x = G.middle(i, k, true), l = i ? 1920 - x : x; assert.ok(l >= 296 && l <= 358, k); }));
     },
     'what stands still is drawn once: the brackets, the glass and the corners as pictures, that only their own choices change'() {
         const Art = require(A + 'mt_boomerang_art'), get = (o) => (k) => (o || {})[k], px = (r) => r.w * r.h * 4, at = (d, r, x, y) => { const o = ((y - r.y) * r.w + x - r.x) * 4; return Array.from(d.slice(o, o + 4)); };

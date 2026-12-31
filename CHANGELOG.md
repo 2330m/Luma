@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.20.6, test bench (2026-12-31)
+
+- **Boomerang's layout is BMW's**, measured on two photos laid over each other: the brackets stand 35 px further apart at each side, the widgets moved outward with them, and the speed limit sign sits on the wing's lower line.
+- **The scale's marks are as far apart along the curve** as BMW's; the needle, the yellow and the red line follow. The eDrive gauge keeps its even scale.
+- **The brackets** have whiter edges, a lighter, smoother grey with only a little carbon in it, and a taller red glow with a fine net.
+
 ## Luma 2.20.5, test bench (2026-12-31)
 
 - **BMW's cluster no longer comes back at every hiccup.** Speed or revs missing for longer than their limit are a dash for up to 4 seconds (never an old number), and only then does Luma leave; an engine that is off says so

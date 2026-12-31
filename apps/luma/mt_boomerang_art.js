@@ -19,13 +19,17 @@ const root = Math.sqrt, abs = Math.abs, hex = (h) => [1, 3, 5].map((i) => parseI
 
 /* ---------------- the brackets ---------------- */
 /* Both ends of the ribbon: from TOP up and from HEEL down its two edges are paths, that run on into the tails without a break. */
+/* Worked out where the brackets were first measured, G.OUT further in than they stand now: SPINE and INNER are the edges there. */
+const SPINE = [G.FORGED.spine[0] + G.OUT].concat(G.FORGED.spine.slice(1)), INNER = [G.FORGED.inner[0] + G.OUT].concat(G.FORGED.inner.slice(1));
+/** The heights of the scale's marks. */
+const MARKS = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => G.heightOf(i / G.STEPS));
 const TOP = 108, HEEL = 588, CREASE = [674, 594, 694, 618], curve = (c, y) => G.forgedX(c, y);
 const bezier = (a, b, c, d, n) => { const o = []; for (let j = 1; j <= n; j++) { const t = j / n, r = 1 - t; o.push([0, 1].map((k) => r * r * r * a[k] + 3 * r * r * t * b[k] + 3 * r * t * t * c[k] + t * t * t * d[k])); } return o; };
 /** Points along an edge, and how far each is along it, from `zero` on. */
 const path = (pts, zero) => { const at = [0]; for (let j = 1; j < pts.length; j++) at.push(at[j - 1] + root((pts[j][0] - pts[j - 1][0]) * (pts[j][0] - pts[j - 1][0]) + (pts[j][1] - pts[j - 1][1]) * (pts[j][1] - pts[j - 1][1]))); return { pts, at: at.map((v) => v - at[zero]) }; };
 const down = (c, from, to, step) => { const o = []; for (let y = from; step > 0 ? y <= to : y >= to; y += step) o.push([curve(c, y), y]); return o; };
 const ENDS = (() => {
-    const S = G.FORGED.spine, I = G.FORGED.inner, up = (c) => { const p = [curve(c, TOP), TOP], q = [curve(c, TOP - 1), TOP - 1]; return [p, (n) => [p[0] + (q[0] - p[0]) * n, TOP - n]]; }, so = up(S), si = up(I), foot = [curve(S, 604), 604], tip = [787, 69];
+    const S = SPINE, I = INNER, up = (c) => { const p = [curve(c, TOP), TOP], q = [curve(c, TOP - 1), TOP - 1]; return [p, (n) => [p[0] + (q[0] - p[0]) * n, TOP - n]]; }, so = up(S), si = up(I), foot = [curve(S, 604), 604], tip = [787, 69];
     const lead = down(S, 148, 109, -4).concat([so[0]]), leadIn = down(I, 148, 109, -4).concat([si[0]]), heel = down(S, 552, 596, 4), heelIn = down(I, 552, 586, 4);
     return {
         // the rail: over the 8 into a thin blade; round the heel, along the foot, and behind the 0 up again
@@ -50,17 +54,17 @@ const bodies = {};      // two at most: they are large, and only wanted again wh
 function body(edrive, tails, rows) {
     const key = (edrive ? 'edrive' : 'revs') + (tails ? ' tails' : ''); if (!bodies[key]) { const old = Object.keys(bodies); if (old.length > 1) delete bodies[old[0]]; }
     const B = bodies[key] || (bodies[key] = { row: 0, d: new Float32Array(G.RECT_L.w * G.RECT_L.h * 6) }), R = G.RECT_L, end = Math.min(R.h, rows ? B.row + rows : R.h); if (B.row >= end) return B.d;
-    const F = G.FORGED, S = F.spine, I = F.inner, W = R.w, d = B.d, from = edrive ? G.EDRIVE.zero : 0, L = G.LEN;
+    const F = G.FORGED, S = SPINE, I = INNER, RX = R.x + G.OUT, W = R.w, d = B.d, from = edrive ? G.EDRIVE.zero : 0, L = G.LEN;
     for (let y = B.row; y < end; y++) {
         const qy = y + 0.5 + R.y, ts = qy - S[2], rs = root(ts * ts + S[4] * S[4]), xs = S[0] - S[3] * S[4] + S[1] * ts + S[3] * rs, ti = qy - I[2], xi = I[0] - I[3] * I[4] + I[1] * ti + I[3] * root(ti * ti + I[4] * I[4]);
         const end = qy < TOP ? 1 : qy > HEEL ? 2 : 0, tail = tails && (qy < TOP || qy > 540);
         const lean = S[1] + S[3] * ts / rs, c = 1 / root(1 + lean * lean), u = (F.foot - qy) / L, bend = 1 / (1 + (qy - G.BENDS) * (qy - G.BENDS) * 0.00005), ends = qy - F.y1;
         // the tick this row is at
-        const low = u <= from, st = from <= 0 ? 1 / G.STEPS : low ? from * 0.5 : (1 - from) * 0.25, o = low ? 0 : from, near = o + Math.floor((clamp(u) - o) / st + 0.5) * st, ty = (u - near) * L;
-        const reach = near < 0.001 || near > 0.999 ? 19 : Math.floor((near - o) / st + 0.5) % 2 === 0 ? 29 : 17, wy = qy / 4, row = Math.floor(wy), across = abs(frac(wy) - 0.5);
+        const low = u <= from, st = from <= 0 ? 1 / G.STEPS : low ? from * 0.5 : (1 - from) * 0.25, o = low ? 0 : from, at = from > 0 ? 0 : MARKS.reduce((m, v, j) => (abs(u - v) < abs(u - MARKS[m]) ? j : m), 0), near = from > 0 ? o + Math.floor((clamp(u) - o) / st + 0.5) * st : MARKS[at], ty = (u - near) * L;
+        const reach = near < 0.001 || near > 0.999 ? 19 : (from > 0 ? Math.floor((near - o) / st + 0.5) : at) % 2 === 0 ? 29 : 17, wy = qy / 4, row = Math.floor(wy), across = abs(frac(wy) - 0.5);
         for (let x = 0; x < W; x++) d[(y * W + x) * 6 + 5] = 99;
-        for (let x = Math.max(0, Math.floor(xs - 14 - R.x)), last = tail || end ? W : Math.min(W, Math.ceil(xs + 150 - R.x)); x < last; x++) {
-            const qx = x + 0.5 + R.x, n = qx - xs, p = (y * W + x) * 6; let a = 0, e = 0, f = 0, k = 0, l = 0, i = 99;
+        for (let x = Math.max(0, Math.floor(xs - 14 - RX)), last = tail || end ? W : Math.min(W, Math.ceil(xs + 150 - RX)); x < last; x++) {
+            const qx = x + 0.5 + RX, n = qx - xs, p = (y * W + x) * 6; let a = 0, e = 0, f = 0, k = 0, l = 0, i = 99;
             // over what is there: ce while empty, cf when filled, in its own light
             const over = (ce, cf, m) => { const r = 1 - m; e = e * r + ce * m; f = f * r + cf * m; k *= r; l *= r; a = a * r + m; };
             if ((n > -14 && n < 150) || tail || end) {
@@ -81,19 +85,19 @@ function body(edrive, tails, rows) {
                         // each plane is brightest at its lower fold and falls away upward, so that the folds are edges, not lines
                         const plane = mix(mix(0.74 + 0.40 * clamp(1 + hi * 3.2), 0.82 + 0.34 * clamp(1 + lo * 5), cov(lo * L)), 0.52 + 0.20 * clamp(hi * 5), cov(-hi * L));
                         // a channel: light runs along both its sides and sinks towards the middle
-                        const left = Math.exp(-Math.max(s - 16, 0) * 0.075), right = Math.exp(-Math.max(-i - 3, 0) * 0.10), round = 0.70 + 0.06 * v + 0.52 * left + 0.34 * right, sheen = 0.60 * left * left * (0.55 + 0.45 * bend);
+                        const left = Math.exp(-Math.max(s - 16, 0) * 0.075), right = Math.exp(-Math.max(-i - 3, 0) * 0.10), round = 0.70 + 0.06 * v + 0.46 * left + 0.62 * right, sheen = 0.60 * left * left * (0.55 + 0.45 * bend);
                         // three slots near the top
                         const slot = hi > 0 ? 1 - 0.42 * smooth(0.10, 0.45, v) * [0.905, 0.930, 0.955].reduce((m, h) => Math.max(m, cov(abs(u - h - 0.012 * v) * L - 2.2)), 0) : 1;
                         // carbon: tows of thread over and under each other, each one round
                         const wx = qx / 4, warp = (Math.floor(wx) + row) % 4 < 2, weave = (warp ? 0.018 : -0.016) + 0.030 * (0.5 - (warp ? abs(frac(wx) - 0.5) : across) * 2);
-                        let b = (0.245 * plane * round + 0.150 * sheen * plane) * (1 + weave * 1.8);      // satin while it is empty: the weave comes out with the light
+                        let b = (0.345 * plane * round + 0.180 * sheen * plane) * (1 + weave * 0.7);      // satin while it is empty: the weave comes out with the light
                         if (hi <= 0) b += 0.05 * clamp(1 + hi * L * 0.35); if (lo <= 0) b += 0.05 * clamp(1 + lo * L * 0.35);
                         if (end === 2 && qy > F.foot) b *= 0.62 + 0.5 * clamp((qy - F.foot) / 15);
                         // the tail: the same ribbon, turned: dark in the fold, lighter outward
-                        if (w > 0) { const back = end === 1 ? 0.24 + 0.20 * out : 0.06 + 0.40 * smooth(0, 1, out) + 0.10 * Math.exp(-Math.max(s - 3, 0) * 0.25); b = mix(b, back * (1 + weave * 1.8), w); }
+                        if (w > 0) { const back = end === 1 ? 0.24 + 0.20 * out : 0.06 + 0.40 * smooth(0, 1, out) + 0.10 * Math.exp(-Math.max(s - 3, 0) * 0.25); b = mix(b, back * (1 + weave * 0.7), w); }
                         b = Math.max(b, 0) * slot; over(b, b, face);
                         // filled: a satin light on the same shape, bright along both sides
-                        const lit = (0.20 + 0.72 * round + 0.16 * sheen) * (0.48 + 0.60 * plane) * slot * (1 + weave * 5.5), m = 0.92 * face * lies; f = f * (1 - m) + lit * m; k = k * (1 - m) + lit * m;
+                        const lit = (0.20 + 0.72 * round + 0.16 * sheen) * (0.48 + 0.60 * plane) * slot * (1 + weave * 2), m = 0.92 * face * lies; f = f * (1 - m) + lit * m; k = k * (1 - m) + lit * m;
                         // the line along the groove, or the wire of the redline: only how near its middle is, so that the shader can make either of it
                         l = !lies ? 0 : end === 1 ? clamp(1 - abs(n * c - 14.7) / WIRE) : clamp(1 - abs(s - groove - 0.7) / WIRE) * (1 - bare);      // straight on up to the 8, where the rail bends already if (!lies) f = e;
                         // the line at 0, across the face
@@ -112,7 +116,7 @@ function body(edrive, tails, rows) {
                     // One bar from tip to tip, that thins out along the foot and into the blade over the 8
                     const foot = end ? smooth(end === 1 ? 6 : 14, end === 1 ? 118 : 44, run) : w ? 1 : 0, z = s - 0.5 * foot, half = mix(3.8, end === 1 ? 0.7 : 1.1, foot);
                     const t = clamp((z + 0.5 + half) / (2 * half)), crest = Math.max(1 - abs(t - 0.40) / 0.24, 0), shine = 0.88 + 0.12 * Math.max(bend, smooth(0.62, 0.95, u)) - 0.10 * smooth(0.45, 0.05, u);
-                    const metal = (t < 0.30 ? mix(0.34, 0.74, t / 0.30) : t < 0.72 ? mix(0.74, 0.62, (t - 0.30) / 0.42) : mix(0.62, 0.22, (t - 0.72) / 0.28)) * shine + 0.30 * smooth(0, 1, crest);
+                    const metal = (t < 0.26 ? mix(0.42, 0.88, t / 0.26) : t < 0.76 ? mix(0.88, 0.80, (t - 0.26) / 0.50) : mix(0.80, 0.26, (t - 0.76) / 0.24)) * shine + 0.12 * smooth(0, 1, crest);
                     const dull = 1 - (end === 1 ? 0.10 : 0.30) * foot, grows = w < 0.5 ? cov(abs(ty) - 4.2) * smooth(0.45, 0.85, t) * (1 - foot) : 0, m0 = mix(metal * dull, mix(0.66, 0.97, clamp(0.55 + ty / 6)), grows);      // where a tick grows out of it its dark side is open
                     over(m0, Math.min(m0 * 1.06, 1), cov(Math.max(abs(z + 0.5) - half, w > 0 && end !== 1 ? 549.5 - qy : -9, tails || end !== 2 ? -9 : i - 0.2)));
                 }
@@ -139,7 +143,7 @@ function bracket(right, look, words) {
     for (let y = 0; y < H; y++) {
         const qy = y + 0.5 + R.y;
         for (let x = 0; x < W; x++) {
-            const sx = right ? W - 1 - x : x, p = (y * W + sx) * 6, o = (y * W + x) * 4, qx = sx + 0.5 + R.x; let e = src[p], f = src[p + 1], k = src[p + 2], a = src[p + 3], l = src[p + 4];
+            const sx = right ? W - 1 - x : x, p = (y * W + sx) * 6, o = (y * W + x) * 4, qx = sx + 0.5 + R.x + G.OUT; let e = src[p], f = src[p + 1], k = src[p + 2], a = src[p + 3], l = src[p + 4];
             const over = (c, m) => { const r = 1 - m; e = e * r + c * m; f = f * r + c * m; k *= r; l *= r; a = a * r + m; };
             if (a > 0.003) { const m = dimmed(qy); e = calm(e / a, m) * a; f = calm(f / a, m) * a; }
             // the numbers, and the shadow they throw to the right and down

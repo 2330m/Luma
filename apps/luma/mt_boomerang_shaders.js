@@ -90,7 +90,8 @@ void main() {
     if (t.b < 0.002) { gl_FragColor = vec4(0.0); return; }
     vec2 q = vec2(960.0 - abs(u_rect.x + v_uv.x * u_rect.z - 960.0), u_rect.y + v_uv.y * u_rect.w);
     float a = min(t.b * 2.00787, 1.0), d = (1.0 - max(t.b * 1.99219 - 0.99219, 0.0)) * ${f(WIRE)};      // d: from the middle of the line along the groove
-    float u = (${f(F.foot)} - q.y) / ${L}, past = (u - u_val) * ${L};
+    float u = (${f(F.foot)} - q.y) / ${L}; if (u_from <= 0.0 && u > 0.0 && u < 1.0) u += u * (1.0 - u) * (${f(G.EVEN[0])} + ${f(G.EVEN[1])} * u);      // where it stands on the scale: G.onScale
+    float past = (u - u_val) * ${L};
     float on = u_val < 0.0 ? 0.0 : cov(u_from <= 0.0 ? past : max((u - max(u_val, u_from)) * ${L}, (min(u_val, u_from) - u) * ${L}));
     // what lies along the groove: the redline's wire, yellow, then red, cut where one becomes the other; the eDrive gauge's, blue where the motor drives, grey where it charges; else a thin silver line
     bool shift = u_revs.x > 0.5 && u > u_zone.x && u < 1.0, both = u_from > 0.0 && u > 0.0 && u < 1.0; float R = shift || both ? 3.3 : 1.9, end_ = 9.0; vec3 along = mix(vec3(0.62, 0.63, 0.66), u_line * 0.82, on);
@@ -111,15 +112,15 @@ void main() {
     if (d < ${f(WIRE - 0.05)}) { c *= 1.0 - 0.55 * smoothstep(2.4, -0.5, line); c = mix(c, wire(along, d, R + 0.4) * (R > 3.0 ? 1.0 : 0.80), on_); }
     if (u_val >= 0.0) {
         // the needle, and the light it throws up the face
-        float glow = clamp(1.0 - past / 92.0, 0.0, 1.0) * (1.0 - on);
-        c = mix(c, u_needle * 0.8, 0.62 * glow * glow * step(0.0, past) * step(u_from, u_val) * face * min(0.30 + 0.73 * t.g, 1.0));
+        float glow = clamp(1.0 - past / 112.0, 0.0, 1.0) * (1.0 - on), net = 1.0 - 0.34 * max(step(4.2, mod(q.x, 5.5)), step(4.2, mod(q.y, 5.5)));      // with a fine net in it
+        c = mix(c, u_needle * 0.92 * net, 0.86 * glow * glow * step(0.0, past) * step(u_from, u_val) * face * min(0.30 + 0.73 * t.g, 1.0));
         // a round bar that stands off the face: its shadow under it, a lit crest, a dark belly, a thin rim
         c *= 1.0 - 0.60 * face * smoothstep(-15.0, -4.0, past) * step(past, 0.0);
         float n = (past - 2.0) / 6.2, r = sqrt(max(1.0 - n * n, 0.0)), k = max(1.0 - abs(n - 0.42) * 3.2, 0.0);
         c = mix(c, u_needle * (0.34 + 0.44 * r + 0.34 * clamp(n + 0.35, 0.0, 1.0)) + (0.16 * k + 0.44 * k * k) * mix(u_needle, vec3(1.0), 0.62), cov(abs(past - 2.0) - 6.2) * face);
     }
     // the tails have a little of the fill's colour
-    if (q.x > 690.0 && (q.y < 108.0 || q.y > 512.0)) c = mix(c, u_fill * (0.35 + t.r), 0.40 * smoothstep(690.0, 716.0, q.x) * (1.0 - smoothstep(0.60, 0.80, t.r)));
+    if (q.x > ${f(690 - G.OUT)} && (q.y < 108.0 || q.y > 512.0)) c = mix(c, u_fill * (0.35 + t.r), 0.40 * smoothstep(${f(690 - G.OUT)}, ${f(716 - G.OUT)}, q.x) * (1.0 - smoothstep(0.60, 0.80, t.r)));
     gl_FragColor = vec4(c * u_bright, a * u_alive);
 }
 `;
@@ -135,7 +136,7 @@ uniform float u_on;      // the pool with the legs
 float seg(vec2 p, vec2 a, vec2 b) { vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0.0, 1.0)); }
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y);
-    vec4 acc = vec4(0.0);
+    vec4 acc = vec4(0.0); q.x += ${f(G.OUT)};
     if (u_on > 0.0 && q.y > 578.0) {
         vec2 e = (q - vec2(642.0, 617.0)) / vec2(152.0, 33.0), c = (q - vec2(646.0, 616.0)) / vec2(92.0, 15.0);
         float g = max(1.0 - dot(e, e), 0.0), k = max(1.0 - dot(c, c), 0.0);
@@ -305,7 +306,7 @@ function shade() {
 uniform sampler2D u_cover;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y);
-    float d = wingEdge(q), a = clamp(-d / 5.0 - 0.6, 0.0, 1.0) * clamp((q.x - 104.0) / 90.0, 0.0, 1.0) * clamp((590.0 - q.x) / 260.0, 0.0, 1.0) * clamp((576.0 - p.y) / 110.0, 0.0, 1.0) * clamp((p.y - 100.0) / 70.0, 0.0, 1.0);
+    float d = wingEdge(q), a = clamp(-d / 5.0 - 0.6, 0.0, 1.0) * clamp((q.x - 104.0) / 90.0, 0.0, 1.0) * clamp((555.0 - q.x) / 260.0, 0.0, 1.0) * clamp((576.0 - p.y) / 110.0, 0.0, 1.0) * clamp((p.y - 100.0) / 70.0, 0.0, 1.0);
     vec3 c = texture2D(u_cover, v_uv).rgb;
     gl_FragColor = vec4(mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.80) * 0.46 * u_bright, 0.72 * a * (2.0 - a) * u_alive);
 }
