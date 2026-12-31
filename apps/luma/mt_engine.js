@@ -39,7 +39,7 @@ const Power = require('./mt_power');
 const Gd = require('./mt_guard');
 const { BcButton, Peek } = require('./mt_bc');
 const { Telemetry } = require('./mt_telemetry');
-const { Spring } = require('./mt_smooth');
+const { Heading, Spring } = require('./mt_smooth');
 const { DriveSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
 const { EngineBoost } = require('./mt_dme');
@@ -84,7 +84,7 @@ class Engine extends EventEmitter {
         this.tele = new Telemetry(this.now);
         this.bc = new BcButton();
         this.peek = new Peek();
-        this.hudSpring = new Spring(30); this.hudOut = null; this.hudView = null; this.hudErrors = 0;      // the head-up display: a connection of its own
+        this.hudSpring = new Spring(30); this.hudHead = new Heading(); this.hudOut = null; this.hudView = null; this.hudErrors = 0;      // the head-up display: a connection of its own
         this.drive = new Spring(18);       // the eDrive gauge's needle: the car sends it in whole percents
         this.spring = new Spring(30);      // it moves with the engine and passes no value the car sent
         this.sup = new Gd.Supervisor(T.showHoldMs);
@@ -247,6 +247,7 @@ class Engine extends EventEmitter {
             case 'statusNewCurrentUnitsStatusExt': { const u = D.pressureUnit(v); if (u && u !== this.pressUnit) { this.pressUnit = u; if (this.boostRaw) t.set('boost', D.boost(this.boostRaw.last, u)); } break; }
             case 'statusLongitudinalAccelerationMassCenter': t.set('gLon', D.accel(v, 'longitudinal')); break;
             case 'statusLateralAccelerationMassCenter': t.set('gLat', D.accel(v, 'lateral')); break;
+            case 'statusYawVelocityVehicle': t.set('yaw', D.yaw(v)); break;
             case 'GPSPositionExtendedCAN': t.set('heading', D.heading(v)); break;
             case 'statusVehiclePartType': { const e = D.engineType(v); if (e) t.set('engine', e); break; }
             case 'statusRangeTankStatus': { const x = D.tank(v); t.set('fuelL', x.fuelL); t.set('rangeKm', x.rangeKm); if (x.odoKm !== null) t.set('odoKm', x.odoKm); break; }
@@ -655,7 +656,7 @@ class Engine extends EventEmitter {
         }
         // the G row alone reads these, many times a second: elsewhere they would only have the view made again. A car that
         // has gone quiet while it drives sends no old value for ever
-        t.heading = null;      // the head-up display alone shows it: _heading()
+        t.heading = t.yaw = null;      // the head-up display alone shows it: _heading()
         const gAt = this.tele.validAt('gLat'), quiet = num(t.speed) && t.speed > 5 && (gAt === null || now - gAt > 3000 || now < gAt);
         if (!this._wantsG() || quiet) t.gLat = t.gLon = null;
         else { t.gLat = num(t.gLat) ? Math.round(t.gLat * 50) / 50 : null; t.gLon = num(t.gLon) ? Math.round(t.gLon * 50) / 50 : null; }
@@ -701,14 +702,15 @@ class Engine extends EventEmitter {
     /* ---------------- the head-up display ---------------- */
     _hudTurn() { const c = Hud.configOf(this.get); return c.on && (c.a === 'turn' || c.b === 'turn'); }
     /**
-     * Where the car points, for the Compass style: null without a valid one, or when nothing has come for 5 s on the road (the car sends it once a second).
-     * Between two of them the compass turns the short way round, in about half a second, instead of jumping.
+     * Where the car points, for the Compass style (Heading, mt_smooth.js): null without a valid one, or when nothing has come for 5 s on the road.
+     * The turning counts only while it is fresh; quiet for 150 ms, it is asked for.
      */
     _heading(now, dt) {
-        const at = this.tele.validAt('heading'), v = this.demo ? ((now - this.demo.start) / 1000 * 4) % 360 : this.tele.get('heading'), speed = this.tele.get('speed');
-        if (!num(v) || (!this.demo && (at === null || now < at || (now - at > 5000 && !(num(speed) && speed <= 5))))) { this.hudHead = null; return null; }
-        const was = this.hudHead; if (!num(was)) return (this.hudHead = v);
-        const off = ((v - was) % 360 + 540) % 360 - 180; return (this.hudHead = Math.abs(off) < 0.3 ? v : (was + off * (1 - Math.exp(-Math.max(0, dt) / 0.2)) + 360) % 360);
+        if (this.demo) return ((now - this.demo.start) / 1000 * 4) % 360;
+        const at = this.tele.validAt('heading'), v = this.tele.get('heading'), speed = this.tele.get('speed'), yawAt = this.tele.validAt('yaw'), age = yawAt === null || now < yawAt ? Infinity : now - yawAt, yaw = this.tele.get('yaw');
+        if (this.sig && age > 150) this.sig.poll('yaw', now);
+        const gone = !num(v) || at === null || now < at || (now - at > 5000 && !(num(speed) && speed <= 5));
+        return this.hudHead.step(now, dt, { fix: gone ? null : v, at, yaw: num(yaw) && age <= 500 ? yaw : null, speed });
     }
     _hudOff() { if (this.hudOut) { this.hudOut.stop(); this.hudOut = null; } this.hudView = null; this.hudKey = ''; }
     /**
@@ -737,15 +739,15 @@ class Engine extends EventEmitter {
         this.hudWhy = show ? (o.target === 'shown' ? 'Showing' : 'Waiting for BMW\'s display') : o.link !== 'ready' ? 'Connecting' : o.layerError || o.quarantine ? 'Refused: ' + (o.layerError || o.quarantine) : !alive ? 'Waiting for the car\'s speed and revs' : this.restoreOn ? 'BMW display chosen' : 'Not in this driving mode';
         out.sheets(this.get);
         const t = this._plain(this.demo ? this._demoSnap(now) : this._snap(now)), rpm = num(t.rpm) ? this.hudSpring.step(t.rpm, dt) : null, z = Rl.of(this.get), flash = num(rpm) && rpm >= z.flash && Math.floor(now / 200) % 2 === 1;
-        const compass = cfg.style === 'compass'; if (compass && this.sig) this.sig.want('heading');
+        const compass = cfg.style === 'compass'; if (compass && this.sig) { this.sig.want('heading'); this.sig.want('g'); }
         const heading = compass ? this._heading(now, dt) : null;
-        // twenty pictures a second are plenty on the glass, and leave the link to the cluster
-        if (show || now - (this.hudAt || 0) > 1000) if (now - (this.hudAt || 0) >= 45 || now < this.hudAt) {
+        // twenty pictures a second are plenty on the glass, and leave the link to the cluster; the compass moves at every tick
+        if (show || now - (this.hudAt || 0) > 1000) if (now - (this.hudAt || 0) >= (compass ? 0 : 45) || now < this.hudAt) {
             this.hudAt = now;
             const lent = this._hudTurn() ? this._lent(now) : null, turn = lent && lent.turn, need = (k) => cfg.a === k || cfg.b === k || (cfg.warn && (k === 'oil' || k === 'coolant' || k === 'tires')), step = (v, n, on) => (num(v) && on ? Math.round(v * n) : null);
-            const key = JSON.stringify([Hud.SETTINGS.map(this.get), Hud.headingOf(heading), t.stage, t.gear, t.program, turn && [turn.icon, turn.dist, turn.road], step(t.oil, 1, need('oil')), step(t.coolant, 1, need('coolant')), step(t.boost, 145, need('boost')), step(t.fuelL, 5, need('fuel')), step(t.rangeKm, 1, need('range')), step(t.soc, 1, need('battery')), step(t.evPower, 1, need('power')), need('tires') && [t.tyreP, t.tyreT, t.tyreTarget]]);
+            const key = JSON.stringify([Hud.SETTINGS.map(this.get), heading === null, t.stage, t.gear, t.program, turn && [turn.icon, turn.dist, turn.road], step(t.oil, 1, need('oil')), step(t.coolant, 1, need('coolant')), step(t.boost, 145, need('boost')), step(t.fuelL, 5, need('fuel')), step(t.rangeKm, 1, need('range')), step(t.soc, 1, need('battery')), step(t.evPower, 1, need('power')), need('tires') && [t.tyreP, t.tyreT, t.tyreTarget]]);
             if (key !== this.hudKey || !this.hudView) { this.hudKey = key; this.hudView = Object.assign(Hud.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: null, turn, limit: null, mapActive: false }), rpm, flash, cfg, theme, heading, get: this.get }), { cfg }); this.hudRevs = null; }
-            const r = num(rpm) ? Math.round(rpm / 20) : null; let view = this.hudView; if (this.hudRevs && this.hudRevs.r === r && this.hudRevs.flash === flash) view = this.hudRevs.view; else { view = Hud.withRevs(this.hudView, rpm, z.red, flash); this.hudRevs = { r, flash, view }; }
+            const r = num(rpm) ? Math.round(rpm / 20) : null, h = Hud.headingOf(heading); let view = this.hudView; if (this.hudRevs && this.hudRevs.r === r && this.hudRevs.h === h && this.hudRevs.flash === flash) view = this.hudRevs.view; else { view = Hud.withRevs(this.hudView, rpm, z.red, flash, h); this.hudRevs = { r, h, flash, view }; }
             if (out.apply(this.hudView === view || out.lastBase === this.hudView ? view : this.hudView)) this._count(1, now);
         }
         out.setShown(show); if (o.target === 'shown') this.hudWait = null;

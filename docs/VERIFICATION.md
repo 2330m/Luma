@@ -34,7 +34,7 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 | BC peek | releases, comes back after its time | the delay until BMW's BC card shows (about 3 s expected) |
 | Tyre pressures and temperatures (TPMS, read every 10 s) | decoded (the unit from an inflated tyre, then held; + 40 °C), amber 0.3 bar under the car's target, red under 30 psi, dashes when missing; the emulator answers only the getters | that a G21 answers the getters; the values against BMW's tyre page; how fresh they are while driving |
 | Head-up display (target `hud`, 800 × 480) | drawn at its size; hidden for each reason in SAFETY.md; gives its memory back when the cluster needs it; ten scenes | what of it the windscreen shows, BMW's speed and lists over it, the size and place that fit |
-| Head-up display, Compass: the heading | decoded, turned the short way round, a dash when missing or quiet for 5 s | that the car sends it; **drive east, then west: E and W must not be swapped**; what it does while standing |
+| Head-up display, Compass: the heading | decoded, turned the short way round, a dash when missing or quiet for 5 s | that the car sends it; **drive east, then west: E and W must not be swapped**; what it does while standing; that it turns with the car after the first corner, and does not drift on a long straight |
 | Renderer restart, quarantine, kill file, switch-off | all release / recover as designed | — |
 | Watchdog (hang fade) | value animation sent; the emulator can play it or not | whether this car's KOMBI plays renderer animations |
 | Night dimming | follows `statusDayNightChangeOver` | the signal on this car |

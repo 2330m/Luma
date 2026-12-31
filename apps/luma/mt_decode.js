@@ -246,6 +246,9 @@ function ambient(v) {
  */
 function heading(v) { const r = v && typeof v === 'object' ? v.statusHeadingGPSCAN : null; return num(r) && r >= 0 && r < 255 ? (360 - r * 1.40625) % 360 : null; }
 
+/** CDS2.statusYawVelocityVehicle.yawVelocityVehicle: how fast the car turns, x 0.005 - 163.84 degrees a second, 65535 none. Over 120: not a car. */
+function yaw(v) { const r = v && typeof v === 'object' ? v.yawVelocityVehicle : null, y = num(r) && r >= 0 && r < 65535 ? r * 0.005 - 163.84 : null; return y !== null && Math.abs(y) <= 120 ? y : null; }
+
 /** The BC consumption unit as l/100 km from the car's enum (1 l/100 km, 2 mpg UK, 3 mpg US, 4 km/l, 7 invalid). */
 function toL100(value, unit) {
     if (!num(value) || value <= 0 || value >= 6553) return null;
@@ -359,7 +362,7 @@ function dayNight(v) {
     return null;
 }
 
-module.exports = { heading,
+module.exports = { heading, yaw,
     rpm, speed, engineTemps, gearbox, gearSelection, program, driveMode, modeName, engineType, tank, ambient, hvEnergy, hvCharge, evRange, showsMiles, evPower, boost, pressureUnit, accel,
     CORNERS, tyreUnit, tyreBar, tyrePressures, tyreTemps, anyCorner,
     toL100, bcAverage, bcTravel, clock, stalk, STALK_BC, bcSelection, ccEntries, ccCount, dayNight, MODE_NAMES,

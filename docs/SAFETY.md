@@ -100,5 +100,5 @@ Run the parked checks in [VERIFICATION.md](VERIFICATION.md) first. Do not change
 
 Luma's part of it (off as delivered) has a connection of its own and hides on: Luma switched off, the DISABLE file, repeated errors, *BMW display now*, and speed or rpm that are missing, with the same times as the
 cluster. The watchdog fade is armed there too. BMW's own lists and pop-ups on the head-up display come first: cluster-render gives way to them by itself. A Check Control message takes Luma off the cluster, not off the
-head-up display, where BMW's own pop-up takes the place by itself. The Compass style reads the car's heading (read-only; no position). With none, one the car marks invalid, or none for 5 s
+head-up display, where BMW's own pop-up takes the place by itself. The Compass style reads the car's heading and how fast it turns (read-only; no position). Between two headings it moves by the car's own turning, once a corner has shown which way round that counts. With none, one the car marks invalid, or none for 5 s
 while driving, it shows a dash and no points of the compass; the rest stays. A fault there is logged and never counts against the cluster; after three it stays off until it is switched off and on.

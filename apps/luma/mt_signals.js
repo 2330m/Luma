@@ -36,8 +36,8 @@ const SUBSCRIPTIONS = [
     ['de.bmw.infotainment.vehicle.TPMS', '1', ['statusTyrePressure', 'statusTyreTemperature', 'statusTargetTyrePressure']],
     ['de.bmw.infotainment.drivingexcitement.Efficiencytainment2', '1', ['statusChargeOfBatteryHybrid', 'statusPowerRelativHybrid']],
 ];
-/** Heard only once something shows them (want()): the acceleration comes many times a second. */
-const LATER = { g: ['de.bmw.infotainment.vehicle.CDS2', '1', ['statusLongitudinalAccelerationMassCenter', 'statusLateralAccelerationMassCenter']],
+/** Heard only once something shows them (want()): the acceleration comes many times a second, and so does how fast the car turns. */
+const LATER = { g: ['de.bmw.infotainment.vehicle.CDS2', '1', ['statusLongitudinalAccelerationMassCenter', 'statusLateralAccelerationMassCenter', 'statusYawVelocityVehicle']],
     // where the car points (the head-up display's Compass): this field has no position in it, and Luma asks for none
     heading: ['de.bmw.infotainment.GPSData', '1', ['GPSPositionExtendedCAN']] };
 /**
@@ -52,6 +52,7 @@ const POLL = {
     tyreTarget: ['de.bmw.infotainment.vehicle.TPMS', 'statusTargetTyrePressure'],
     temps: ['de.bmw.infotainment.vehicle.CDS', 'statusEngineTemperature'],      // these three only when the car has said nothing of them for a while: FRESH
     boost: ['de.bmw.infotainment.drivingexcitement.FES', 'statusSwitchDriveDynamicSport2'],
+    yaw: ['de.bmw.infotainment.vehicle.CDS2', 'statusYawVelocityVehicle'],
     tank: ['de.bmw.infotainment.KombiIF', 'statusRangeTankStatus'],
 };
 

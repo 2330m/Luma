@@ -121,18 +121,34 @@ module.exports = {
     },
     'the heading as the car sends it: one byte that counts turning left, 255 none'() {
         const D = require(A + 'mt_decode'), h = (v) => D.heading({ statusHeadingGPSCAN: v }); assert.deepStrictEqual([0, 64, 128, 192].map(h), [0, 270, 180, 90]); [255, 256, -1, '64', undefined, NaN].forEach((v) => assert.strictEqual(h(v), null)); assert.strictEqual(D.heading(null), null); assert.strictEqual(D.heading(64), null);
-        assert.deepStrictEqual([359.9, 0, 180.2, -90, null, undefined].map(Hud.headingOf), [0, 0, 180, 270, null, null]);
+        assert.deepStrictEqual([359.9, 0, 180.2, -90, null, undefined].map(Hud.headingOf), [359.9, 0, 180.2, 270, null, null]);
     },
     'Compass: no heading is a dash and no points; it shows by itself when every other part is off'() {
         const v = build({ hudStyle: 'compass' }), w = build({ hudStyle: 'compass' }, { heading: 180 }); assert.strictEqual(v.uniforms.tape.u_head[0], -1); assert(v.texts.head.text && !/\d/.test(v.texts.head.text)); assert.strictEqual(w.uniforms.tape.u_head[0], 180); assert.strictEqual(w.texts.head.text, '');
         assert.strictEqual(build({ hudStyle: 'arc' }).uniforms.tape, undefined); const off = { hudRevs: false, hudLights: 'off', hudGear: 'off' }, on = (style) => Hud.wanted(Hud.configOf(getter(Object.assign({ hudStyle: style }, off))), 'comfort', false); assert.deepStrictEqual([on('compass'), on('blades')], [true, false]);
     },
     'the engine: the compass turns the short way round, and lets go of a heading that has gone quiet on the road'() {
-        const GPS = 'de.bmw.infotainment.GPSData', r = rig({ hudOn: true, hudStyle: 'compass' }), asked = []; r.e.sig = { want: (k) => asked.push(k), poll() {}, stop() {}, status: () => ({}) }; const say = (v) => r.e._signal(GPS, 'GPSPositionExtendedCAN', { statusHeadingGPSCAN: v }), head = () => r.hud().lastBase.uniforms.tape.u_head[0];
+        const GPS = 'de.bmw.infotainment.GPSData', r = rig({ hudOn: true, hudStyle: 'compass' }), asked = []; r.e.sig = { want: (k) => asked.push(k), poll() {}, stop() {}, status: () => ({}) }; const say = (v) => r.e._signal(GPS, 'GPSPositionExtendedCAN', { statusHeadingGPSCAN: v }), head = () => r.hud().views[r.hud().views.length - 1].uniforms.tape.u_head[0];
         r.run(1500); assert(asked.indexOf('heading') >= 0); assert.strictEqual(head(), -1);
         say(4); r.run(500); assert(Math.abs(head() - 354.4) < 0.6); say(252); const seen = []; for (let i = 0; i < 20; i++) { r.run(100); seen.push(head()); } seen.forEach((x) => assert(x > 350 || x < 10, 'through north, not south: ' + x)); assert(Math.abs(head() - 5.6) < 0.6);
-        r.run(6000); assert.strictEqual(head(), -1, 'quiet for over 5 s at 50 km/h'); say(128); r.run(300); assert.strictEqual(head(), 180); say(255); r.run(300); assert.strictEqual(head(), -1, 'the car says none'); assert.strictEqual(r.hud().shown, true, 'the rest stays');
+        r.run(6000); assert.strictEqual(head(), -1, 'quiet for over 5 s at 50 km/h'); say(128); r.run(300); assert(Math.abs(head() - 180) < 0.6); say(255); r.run(300); assert.strictEqual(head(), -1, 'the car says none'); assert.strictEqual(r.hud().shown, true, 'the rest stays');
         assert.strictEqual(r.e._snap(1e9).heading, null, 'the cluster\'s designs are not made again for it');
         const o = rig({ hudOn: true, hudStyle: 'blades' }), other = []; o.e.sig = { want: (k) => other.push(k), poll() {}, stop() {}, status: () => ({}) }; o.run(1000); assert.strictEqual(other.indexOf('heading'), -1, 'nobody else asks for it');
+    },
+    'the compass on a drive: it turns with the car, without steps, whichever way round the car counts, and not before a corner has shown that'() {
+        const { Heading } = require(A + 'mt_smooth'), D = require(A + 'mt_decode'), short = (a, b) => ((a - b) % 360 + 540) % 360 - 180; assert.strictEqual(D.yaw({ yawVelocityVehicle: 32768 }), 0); assert(Math.abs(D.yaw({ yawVelocityVehicle: 34768 }) - 10) < 1e-9); [65535, -1, 65000, null].forEach((v) => assert.strictEqual(D.yaw({ yawVelocityVehicle: v }), null));
+        // right 90 degrees, straight, left 90, straight, right again; the fix once a second, 0.6 s late, in the car's steps; the turning 20 times a second, a little off
+        const rate = (s) => (s < 5 ? 0 : s < 9.5 ? 20 : s < 20 ? 0 : s < 24.5 ? -20 : s < 35 ? 0 : s < 39.5 ? 20 : 0);
+        const drive = (sign, withYaw) => {
+            const H = new Heading(), truth = []; let x = 80, late = 0, step = 0, fix = null, at = null, yaw = null, was = null, jerk = 0, before = 0;
+            for (let i = 0; i < 1500; i++) { const s = i / 30; x += rate(s) / 30; truth.push(x); if (i % 30 === 0) { const y = truth[Math.max(0, i - 18)]; fix = D.heading({ statusHeadingGPSCAN: Math.round((((360 - y) % 360) + 360) % 360 / 1.40625) % 256 % 255 }); at = s * 1000; } if (withYaw && i % 2 === 0) yaw = D.yaw({ yawVelocityVehicle: Math.round((163.84 - sign * rate(s) + 0.1) / 0.005) });
+                const h = H.step(s * 1000, 1 / 30, { fix, at, yaw, speed: 50 }), d = was === null ? 0 : short(h, was); if (s < 5) assert.strictEqual(H.way, 0); if (s > 15) { late = Math.max(late, Math.abs(short(h, x))); step = Math.max(step, Math.abs(d)); jerk = Math.max(jerk, Math.abs(d - before)); } before = d; was = h; }
+            return { late, step, jerk, way: H.way };
+        };
+        const left = drive(1, true), right = drive(-1, true), none = drive(1, false); assert.deepStrictEqual([left.way, right.way, none.way], [1, -1, 0]);
+        [left, right].forEach((q) => { assert(q.late < 3.5, 'off by ' + q.late); assert(q.step < 1, 'a step of ' + q.step); }); assert(none.step < 2 && none.late < 45, JSON.stringify(none)); if (process.env.SHOW) console.log(left, right, none);
+    },
+    'Compass: the heading goes with the revs, at every tick, and nothing else is looked at'() {
+        const g = getter({ hudStyle: 'compass' }), base = Object.assign(Hud.build({ signals: SIG, rpm: 2300, heading: 10, get: g }), { cfg: Hud.configOf(g) }), v = Hud.withRevs(base, 5000, 6000, false, 12.34); assert.deepStrictEqual(v.only, ['rev', 'tape']); assert.deepStrictEqual(v.uniforms.tape.u_head, [12.3]); assert.deepStrictEqual(base.uniforms.tape.u_head, [10]); assert.strictEqual(v.texts, base.texts); assert.deepStrictEqual(Hud.withRevs(base, 5000, 6000, false, null).uniforms.tape.u_head, [-1]);
     },
 };

@@ -368,8 +368,8 @@ function warning(s) {
 /** How many of the eight blocks are lit: the first 2,000 rpm before the redline, the last one at it. */
 function litOf(rpm, red) { if (!num(rpm)) return 0; let n = 0; for (let i = 0; i < 8; i++) if (rpm >= red - 2000 + 2000 * i / 7) n++; return n; }
 
-/** A heading in steps of half a degree, 0 to 359.5, or null. */
-const headingOf = (h) => (num(h) ? Math.round(((h % 360) + 360) % 360 * 2) / 2 % 360 : null);
+/** A heading in steps of a tenth of a degree (a third of a pixel), 0 to 359.9, or null. */
+const headingOf = (h) => (num(h) ? Math.round(((h % 360) + 360) % 360 * 10) / 10 % 360 : null);
 
 function build(input) {
     const get = input.get, cfg = input.cfg || configOf(get), theme = input.theme || make(placeOf(get)), s = Bt.bounded(input.signals), z = Rl.of(get), rpm = num(input.rpm) ? clamp(Math.round(input.rpm / 10) * 10, 0, MAX) : null, shades = cfg.color === 'white' ? SHADES[shapeFor(theme.place).style] : null, line = vec(shades ? shades.line : COLORS[cfg.color][1]);
@@ -388,10 +388,11 @@ function build(input) {
     ['a', 'b'].forEach((n, i) => { const q = Q[i], how = q && q.dir ? 'arrow' : ''; if (how) U[n + 'Way'].u_dir = q.dir; else hide.push(n + 'Way'); if (!q) return; if (q.big) put(n + 'Big' + how, q.big, q.level ? tone(q.level, PLAIN) : soft_); if (q.low) put(n + 'Low' + how, q.low, q.level ? tone(q.level, PLAIN) : soft_.map((v) => r4(v * 0.8))); });
     return { uniforms: U, texts: X, hide };
 }
-/** The same view with other revs: they run many times a second, and nothing else is looked at then. */
-function withRevs(base, rpm, red, flash) {
+/** The same view with other revs, and in Compass another heading: they run many times a second, and nothing else is looked at then. */
+function withRevs(base, rpm, red, flash, heading) {
+    const tape = base.uniforms.tape, moved = tape ? { tape: Object.assign({}, tape, { u_head: [num(heading) ? headingOf(heading) : -1] }) } : {};
     const r = num(rpm) ? clamp(Math.round(rpm / 10) * 10, 0, MAX) : null, u = base.uniforms.rev, cfg = base.cfg, lit = litOf(r, red);
-    return Object.assign({}, base, { base, only: ['rev'], uniforms: Object.assign({}, base.uniforms, { rev: Object.assign({}, u, { u_revs: [cfg.revs && r !== null ? r4(r / MAX) : -1], u_lit: [lit], u_look: [u.u_look[0], cfg.lights === 'always' || (cfg.lights === 'climb' && lit > 0) ? 1 : 0, cfg.lights === 'off' || flash ? 0 : 1] }) }) });
+    return Object.assign({}, base, { base, only: tape ? ['rev', 'tape'] : ['rev'], uniforms: Object.assign({}, base.uniforms, moved, { rev: Object.assign({}, u, { u_revs: [cfg.revs && r !== null ? r4(r / MAX) : -1], u_lit: [lit], u_look: [u.u_look[0], cfg.lights === 'always' || (cfg.lights === 'climb' && lit > 0) ? 1 : 0, cfg.lights === 'off' || flash ? 0 : 1] }) }) });
 }
 /** Whether it is to be seen in this driving mode. */
 const SPORTY = ['sport', 'sportind', 'sportplus'];

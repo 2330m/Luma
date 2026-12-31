@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.20.15, test bench (2026-12-31)
+
+- **Compass turns smoothly and at once.** The car says where it points only about once a second, in steps of 1.4 degrees, and the compass jumped after it. Now it moves with how fast the car turns (`CDS2.statusYawVelocityVehicle`, read-only, many times a second), and the heading only puts it right on a straight. It is drawn 30 times a second instead of 20, in steps of a tenth of a degree.
+- Luma uses the turning only once the first corner of a drive has shown which way round the car counts it. Until then, and in a car that does not send it, the compass glides from heading to heading.
+
 ## Luma 2.20.14, test bench (2026-12-31)
 
 - **Head-up display: two more styles, Blades and Compass** (HUD > Style; Line stays the default). In Blades the revs fill two blades from their tips to the middle, with the shift blocks in a bar under them. In Compass they run along a tray, and over it the points of the compass turn past an arrow that stands for the car. Both are drawn as light in glass: clear at the far edge, bright at the near one, with a glow. With the color White, Blades is icy blue-white, and Compass has warm white letters, a coral line and teal marks. All other HUD settings go for both, as for the Arc.

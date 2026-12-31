@@ -33,4 +33,42 @@ class Spring {
     }
 }
 
-module.exports = { Spring };
+/** From b to a the short way round, in degrees: -180..180. */
+const short = (a, b) => ((a - b) % 360 + 540) % 360 - 180;
+/**
+ * The compass's heading. The car says where it points about once a second, in steps of 1.4 degrees and a moment late; how fast it turns, many times a second.
+ * So the turning moves the compass, at once, and the heading only puts it right, slowly, on a straight. Which way round the car counts its turning is not taken
+ * for granted: it is used once a corner has shown it (8 degrees of both). Without it the compass glides from heading to heading.
+ *   step(now, dt, { fix, at, yaw, speed })   degrees; at: when the fix came; yaw: degrees a second or null; speed: km/h or null
+ */
+class Heading {
+    constructor() { this.votes = 0; this.reset(); }
+    /** The heading is lost; which way round the turning counts is kept. */
+    reset() { this.x = null; this.v = 0; this.fix = null; this.at = null; this.turned = 0; this.rate = 0; this.bentAt = null; }
+    /** 1: the car counts turning left up; -1: turning right; 0: not known yet. */
+    get way() { return this.votes >= 8 ? 1 : this.votes <= -8 ? -1 : 0; }
+    step(now, dt, o) {
+        if (typeof o.fix !== 'number') { this.reset(); return null; }
+        dt = Math.min(Math.max(dt, 0), 0.1); const yaw = typeof o.yaw === 'number' ? o.yaw : null, moving = typeof o.speed === 'number' && o.speed > 10;
+        if (yaw === null) { this.turned = 0; this.rate = 0; } else { this.turned += yaw * dt; this.rate += (yaw - this.rate) * (1 - Math.exp(-dt / 0.06)); if (Math.abs(yaw) > 2) this.bentAt = now; }
+        if (this.at !== o.at) {
+            const by = this.fix === null ? 0 : short(o.fix, this.fix), least = Math.min(Math.abs(by), Math.abs(this.turned));
+            if (moving && least > 2 && Math.abs(by) < 90) this.votes = Math.max(-40, Math.min(40, this.votes + (by * this.turned < 0 ? least : -least)));
+            this.fix = o.fix; this.at = o.at; this.turned = 0;
+        }
+        if (this.x === null) { this.x = o.fix; this.v = 0; return this.x; }
+        const off = short(o.fix, this.x), way = this.way;
+        if (yaw !== null && way) {
+            const still = typeof o.speed === 'number' && o.speed < 0.5; this.v = still || Math.abs(this.rate) < 0.15 ? 0 : -way * this.rate; let put = 0;
+            // the fix is late in a corner, and no truer than its step: it counts on a straight only, 2 s after the last bend
+            if (moving && Math.abs(off) > 0.8 && (this.bentAt === null || now - this.bentAt > 2000 || now < this.bentAt)) put = (off - (off > 0 ? 0.8 : -0.8)) * (1 - Math.exp(-dt / (Math.abs(off) > 30 ? 0.4 : 1.5)));
+            this.x += this.v * dt + put;
+        } else {
+            // a spring without overshoot, in steps of at most 8 ms: it starts and stops softly
+            const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n, w = 5; for (let i = 0; i < n; i++) { this.v += (w * w * short(o.fix, this.x) - 2 * w * this.v) * h; this.x += this.v * h; }
+        }
+        this.x = (this.x + 360) % 360; return this.x;
+    }
+}
+
+module.exports = { Heading, Spring };

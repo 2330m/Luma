@@ -89,6 +89,7 @@ const Car = {
     hybrid: { soc: 72, range: 19, power: 0 },   // { soc, range (as displayed), power (-100..100) }: a US 530e (mph and miles); null: not a hybrid
     boost: null,             // bar; null: the model's
     open: [],                // what stands open: FL FR RL RR trunk hood
+    turn: 0,                 // degrees a second to the right: the heading goes along
     heading: null,           // degrees, north 0, east 90; null: this car sends none
     g: null,                 // [lateral, longitudinal] in g; null: this car sends none
     song: null,              // { title, artist }
@@ -142,6 +143,7 @@ function sendFast() {
     const r = Math.round(d.rpm / 0.25), v = Math.round(d.speed / 0.015625);
     if (!Car.lost.rpm && r !== lastFast.rpm) { lastFast.rpm = r; feed(IF.CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: r }); }
     if (!Car.lost.speed && v !== lastFast.speed) { lastFast.speed = v; feed(IF.V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: v }); }
+    if (Car.heading !== null && !Car.lost.yaw) { Car.heading = (Car.heading + Car.turn * 0.05 + 360) % 360; feed(IF.CDS2, 'statusYawVelocityVehicle', { yawVelocityVehicle: Math.round((163.84 - Car.turn) / 0.005) + Math.round(Math.random() * 6 - 3) }); }
     // the acceleration never quite rests: a real sensor's last digits move
     if (Car.g) {
         const G = (x) => ({ x: Math.round((x * 9.80665 + 65) / 0.002) + Math.round(Math.random() * 6 - 3) });
@@ -314,7 +316,7 @@ function control(m) {
     else if (a === 'hybrid') { Car.hybrid = m.value || null; sendSlow(); }
     else if (a === 'boost') Car.boost = m.value;
     else if (a === 'open') { Car.open = m.value || []; sendSlow(); }
-    else if (a === 'heading') { Car.heading = typeof m.value === 'number' ? m.value : null; if (Car.heading === null) feed('de.bmw.infotainment.GPSData', 'GPSPositionExtendedCAN', { statusHeadingGPSCAN: 255 }); sendSlow(); }
+    else if (a === 'heading') { Car.heading = typeof m.value === 'number' ? m.value : null; Car.turn = m.turn || 0; if (Car.heading === null) feed('de.bmw.infotainment.GPSData', 'GPSPositionExtendedCAN', { statusHeadingGPSCAN: 255 }); sendSlow(); }
     else if (a === 'g') { Car.g = m.value; lastFast.g = undefined; }
     else if (a === 'song') { Car.song = m.value; sendSlow(); if (m.value && m.value.cover !== undefined) cover(m.value.cover); }
     else if (a === 'map') { Car.map = !!m.value; mapClients.forEach((s) => s.write(mapLine())); }
