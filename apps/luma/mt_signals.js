@@ -27,7 +27,7 @@ const SUBSCRIPTIONS = [
     ['de.bmw.infrastructure.VehicleInformation', '1', ['statusGearboxDrive', 'DataPowerTrain2']],
     ['de.bmw.infotainment.drivingexcitement.FES', '1', ['statusFESVehicleDynamicSwitchHMI', 'statusSwitchDriveDynamicSport2']],
     [CC_IFACE, '1', ['basicList']],
-    ['de.bmw.infotainment.KombiInterface_2', '1', ['newCCMessage']],
+    ['de.bmw.infotainment.KombiInterface_2', '1', ['newCCMessage', 'ccList']],
     ['de.bmw.infotainment.KombiIF', '1', ['statusRangeTankStatus', 'statusBordcomputerAverage', 'statusBordcomputerTravelData', 'statusShowTimeDate', 'statusKombiSelection', 'displayRangeElectricVehicle']],
     ['de.bmw.infrastructure.EnvironmentalInformation', '1', ['ExteriorTemperature']],
     ['de.bmw.body.Light', '1', ['IndicatorSteeringColumn']],

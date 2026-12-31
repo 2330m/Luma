@@ -47,7 +47,7 @@ const EFFECTS = [
     { name: 'wingR', shader: 'wing', rect: WINGS[1], z: 10, sheet: 'wingR', pictures: { u_thumb: 'thumb' } },
     { name: 'cornL', shader: 'corner', rect: G.CORNER, z: 10, sheet: 'cornL', rgba: true, pictures: { u_scale: 'scale' } },
     { name: 'cornR', shader: 'corner', rect: G.CORNER_R, z: 10, sheet: 'cornR', rgba: true, pictures: { u_scale: 'scale' } },
-    { name: 'stripMid', shader: 'flat', rect: { x: C.STRIP_MID.x, y: C.STRIP_MID.y, w: C.STRIP_MID.w, h: C.STRIP_MID.h }, z: 1 }, { name: 'stripEnd', shader: 'flat', rect: C.STRIP_END, z: 1 },
+    { name: 'stripMid', shader: 'flat', rect: { x: C.STRIP_MID.x, y: C.STRIP_MID.y, w: C.STRIP_MID.w, h: C.STRIP_MID.h }, z: 1 }, { name: 'stripEnd', shader: 'flat', rect: C.STRIP_END, z: 1 }, { name: 'note', shader: 'note', rect: G.NOTE_LINE, z: 9 },
     { name: 'shift', shader: 'shift', rect: { x: G.SHIFT.x, y: G.SHIFT.y, w: G.SHIFT.w, h: G.SHIFT.h }, z: 34 },
     { name: 'sign', shader: 'sign', rect: G.SIGN_RECT, z: 11, sheet: 'sign' },
 ];
@@ -180,7 +180,10 @@ function build(input) {
     /* the ground */
     const win = (r) => [r.x, r.y, r.w, r.h], side = St.mapSide(cfg), badge = Gs.resolveBadge(s.mode);
     const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }, signs = { u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
-    U.bg = U.bgSigns = Object.assign({ u_gearWin: C.stripWindow(get) }, base, signs); U.bgTop = U.bgMid = U.bgOut = base; U.line = { u_bright: B1 };
+    U.bg = U.bgSigns = Object.assign({ u_gearWin: C.stripWindow(get) }, base, signs); U.note = { u_bright: B1 };
+    // a message of BMW's: a hole for it in the ground's lowest part, where none of the signs' own windows is
+    if (input.note) U.bg = Object.assign({}, U.bg, { u_holdWin: win(G.NOTE) });
+    U.bgTop = U.bgMid = U.bgOut = base; U.line = { u_bright: B1 };
     const plain = cfg.pure ? -1 : 0; U.bgL = Object.assign({ u_map: [side === 'left' ? 1 : plain] }, base, signs); U.bgR = Object.assign({ u_map: [side === 'right' ? 1 : plain] }, base, signs);
     U.stripMid = U.stripEnd = base;
     /* over the gear: what is chosen for the place */
@@ -279,7 +282,7 @@ function build(input) {
     U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; const large = (w) => (w === 'media' ? cover && !cfg.pure : w === 'wait' && !album); if (!large(cfg.left)) hide.push('shadeL'); if (!large(cfg.right)) hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign'); if (!level) hide.push('bars'); if (cfg.top !== 'emblem') hide.push('emblem'); if (!lies[0]) hide.push('floorL', 'floorR');
     // the shift lights are taken off far under the redline: revs climb over what is left of the way in more than one view's time
     U.shift = { u_bright: B1, u_base: base.u_base, u_val: revs.u_val, u_zone: revs.u_zone, u_revs: revs.u_revs }; const lights = cfg.shift && rpm !== null && rpm > Rl.of(get).red - G.SHIFT.from - 1500; if (!lights) hide.push('shift');
-    if (cfg.strip === 'all' || input.fresh) hide.push('stripMid'); if (cfg.strip !== 'least') hide.push('stripEnd');
+    if (cfg.strip === 'all' || input.fresh || input.note) hide.push('stripMid'); if (!input.note) hide.push('note'); if (cfg.strip !== 'least') hide.push('stripEnd');
     // both brackets follow one value: one message moves them, in the same frame
     return { uniforms: U, texts: X, bright, hide, move: { wingL: stands(0) - G.WING.w / 2, wingR: stands(1) - G.WING.w / 2, stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
 }
@@ -306,7 +309,7 @@ module.exports = {
     KEEP: 9, next,
     id: 'boomerang', withRevs, SHARED, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
     get FACES() { return { b: F.narrow, r: F.narrowlight, w: F.wide }; },
-    shaders: () => ({ shift: SH.shift(), flat: SH.flat(), edge: SH.edge(), middle: SH.middle(), floor: SH.floor(), emblem: SH.emblem(), bars: SH.bars(), ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
+    shaders: () => ({ note: SH.note(), shift: SH.shift(), flat: SH.flat(), edge: SH.edge(), middle: SH.middle(), floor: SH.floor(), emblem: SH.emblem(), bars: SH.bars(), ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
     sheetSize: (e) => e.rect,
     painted: (get) => ({ glass: Art.glass(shaded(get)), scale: Art.scale() }), paintSteps: (get) => Art.steps(shaded(get), [false, true].map((right) => { const l = bracketLook(right, get); return [l.edrive, l.tails]; })), paintKey: (get) => (shaded(get) ? 'shade' : 'plain'),
     art: { brkL: (get) => bracketSheet(false, get), brkR: (get) => bracketSheet(true, get), wingL: (get) => wingSheet(0, get), wingR: (get) => wingSheet(1, get), cornL: (get) => cornerSheet(false, get), cornR: (get) => cornerSheet(true, get), sign: () => signSheet() },

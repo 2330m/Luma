@@ -65,6 +65,7 @@ const TIMING = {
     ccHoldMs: 7000, ccLongMs: 15000,       // a new Check Control message: Luma gives way this long (the longer one if it is chosen)
     ccLeastMs: 4000, ccGoneMs: 500,        // ... or until it has gone again, but at least this long
     ccAgainMs: 600000,       // the same message once more within this: BMW has just shown it, no reason to give way again
+    noteMs: 15000, noteLeastMs: 4000,      // ... or, where BMW's messages have a place in the theme: how long that stays open, and at least
     ccWaitMs: 10000,         // at start, wait at most this long for the Check Control list
     ccReadMs: 1500,          // ... or this long after its interface subscribed (an empty list may never come)
     heldShortMs: 2500, heldBackoffMs: 10000, heldAgainMs: 20000,    // BMW took the panel: ask again after this; after the longer time if it took it twice within so long

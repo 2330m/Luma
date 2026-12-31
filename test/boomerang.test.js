@@ -78,7 +78,7 @@ module.exports = {
         }));
     },
     'small enough for the cluster: few layers, short shaders without loops, two texture reads at most; clear of BMW\'s own drawing'() {
-        const S0 = B.shaders(); assert.ok(B.EFFECTS.length <= 24 && B.EFFECTS.length + B.TEXTS.length <= 62);
+        const S0 = B.shaders(); assert.ok(B.EFFECTS.length <= 25 && B.EFFECTS.length + B.TEXTS.length <= 62);
         Object.keys(S0).forEach((k) => { const src = S0[k]; assert.ok(!/\b(for|while)\b/.test(src), k); assert.ok(Buffer.byteLength(src) < 9000, k + ' ' + src.length); assert.ok((src.match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok((src.match(/texture2D\(/g) || []).length <= 2, k); assert.ok(!/undefined|NaN/.test(src), k); });
         B.EFFECTS.forEach((e) => { if (e.z && !/^strip/.test(e.name)) assert.ok(e.rect.y + e.rect.h <= C.STRIP_TOP, e.name); if (e.sheet) assert.strictEqual(e.rect.w % 4, 0, e.name); });
         assert.ok(G.WING.c[1] + 142 < C.CAR.holdWindow.x); PAIRS.forEach((p) => { const v = build(FLAT, { media: SONG, turn: { icon: 'turnR', dist: '0.4 mi', road: 'Harbor Ave' }, limit: { value: 65, us: true } }, { bmrL: p[0], bmrR: p[1], bmrNumbers: true, bmrRail: true, bmrTop: 'clock' }); Object.keys(v.texts).forEach((k) => { const t = v.texts[k]; if (!t.text) return; assert.ok(t.y + t.size <= 640, k + ' ' + t.text); if (t.y < 265 && t.y + t.size > 166 && t.x > 960) assert.ok(t.x < 1700, k); }); });
@@ -149,6 +149,12 @@ module.exports = {
     'the scale: a value and its height belong together, and only its middle is off the even one; no widget leaves its wing or reaches the bracket'() {
         const G = require('../apps/luma/mt_boomerang_geom'); [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1].forEach((v) => assert.ok(Math.abs(G.onScale(G.heightOf(v)) - v) < 1e-4, v)); let was = -1; for (let i = 0; i <= 50; i++) { const h = G.heightOf(i / 50); assert.ok(h > was); was = h; }
         ['media', 'map', 'trip', 'setup', 'scales', 'tires', 'g', 'values', 'cell', 'wait', 'none'].forEach((k) => [0, 1].forEach((i) => { const x = G.middle(i, k, true), l = i ? 1920 - x : x; assert.ok(l >= 296 && l <= 358, k); }));
+    },
+    'a message of BMW\'s has its place at the foot: a hole over the strip and the line above it, and nothing over that'() {
+        const v = build({}, {}, { bmrStrip: 'clean' }), get0 = v.uniforms.bg, B2 = require('../apps/luma/mt_boomerang'), G = require('../apps/luma/mt_boomerang_geom');
+        assert.ok(v.hide.indexOf('note') >= 0 && v.hide.indexOf('stripMid') < 0); const n = build({}, {}, { bmrStrip: 'clean' }, { note: true }); assert.ok(n.hide.indexOf('note') < 0 && n.hide.indexOf('stripMid') >= 0);
+        assert.deepStrictEqual(n.uniforms.bg.u_holdWin, [G.NOTE.x, G.NOTE.y, G.NOTE.w, G.NOTE.h]); assert.notDeepStrictEqual(get0.u_holdWin, n.uniforms.bg.u_holdWin); assert.deepStrictEqual(n.uniforms.bgSigns, v.uniforms.bgSigns, 'BMW\'s own signs keep their windows');
+        assert.ok(G.NOTE.y + G.NOTE.h >= G.GROUND && B2.SETTINGS.indexOf('bmrMessages') >= 0);
     },
     'what stands still is drawn once: the brackets, the glass and the corners as pictures, that only their own choices change'() {
         const Art = require(A + 'mt_boomerang_art'), get = (o) => (k) => (o || {})[k], px = (r) => r.w * r.h * 4, at = (d, r, x, y) => { const o = ((y - r.y) * r.w + x - r.x) * 4; return Array.from(d.slice(o, o + 4)); };

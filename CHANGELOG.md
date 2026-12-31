@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.20.8, test bench (2026-12-31)
+
+- **BMW's messages in Boomerang**, such as "Refueling possible.", stand at the foot under a line, and the theme stays; before, BMW's whole cluster came back for 7 seconds. **Red warnings still get all of it.**
+  Boomerang > Layout > *BMW's messages at the foot* switches it off.
+
 ## Luma 2.20.7, test bench (2026-12-31)
 
 - **The map at the left fills the whole wing**, as wide as the right one. At the right it still ends before BMW's own signs.

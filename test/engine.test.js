@@ -315,6 +315,14 @@ module.exports = {
         r.go(1800); for (let i = 0; i < 50; i++) r.go(100); assert.strictEqual(eng.decision.show, false, 'and still no word from the car');
         const q = rig(); q.show(); q.run(1000, 60, 'D'); for (let i = 0; i < 52; i++) q.go(100); assert.strictEqual(q.eng.decision.show, false);
     },
+    'Boomerang keeps the cluster for BMW\'s messages and makes room for them; a red one, or the setting off, gives all of it'() {
+        const K2 = 'de.bmw.infotainment.KombiInterface_2', on = (r) => [r.eng.decision.show, r.eng._noteNow(r.now())], start = (o) => { const r = rig(Object.assign({ modeSport: 'boomerang' }, o)); r.show(); r.run(1000, 52); return r; };
+        const r = start(); assert.deepStrictEqual(on(r), [true, false]); r.feed(K2, 'newCCMessage', { ccmId: 31 }); r.feed(CCM, 'basicList', [{ ccmId: 31, activeState: 'AKTIV' }]); r.go(10); assert.deepStrictEqual(on(r), [true, true]);
+        r.run(2000, 52); r.feed(CCM, 'basicList', [{ ccmId: 31, activeState: 'INAKTIV' }]); r.run(1000, 52); assert.deepStrictEqual(on(r), [true, true], 'a few seconds at least'); r.run(1500, 52); assert.deepStrictEqual(on(r), [true, false]);
+        r.feed(CCM, 'basicList', [{ ccmId: 32, activeState: 'AKTIV' }]); r.run(14000, 52); assert.deepStrictEqual(on(r), [true, true]); r.run(1500, 52); assert.deepStrictEqual(on(r), [true, false]);
+        const q = start(); q.feed(K2, 'ccList', [{ cCIdentifer: 40, cCColor: 1 }]); q.feed(K2, 'newCCMessage', { ccmId: 40 }); q.feed(CCM, 'basicList', [{ ccmId: 40, activeState: 'AKTIV' }]); q.go(10); assert.strictEqual(q.eng.decision.reason, 'cc'); q.run(9000, 52); assert.strictEqual(q.eng.decision.show, true);
+        [{ bmrMessages: false }, { ccGuard: 'long' }, { modeSport: 'apex' }].forEach((o) => { const x = start(o); x.feed(K2, 'newCCMessage', { ccmId: 31 }); x.go(10); assert.strictEqual(x.eng.decision.reason, 'cc', JSON.stringify(o)); });
+    },
     'a refused layer: a new connection after a moment, and not again and again'() {
         const r = rig(), eng = r.eng; r.show(); r.run(1500, 60, 'D'); const first = eng.out, bad = (o) => { o.state = () => ({ link: 'ready', target: 'idle', layerError: 'no memory', quarantine: '' }); };
         bad(first); r.run(1000, 60, 'D'); assert.strictEqual(eng.out, first); r.run(1000, 60, 'D'); assert.ok(eng.out !== first && first.stopped); r.run(1500, 60, 'D'); assert.strictEqual(eng.decision.show, true, 'the design is there');

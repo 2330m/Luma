@@ -29,7 +29,7 @@ const WAIT_MS = 120000;
 const BACK_MS = 3000, BACK_OTHER_MS = 30000;
 /** The switch of each widget: off, it stands nowhere, and the BC button passes it over. */
 const SWITCH = { scales: 'bmrOnScales', tires: 'bmrOnTires', g: 'bmrOnG', trip: 'bmrOnTrip', setup: 'bmrOnSetup', cell: 'bmrOnCell', values: 'bmrOnValues', media: 'bmrOnMedia', map: 'bmrOnMap' };
-const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrTop', 'bmrRail', 'bmrFlipG', 'bmrWing', 'bmrFloor', 'bmrTails', 'bmrBars', 'bmrShade', 'bmrShift', 'bmrPure', 'bmrStrip', 'bmrGear', 'bmrGRange', 'bmrCount', 'bmrWait'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
+const KEYS = ['bmrL', 'bmrL1', 'bmrL2', 'bmrR', 'bmrR1', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrArc', 'bmrBig', 'bmrFill', 'bmrNeedle', 'bmrFoot', 'bmrNumbers', 'bmrLimit', 'bmrTop', 'bmrRail', 'bmrFlipG', 'bmrWing', 'bmrFloor', 'bmrTails', 'bmrBars', 'bmrShade', 'bmrShift', 'bmrPure', 'bmrStrip', 'bmrGear', 'bmrGRange', 'bmrCount', 'bmrWait', 'bmrMessages'].concat(Object.keys(SWITCH).map((k) => SWITCH[k]));
 const READS = KEYS.concat('_petrol', '_bmrLast');
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 

@@ -43,6 +43,7 @@ const { Spring } = require('./mt_smooth');
 const { DriveSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
 const { EngineBoost } = require('./mt_dme');
+const { Messages } = require('./mer_messages');
 const { Signals } = Sg;
 const { ClusterOut, prepare, ahead } = require('./mt_cluster');
 const { MeridianCore, MeridianOut, lettering } = require('./mt_meridian');
@@ -111,6 +112,7 @@ class Engine extends EventEmitter {
         this.demo = null;          // { start, sim } while a demo plays
         this.test = false;
         this.ccNewAt = null;
+        this.told = new Messages(() => this.now()); this.noteAt = null; this.noteId = null;      // BMW's message now: since when, and its id
         this.ccPrev = null;
         this.ccSeen = false;
         this.ccIds = null;         // ccmId -> true while active (null until the first list)
@@ -284,14 +286,15 @@ class Engine extends EventEmitter {
             // The list's entries are { ccmId, activeState }: an id is active from AKTIV until INAKTIV (as BMW's own
             // apps keep it). The first list is the baseline; after it, an id that becomes active is a new message.
             case 'basicList': {
-                this.ccSeen = true;
+                this.ccSeen = true; this.told.list(v);
                 const e = D.ccEntries(v);
                 let n;
                 if (e) {
                     const first = this.ccIds === null;
                     if (first || !e.length) this.ccIds = {};
                     e.forEach((x) => {
-                        if (!x.active) { if (this.ccIds[x.id] && x.id === this.ccNewId) this.ccGoneAt = now; delete this.ccIds[x.id]; return; }
+                        if (!x.active) { if (this.ccIds[x.id] && x.id === this.ccNewId) this.ccGoneAt = now; if (x.id === this.noteId) this.noteGone = now; delete this.ccIds[x.id]; return; }
+                        if (!first && !this.ccIds[x.id]) { this.noteAt = now; this.noteId = x.id; this.noteGone = null; }
                         if (!first && !this.ccIds[x.id] && this._ccNew('id ' + x.id, now)) { this.ccNewAt = now; this.ccNewId = x.id; this.ccGoneAt = null; }
                         this.ccIds[x.id] = true;
                     });
@@ -305,11 +308,13 @@ class Engine extends EventEmitter {
                 if (num(n)) this.ccPrev = n;
                 break;
             }
+            case 'ccList': this.told.colors(v); break;
             // the kit reads the field again whenever its provider comes back: the same message read again is not new
             case 'newCCMessage': {
                 this.ccSeen = true;
                 let key;
                 try { key = JSON.stringify(v === undefined ? null : v); } catch (x) { key = String(v); }
+                if (key !== this.ccMsgKey && v !== null && v !== undefined) { this.told.announce(v); if (!(num(this.noteAt) && now - this.noteAt < 1000)) { this.noteId = null; this.noteGone = null; } this.noteAt = now; }
                 if (key !== this.ccMsgKey && v !== null && v !== undefined && this._ccNew(key, now)) { this.ccNewAt = now; this.ccNewId = this.ccGoneAt = null; this.log.info('new Check Control message: Luma gives way'); }
                 this.ccMsgKey = key;
                 break;
@@ -479,7 +484,7 @@ class Engine extends EventEmitter {
         // the car moves: standing or switched off, a car may rightly send neither.
         const sp = t.get('speed'), rest = mer && !(num(sp) && sp >= 3);
         // and it makes room for BMW's messages by itself, unless they are to have the whole cluster
-        const ownCc = mer && get('merMessages') !== false && ccRule === 'new';
+        const ownCc = mer && get('merMessages') !== false && ccRule === 'new', noted = this._noted() && !this._redNote(now);
         if (this.demo && (!parked || now - this.demo.start > T.demoMaxMs)) this.stopDemo(parked ? 'finished' : 'the car moved');
         if (this.test && !parked) { this.test = false; this.log.warn('test pattern stopped: the car moved'); }
         return {
@@ -490,7 +495,7 @@ class Engine extends EventEmitter {
             quarantined: !!o.quarantine,
             layerError: !!o.layerError,
             restore: this.restoreOn,
-            ccActive: ccActive && !ownCc,
+            ccActive: ccActive && !ownCc && !noted,
             ccWaiting: ccWaiting && !ownCc,
             target: o.target,
             heldUntil: this.heldUntil,
@@ -681,7 +686,7 @@ class Engine extends EventEmitter {
             this.boomerang.hear(this._wingLive(now), now); const fresh = this._fresh(now);
             // only what its widgets show: a value that nothing shows makes no new view. The revs come last, by themselves: they run thirty times a second
             const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w, flash = this._shiftFlash(rpm, now), edrive = cfg.arc === 'edrive', power = !edrive ? undefined : num(t.evPower) ? Math.round(this.drive.step(t.evPower, dt) * 2) / 2 : (this.drive.reset(null), null);
-            const base = this._same([BoomerangState.seen(t, cfg, lent && lent.limit, this.get('speedCal')), fresh, num(rpm), (has('setup') || cfg.top === 'drive') && num(rpm) && rpm >= 5, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
+            const base = this._same([BoomerangState.seen(t, cfg, lent && lent.limit, this.get('speedCal')), fresh, this._noteNow(now), num(rpm), (has('setup') || cfg.top === 'drive') && num(rpm) && rpm >= 5, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
                 () => this._boomerangView(t, rpm, night, now));
             const r = num(rpm) ? Math.round(rpm / 10) : null, was = this.revView;
             return was && was.base === base && was.r === r && was.flash === flash && was.power === power ? was.view : (this.revView = { base, r, flash, power, view: Boomerang.withRevs(base, rpm, flash, power) }).view;
@@ -776,7 +781,16 @@ class Engine extends EventEmitter {
     _boomerangView(t, rpm, night, now) {
         const lent = this._lent(now);
         return Boomerang.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false }),
-            cfg: BoomerangState.shownOf(this.get), fresh: this._fresh(now), clock: t.clock, demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
+            cfg: BoomerangState.shownOf(this.get), fresh: this._fresh(now), note: this._noteNow(now), clock: t.clock, demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
+    }
+    /** Whether BMW's messages stand at the theme's foot, instead of having the whole cluster. */
+    _noted() { return this.design === 'boomerang' && this.get('bmrMessages') !== false && (this.get('ccGuard') || 'new') === 'new'; }
+    /** A new message BMW marks red: that one gets the whole cluster. */
+    _redNote(now) { const M = this.told; let red = false; M.fresh.forEach((at, id) => { if (now - at < T.noteMs && now >= at && M.red.has(id)) red = true; }); return red; }
+    /** Whether the place for one is open. */
+    _noteNow(now) {
+        if (!this._noted() || !num(this.noteAt)) return false; const age = now - this.noteAt;
+        return age >= 0 && age < T.noteMs && !(num(this.noteGone) && age >= T.noteLeastMs);
     }
     /** Just after the start BMW's strip may say something in its middle (a service that is due): a cleaner strip waits that long. */
     _fresh(now) { return now - this.started >= 0 && now - this.started < T.stripMs; }

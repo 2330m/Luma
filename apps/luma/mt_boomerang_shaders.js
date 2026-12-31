@@ -368,4 +368,13 @@ void main() {
 `;
 }
 
-module.exports = { shift, emblem, floor, bars, flat, edge, middle, ground, bracket, wing, shade, corner, sign };
+/** The line over a message of BMW's: level, and down at both ends. */
+const note = () => HEAD + `
+void main() {
+    vec2 p = u_rect.xy + v_uv * u_rect.zw;
+    float t = clamp((248.0 - abs(p.x - 960.0)) / 38.0, 0.0, 1.0), y = 617.0 - 16.0 * t * t * (3.0 - 2.0 * t), lean = 2.526 * t * (1.0 - t);
+    float k = cov(abs(p.y - y) / sqrt(1.0 + lean * lean) - 1.3) * smoothstep(250.0, 240.0, abs(p.x - 960.0));
+    gl_FragColor = vec4(${rgb('#eef1f5')} * u_bright, k * 0.95 * u_alive);
+}
+`;
+module.exports = { note, shift, emblem, floor, bars, flat, edge, middle, ground, bracket, wing, shade, corner, sign };

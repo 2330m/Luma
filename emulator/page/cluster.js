@@ -338,7 +338,7 @@
         // x 1221-1403, over them a line of BMW's cluster from y 648 to 653, which no theme may leave a piece of
         ctx.fillStyle = '#05070b'; ctx.fillRect(0, 642, W, 78);
         ctx.fillStyle = '#f2f3f5'; ctx.font = '500 40px sans-serif'; ctx.textAlign = 'left';
-        ctx.fillText('126 mi', 190, 697); ctx.fillText('5:26 pm', 384, 697); ctx.fillText('Harbor Ave', 870, 697); ctx.fillText('+51 °F', 1550, 695); ctx.fillText('--- mi', 1730, 695);
+        ctx.fillText('126 mi', 190, 697); ctx.fillText('5:26 pm', 384, 697); if (!car || !car.ccShown) ctx.fillText('Harbor Ave', 870, 697); ctx.fillText('+51 °F', 1550, 695); ctx.fillText('--- mi', 1730, 695);
         ctx.fillStyle = '#c9ced6'; ctx.font = '700 30px sans-serif'; ctx.fillText('COMFORT', 1212, 699);
         ctx.textAlign = 'center'; ctx.font = '700 40px sans-serif';
         ctx.fillStyle = '#fff'; ctx.fillText(d.stage === 'P' ? 'P' : d.stage === 'D' && d.gear ? 'D' + d.gear : d.stage || 'P', 1410, 695);
@@ -372,6 +372,7 @@
             ctx.strokeStyle = '#ffb547'; ctx.lineWidth = 3; ctx.strokeRect(660, 230, 600, 200);
             ctx.fillStyle = '#ffb547'; ctx.font = '700 34px sans-serif'; ctx.fillText('Check Control', 960, 300);
             ctx.fillStyle = '#e8eaee'; ctx.font = '26px sans-serif'; ctx.fillText('Emulated message (under the panel)', 960, 360);
+            ctx.font = '600 32px sans-serif'; ctx.fillText('i', 750, 663); ctx.fillText('Refueling possible.', 968, 663);      // at the strip, as a 530e has it
         }
     }
     function hoodY(x) { for (let i = 1; i < HOOD.length; i++) if (x <= HOOD[i][0]) { const a = HOOD[i - 1], b = HOOD[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return 240; }
