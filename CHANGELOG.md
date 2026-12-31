@@ -1,5 +1,9 @@
 # Changelog
 
+## Luma 2.20.13, test bench (2026-12-31)
+
+- **Boomerang's carbon weave can be seen again**, at the same overall shade.
+
 ## Luma 2.20.12, test bench (2026-12-31)
 
 - **Boomerang's brackets are darker again**: the filled part under the needle, the glow along the edges and the tails, beside BMW's own on photos by day and by night.
