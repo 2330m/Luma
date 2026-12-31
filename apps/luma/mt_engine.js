@@ -90,7 +90,7 @@ class Engine extends EventEmitter {
         this.guard = Gd.createErrorGuard({ log: this.log, now: this.now });
         this.guard.onTrip(() => { if (this.stopped) return; this.log.error('Luma stopped after repeated errors'); this._tick(); });
         // any error: the theme goes at once (the 'error' hold keeps BMW's display for a moment after)
-        this.guard.onError(() => { if (this.out) { try { this.out.setShown(false); this.out.testPattern(false); } catch (e) { /* hiding anyway */ } } });
+        this.guard.onError((name, n) => { if (n >= T.errorHide) this.badAt = this.now(); if (n >= T.errorHide && this.out) { try { this.out.setShown(false); this.out.testPattern(false); } catch (e) { /* hiding anyway */ } } });
         this.tickGuarded = this.guard.guard('tick', () => this._tick());
         this.ring = new RingState();       // the Ring's panel, glows and lap timer
         this.apex = new Shared.Pages(ApexState.CENTERS, 'speed');   // and Apex's
@@ -292,7 +292,7 @@ class Engine extends EventEmitter {
                     if (first || !e.length) this.ccIds = {};
                     e.forEach((x) => {
                         if (!x.active) { if (this.ccIds[x.id] && x.id === this.ccNewId) this.ccGoneAt = now; delete this.ccIds[x.id]; return; }
-                        if (!first && !this.ccIds[x.id]) { this.ccNewAt = now; this.ccNewId = x.id; this.ccGoneAt = null; }
+                        if (!first && !this.ccIds[x.id] && this._ccNew('id ' + x.id, now)) { this.ccNewAt = now; this.ccNewId = x.id; this.ccGoneAt = null; }
                         this.ccIds[x.id] = true;
                     });
                     n = Object.keys(this.ccIds).length;
@@ -310,7 +310,7 @@ class Engine extends EventEmitter {
                 this.ccSeen = true;
                 let key;
                 try { key = JSON.stringify(v === undefined ? null : v); } catch (x) { key = String(v); }
-                if (key !== this.ccMsgKey) { this.ccNewAt = now; this.ccNewId = this.ccGoneAt = null; this.log.info('new Check Control message: Luma gives way'); }
+                if (key !== this.ccMsgKey && v !== null && v !== undefined && this._ccNew(key, now)) { this.ccNewAt = now; this.ccNewId = this.ccGoneAt = null; this.log.info('new Check Control message: Luma gives way'); }
                 this.ccMsgKey = key;
                 break;
             }
@@ -496,10 +496,11 @@ class Engine extends EventEmitter {
             heldUntil: this.heldUntil,
             // a value the car marks invalid releases after a blink (not after the staleness timeout)
             // (held up itself, Luma has not read the car's last words yet: that time does not count against them)
-            speedAt: rest ? now : this._heard('speed', now),
-            rpmAt: rest ? now : this._heard('rpm', now),
+            speedAt: rest ? now : mer ? this._heard('speed', now) : this._lastAt('speed', now),
+            rpmAt: rest ? now : mer ? this._heard('rpm', now) : this._lastAt('rpm', now),
+            dashMs: mer ? 0 : T.dashMs,      // Horizon has a rule of its own
             speedStaleMs: get('speedTimeout'),
-            lastErrorAt: this.guard.lastErrorAt(),
+            lastErrorAt: this.badAt,
             demo: !!(this.demo || this.test),
             moving: !parked,
             bcPeek: (get('bcMode') === 'peek') && this.peek.active(now),
@@ -509,6 +510,16 @@ class Engine extends EventEmitter {
         };
     }
 
+    /** When it last came, for how long Luma may stay with a dash in its place. An engine that is off says so once: as long as the speed comes, that is no reason to leave. */
+    _lastAt(key, now) {
+        const at = this.tele.validAt(key), own = at === null || !this.late ? at : Math.min(now, at + this.late.ms);
+        return key === 'rpm' && this.tele.last.rpm === 0 && own !== null ? Math.max(own, this._lastAt('speed', now) || 0) : own;
+    }
+    /** Whether speed or rpm may be shown: longer ago than its limit, or called invalid, it is a dash. */
+    _current(key, now) {
+        const at = this._heard(key, now), own = this.get('speedTimeout'), ms = key === 'rpm' ? T.rpmStaleMs : num(own) && own >= T.speedStaleMinMs && own <= T.speedStaleMaxMs ? own : T.speedStaleMs;
+        return at !== null && now >= at && now - at <= ms;
+    }
     _heard(key, now) { const at = this._goodAt(key, now); return at === null || !this.late ? at : Math.min(now, at + this.late.ms); }
     /** When speed or rpm was last good; null: the car calls it invalid, for longer than a blink. With the engine off rpm is 0 and may come but once. */
     _goodAt(key, now) {
@@ -540,7 +551,7 @@ class Engine extends EventEmitter {
         this._freshen(now); this._askBoost(now);
         const s = this._state(now);
         if (this.design !== 'meridian') this.map.start(); else this.map.stop();     // Horizon asks for its own
-        const d = this.decision = this.sup.decide(s, now);
+        const d = this.decision = this.sup.decide(s, now); this._note(now, d);
         // the design before: only while nothing but the new one's start is awaited, and only for a moment (its speed stands still)
         if (this.leaving && ((!d.show && d.reason !== 'hold' && d.reason !== 'starting') || now < this.leaving.at || now - this.leaving.at > T.leaveMs || this.leaving.out.link !== 'ready')) this._left();
         // a part of the theme refused (its forerunner's memory may not have been free yet): a new connection makes it anew, else the car stays with BMW's
@@ -628,7 +639,7 @@ class Engine extends EventEmitter {
     /** The car's values now; the clock run on from when the cluster last sent it. */
     _snap(now) {
         const t = this.tele.snapshot(), c = t.clock;
-        ['speed', 'rpm'].forEach((k) => { if (t[k] === null && this._goodAt(k, now) !== null) t[k] = this.tele.last[k]; });
+        ['speed', 'rpm'].forEach((k) => { if (t[k] === null && this._goodAt(k, now) !== null) t[k] = this.tele.last[k]; else if (this.design !== 'meridian' && t[k] !== null && !this._current(k, now)) t[k] = null; });
         if (this.fresh) Object.keys(Sg.FRESH).forEach((g) => { if (this.fresh.lost[g]) Sg.FRESH[g].keys.forEach((k) => { t[k] = null; }); });
         if (t.boost === null && this.dme) t.boost = this.dme.value(now);
         if (c && num(c.at)) {
@@ -667,7 +678,7 @@ class Engine extends EventEmitter {
                 () => this._vistaView(t, rpm, night, now));
         }
         if (this.design === 'boomerang') {
-            this.boomerang.live = this._wingLive(now); this.boomerang.await(now); const fresh = this._fresh(now);
+            this.boomerang.hear(this._wingLive(now), now); const fresh = this._fresh(now);
             // only what its widgets show: a value that nothing shows makes no new view. The revs come last, by themselves: they run thirty times a second
             const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w, flash = this._shiftFlash(rpm, now), edrive = cfg.arc === 'edrive', power = !edrive ? undefined : num(t.evPower) ? Math.round(this.drive.step(t.evPower, dt) * 2) / 2 : (this.drive.reset(null), null);
             const base = this._same([BoomerangState.seen(t, cfg, lent && lent.limit, this.get('speedCal')), fresh, num(rpm), (has('setup') || cfg.top === 'drive') && num(rpm) && rpm >= 5, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
@@ -704,8 +715,8 @@ class Engine extends EventEmitter {
         if (o.link === 'ready' && targets && /hud:/.test(targets) && targets.indexOf('hud:' + Hud.SCENE.w + 'x' + Hud.SCENE.h) < 0) { out.setShown(false); this.hudWhy = 'This car\'s head-up display has another size'; return; }
         // refused itself (the design before may still have held the room): a new connection a little later, and later still the next time
         if (o.layerError && !o.quarantine) { const ms = this.hudWait ? this.hudWait.ms : 3000; this.log.warn('head-up display refused: ' + o.layerError); this._hudOff(); this.hudWait = { till: now + ms, ms: Math.min(ms * 3, 60000) }; this.hudWhy = 'Refused: ' + o.layerError; return; }
-        const T = C.TIMING, ok = (k, ms) => { const at = this._goodAt(k, now); return at !== null && now >= at && now - at <= ms; }, alive = this.demo ? this._parked() : ok('speed', T.speedStaleMs) && ok('rpm', T.rpmStaleMs);
-        const show = o.link === 'ready' && !o.layerError && !o.quarantine && alive && !this.restoreOn && !(num(this.guard.lastErrorAt()) && now - this.guard.lastErrorAt() < T.errorHoldMs) && Hud.wanted(cfg, this.tele.get('mode') || this.lastMode, d.show);
+        const ok = (k, ms) => { const at = this._lastAt(k, now); return at !== null && now >= at && now - at <= ms + T.dashMs; }, alive = this.demo ? this._parked() : ok('speed', T.speedStaleMs) && ok('rpm', T.rpmStaleMs);
+        const show = o.link === 'ready' && !o.layerError && !o.quarantine && alive && !this.restoreOn && !(num(this.badAt) && now - this.badAt < T.errorHoldMs) && Hud.wanted(cfg, this.tele.get('mode') || this.lastMode, d.show);
         this.hudWhy = show ? (o.target === 'shown' ? 'Showing' : 'Waiting for BMW\'s display') : o.link !== 'ready' ? 'Connecting' : o.layerError || o.quarantine ? 'Refused: ' + (o.layerError || o.quarantine) : !alive ? 'Waiting for the car\'s speed and revs' : this.restoreOn ? 'BMW display chosen' : 'Not in this driving mode';
         out.sheets(this.get);
         const t = this._plain(this.demo ? this._demoSnap(now) : this._snap(now)), rpm = num(t.rpm) ? this.hudSpring.step(t.rpm, dt) : null, z = Rl.of(this.get), flash = num(rpm) && rpm >= z.flash && Math.floor(now / 200) % 2 === 1;
@@ -937,6 +948,18 @@ class Engine extends EventEmitter {
         return { view, t, rpm: t.rpm, page: p.shown, get: this.get };
     }
 
+    /** Whether a Check Control message is one BMW has not just shown: the same one, gone and back within ccAgainMs, is not. */
+    _ccNew(key, now) {
+        const S = this.ccShown || (this.ccShown = {}); Object.keys(S).forEach((k) => { if (now - S[k] >= T.ccAgainMs || now < S[k]) delete S[k]; });
+        if (S[key] !== undefined) { this.log.info('Check Control message again: BMW has just shown it'); return false; }
+        S[key] = now; return true;
+    }
+    /** What BMW's cluster came back for, the last few times: for the status page. */
+    _note(now, d) {
+        const L = this.gaveBack || (this.gaveBack = []), was = this.wasShown; this.wasShown = d.show;
+        if (was && !d.show) { L.push({ at: now, why: d.reason, till: null }); if (L.length > 6) L.shift(); const o = this.out ? this.out.state() : {}; this.log.info('BMW\'s cluster: ' + (Gd.REASONS[d.reason] || d.reason) + (d.reason === 'layerError' ? ': ' + o.layerError : d.reason === 'held' || d.reason === 'locked' ? ': ' + o.holder + ' ' + o.targetReason : '')); }
+        else if (!was && d.show && L.length && L[L.length - 1].till === null) L[L.length - 1].till = now;
+    }
     /* ---------------- status ---------------- */
     status() {
         const now = this.now(), d = this.decision, o = this.out ? this.out.state() : null;
@@ -958,8 +981,9 @@ class Engine extends EventEmitter {
             bc: { mode: this.get('bcMode'), clicks: this.bc.clicks, source: this.bc.lastSource,
                 available: this.bc.available(), lastAt: this.lastBc || null, peekLeft: this.peek.left(now) },
             hud: { on: this.get('hudOn') === true, why: this.hudWhy || 'Off', shown: !!(this.hudOut && this.hudOut.shown), errors: this.hudOut && this.hudOut.errors ? this.hudOut.errors.slice(-2) : [] },
-            phoneMap: (this.map.playing ? 'the phone sends one' : 'none from Maps on cluster') + (this.map.playing && this.out && this.out.hostInfo ? ' \u00b7 window: ' + this.out.hostInfo() : '') + (this.mapWatch && this.mapWatch.why ? ' \u00b7 picture ' + this.mapWatch.why : ''),
+            phoneMap: (this.map.playing ? 'the phone sends one' : 'none from Maps on cluster') + (this.map.playing && this.out && this.out.hostInfo ? ' \u00b7 window: ' + this.out.hostInfo() : '') + (this.mapWatch && this.mapWatch.why ? ' \u00b7 picture ' + this.mapWatch.why : '') + (this.boomerang.lost ? ' \u00b7 lost ' + this.boomerang.lost + ' times' : ''),
             boost: { n: this.boostRaw ? this.boostRaw.n : 0, raw: this.boostRaw ? this.boostRaw.raw : null, most: this.boostRaw ? this.boostRaw.most : null, unit: this.pressUnit || null, engine: this.get('dmeBoost') === true ? (this.dme ? this.dme.info() : 'engine unit: not asked now') : null },
+            gaveBack: (this.gaveBack || []).map((x) => ({ ago: now - x.at, why: x.why, ms: (x.till === null ? now : x.till) - x.at })),
             errors: this.guard.count(), tripped: this.guard.tripped(), killed: this.killed, killPath: this.killPath,
             pace: this.drivePace || (this.pace && this.pace.last) || null, budget: (this.out && this.out.budget) || null,
             msgRate: Math.round(rate), engine: this.tele.get('engine'),

@@ -369,7 +369,7 @@ module.exports = {
     },
     'engine: no valid rpm gives the cluster back to BMW, as with Horizon'() {
         const r = rig();
-        r.rpm = null; r.run(3000);
+        r.rpm = null; r.run(3000); assert.strictEqual(r.eng.decision.show, true); r.run(3000);
         assert.strictEqual(r.eng.decision.show, false); assert.strictEqual(r.eng.out.shown, false);
         done(r);
     },

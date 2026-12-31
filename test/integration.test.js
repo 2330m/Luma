@@ -150,9 +150,9 @@ module.exports = {
 
             // the speed signal stops: released within the timeout
             r.stopSpeed();
-            const lossMs = await until(() => !r.eng.status().showing, 2500, 'released when the speed is lost');
+            const lossMs = await until(() => !r.eng.status().showing, 7000, 'released when the speed is lost');
             assert.strictEqual(r.eng.status().reason, 'nospeed');
-            assert.ok(lossMs <= 1500, 'within the 1 s timeout plus a tick (' + lossMs + ' ms)');
+            assert.ok(lossMs <= 5600, 'within the 1 s timeout, 4 s with a dash and a tick (' + lossMs + ' ms)');
             r.startSpeed();
             await until(() => r.eng.status().showing, 3000, 'back with the speed');
 

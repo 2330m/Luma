@@ -28,7 +28,7 @@ On its bench (`npm run bench:test`, Node 8.16.2) its checks pass inside Luma. Pa
 | Telltales above the theme | stand-in drawing only | that BMW's warning lights show over Luma |
 | Check Control pop-ups | Luma hides at once on a new message (7 s; 15 s if chosen); `basicList` entries `{ ccmId, activeState }` as BMW's own apps read them | the signal (`CheckControlMaster.basicList`, `KombiInterface_2.newCCMessage`) on this car |
 | KOMBI warning lock, BMW taking the panel | Luma hides and backs off | the target states the real service reports |
-| Speed / rpm loss | released within 1 s / 1.5 s, at once when marked invalid; getters polled (the emulator sends them only on change) | the car's notification rate and getters |
+| Speed / rpm loss | a dash after 1 s / 1.5 s (0.5 s when marked invalid), released 4 s later; getters polled (the emulator sends them only on change) | the car's notification rate and getters |
 | Driving modes (FES) | ECO PRO, COMFORT, SPORT, SPORT INDIVIDUAL, SPORT+, ADAPTIVE mapped; defaults as specified | the values this car sends for each mode |
 | BC button (stalk bit 0x40, BC page signal) | press, release, long press, other bits, deduplication | that this car sends them (Cockpit+ verified them on its car) |
 | BC peek | releases, comes back after its time | the delay until BMW's BC card shows (about 3 s expected) |

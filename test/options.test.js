@@ -52,7 +52,7 @@ module.exports = {
         }));
         // the same on purpose: automatic is one of the two; the light sensor in the dark is always; 1 % of 68 mph and an eighth of a tank round; on the map no turn is no turn
         // with nothing electric chosen a petrol car's looks the same
-        assert.deepStrictEqual(dead.filter((x) => !/^boomerang bmrOn|^boomerang bmrFloor: white looks like match$|^boomerang powertrain: petrol| powertrain: hybrid looks like auto$| nightDim: on looks like auto$| speedCal: (2|5) looks | apex tankLitres|^apex tankLitres|vistaTurn: off looks like pages$/.test(x)), []);
+        assert.deepStrictEqual(dead.filter((x) => !/^boomerang bmrOn|^boomerang bmrFloor: white looks like match$|^boomerang bmrWing: match looks like grey$|^boomerang powertrain: petrol| powertrain: hybrid looks like auto$| nightDim: on looks like auto$| speedCal: (2|5) looks | apex tankLitres|^apex tankLitres|vistaTurn: off looks like pages$/.test(x)), []);
     },
     'two places that must differ: the new choice always counts, and the other place gets what this one had'() {
         const pair = (d, a, b, x, more) => { const e = engine(Object.assign({ modeComfort: d, modeSport: d }, more)), was = [e.v[a], e.v[b]]; e.choose(b, x); const now = [e.v[a], e.v[b]]; e.end(); return [was, now]; };

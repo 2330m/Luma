@@ -50,7 +50,7 @@ const HELP = {
     dmeBoost: 'For a car that sends no boost. It only reads. Off while a scan tool or a coding app is connected.',
     hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
     hudA: 'Over BMW\'s speed, at the right.', hudB: 'Under the first one.', hudZoom: 'How large all of it is.', hudSide: 'Below zero is to the left.', hudRise: 'Below zero is up.',
-    bmrWait: 'For two minutes. Then another widget takes the map\'s place until the phone sends one.',
+    bmrWait: 'Also when the phone\'s map drops out. After two minutes without it another widget takes the place.',
     bmrCount: 'The third one is a value that nothing else shows.',
     bmrGear: 'Small puts the number in front of the letter, as BMW M cars do.', bmrGRange: '0.6 g suits normal driving. 1.2 g is for hard cornering.',
     bmrPure: 'Only the gauges on true black. Wing color and glass shadows are off then.', bmrStrip: 'What stays of BMW\'s text at the bottom. Warning lights always show.',
@@ -58,7 +58,7 @@ const HELP = {
     bcMode: 'What the BC button on the stalk does while Luma shows. In Boomerang it keeps to one side, and passes over what the other one shows.', bcPeekSec: 'How long BMW\'s own page stays, if the button shows it.', powertrain: 'Automatic finds it out from the car\'s signals.',
     redline: 'The red zone starts here in every theme. A yellow band comes 500 rpm before it.', mapRate: 'Smooth is best. Choose less if the gauges lag while a map shows.', speedCal: 'Adds a little, to match the speed BMW shows.',
     gearWindowX: 'Move this until BMW\'s gear letter at the bottom is whole.', blackLevel: 'Zero is true black.', preload: 'Themes change faster. Uses a little more memory.', watchdog: 'Takes the theme away if Luma ever hangs.',
-    ccGuard: 'When Luma gives the cluster back to BMW for a warning.', speedTimeout: 'Luma leaves when the car\'s speed is missing for this long.', oneTheme: 'The same theme in every driving mode.', merMapSize: 'Full width sends twice as much to the cluster and can lag.',
+    ccGuard: 'When Luma gives the cluster back to BMW for a warning.', speedTimeout: 'Missing for this long, the speed is a dash; 4 seconds later Luma leaves.', oneTheme: 'The same theme in every driving mode.', merMapSize: 'Full width sends twice as much to the cluster and can lag.',
     bmrFill: 'The boomerang itself, as far as it is filled. Its shadow takes the same color.', bmrFloor: 'The light on the floor under the foot.',
     bmrArc: 'eDrive: blue climbs as the electric motor drives, and drops below 0 as braking charges.',
     bmrNumbers: 'The exact value beside each scale.', bmrTop: 'What stands over the gear. Blank leaves the place empty.', bmrRail: 'BMW\'s own strip shows range and clock already.', vistaSharp: 'Asks the phone for a larger picture. It can lag.', tankLitres: 'For the fuel gauge.',
@@ -408,6 +408,11 @@ class Page {
         if (Array.isArray(part[1])) { this.rows(cv, part[1], CX, CW); [HELP.ccGuard, HELP.watchdog, HELP.preload].forEach((t, i) => cv.text(t, CX, TOP + 3 * ROW.pitch + 24 + i * 26, 16, COL.dim, { literal: true })); return; }
         this[part[1]](cv, bottom, st);
     }
+    /** Why BMW's cluster came back, newest first: what, how long ago, for how long. */
+    tookOver(L) {
+        const short = { cc: 'Check Control', held: 'BMW needed the screen', locked: 'BMW warning', nospeed: 'no speed from the car', norpm: 'no revs from the car', starting: 'renderer connection lost', renderer: 'renderer gone', layerError: 'renderer refused a part', error: 'error in Luma', mode: 'driving mode', fallback: 'no driving mode', bcpeek: 'BC button', restore: 'you chose it', off: 'switched off' };
+        return !L || !L.length ? 'not since the start' : L.slice(-3).reverse().map((x) => (short[x.why] || x.why) + ' ' + (x.ago < 60000 ? Math.round(x.ago / 1000) + ' s' : Math.round(x.ago / 60000) + ' min') + ' ago, ' + (x.ms < 60000 ? (x.ms / 1000).toFixed(1) + ' s' : Math.round(x.ms / 60000) + ' min')).join(' \u00b7 ');
+    }
     /** What the car says of its boost, as it comes: 255 is its word for none. */
     boostInfo(b) { if (b && b.engine) return (b.raw === 255 || !b.n ? 'the car has none \u00b7 ' : '') + b.engine; return !b || !b.n ? 'the car has sent nothing' : (b.raw === 255 ? 'the car says it has no value (255)' : 'now ' + b.raw) + ' \u00b7 highest ' + (b.most === null ? '-' : b.most) + ' \u00b7 came ' + b.n + ' times \u00b7 unit ' + (b.unit || 'not known'); }
     /** For a photo: everything that says why Luma shows or does not, and how it keeps up. */
@@ -421,13 +426,14 @@ class Page {
             ['Link', st.msgRate + ' messages/s \u00b7 ' + (st.budget ? st.budget.cap + ' of ' + st.budget.max + ' KB/s' + (st.budget.reason ? ' (' + st.budget.reason + ')' : '') : 'no limit reported')],
             ['HUD', st.hud ? st.hud.why + (st.hud.errors.length ? ' \u00b7 ' + st.hud.errors[0].what + ': ' + st.hud.errors[0].reason : '') : '-'],
             ['Phone map', st.phoneMap || '-'],
+            ['BMW took over', this.tookOver(st.gaveBack)],
             ['Boost', this.boostInfo(st.boost)],
             ['Errors', st.errors + (st.tripped ? ' (stopped: switch Luma off and on)' : '') + (r.layerError ? ' \u00b7 ' + r.layerError : '')],
             ['Kill file', (st.killed ? 'FOUND' : 'absent') + ' \u00b7 ' + (st.killPath || '')],
             ['This screen', this.screenInfo()],
         ].concat((r.errors || []).slice(-1).map((e) => ['Last error', e.what + ': ' + e.reason]));
-        this.panel(cv, CX, TOP - 6, CW, lines.length * 26 + 14);
-        lines.forEach((l, i) => { const y = TOP + 18 + i * 26; cv.text(l[0], CX + 20, y, 16, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, l[1], 16, CW - 180), CX + 150, y, 16, l[0] === 'Last error' ? COL.red : COL.text, { literal: true }); });
+        const high = lines.length > 12 ? 24 : 26; this.panel(cv, CX, TOP - 6, CW, lines.length * high + 14);
+        lines.forEach((l, i) => { const y = TOP + 18 + i * high; cv.text(l[0], CX + 20, y, 16, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, l[1], 16, CW - 180), CX + 150, y, 16, l[0] === 'Last error' ? COL.red : COL.text, { literal: true }); });
         const by = bottom - 64, bw = (CW - 36) / 4;
         [st.test ? ['Test pattern off', () => { eng.testPattern(false); }, 'dtest', 'warn'] : ['Test pattern', () => eng.testPattern(true), 'dtest', ''], ['Watchdog test', () => eng.watchdogTest(), 'dwd', ''], ['Speed limit signals', () => this.carSignals(), 'dsig', ''], ['Drive signals', () => this.carSignals('drive'), 'ddrive', '']]
             .forEach((b, i) => this.button(cv, CX + i * (bw + 12), by, bw, 50, b[0], b[1], b[2], b[3]));

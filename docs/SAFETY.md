@@ -40,18 +40,18 @@ the conditions all hold again, it waits 1 s before showing.
 | cluster-render is not available | no service, or one without text layers (cluster-render < 0.9.0; Horizon needs 0.10.0) | no |
 | The cluster refused part of the theme | an effect layer or asset in `error` (a shader the KOMBI did not compile, memory full) | no |
 | BMW display restored | Home → BMW display now, until Resume or the next driving-mode change | it is the switch |
-| A Check Control message | each new message (`newCCMessage`, or an entry of `basicList` that becomes active: `activeState` AKTIV) gives way for 7 s (15 s if chosen), or until it has gone again but at least 4 s; setting *While any is active* gives way as long as any entry is active (until the car reports it INAKTIV) | strict option only |
+| A Check Control message | each new message (`newCCMessage`, or an entry of `basicList` that becomes active: `activeState` AKTIV) gives way for 7 s (15 s if chosen), or until it has gone again but at least 4 s; the same message once more within 10 minutes does not (BMW has just shown it); setting *While any is active* gives way as long as any entry is active (until the car reports it INAKTIV) | strict option only |
 | Waiting for the Check Control signal | at start, until the Check Control list has come (at most 10 s, or 1.5 s after its interface subscribed) | no |
 | The cluster is showing a warning / BMW is using the cluster panel | the panel is locked, or parked behind BMW's content; Luma then waits 10 s before asking again | no |
-| No current vehicle speed | no valid `statusCarSpeed2` for 1 s (0.5 to 3 s; no saved value can go outside these bounds), or once the car marks it invalid for 0.5 s | the time only |
-| No current engine speed | no valid `statusEngineSpeed2` for 1.5 s, or once the car marks it invalid for 0.5 s. An rpm of 0 (the engine off) may be 10 s old while speed comes | no |
-| An error | any error in a callback hides the theme at once and keeps it hidden for 2 s; the supervisor's loop always goes on | no |
+| No current vehicle speed | no valid `statusCarSpeed2` for 1 s (0.5 to 3 s; no saved value can go outside these bounds), or once the car marks it invalid for 0.5 s: a dash stands in its place, never the old number, and 4 s later Luma leaves (Horizon: at once) | the time only |
+| No current engine speed | no valid `statusEngineSpeed2` for 1.5 s, or once the car marks it invalid for 0.5 s: a dash, and 4 s later Luma leaves. An rpm of 0 (the engine off) may be 10 s old while speed comes, then it is a dash too, but no reason to leave | no |
+| An error | three errors within 10 s hide the theme at once and keep it hidden for 2 s (one alone is logged); the supervisor's loop always goes on | no |
 | BMW's BC card (BC peek) | BC button setting "Show BMW's BC" after a press | setting |
 | BMW display in this driving mode | the mode is set to BMW cluster | settings |
 
 Speed and rpm are notified by the car only when they change. When no notification has come for 200 ms, Luma
 asks the car (the getter, one request at a time, backing off after failures). A speed that stops completely is
-therefore released, not frozen on screen.
+therefore released, not frozen on screen. System → Status says what BMW's cluster last came back for.
 
 **The Ring, Apex, Vista, Boomerang and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). When the speed falls silent on the road, Horizon asks the car, but believes an unchanged answer for 5 s at most after the last number the car sent by itself: a sensor that stopped must not leave an old speed standing. The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
 to its own place when BMW's cluster returns. Slid aside, the ring stays clear of BMW's gear letter, and nothing in it flashes
@@ -62,10 +62,10 @@ more than twice a second.
 - **Crash or exit:** the socket to cluster-render closes and the service drops every layer at once.
 - **Hang (the Node process alive but stuck):** every effect layer's alpha (the ring, its needle, the gauges, gear and
   speed) follows a shared value whose own value is 1. While showing, Luma restarts an animation every
-  200 ms that holds it at 1 for 900 ms and then fades it to 0. Text layers cannot follow a shared value, so each
+  200 ms that holds it at 1 for 2.5 s and then fades it to 0. Text layers cannot follow a shared value, so each
   one's colour gets a fade of its own, re-armed every 1.5 s, holding for 2.5 s (speed, gear and rpm; the other texts every 7 s, holding for 9 s). If the app hangs, a KOMBI that
-  plays renderer animations fades the speed, gear and rpm out within about a second and the panels within
-  2.5 to 3.5 s, and BMW's cluster shows. (A text layer's colour is premultiplied in the service, so its fade ends at
+  plays renderer animations fades everything out within about 2.5 s (the lettering that seldom changes within
+  9 s), and BMW's cluster shows. (A text layer's colour is premultiplied in the service, so its fade ends at
   0,0,0,0: transparent, not a colour drawn added on top.) A G01's
   KOMBI was seen not to play renderer animations (adam_shiftlights, adam_mtrack). On such a car the own value 1
   keeps the theme drawn, so it never goes blank by mistake, and only a crash or exit removes it. Whether this

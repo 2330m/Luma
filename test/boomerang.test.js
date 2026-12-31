@@ -32,6 +32,13 @@ const settings = () => { const o = {}; app.settings.forEach((x) => { o[x.key] = 
 const PAIRS = []; S.WIDGETS.forEach((a) => S.WIDGETS.forEach((b) => PAIRS.push([a, b])));
 
 module.exports = {
+    'a map that drops out never swaps widgets: its card stands, and it has to be back for a while'() {
+        const v = { bmrL: 'map', bmrR: 'scales' }, x = new S.Sides((k) => v[k]), seen = []; let t = 1000, was = null; const go = (ms, raw) => { for (let i = 0; i < ms; i += 100) { t += 100; x.hear(raw, t); const w = x.shownLeft; if (w !== was) seen.push(w); was = w; } };
+        go(500, false); go(20000, true); assert.deepStrictEqual(seen.splice(0), ['wait', 'map']);
+        for (let i = 0; i < 12; i++) { go(1500, false); go(1400, true); } assert.deepStrictEqual(seen.splice(0), ['wait'], 'a stream full of gaps: one change'); go(5000, true); assert.deepStrictEqual(seen.splice(0), ['map']);
+        go(S.WAIT_MS - 200, false); assert.deepStrictEqual(seen.splice(0), ['wait']); go(400, false); assert.deepStrictEqual(seen.splice(0), ['tires'], 'gone for good: once'); go(S.BACK_MS + 200, true); assert.deepStrictEqual(seen.splice(0), ['map']);
+        v.bmrWait = 'other'; go(2000, false); go(20000, true); go(500, false); go(20000, true); assert.deepStrictEqual(seen.splice(0), ['tires'], 'another widget was asked for: it stays through the gaps'); go(15000, true); assert.deepStrictEqual(seen.splice(0), ['map']); assert.strictEqual(x.shown, 'scales');
+    },
     'settings: they offer exactly what there is; anything unknown is the default; no driving mode has it unasked'() {
         const o = settings(), ids = (k) => o[k].options.map((x) => x[0]);
         [['bmrL', S.WIDGETS], ['bmrR', S.WIDGETS], ['bmrL1', S.GAUGES], ['bmrL2', S.GAUGES], ['bmrR1', S.GAUGES], ['bmrR2', S.GAUGES], ['bmrCornerL', S.CORNERS], ['bmrCornerR', S.CORNERS], ['bmrArc', S.ARCS], ['bmrBig', S.BIG], ['bmrTop', S.TOPS], ['bmrFill', Object.keys(S.FILLS)], ['bmrNeedle', Object.keys(S.NEEDLES)]].forEach((x) => assert.deepStrictEqual(ids(x[0]).sort(), x[1].slice().sort(), x[0]));
@@ -131,7 +138,13 @@ module.exports = {
         run(25); assert.ok(eng.decision.show && eng.design === 'boomerang' && kind() === 1); assert.ok(want.indexOf('g') < 0);
         eng.nextPage(); run(1); assert.strictEqual(kind(), 3, 'the tires stand at the left: passed over'); assert.strictEqual(out.view.uniforms.wingL.u_kind[0], 2); assert.ok(want.indexOf('g') >= 0); const seen = []; for (let i = 0; i < 7; i++) { eng.nextPage(); run(1); seen.push(eng.boomerang.shown); assert.strictEqual(out.view.uniforms.wingL.u_kind[0], 2, 'the left one never changes'); } assert.deepStrictEqual(seen, ['trip', 'setup', 'cell', 'values', 'media', 'scales', 'g'], 'every one in turn; no phone, no map');
         eng.map.playing = true; v.bmrR = 'map'; eng._setting('bmrR'); run(1); assert.ok(out.slot === G.WING_MAP.right && out.seen === true); assert.deepStrictEqual([hole(), kind()], [0, 9], 'it waits until the map is there'); run(14); assert.deepStrictEqual([hole(), kind()], [2, 6]);
-        eng.map.playing = false; run(1); assert.deepStrictEqual([hole(), kind()], [0, 1]); eng.map.playing = true; v.bmrR = 'tires'; eng._setting('bmrR'); v.bmrL = 'map'; eng._setting('bmrL'); run(16); assert.ok(hole() === 1 && out.slot === G.WING_MAP.left); eng.nextPage(); run(1); assert.ok(hole() === 1, 'the left one keeps the map'); eng.map.stop();
+        eng.map.playing = false; run(1); assert.deepStrictEqual([hole(), kind()], [0, 9], 'its card, no other widget'); eng.map.playing = true; v.bmrR = 'tires'; eng._setting('bmrR'); v.bmrL = 'map'; eng._setting('bmrL'); run(16); assert.ok(hole() === 1 && out.slot === G.WING_MAP.left); eng.nextPage(); run(1); assert.ok(hole() === 1, 'the left one keeps the map'); eng.map.stop();
+    },
+    'the wings\' outline: its corners where they belong, straight at the foot, a distance in pixels'() {
+        const d = require('../apps/luma/mt_boomerang_art').wingEdge, on = (x, y) => assert.ok(Math.abs(d(x, y)) < 1.2, [x, y, d(x, y)].join());
+        [[96.2, 330], [400, 122.3], [520, 110.4], [560, 108.4], [360, 579.4], [500, 579.4]].forEach((p) => on(p[0], p[1])); assert.ok(d(350, 350) < -100 && d(600, 345) < -50);
+        [[450, 589.4], [450, 569.4]].forEach((p, i) => assert.ok(Math.abs(d(p[0], p[1]) - (i ? -10 : 10)) < 0.5)); const G = require('../apps/luma/mt_boomerang_geom');
+        assert.ok(Math.abs(G.HUB - (G.HUB - 96.2) / G.NARROW - 155) < 1.5, 'with the map it ends before BMW\'s signs');
     },
     'what stands still is drawn once: the brackets, the glass and the corners as pictures, that only their own choices change'() {
         const Art = require(A + 'mt_boomerang_art'), get = (o) => (k) => (o || {})[k], px = (r) => r.w * r.h * 4, at = (d, r, x, y) => { const o = ((y - r.y) * r.w + x - r.x) * 4; return Array.from(d.slice(o, o + 4)); };
@@ -185,7 +198,7 @@ module.exports = {
     },
     'the map that is not there yet: its side says that it waits, two minutes at most, never again after a phone has gone; and BMW\'s own message at the start stays whole'() {
         const v = { bmrR: 'map' }, x = new S.Sides((k) => v[k]); x.await(1000); assert.strictEqual(x.shown, 'wait'); x.await(1000 + S.WAIT_MS - 1); assert.strictEqual(x.shown, 'wait'); x.await(1000 + S.WAIT_MS); assert.strictEqual(x.shown, 'scales');
-        const y = new S.Sides((k) => v[k]); y.await(5); y.live = true; y.await(10); assert.strictEqual(y.shown, 'map'); y.live = false; y.await(20); assert.strictEqual(y.shown, 'scales', 'gone: another widget'); v.bmrR = 'tires'; y.await(30); v.bmrR = 'map'; y.await(40); assert.strictEqual(y.shown, 'wait', 'chosen anew'); v.bmrWait = 'other'; y.await(50); assert.strictEqual(y.shown, 'scales');
+        const y = new S.Sides((k) => v[k]); y.await(5); y.live = true; y.await(10); assert.strictEqual(y.shown, 'map'); y.live = false; y.await(20); assert.strictEqual(y.shown, 'wait', 'gone: its card, not another widget'); v.bmrR = 'tires'; y.await(30); v.bmrR = 'map'; y.await(40); assert.strictEqual(y.shown, 'wait', 'chosen anew'); v.bmrWait = 'other'; y.await(50); assert.strictEqual(y.shown, 'scales');
         const w = build({}, {}, { bmrR: 'map', _bmrWait: true }), both = build({}, { media: Object.assign({ cover: { id: 7, image: { width: 2, height: 2, data: Buffer.alloc(16) } } }, SONG) }, { bmrL: 'media', bmrR: 'map', _bmrWait: true }); assert.ok(w.hide.indexOf('shadeR') < 0 && w.hide.indexOf('shadeL') >= 0 && w.hide.indexOf('wingR') < 0); assert.strictEqual(w.pictures.thumb.make().length, G.THUMB.px * G.THUMB.px * 4);
         assert.ok(both.pictures.thumb.key === 7 && both.hide.indexOf('shadeR') >= 0, 'never the song\'s cover behind it'); const strip = (fresh) => build({}, {}, { bmrStrip: 'least' }, { fresh }).hide.indexOf('stripMid') >= 0; assert.deepStrictEqual([strip(true), strip(false)], [true, false]);
     },

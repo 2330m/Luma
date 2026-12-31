@@ -48,7 +48,7 @@ const CLOSE = { off: true, kill: true, tripped: true };
  *   ccWaiting (the CC signal has not settled and the guard requires it),
  *   target: the panel's last state ('idle' 'acquiring' 'shown' 'lingering' 'waiting' 'parked' 'unavailable' ...),
  *   heldUntil (ms: after BMW took the panel, wait before asking again),
- *   speedAt, rpmAt (ms of the last valid value), speedStaleMs,
+ *   speedAt, rpmAt (ms of the last valid value), speedStaleMs, dashMs (how much longer than its limit one may be missing, a dash in its place),
  *   lastErrorAt, demo (a demo is playing), moving (speed over the parked limit, or unknown),
  *   bcPeek, theme ('mtrack' | 'apex' | 'vista' | 'boomerang' | 'meridian' | 'factory'), themeWhy ('mode' | 'fallback' | 'fixed'),
  * }
@@ -72,8 +72,9 @@ function blocker(s, now) {
     if (!s.demo) {
         const staleMs = num(s.speedStaleMs) && s.speedStaleMs >= T.speedStaleMinMs && s.speedStaleMs <= T.speedStaleMaxMs
             ? s.speedStaleMs : T.speedStaleMs;
-        if (!num(s.speedAt) || now - s.speedAt > staleMs || now < s.speedAt) return 'nospeed';
-        if (!num(s.rpmAt) || now - s.rpmAt > T.rpmStaleMs || now < s.rpmAt) return 'norpm';
+        const dash = num(s.dashMs) ? Math.min(Math.max(s.dashMs, 0), T.dashMs) : 0;
+        if (!num(s.speedAt) || now - s.speedAt > staleMs + dash || now < s.speedAt) return 'nospeed';
+        if (!num(s.rpmAt) || now - s.rpmAt > T.rpmStaleMs + dash || now < s.rpmAt) return 'norpm';
     }
     if (num(s.lastErrorAt) && now - s.lastErrorAt >= 0 && now - s.lastErrorAt < T.errorHoldMs) return 'error';
     if (s.bcPeek) return 'bcpeek';
@@ -96,8 +97,8 @@ class Supervisor {
         if (b) {
             // a gap in speed or rpm, and nothing else: the way back is short
             if (b !== 'nospeed' && b !== 'norpm') this.gapAt = null; else if (this.shown) this.gapAt = now;
-            // after a message or a menu of BMW's the way back is short too, however long that stood
-            this.gave = b === 'cc' || b === 'held' ? this.gave || this.shown : false;
+            // after a message or a menu of BMW's, a lost connection or an error the way back is short too, however long that stood
+            this.gave = b === 'cc' || b === 'held' || b === 'starting' || b === 'renderer' || b === 'layerError' || b === 'error' ? this.gave || this.shown : false;
             this.since = null; this.shown = false; this.reason = b;
             return { show: false, reason: b, close: !!CLOSE[b] };
         }
@@ -127,7 +128,7 @@ function createErrorGuard(o) {
         } catch (x) { /* the log failed: still count */ }
         times = times.filter((x) => x > t - windowMs).concat([t]);
         lastAt = t;
-        onError.forEach((fn) => { try { fn(name); } catch (x) { /* a handler must not throw */ } });
+        onError.forEach((fn) => { try { fn(name, times.length); } catch (x) { /* a handler must not throw */ } });
         if (!tripped && times.length >= limit) {
             tripped = true;
             try { log.error('stopped after ' + times.length + ' errors in ' + windowMs + ' ms'); } catch (x) { /* ignore */ }

@@ -73,12 +73,13 @@ module.exports = {
         assert.strictEqual(r.show().show, true);
         assert.strictEqual(r.eng.out.shown, true);
     },
-    'a speed the car marks invalid: a blink changes nothing, then it releases, before the timeout; the way back is short'() {
+    'a speed the car marks invalid: a blink changes nothing, then it is a dash, then BMW\'s cluster is back; the way back is short'() {
         const r = rig();
         r.show();
         r.drive(null); r.go(100); assert.strictEqual(r.eng.decision.show, true, 'one bad value'); assert.strictEqual(r.eng._snap(r.now()).speed, 52, 'the last one stays');
         r.drive(52); r.go(100); assert.strictEqual(r.eng.decision.show, true);
-        r.drive(null); r.go(300); r.drive(null); r.go(250);
+        r.drive(null); r.go(300); r.drive(null); r.go(250); assert.strictEqual(r.eng.decision.show, true); assert.strictEqual(r.eng._snap(r.now()).speed, null, 'never an old number');
+        for (let i = 0; i < 40; i++) { r.drive(null); r.go(100); } assert.strictEqual(r.eng.decision.show, true); for (let i = 0; i < 8; i++) { r.drive(null); r.go(100); }
         assert.strictEqual(r.eng.decision.show, false);
         assert.strictEqual(r.eng.decision.reason, 'nospeed');
         assert.strictEqual(r.eng.out.shown, false);
@@ -93,7 +94,8 @@ module.exports = {
         r.show();
         r.feed(CDS, 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 0 });
         for (let i = 0; i < 40; i++) { r.feed(V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: 3000 }); r.go(100); assert.strictEqual(r.eng.decision.show, true, i); }
-        r.go(1600); assert.strictEqual(r.eng.decision.show, false);
+        for (let i = 0; i < 120; i++) { r.feed(V2, 'statusCarSpeed2', { speedVehicleCentreOfGravity: 3000 }); r.go(100); assert.strictEqual(r.eng.decision.show, true, 'an engine that stays off'); }
+        for (let i = 0; i < 55; i++) r.go(100); assert.strictEqual(r.eng.decision.show, false); assert.deepStrictEqual(r.eng.status().gaveBack.map((x) => x.why), ['nospeed']);
     },
     'another design: the old one stays until the new one shows, and never longer than a moment'() {
         const swap = (fail) => {
@@ -107,7 +109,7 @@ module.exports = {
         };
         swap(false); swap(true);
     },
-    async 'a tick that throws: the theme goes at once and the loop goes on'() {
+    async 'errors: one alone changes nothing and the loop goes on; three hand over for a moment'() {
         const r = rig();
         r.show();
         assert.strictEqual(r.eng.out.shown, true);
@@ -120,7 +122,8 @@ module.exports = {
         r.eng.stop();
         assert.ok(ticks >= 2, 'the loop went on after the throw (' + ticks + ' ticks)');
         assert.strictEqual(r.eng.guard.count(), 1);
-        assert.strictEqual(r.eng.decision.reason, 'error');
+        assert.strictEqual(r.eng.decision.show, true);
+        const q = rig(), bad = q.eng.guard.guard('x', () => { throw new Error('x'); }); q.show(); bad(); bad(); q.go(10); assert.strictEqual(q.eng.out.shown, true); bad(); assert.strictEqual(q.eng.out.shown, false); q.go(10); assert.strictEqual(q.eng.decision.reason, 'error');
     },
     'the test pattern gives way like the theme (a Check Control message, BMW display now)'() {
         const r = rig();
@@ -150,7 +153,8 @@ module.exports = {
         assert.strictEqual(r.eng.decision.show, true);
         r.feed(CCM, 'basicList', [{ ccmId: 9, activeState: 'INAKTIV' }, { ccmId: 9, activeState: 'AKTIV' }]);   // off and on again
         r.go(10);
-        assert.strictEqual(r.eng.decision.reason, 'cc', 'a re-activation is new');
+        assert.strictEqual(r.eng.decision.show, true, 'BMW has just shown it'); r.run(C.TIMING.ccAgainMs, 52); r.feed(CCM, 'basicList', [{ ccmId: 9, activeState: 'INAKTIV' }, { ccmId: 9, activeState: 'AKTIV' }]); r.go(10);
+        assert.strictEqual(r.eng.decision.reason, 'cc', 'ten minutes later it is new');
         const a = rig({ ccGuard: 'active' });
         a.show();
         a.feed(CCM, 'basicList', [{ ccmId: 4, activeState: 'AKTIV' }]);
@@ -308,8 +312,8 @@ module.exports = {
     'Luma held up for a moment does not hand the cluster to BMW; a speed that really stops does'() {
         const r = rig(), eng = r.eng; r.show(); r.run(1500, 60, 'D'); assert.strictEqual(eng.decision.show, true);
         r.go(1800); assert.strictEqual(eng.decision.show, true, 'it was Luma that stood still'); r.run(2000, 60, 'D'); assert.strictEqual(eng.decision.show, true);
-        r.go(1800); for (let i = 0; i < 8; i++) r.go(100); assert.strictEqual(eng.decision.show, false, 'and still no word from the car');
-        const q = rig(); q.show(); q.run(1000, 60, 'D'); for (let i = 0; i < 12; i++) q.go(100); assert.strictEqual(q.eng.decision.show, false);
+        r.go(1800); for (let i = 0; i < 50; i++) r.go(100); assert.strictEqual(eng.decision.show, false, 'and still no word from the car');
+        const q = rig(); q.show(); q.run(1000, 60, 'D'); for (let i = 0; i < 52; i++) q.go(100); assert.strictEqual(q.eng.decision.show, false);
     },
     'a refused layer: a new connection after a moment, and not again and again'() {
         const r = rig(), eng = r.eng; r.show(); r.run(1500, 60, 'D'); const first = eng.out, bad = (o) => { o.state = () => ({ link: 'ready', target: 'idle', layerError: 'no memory', quarantine: '' }); };

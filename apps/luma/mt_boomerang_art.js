@@ -154,22 +154,36 @@ function bracket(right, look, words) {
 
 /* ---------------- the wings' glass ---------------- */
 const glasses = {};
-const wingEdge = (x, y) => smax(smax((134.3 - 0.109 * (x - 350) - y) * 0.9941, (205.3 - x) * 0.6347 + (222 - y) * 0.7728, 66.7), smax((148.3 - x) * 0.9161 + (y - 474) * 0.4009, y - 582.8, 50.2), 105.4);
+/**
+ * The wing's outline: 1000 / its distance from the point AT, every 3 degrees from 27 (clockwise, 0 to the right). Between two of them a smooth curve runs;
+ * a straight side is a sine here, so straight stays straight.
+ */
+const AT = [330, 352], RAYS = [1.996, 2.199, 2.395, 2.585, 2.767, 2.943, 3.11, 3.268, 3.418, 3.558, 3.688, 3.808, 3.918, 4.017, 4.105, 4.182, 4.248, 4.301, 4.343, 4.374, 4.392, 4.398, 4.392, 4.374, 4.347, 4.316, 4.288, 4.273, 4.275, 4.294, 4.33, 4.379, 4.437, 4.5, 4.565, 4.627, 4.679, 4.721, 4.751, 4.77, 4.777, 4.774, 4.762, 4.74, 4.708, 4.668, 4.618, 4.56, 4.496, 4.429, 4.366, 4.312, 4.273, 4.256, 4.263, 4.296, 4.351, 4.422, 4.503, 4.587, 4.667, 4.742, 4.81, 4.873, 4.929, 4.977, 5.017, 5.047, 5.067, 5.075, 5.071, 5.056, 5.031, 4.997, 4.954, 4.906, 4.854, 4.801, 4.749, 4.698, 4.649, 4.597, 4.539, 4.474, 4.401, 4.318, 4.227, 4.127, 4.017, 3.898, 3.771, 3.638, 3.501, 3.359, 3.211, 3.056, 2.895, 2.73, 2.56, 2.385, 2.207];
+/** How far a point is outside of it. */
+function wingEdge(x, y) {
+    const a = x - AT[0], b = y - AT[1]; let v = Math.atan2(b, a) * 57.29578; v = Math.min(Math.max(((v < 0 ? v + 360 : v) - 27) / 3, 1), RAYS.length - 3.001);
+    const i = Math.floor(v), t = v - i, o = RAYS[i - 1], p = RAYS[i], q = RAYS[i + 1], r = RAYS[i + 2], c = (q - o) / 2, e = o - 2.5 * p + 2 * q - 0.5 * r, g = 1.5 * (p - q) + (r - o) / 2;
+    const k = (((g * t + e) * t + c) * t + p) / 1000, l = ((3 * g * t + 2 * e) * t + c) * 0.01909859; return (root(a * a + b * b) * k - 1) / root(k * k + l * l);
+}
+/** One line of the fine square grid woven into the glass: 9.5 px apart, soft. */
+const thread = (v) => { const u = Math.abs(v / 9.5 - Math.floor(v / 9.5) - 0.5) * 9.5; return clamp(1.9 - u * 0.85) * 0.5; };
 function glass(shade) {
     const key = shade ? 1 : 0; if (glasses[key]) return glasses[key];
     const R = G.BACK.left, O = G.FORGED.outer, W = R.w, out = Buffer.alloc(W * R.h * 4);
     for (let y = 0; y < R.h; y++) {
-        const py = y + 0.5 + R.y, t = py - O[2], xo = O[0] - O[3] * O[4] + O[1] * t + O[3] * root(t * t + O[4] * O[4]), high = 1 - 0.36 * smooth(340, 570, py), wide = 36 + 40 * smooth(330, 480, py), top = clamp((330 - py) / 200);
+        // lightest at the top, and towards the bracket it goes into a wide soft shadow, wider at the head and the foot
+        const py = y + 0.5 + R.y, t = py - O[2], xo = O[0] - O[3] * O[4] + O[1] * t + O[3] * root(t * t + O[4] * O[4]), light = 0.84 + 0.16 * smooth(330, 150, py), dark = xo - 79 - 0.00065 * (py - 330) * (py - 330), across = thread(py), upper = smooth(420, 250, py);
         for (let x = 0; x < W; x++) {
             const px = x + 0.5 + R.x, o = (y * W + x) * 4; out[o + 3] = 255; if (px >= xo + 8) continue;
-            const d = wingEdge(px, py), m = wingEdge(G.HUB - (G.HUB - px) * G.NARROW, py), near = shade ? 0.10 * clamp((xo + 2 - px) / 10) + 0.90 * smooth(wide * 0.8, wide + 90, xo - px) : clamp((xo + 2 - px) / 10), run = 0.40 * clamp((640 - px) / 160) * near;      // all the way round, as faint everywhere
+            const d = wingEdge(px, py), m = wingEdge(G.HUB - (G.HUB - px) * G.NARROW, py), near = shade ? smooth(48, -52, px - dark) : clamp((xo + 2 - px) / 10);
+            const run = (0.36 + 0.22 * upper) * smooth(mix(532, 604, upper), mix(478, 535, upper), px);
             if (px < xo) {
-                // dark glass, the same up to its edge, a little darker at the foot, with a fine weave that is clearest at the top
-                if (d < 1.5) { const mesh = 0.10 * (px % 4 >= 3 || py % 4 >= 3 ? 1 : 0) * top; out[o] = byte(high * near * (1 - mesh * 2.5) * cov(d)); out[o + 1] = byte(run * cov(abs(d + 1.2) - 0.7)); }
-                if (m < 1.5) out[o + 2] = byte(run * cov(abs(m + 1.2) - 0.7));
+                // the grid is clearest along the edge and gone in the middle; the thin line round it fades before it meets the bracket
+                if (d < 1.5) { out[o] = byte(light * near * (1 - 0.19 * (across + thread(px)) * smooth(-105, -20, d)) * cov(d)); out[o + 1] = byte(run * cov(abs(d) - 0.7)); }
+                if (m < 1.5) out[o + 2] = byte(run * cov(abs(m) - 0.7));
             }
             // the map: all of the wing, up to its edge and to the bracket
-            if (py >= 103) out[o + 3] = byte(1 - cov(m + 2.6) * clamp((xo + 6 - px) / 16));
+            if (py >= 103) out[o + 3] = byte(1 - cov(m + 1.4) * clamp((xo + 6 - px) / 16));
         }
     }
     return (glasses[key] = out);
@@ -248,4 +262,4 @@ function scale() {
 }
 /** The large ones in pieces, each short. looks: the brackets' [edrive, tails]. */
 const steps = (shade, looks) => [() => glass(shade), scale].concat([].concat.apply([], looks.map((l) => [0, 1, 2, 3, 4, 5, 6, 7].map(() => () => body(l[0], l[1], 71)))));
-module.exports = { bands, WIRE, steps, bracket, body, glass, corner, scale, SHEEN };
+module.exports = { wingEdge, bands, WIRE, steps, bracket, body, glass, corner, scale, SHEEN };

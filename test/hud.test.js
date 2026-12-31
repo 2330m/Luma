@@ -46,7 +46,7 @@ module.exports = {
         r.st.set('hudOn', false); r.run(200); assert.strictEqual(r.hud(), undefined);
     },
     'the car says nothing, Luma is off, or BMW\'s display was asked for: it goes'() {
-        const r = rig({ hudOn: true }); r.run(3000); r.run(2500, true); assert.strictEqual(r.hud().shown, false); r.run(1500); assert.strictEqual(r.hud().shown, true);
+        const r = rig({ hudOn: true }); r.run(3000); r.run(2500, true); assert.strictEqual(r.hud().shown, true, 'a gap'); r.run(4000, true); assert.strictEqual(r.hud().shown, false); r.run(1500); assert.strictEqual(r.hud().shown, true);
         r.st.set('enabled', false); r.run(300); assert.strictEqual(r.hud(), undefined); r.st.set('enabled', true); r.run(3000); assert.strictEqual(r.hud().shown, true);
     },
     'another size or place is made anew; a display of another size is left alone'() {

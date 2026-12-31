@@ -38,6 +38,7 @@ module.exports = {
         // a saved 60 s timeout is not taken: the default 1 s applies
         assert.strictEqual(G.blocker(ok(now, { speedStaleMs: 60000, speedAt: now - 1500 }), now), 'nospeed');
         assert.strictEqual(G.blocker(ok(now, { speedStaleMs: 3000, speedAt: now - 1500 }), now), '');
+        const gap = (at, key) => G.blocker(ok(now, { dashMs: 60000, [key]: now - at }), now); assert.deepStrictEqual([gap(4900, 'speedAt'), gap(5100, 'speedAt'), gap(5400, 'rpmAt'), gap(5600, 'rpmAt')], ['', 'nospeed', '', 'norpm']);
     },
     'demo while parked ignores telemetry and the mode, never a safety guard'() {
         const now = 100000;
@@ -94,7 +95,7 @@ module.exports = {
         at(0); assert.strictEqual(at(999), false); assert.strictEqual(at(1), true);
         s.swap(t); assert.strictEqual(at(10, { link: 'connecting' }), false); assert.strictEqual(at(50), false); assert.strictEqual(at(299), false); assert.strictEqual(at(1), true, '300 ms');
         s.swap(t); at(10, { link: 'connecting' }); at(10, { speedAt: null }); at(10); assert.strictEqual(at(900), false, 'the speed was gone: the full hold'); assert.strictEqual(at(100), true);
-        s.swap(t); at(3100, { link: 'connecting' }); at(10); assert.strictEqual(at(900), false, 'it took too long: the full hold'); assert.strictEqual(at(100), true);
+        s.swap(t); at(3100, { link: 'connecting' }); at(10); assert.strictEqual(at(350), false, 'it took too long: the hold of a lost connection'); assert.strictEqual(at(100), true);
         at(10, { restore: true }); s.swap(t); at(10); assert.strictEqual(at(900), false, 'nothing showed before');
     },
     'BC button: two quick presses are two clicks, each one\'s echo on the BC page none'() {

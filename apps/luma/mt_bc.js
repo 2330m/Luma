@@ -17,6 +17,8 @@
 const C = require('./mt_config');
 const D = require('./mt_decode');
 
+const LONE_MS = 8000;
+
 class BcButton {
     constructor(opts) {
         this.maxPress = (opts && opts.maxPressMs) || C.TIMING.bcPressMaxMs;
@@ -29,7 +31,7 @@ class BcButton {
         this.clicks = 0;
         this.lastSource = null;
         this.stalkWorks = false;   // it has reported a click
-        this.lone = 0;
+        this.lone = 0; this.loneAt = 0;
     }
     _click(now, source) {
         const since = now - this.lastClick;
@@ -59,8 +61,8 @@ class BcButton {
         if (id === this.selBase) return false;
         this.selBase = id;
         // a stalk that works says every press by itself: the cluster's own page may change late, and would count the same press twice
-        // (three changes in a row without a word from the stalk: it has gone quiet, and the page counts again)
-        if (this.stalkWorks) { if (now - this.lastClick < 2500) return false; if (++this.lone < 3) return false; this.stalkWorks = false; }
+        // (three changes within LONE_MS of each other without a word from the stalk: it has gone quiet, and the page counts again. Further apart they are the cluster's own)
+        if (this.stalkWorks) { if (now - this.lastClick < 2500) return false; if (now - this.loneAt > LONE_MS || now < this.loneAt) this.lone = 0; this.loneAt = now; if (++this.lone < 3) return false; this.stalkWorks = false; }
         return this._click(now, 'selection');
     }
     available() { return this.stalkSeen || this.selSeen; }

@@ -1,5 +1,14 @@
 # Changelog
 
+## Luma 2.20.5, test bench (2026-12-31)
+
+- **BMW's cluster no longer comes back at every hiccup.** Speed or revs missing for longer than their limit are a dash for up to 4 seconds (never an old number), and only then does Luma leave; an engine that is off says so
+  once, and that is no reason to leave any more. The fade that runs out if Luma stands still holds 2.5 s instead of 0.9 s. One error alone hides nothing, three do. A Check Control message that BMW has just shown does not
+  take the cluster again within 10 minutes. **New ones still do**, and so does BMW when it needs the screen.
+- **System > Status > BMW took over** says why and when BMW's cluster last came back.
+- **Boomerang's widgets no longer swap by themselves.** A map that drops out keeps its wing ("waiting") for up to 2 minutes, and must be back for 3 s before it is drawn again; stray page changes in BMW's cluster no longer add up to a press of the BC button.
+- **Boomerang's wings** are drawn after photos of BMW's own, within a pixel or two: the outline, the shade of the glass, its fine square grid, the thin line round it and the wide shadow beside the bracket. Drawn ahead, as before.
+
 ## Luma 2.20.4, test bench (2026-12-30)
 
 - **Boost from the engine computer** (new, Settings > Car, off as delivered): for a car that sends none, as a 530e, which answers "no value" every time. It reads the pressure from the engine's unit, only while a gauge

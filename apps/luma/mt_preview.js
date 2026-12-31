@@ -97,6 +97,8 @@ function drawVista(cv, x0, y0, k, m) {
 }
 
 /** Boomerang: both brackets with their fill and needle, the widgets, the corners, every text. */
+/** Boomerang's wing, from above the bracket round to below it. */
+const WING_LINE = [[577, 108], [480, 113], [400, 122], [267, 158], [231, 181], [197, 205], [164, 231], [131, 263], [102, 304], [98, 352], [116, 397], [137, 438], [160, 475], [185, 513], [207, 541], [235, 565], [270, 577], [306, 579], [514, 579]];
 function drawBoomerang(cv, x0, y0, k, m) {
     const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, cfg = Ms.shownOf(m.get), F0 = Mg.FORGED, white = '#f4f7fb', dim = '#97a3b5';
     const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
@@ -106,10 +108,10 @@ function drawBoomerang(cv, x0, y0, k, m) {
     sides.forEach((X, i) => {
         const u = i ? U.brkR : U.brkL, v = u.u_val[0], revs = u.u_revs[0] > 0, from = (u.u_from || [0])[0], own = hex(u.u_fill), y = (t) => F0.foot - t * Mg.LEN, edge = (n, a, z, dx) => { const p = [], N = Math.max(2, Math.ceil((z - a) * 16)); for (let j = 0; j <= N; j++) { const h = y(a + (z - a) * j / N); p.push([Mg.forgedX(F0[n], h) + (dx || 0), h]); } return p; };
         const band = (a, z, c) => { const o = edge('spine', a, z, 12), q = edge('inner', a, z); for (let j = 0; j + 1 < Math.min(o.length, q.length); j++) cv.quad([o[j], q[j], q[j + 1], o[j + 1]].map((e) => P(X(e[0]), e[1])), c); };
-        const bg = i ? U.bgR : U.bgL, fl = i ? U.floorR : U.floorL, low = (c, f) => hex(c.map((q) => q * f)), glass = bg.u_map[0] >= 0; if (glass) shape(cv, [[577, 107], [389, 130], [300, 152], [206, 219], [140, 290], [121, 350], [132, 402], [214, 530], [250, 566], [292, 578], [514, 578], [470, 350]].map((q) => P(X(q[0]), q[1])), hex(bg.u_wing));
+        const bg = i ? U.bgR : U.bgL, fl = i ? U.floorR : U.floorL, low = (c, f) => hex(c.map((q) => q * f)), glass = bg.u_map[0] >= 0; if (glass) shape(cv, WING_LINE.concat([[470, 350]]).map((q) => P(X(q[0]), q[1])), hex(bg.u_wing));
         if (fl.u_on[0]) [[142, 26, 0.16], [92, 15, 0.38]].forEach((e) => { const a = P(642 - e[0], 0), b = P(642 + e[0], 0), y1 = P(0, 617 - e[1])[1], w = b[0] - a[0], h = 2 * e[1] * k; cv.roundRect(i ? P(X(642 + e[0]), 0)[0] : a[0], y1, w, h, h / 2, low(fl.u_glow, e[2])); });
         if (cfg.tails) { cv.quad([[690, 580], [731, 551], [762, 551], [706, 595]].map((q) => P(X(q[0]), q[1])), '#4b4c58'); cv.quad([[692, 88], [784, 70], [784, 70], [702, 97]].map((q) => P(X(q[0]), q[1])), '#8b8c99'); }
-        if (glass) line([[577, 107], [389, 130], [300, 152], [206, 219], [140, 290], [121, 350], [132, 402], [214, 530], [250, 566], [292, 578], [514, 578]], 2, '#4a515c', X); band(0, 1, '#14171c'); if (v > 0 || (from && v >= 0)) { if (Math.abs(v - from) > 0.004) band(Math.min(v, from), Math.max(v, from), own); const h = y(v); line([[Mg.forgedX(F0.spine, h) + 8, h], [Mg.forgedX(F0.inner, h), h]], 7, needle, X); }
+        if (glass) line(WING_LINE, 2, '#4a515c', X); band(0, 1, '#14171c'); if (v > 0 || (from && v >= 0)) { if (Math.abs(v - from) > 0.004) band(Math.min(v, from), Math.max(v, from), own); const h = y(v); line([[Mg.forgedX(F0.spine, h) + 8, h], [Mg.forgedX(F0.inner, h), h]], 7, needle, X); }
         line(edge('outer', 0, 1), 2, '#8b95a3', X); line(edge('inner', 0, 1), 2, '#c9d1dc', X); line(edge('spine', 0, 1), 5, '#c9d1dc', X); if (cfg.foot && !from) line(edge('spine', 0, 0.09, 10), 7, '#ff3b30', X);
         if (revs) { const S = Mg.REV, RED = Rl.of(m.get).red; line(edge('spine', (RED - Rl.WARN) / S.max, RED / S.max, 10), 7, '#ffc21a', X); line(edge('spine', RED / S.max, 1, 10), 7, '#d8322a', X); }
         for (let j = 0; j <= Mg.STEPS; j++) { const h = y(j / Mg.STEPS), x = Mg.forgedX(F0.spine, h); line([[x, h], [x + (j % 2 ? 22 : 32), h]], 3, '#ffffff', X); }

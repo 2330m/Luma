@@ -55,6 +55,7 @@ const TIMING = {
     speedStaleMinMs: 500, speedStaleMaxMs: 3000,
     rpmStaleMs: 1500,
     blinkMs: 500,            // speed or rpm marked invalid for less than this: the last one stays, instead of a flash of BMW's display
+    dashMs: 4000,            // speed or rpm missing for longer than its limit: a dash in its place this long, never an old number; only then BMW's display
     engineOffMs: 10000,      // rpm 0 (driving on electricity) is not sent again and again: it may be this old while speed comes
     leaveMs: 1000,           // at a change of design the old one stays at most this long, until the new one is there
     quickHoldMs: 400, quickWithinMs: 2500,   // back this soon after such a gap: a shorter wait
@@ -63,6 +64,7 @@ const TIMING = {
     pollBackoffMs: 600,
     ccHoldMs: 7000, ccLongMs: 15000,       // a new Check Control message: Luma gives way this long (the longer one if it is chosen)
     ccLeastMs: 4000, ccGoneMs: 500,        // ... or until it has gone again, but at least this long
+    ccAgainMs: 600000,       // the same message once more within this: BMW has just shown it, no reason to give way again
     ccWaitMs: 10000,         // at start, wait at most this long for the Check Control list
     ccReadMs: 1500,          // ... or this long after its interface subscribed (an empty list may never come)
     heldShortMs: 2500, heldBackoffMs: 10000, heldAgainMs: 20000,    // BMW took the panel: ask again after this; after the longer time if it took it twice within so long
@@ -72,12 +74,12 @@ const TIMING = {
     lateMs: 400,             // Luma itself was held up this long: what the car said meanwhile is still on its way
     refusedMs: 1500,         // a layer refused: a new connection after this long, then three times as long, a minute at most
     rpmTextMs: 100, valueTextMs: 250,      // a number that runs is written again at most this often (speed and gear at once; bars and needles as they come): every write goes before the map's pictures
-    watchdogArmMs: 300, watchdogHoldMs: 900, watchdogFadeMs: 40,
+    watchdogArmMs: 300, watchdogHoldMs: 2500, watchdogFadeMs: 40,
     textArmMs: 1500, textHoldMs: 2500, restArmMs: 7000, restHoldMs: 9000, bareMs: 400,     // bareMs: lettering with a new colour goes this long without a fade
     mapKeepMs: 12000,        // the phone's map goes on being drawn this long after its page was left: back at once   // text layers (their u_color) fade too, re-armed less often
     prepareMs: 8000, prepareStepMs: 500, prepareMostMs: 150,     // the other designs' still art, drawn ahead while the car stands
     killPollMs: 1000,
-    errorWindowMs: 10000, errorLimit: 5, errorHoldMs: 2000,
+    errorWindowMs: 10000, errorLimit: 5, errorHoldMs: 2000, errorHide: 3,
     bcPressMaxMs: 1200,      // a longer press is BMW's trip reset: not a BC click
     bcBounceMs: 120,         // two releases of the stalk's button closer than this are one press
     bcDebounceMs: 800,       // the stalk and the BC page id report the same click: once within this

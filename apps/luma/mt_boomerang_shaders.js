@@ -9,8 +9,8 @@ const { ARROW } = require('./mt_apex_shaders');
 const { SHEEN, WIRE } = require('./mt_boomerang_art');
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')';
-/** How far a point is outside of a wing's edge. */
-const EDGE = `float wingEdge(vec2 p) { float x = p.x; return smax(smax((134.3 - 0.109 * (x - 350.0) - p.y) * 0.9941, (205.3 - x) * 0.6347 + (222.0 - p.y) * 0.7728, 66.7), smax((148.3 - x) * 0.9161 + (p.y - 474.0) * 0.4009, p.y - 582.8, 50.2), 105.4); }\n`;
+/** Roughly how far a point is outside of a wing's edge (within some 3 px; the exact outline is in mt_boomerang_art.js). */
+const EDGE = `float wingEdge(vec2 p) { return smax(smax(smax(156.4 - 0.0889 * p.x - 0.9960 * p.y, 256.7 - 0.5885 * p.x - 0.8085 * p.y, 89.7), 280.5 - 0.6817 * p.x - 0.7316 * p.y, 40.2), smax(0.5257 * p.y - 0.8507 * p.x - 112.7, p.y - 0.0033 * p.x - 578.1, 60.6), 96.6); }\n`;
 const RED = rgb('#ee2a2c'), TICK = rgb('#d6d3ce');
 
 const BOX = 'float box(vec2 q, vec2 h, float r) { vec2 a = abs(q) - h + r; return length(max(a, vec2(0.0))) + min(max(a.x, a.y), 0.0) - r; }\n';
@@ -305,7 +305,7 @@ function shade() {
 uniform sampler2D u_cover;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(960.0 - abs(p.x - 960.0), p.y);
-    float d = wingEdge(q), a = cov(d + 2.0) * clamp((q.x - 118.0) / 90.0, 0.0, 1.0) * clamp((590.0 - q.x) / 260.0, 0.0, 1.0) * clamp((576.0 - p.y) / 110.0, 0.0, 1.0) * clamp((p.y - 100.0) / 70.0, 0.0, 1.0);
+    float d = wingEdge(q), a = clamp(-d / 5.0 - 0.6, 0.0, 1.0) * clamp((q.x - 104.0) / 90.0, 0.0, 1.0) * clamp((590.0 - q.x) / 260.0, 0.0, 1.0) * clamp((576.0 - p.y) / 110.0, 0.0, 1.0) * clamp((p.y - 100.0) / 70.0, 0.0, 1.0);
     vec3 c = texture2D(u_cover, v_uv).rgb;
     gl_FragColor = vec4(mix(vec3(dot(c, vec3(0.30, 0.59, 0.11))), c, 0.80) * 0.46 * u_bright, 0.72 * a * (2.0 - a) * u_alive);
 }
