@@ -122,6 +122,7 @@ function build(input) {
 const SHADERS = Object.assign({}, MwS, FoS, Ce.SHADERS, SH), unitOf = (get) => (speedOf(get) === G.SCALE.mph ? 'mph' : 'kmh'), storeOf = (get) => (get && get('_petrol') === true ? 'tank' : 'battery'), FoArt = (k) => (get) => Fo.art[k](Ps.asFocus(get)), FoKey = (k) => (get) => Fo.artKeys[k](Ps.asFocus(get)), once = () => 'once';
 const artKeys = { glass: once, left: unitOf, right: once, store: storeOf, way: once, small: once, gsheet: once, trip: once, tpms: FoKey('tpms'), rows: FoKey('rows'), tires: FoKey('tires') };
 module.exports = {
+    SPIN: ['song'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'id8drive', SETTINGS, EFFECTS, TEXTS, TEXT, CENTER, gearOf, said, stored, unitsOf: Ps.unitsOf, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, l: light() }; },
     shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SHADERS[e.shader](); }); return o; },

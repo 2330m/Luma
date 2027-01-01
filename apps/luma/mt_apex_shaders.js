@@ -4,6 +4,7 @@
  * (docs/RESEARCH.md): one texture read a pixel, no loops, alpha times u_alive (the watchdog). Everything that stands still and is
  * lettering or a tick is in an R8 sheet (mt_apex.js); the shaders colour it and add what moves.
  */
+const Vn = require('./mt_vinyl');
 const G = require('./mt_apex_geom');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 
@@ -179,7 +180,7 @@ uniform vec3 u_volt;     // the battery's line
 uniform vec4 u_pill;     // map: the width of the turn's and the arrival's ground; the turn's arrow (cosine, sine), 0 0 none
 uniform vec4 u_ca;       // song: the cover's colours
 uniform vec4 u_cb;
-uniform vec2 u_song;     // how far it is (below 0 not known), 1: there is a cover
+${Vn.GLSL}uniform vec2 u_song;     // how far it is (below 0 not known), 1: there is a cover
 uniform sampler2D u_cover;
 vec4 node(vec4 acc, float d, vec3 c, float on) {
     acc = over(acc, ${rgb('#0f172a')}, mix(0.45, 0.92, on) * cov(d));
@@ -208,12 +209,7 @@ void main() {
             acc = over(acc, vec3(0.0), 0.45 * (1.0 - smoothstep(-6.0, 18.0, k)));
             if (k < 1.0) {
                 vec3 pic = texture2D(u_cover, (p - ${v2(V.x, V.y)}) * ${f(1 / V.size)}).rgb;
-                if (u_song.y < 0.5) {                                // no cover: a tile with a note
-                    float t = (q.x + q.y) / ${f(V.size * 2)} + 0.5;
-                    pic = t < 0.55 ? mix(u_accent, u_accent * 0.55, t / 0.55) : mix(u_accent * 0.55, ${rgb('#1e293b')}, (t - 0.55) / 0.45);
-                    float note = min(min(length((q - vec2(-13.0, 19.0)) * vec2(1.0, 1.25)) - 9.0, length((q - vec2(17.0, 13.0)) * vec2(1.0, 1.25)) - 9.0), min(max(abs(q.x + 5.5) - 1.6, abs(q.y) - 19.0), max(abs(q.x - 24.5) - 1.6, abs(q.y + 6.0) - 19.0)));
-                    pic = mix(pic, vec3(1.0), cov(min(note, max(abs(q.x - 9.5) - 16.6, abs(q.y + 20.0 + (q.x - 9.5) * 0.19) - 4.0))));
-                }
+                if (u_song.y < 0.5) pic = vinyl_(q, ${f(V.size)}, u_accent, u_accent * 0.38 + 0.03);      // no cover: the record
                 acc = over(acc, pic, cov(k));
             }
             acc = over(acc, vec3(1.0), 0.30 * cov(abs(k + 0.5) - 0.5));

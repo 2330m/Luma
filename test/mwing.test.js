@@ -60,7 +60,7 @@ module.exports = {
             [['SPORT', 'HYBRID'], ['SPORT', 'ELECTRIC'], ['SPORT', 'CHARGING'], ['SPORT', 'ENGINE'], ['SPORT'], ['SPORT'], ['ELECTRIC'], ['HYBRID']]);
     },
     'view: every uniform is in its shader and the other way round; every text fits its layer, clear of the dash\'s edge; within the renderer\'s limits'() {
-        const src = W.shaders(), own = ['u_rect', 'u_alive', 'u_bright'];
+        const src = W.shaders(), own = ['u_rect', 'u_alive', 'u_bright', 'u_spin'];
         S.CENTERS.forEach((page) => Object.keys(Gs.MODES).concat(null).forEach((modeName) => [{}, { clock24: false }, { redline: 4500 }].forEach((set) => [[270, 7990, 160, 45, -100], [0, 0, -30, 10, 60], [160, 6200, 100, 20, 50]].forEach((n) => [{ value: 100, us: true }, { value: 130, us: false }].forEach((limit) => {
             const v = build({ speed: n[0], oil: n[2], outside: n[3] * (n[0] ? 1 : -1), evPower: n[4], rangeKm: 1600, fuelL: 46, modeName }, { rpm: n[1], limit }, set, { page, demo: true, clock: { h: 22, m: 58 } });
             W.EFFECTS.forEach((e) => { const names = (src[e.shader].match(/^uniform (?!sampler)\w+ (\w+)/gm) || []).map((u) => u.split(' ')[2]).filter((u) => own.indexOf(u) < 0); Object.keys(v.uniforms[e.name]).forEach((u) => assert.ok(own.indexOf(u) >= 0 || names.indexOf(u) >= 0, e.name + ': ' + u)); names.forEach((u) => assert.ok(v.uniforms[e.name][u], e.name + ' never gets ' + u)); });

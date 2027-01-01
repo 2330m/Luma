@@ -75,17 +75,19 @@ const LIVE_TEXTS = ['speed', 'gear', 'gearNo', 'rpm'];
 
 const NUMBER = /^[-–+]?\s?\d[\d.,]*(\s?[a-zA-Z%°]{1,4})?$/;      // '2,150', '8.4 psi', '–18 %'
 
+/** Every sheet of a design, once, as the first layer that has it says; `also`: further sheets of a layer, { uniform: sheet }. */
+function sheetsOf(t) { const seen = {}, out = []; t.EFFECTS.forEach((e) => [e.sheet].concat(Object.keys(e.also || {}).map((u) => e.also[u])).forEach((k) => { if (k && !seen[k]) { seen[k] = 1; out.push(k === e.sheet ? e : Object.assign({}, e, { sheet: k })); } })); return out; }
 /** What a design's pictures take in the service's memory, once. */
 function bytesOf(t) {
     let n = 0;
-    t.EFFECTS.forEach((e, i) => { if (e.sheet && !t.EFFECTS.slice(0, i).some((q) => q.sheet === e.sheet)) { const s = t.sheetSize(e); n += s.w * s.h * (e.rgba ? 4 : 1); } });
+    sheetsOf(t).forEach((e) => { const s = t.sheetSize(e); n += s.w * s.h * (e.rgba ? 4 : 1); });
     Object.keys(t.PICTURES || {}).forEach((k) => { n += t.PICTURES[k].w * t.PICTURES[k].h * 4; });
     Object.keys(t.FACES).forEach((k) => { n += t.FACES[k].w * t.FACES[k].h; });
     return n;
 }
 
 
-const T_SETTLE = 700, T_AGAIN = 10000;      // a map placed again: how long a word from the service may take; one refused: when it is asked for again
+const T_TEXT = 400, T_SETTLE = 700, T_AGAIN = 10000;      // a map placed again: how long a word from the service may take; one refused: when it is asked for again
 
 class ClusterOut extends EventEmitter {
     constructor(o) {
@@ -107,6 +109,7 @@ class ClusterOut extends EventEmitter {
         this.layerError = '';
         this.effectErrors = {};  // effect layer name -> the service's reason, while it is in error
         this.refusal = '';       // an op the service refused for an effect layer, an asset or a font (until reconnect)
+        this.turnedDown = {};    // text layers the service had no room for: name -> { at, wait }
         this.errors = [];
         this.features = {};
         this.budget = null;
@@ -205,6 +208,7 @@ class ClusterOut extends EventEmitter {
             const name = this.names[ref] || '';
             if (op === 'host') { this.hosted = null; this.mapLive = this.mapHeld = false; this.hostRefused = this.now(); this.hostSaid = 'refused: ' + (reason || ''); }   // no slot: Tires / This Trip stays
             this._err(op + (name ? ' ' + name : ''), reason);
+            if (op === 'layer' && this.theme.TEXTS.some((t) => t.name === name) && this.refs[name] === ref) { const q = this.turnedDown[name] || (this.turnedDown[name] = { wait: T_TEXT }); q.at = this.now(); }
             if (/not supported on this car/.test(reason || '')) this.link = 'unsupported';
             // an effect layer, its sheet or a font the service would not make: the theme would be incomplete
             if ((op === 'layer' || op === 'bind' || op === 'asset' || op === 'uniform' || op === 'font') && name && !this.minor[name]) {
@@ -271,8 +275,7 @@ class ClusterOut extends EventEmitter {
         this.fontRef = {};
         Object.keys(theme.FACES).forEach((k) => { faces[k] = atlas(theme.FACES[k]); this.fontRef[k] = faces[k].font; });
         // sheets (filled by sheets())
-        theme.EFFECTS.forEach((e) => {
-            if (!e.sheet || this.refs['sheet:' + e.sheet]) return;      // layers may share one
+        sheetsOf(theme).forEach((e) => {
             const size = theme.sheetSize(e);
             add('sheet:' + e.sheet, cr.asset({ target, format: e.rgba ? 'rgba8' : 'r8', w: size.w, h: size.h, sampling: e.rgba || e.exact ? 'nearest' : 'bilinear' }));
         });
@@ -293,16 +296,32 @@ class ClusterOut extends EventEmitter {
             cr.uniform(ref, 'u_alive', [1]);
             cr.uniform(ref, 'u_bright', [1]);
             if (e.sheet) cr.bind(ref, 'u_sheet', this.refs['sheet:' + e.sheet]);
+            Object.keys(e.also || {}).forEach((u) => cr.bind(ref, u, this.refs['sheet:' + e.also[u]]));
             if (e.atlas) cr.bind(ref, 'u_atlas', faces[e.atlas].asset);
             Object.keys(e.pictures || {}).forEach((u) => cr.bind(ref, u, this.refs['picture:' + e.pictures[u]]));
             if (this.alive) cr.link(ref, 'u_alive', this.alive);
         });
-        theme.TEXTS.forEach((t) => {
-            const r = t.rect;
-            const ref = add(t.name, cr.text({ target, klass: 'content', z: t.z || 30, x: r.x, y: r.y, w: r.w, h: r.h, visible: false,
-                font: this.fontRef[t.face], max: t.max, align: t.align, spacing: t.spacing, size: Math.round(t.psize * 100) / 100, color: [1, 1, 1, 1], text: '' }));
-            if (!ref) this._err('text ' + t.name, 'the client refused the text layer');
+        theme.TEXTS.forEach((t) => this._text(t));
+    }
+
+    _text(t) {
+        const r = t.rect, ref = this.cr.text({ target: this.place, klass: 'content', z: t.z || 30, x: r.x, y: r.y, w: r.w, h: r.h, visible: false,
+            font: this.fontRef[t.face], max: t.max, align: t.align, spacing: t.spacing, size: Math.round(t.psize * 100) / 100, color: [1, 1, 1, 1], text: '' });
+        this.refs[t.name] = ref; this.names[ref] = t.name;
+        if (!ref) this._err('text ' + t.name, 'the client refused the text layer');
+    }
+    /**
+     * A text layer the service had no room for is made again a moment later. While one design takes over from another both have layers, and other apps have theirs (96 in all): the last
+     * ones named were refused, and their words stayed away for good (iD8 Sport's setup in a 530e, January 2027).
+     */
+    _again(now) {
+        const names = Object.keys(this.turnedDown); if (!names.length || this.retired) return;
+        const T = this.theme.TEXTS.filter((t) => { const q = this.turnedDown[t.name]; return q && q.at !== null && (now - q.at >= q.wait || now < q.at); }); if (!T.length) return;
+        T.forEach((t) => {
+            const q = this.turnedDown[t.name]; q.at = null; q.wait = Math.min(q.wait * 2, 8000); this.cr.drop(this.refs[t.name]);
+            delete this.names[this.refs[t.name]]; delete this.sent[t.name]; delete this.sent['vis:' + t.name]; delete this.textAnims[t.name]; delete this.bare[t.name]; this._text(t);
         });
+        this.held = true; this._visibility();
     }
 
     /** Whether sheets() has something to draw. */
@@ -346,6 +365,7 @@ class ClusterOut extends EventEmitter {
 
     /** Sends what changed in view (mt_ring.build(); never changed after it is handed over). Returns the number of messages sent. */
     apply(view) {
+        if (this.cr) this._again(this.now());
         if (!this.cr || this.retired || (view === this.lastView && !this.held)) return 0;
         // the renderer has not taken what was sent before: this picture waits, and the next one that goes is the newest, not the oldest
         if (this.shown && this.cr.sock && this.cr.sock.bufferSize > 32768) return 0;
@@ -490,6 +510,12 @@ class ClusterOut extends EventEmitter {
     glide(layer, name, keys) {
         const ref = this.refs[layer], key = layer + ':' + name; if (!this.cr || this.retired || !ref || !this.shown || (this.cr.sock && this.cr.sock.bufferSize > 32768)) return false;
         const anim = this.cr.animate(ref, { property: 'uniform', name, anim: this.glides[key] || undefined, keys }); if (anim) this.glides[key] = anim; return !!anim;
+    }
+
+    /** The record in a cover's place (mt_vinyl.js): its angle, on those of the theme's layers that are to be seen. */
+    spin(angle) {
+        if (!this.cr || this.retired || !this.shown || !this.theme.SPIN || (this.cr.sock && this.cr.sock.bufferSize > 32768)) return 0;
+        const L = this.theme.SPIN.filter((n) => this.refs[n] && this.hidden.indexOf(n) < 0), a = Math.round(angle * 1000) / 1000; L.forEach((n) => this.cr.uniform(this.refs[n], 'u_spin', [a])); return L.length;
     }
 
     setPreload(on) {

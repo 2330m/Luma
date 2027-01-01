@@ -8,6 +8,7 @@
  * Common to all: u_r = the layer's rectangle in panel pixels, u_a = how visible its group is. The result is
  * premultiplied (blend "premultiplied"). Positions are measured from the layer's own corner, so that they stay small. */
 
+const Vn = require('./mt_vinyl');
 const make = (name, body) => '#version 100\n// ' + name + '\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
   'varying vec2 v_uv;\nuniform vec4 u_r;\nuniform float u_a;\n' + body;
 
@@ -227,12 +228,12 @@ const DARK = make('dark', OVER + SPAN + 'uniform vec4 u_col;\nuniform vec3 u_c;\
 const PLATE = make('plate', ROUND + 'uniform vec3 u_c;\nvoid main() { float a = clamp(inside(v_uv * u_r.zw - u_r.zw * 0.5, u_r.zw * 0.5, 5.0) + 0.5, 0.0, 1.0) * u_a; gl_FragColor = vec4(u_c * a, a); }\n');
 
 /* a cover: rounded corners, a hairline around it; dimmed with two bars while the music is paused */
-const COVER = make('cover', OVER + ROUND + SPAN + 'uniform sampler2D u_tex;\nuniform vec4 u_cell;\nuniform vec2 u_px;\nuniform float u_rad, u_pause;\n' +
+const COVER = make('cover', OVER + ROUND + SPAN + Vn.GLSL + 'uniform float u_disc;\nuniform vec3 u_label;\nuniform sampler2D u_tex;\nuniform vec4 u_cell;\nuniform vec2 u_px;\nuniform float u_rad, u_pause;\n' +
   'void main() {\n' +
   '  vec2 p = v_uv * u_r.zw;\n' +
   '  float d = inside(p - u_r.zw * 0.5, u_r.zw * 0.5, u_rad), q = u_r.z / 44.0;\n' +
   '  vec4 o = vec4(0.0);\n' +
-  '  over(o, texture2D(u_tex, (u_cell.xy + p) * u_px).rgb, clamp(d + 0.5, 0.0, 1.0));\n' +
+  '  over(o, u_disc > 0.5 ? vinyl_(p - u_r.zw * 0.5, u_r.z, u_label, u_label * 0.36 + 0.03) : texture2D(u_tex, (u_cell.xy + p) * u_px).rgb, clamp(d + 0.5, 0.0, 1.0));\n' +      // Luma: no cover, the record
   '  over(o, vec3(1.0), 0.14 * clamp(1.1 - abs(d - 0.6), 0.0, 1.0));\n' +
   '  o *= mix(1.0, 0.55, u_pause);\n' +
   '  over(o, vec3(1.0), u_pause * span(p.y, 13.0 * q, 31.0 * q) * (span(p.x, 15.0 * q, 20.0 * q) + span(p.x, 24.0 * q, 29.0 * q)));\n' +

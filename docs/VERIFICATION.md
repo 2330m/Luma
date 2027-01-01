@@ -70,6 +70,7 @@ You need cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer. Photograph t
    the fade at the foot, nothing that matters under the wings. In a 530e at a stop: READY, which goes as the car moves. Light and hard braking: the needle runs through the zero
    without a jump. A right turn moves the G meter's dot right; if not, *iD7 Track: G meter mirrored*.
    **iD8 Drive** (choose it for a mode): the same, and the speed limit sign as BMW reads it, gone where there is no limit. Trip data beside BMW's own trip page. **First install of 2.25.0:** every
+   **iD7 M-Sport** (choose it for a mode): AUTO H, (P) and the gear letter whole; the street and the driving mode clean in their opening; your place on the phone's map not behind the speed or a widget; fuel and oil not cut off by the dash; the ePower needle even through zero; which way the G meter's dot goes. **All designs:** boost with *Boost from the engine computer* on and the engine running; iD8 Sport's setup with its words after a change from iD8 Road View; the record turns evenly and stands when the music is paused.
    setting has its right text and choices; equal texts are stored once since then.
    **Hybrid or petrol** on Automatic: *Settings > Car* must say *Shown as a plug-in hybrid* a few seconds after the start in a 530e.
 9. **Warnings.** In every design: open a door (BMW's warning must show), unbuckle the belt (the telltale must show).

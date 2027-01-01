@@ -1,8 +1,8 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for BMW iDrive 7 with nine designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. iD7 Track, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. iD8 Road View: the speed on a blue gauge at the left and the revs on a red one at the right, bent like the edge of a wing, and between them a widget of your choice or the phone's map. iD8 Sport: four bars, a widget or the phone's map on a wing of glass, the gear very large over the speed, the revs on a leaning red bar. iD8 Focus: speed and gear on two wings of dark glass with a warm light in them, the song, the phone's map or a widget between them. iD8 Drive: two open wings of bronze and silver, speed and gear large outside of them, the song, the phone's map or a widget between them. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.27.0",
+  "description": "A digital cluster for BMW iDrive 7 with ten designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. iD7 Track, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. iD8 Road View: the speed on a blue gauge at the left and the revs on a red one at the right, bent like the edge of a wing, and between them a widget of your choice or the phone's map. iD8 Sport: four bars, a widget or the phone's map on a wing of glass, the gear very large over the speed, the revs on a leaning red bar. iD8 Focus: speed and gear on two wings of dark glass with a warm light in them, the song, the phone's map or a widget between them. iD8 Drive: two open wings of bronze and silver, speed and gear large outside of them, the song, the phone's map or a widget between them. iD7 M-Sport: two thin white arcs on black with red needles, fuel and oil outside of them, the song, the phone's map or a widget in the middle. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "version": "2.28.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -10,7 +10,7 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit neun Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. iD7 Track, das schlichte: zwei Klammern, die sich mit der Drehzahl füllen, Gang und Geschwindigkeit dazwischen, je Seite eine Anzeige Ihrer Wahl und in jeder unteren Ecke ein Instrument. iD8 Road View: das Tempo links auf einer blauen, die Drehzahl rechts auf einer roten Anzeige, geformt wie die Kante eines Flügels, dazwischen eine Anzeige Ihrer Wahl oder die Karte des Telefons. iD8 Sport: vier Balken, eine Anzeige Ihrer Wahl oder die Karte des Telefons auf einem Flügel aus Glas, der Gang sehr groß über dem Tempo, die Drehzahl auf einem schrägen roten Balken. iD8 Focus: Tempo und Gang auf zwei Flügeln aus dunklem Glas mit warmem Licht, dazwischen der Titel, die Karte des Telefons oder eine Anzeige. iD8 Drive: zwei offene Schwingen in Bronze und Silber, Tempo und Gang groß außerhalb, dazwischen der Titel, die Karte des Telefons oder eine Anzeige. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit zehn Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. iD7 Track, das schlichte: zwei Klammern, die sich mit der Drehzahl füllen, Gang und Geschwindigkeit dazwischen, je Seite eine Anzeige Ihrer Wahl und in jeder unteren Ecke ein Instrument. iD8 Road View: das Tempo links auf einer blauen, die Drehzahl rechts auf einer roten Anzeige, geformt wie die Kante eines Flügels, dazwischen eine Anzeige Ihrer Wahl oder die Karte des Telefons. iD8 Sport: vier Balken, eine Anzeige Ihrer Wahl oder die Karte des Telefons auf einem Flügel aus Glas, der Gang sehr groß über dem Tempo, die Drehzahl auf einem schrägen roten Balken. iD8 Focus: Tempo und Gang auf zwei Flügeln aus dunklem Glas mit warmem Licht, dazwischen der Titel, die Karte des Telefons oder eine Anzeige. iD8 Drive: zwei offene Schwingen in Bronze und Silber, Tempo und Gang groß außerhalb, dazwischen der Titel, die Karte des Telefons oder eine Anzeige. iD7 M-Sport: zwei schmale weiße Bögen auf Schwarz mit roten Nadeln, außen Tank und Öl, in der Mitte der Titel, die Karte des Telefons oder eine Anzeige. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
     }
   },
   "signals": {
@@ -261,6 +261,10 @@
           "iD8 Drive"
         ],
         [
+          "msport",
+          "iD7 M-Sport"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -315,6 +319,10 @@
           "iD8 Drive"
         ],
         [
+          "msport",
+          "iD7 M-Sport"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -361,6 +369,10 @@
         [
           "id8drive",
           "iD8 Drive"
+        ],
+        [
+          "msport",
+          "iD7 M-Sport"
         ],
         [
           "meridian",
@@ -411,6 +423,10 @@
           "iD8 Drive"
         ],
         [
+          "msport",
+          "iD7 M-Sport"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -457,6 +473,10 @@
         [
           "id8drive",
           "iD8 Drive"
+        ],
+        [
+          "msport",
+          "iD7 M-Sport"
         ],
         [
           "meridian",
@@ -507,6 +527,10 @@
           "iD8 Drive"
         ],
         [
+          "msport",
+          "iD7 M-Sport"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -553,6 +577,10 @@
         [
           "id8drive",
           "iD8 Drive"
+        ],
+        [
+          "msport",
+          "iD7 M-Sport"
         ],
         [
           "meridian",
@@ -603,6 +631,10 @@
           "iD8 Drive"
         ],
         [
+          "msport",
+          "iD7 M-Sport"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -649,6 +681,10 @@
         [
           "id8drive",
           "iD8 Drive"
+        ],
+        [
+          "msport",
+          "iD7 M-Sport"
         ],
         [
           "meridian",
@@ -3314,6 +3350,214 @@
     {
       "key": "id8driveRow",
       "label": "iD8 Drive: battery, clock and range",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportCenter",
+      "label": "iD7 M-Sport: right widget",
+      "type": "choice",
+      "default": "gear",
+      "options": [
+        [
+          "gear",
+          "Gear"
+        ],
+        [
+          "media",
+          "Media"
+        ],
+        [
+          "trip",
+          "Trip data"
+        ],
+        [
+          "engine",
+          "Engine: coolant and boost"
+        ],
+        [
+          "sport",
+          "Sport: electric power and boost"
+        ],
+        [
+          "g",
+          "G meter"
+        ],
+        [
+          "tires",
+          "Tires"
+        ],
+        [
+          "setup",
+          "Setup"
+        ],
+        [
+          "clean",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "msportPure",
+      "label": "iD7 M-Sport: pure black, no blades",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "msportBadge",
+      "label": "iD7 M-Sport: badge",
+      "type": "choice",
+      "default": "m",
+      "options": [
+        [
+          "m",
+          "M"
+        ],
+        [
+          "name",
+          "530e"
+        ],
+        [
+          "none",
+          "None"
+        ]
+      ]
+    },
+    {
+      "key": "msportRight",
+      "label": "iD7 M-Sport: right scale",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "ePower, revs with the engine"
+        ],
+        [
+          "edrive",
+          "ePower"
+        ],
+        [
+          "revs",
+          "Revs"
+        ]
+      ]
+    },
+    {
+      "key": "msportUnits",
+      "label": "iD7 M-Sport: units",
+      "type": "choice",
+      "default": "set",
+      "options": [
+        [
+          "set",
+          "As under Units and clock"
+        ],
+        [
+          "us",
+          "US: mph, °F, psi"
+        ],
+        [
+          "metric",
+          "Metric: km/h, °C, bar"
+        ]
+      ]
+    },
+    {
+      "key": "msportTurn",
+      "label": "iD7 M-Sport: turn card",
+      "type": "choice",
+      "default": "near",
+      "options": [
+        [
+          "near",
+          "Near a turn"
+        ],
+        [
+          "map",
+          "The whole way"
+        ],
+        [
+          "off",
+          "Never"
+        ]
+      ]
+    },
+    {
+      "key": "msportOnMap",
+      "label": "iD7 M-Sport: phone map in the middle",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportOnMedia",
+      "label": "iD7 M-Sport: use Media",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportOnEngine",
+      "label": "iD7 M-Sport: use Engine",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportOnSport",
+      "label": "iD7 M-Sport: use Sport",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportOnTrip",
+      "label": "iD7 M-Sport: use Trip data",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportOnG",
+      "label": "iD7 M-Sport: use G meter",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportOnTires",
+      "label": "iD7 M-Sport: use Tires",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportOnSetup",
+      "label": "iD7 M-Sport: use Setup",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportOnClean",
+      "label": "iD7 M-Sport: use Nothing",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportLimit",
+      "label": "iD7 M-Sport: speed limit",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportBoth",
+      "label": "iD7 M-Sport: both mph and km/h",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportStreet",
+      "label": "iD7 M-Sport: BMW's street and mode",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "msportRow",
+      "label": "iD7 M-Sport: range, clock and temperature",
       "type": "bool",
       "default": true
     },

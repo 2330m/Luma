@@ -2,14 +2,14 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with nine designs, Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus, iD8 Drive and Horizon, chosen per driving mode.</b><br>
+<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with ten designs, Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus, iD8 Drive, iD7 M-Sport and Horizon, chosen per driving mode.</b><br>
 An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a US 530e. Built on <a href="https://github.com/markwwd/BMW-Apps">M Track</a> by markwwd and <a href="https://github.com/Drake1804/meridian-cluster">Meridian</a> by Drake1804.</p>
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
 > **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.11.0 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
-## Nine designs
+## Ten designs
 
 Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
 
@@ -21,6 +21,7 @@ Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on th
 - **iD8 Sport**, a very large gear, the revs on a leaning red bar, four bars, a widget or the phone's map at the left. For any mode; by default none.
 - **iD8 Focus**, speed and gear on two wings of dark glass with a warm light, the song, the phone's map or a widget between them. For any mode; by default none.
 - **iD8 Drive**, two open wings, speed and gear outside of them, what iD8 Focus has in between. For any mode; by default none.
+- **iD7 M-Sport**, two thin white arcs with red needles, the phone's map between them, a widget in the right one. For any mode; by default none.
 - **Horizon**, the phone's map across the screen. Default in COMFORT, SPORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
 ## Ring
@@ -221,6 +222,31 @@ In a plug-in hybrid the right scale is **ePower** while the engine stands, with 
 | **Teal** | **Metric units** |
 | ![Teal](screenshots/217-id8drive-color-relax.png) | ![Metric](screenshots/191-id8drive-metric.png) |
 
+## iD7 M-Sport
+
+![iD7 M-Sport](screenshots/254-msport-trip.png)
+
+Two thin white arcs on black, speed at the left, revs at the right, with fuel and oil temperature outside. Whenever a phone sends its map it lies between them, wide and low, fading into black. The BC button steps through what stands inside the right arc.
+The street and the driving mode at the foot are BMW's own, seen through an opening. The badge, the scale at the right, the units, the second speed and the speed limit are yours to choose; *Pure black* takes the two dark blades away.
+
+| The gear | Media |
+|---|---|
+| ![Gear](screenshots/250-msport.png) | ![Media](screenshots/253-msport-media.png) |
+| **Coolant and boost** | **Electric power and boost** |
+| ![Engine](screenshots/255-msport-engine.png) | ![Sport](screenshots/256-msport-sport.png) |
+| **G meter** | **Tires** |
+| ![G meter](screenshots/257-msport-g.png) | ![Tires](screenshots/258-msport-tires.png) |
+| **Setup** | **Driving on electricity** |
+| ![Setup](screenshots/259-msport-setup.png) | ![ePower](screenshots/260-msport-edrive.png) |
+| **The next turn** | **Pure black** |
+| ![Turn](screenshots/262-msport-turn.png) | ![Pure black](screenshots/265-msport-pure.png) |
+
+## A song without a cover
+
+![The record](screenshots/277-vinyl-msport.png)
+
+Every design that shows a song has a record where the phone sends no cover. It turns while the music plays and has the design's own color.
+
 ## Head-up display
 
 ![Luma on the head-up display](screenshots/112-hud-climb.png)
@@ -273,7 +299,7 @@ Horizon is based on [Meridian](https://github.com/Drake1804/meridian-cluster) by
 
 ## Plug-in hybrid or petrol
 
-*Hybrid or petrol* (*Settings > Car*) counts for all nine designs. **Automatic** shows the petrol variant until the car sends a
+*Hybrid or petrol* (*Settings > Car*) counts for all ten designs. **Automatic** shows the petrol variant until the car sends a
 battery charge, an electric range or electric power that is not zero, and the hybrid one from then on, also after the next start. Or choose one yourself.
 
 | | Plug-in hybrid | Petrol |
@@ -285,9 +311,10 @@ battery charge, an electric range or electric power that is not zero, and the hy
 | iD8 Sport | bars for electric power and battery; what drives | bars for oil and average mpg |
 | iD8 Focus | eDrive scale while the engine stands; battery at the foot | revs alone; coolant at the foot |
 | iD8 Drive | ePower scale while the engine stands; battery at the foot | revs alone; the tank in percent at the foot |
+| iD7 M-Sport | ePower scale while the engine stands; the sport widget | revs alone |
 | Horizon | battery and electric range in place of the mileage | the mileage |
 
-The gauges, cards and rows you chose stay saved: switch back and they are there again.
+With *Petrol* chosen the electric widgets and their settings are hidden. The gauges, cards and rows you chose stay saved: switch back and they are there again.
 
 | Ring, petrol | Horizon, plug-in hybrid |
 |---|---|
@@ -295,7 +322,7 @@ The gauges, cards and rows you chose stay saved: switch back and they are there 
 
 ## Driving modes
 
-Each mode chooses Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus, iD8 Drive, Horizon or BMW's cluster:
+Each mode chooses Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus, iD8 Drive, iD7 M-Sport, Horizon or BMW's cluster:
 
 | ECO PRO | COMFORT | SPORT | SPORT INDIVIDUAL | SPORT+ | ADAPTIVE |
 |---|---|---|---|---|---|

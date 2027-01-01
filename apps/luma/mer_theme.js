@@ -13,6 +13,7 @@
  *   theme.apply(view)    everything else (model.js), about ten times a second
  *   theme.cover(picture, radio)   the song's cover */
 const zlib = require('zlib');
+const Vn = require('./mt_vinyl');
 const { ClusterRender } = require('./mer_client');
 const { Letters } = require('./mer_letters');
 const { Glide, Fade, inOut, mono, clamp } = require('./mer_motion');
@@ -218,7 +219,7 @@ class Theme {
     this.backs = [0, 1].map(() => cr.asset({ target: 'panel', format: 'rgba8', w: behind.W, h: behind.H, sampling: 'bilinear' })); this.backs.forEach((ref) => cr.pixels(ref, null, Buffer.alloc(behind.W * behind.H * 4)));      // a layer waits until all its pictures are there
     this.back = { picture: null, made: null, on: false }; this.cover(null, false);
 
-    D('grow', [0]); D('live', [1]); D('over', [0]); D('rpm', [0]); D('lim', [13]); D('engine', of(COLORS.SILVER)); D('road', this.accent); D('pause', [0]); D('song', [-1]); D('near', [0]); D('mix', [0]); D('next', [0]);
+    D('grow', [0]); D('live', [1]); D('over', [0]); D('rpm', [0]); D('lim', [13]); D('engine', of(COLORS.SILVER)); D('road', this.accent); D('pause', [0]); D('spin', [0]); D('disc', [1]); D('label', this.accent); D('song', [-1]); D('near', [0]); D('mix', [0]); D('next', [0]);
     const g = (n, after, o) => this.group(n, after, o);
     g('back', 0); g('veil', 1375, { rest: 1 }); g('glass', 0); g('main', 1500); g('sign', 1500); g('range', 1500); g('fuel', 1500); g('cruise', 1500); g('oil', 1500); g('water', 1500); g('outside', 1500); g('mileage', 1500); g('flake', 1500); g('ready', 1500);
     g('foot', 1500); g('card', 1500); g('trip', 1500); g('scene', 1500); g('quiet', 1500); g('hint', 1500); g('turn', 1800, { slide: -14 }); g('lanes', 1800, { slide: -12 }); g('note', 1500); g('notice', 1500, { slide: 24 }); g('sum', 0); g('light', 0);
@@ -232,7 +233,7 @@ class Theme {
     // no map: what plays, large in the middle, and its cover behind it
     this.scene = E(G.scene, S.BACKDROP, MAP, { z: 3, binds: { u_one: this.backs[0], u_two: this.backs[1] }, links: { u_mix: 'mix', u_pause: 'pause' } });
     this.quiet = {
-      cover: E(G.quiet, S.COVER, [607, 168, 226, 226], { z: 5, cover: COVER.big, u: { u_rad: [10] }, links: { u_pause: 'pause' } }),
+      cover: E(G.quiet, S.COVER, [607, 168, 226, 226], { z: 5, cover: COVER.big, u: { u_rad: [10] }, links: { u_pause: 'pause', u_spin: 'spin', u_disc: 'disc', u_label: 'label' } }),
       phone: E(G.quiet, S.CALL, [634, 195, 172, 172], { z: 5, time: true, on: false, cell: 'phone84', u: { u_rad: [84], u_out: [84], u_ring: [0] } }),
       title: T(G.quiet, 't48', [873, 250, 460], C.ink, { z: 5 }), sub: T(G.quiet, 'a32', [873, 296, 460], C.dim, { z: 5 }),
       bar: E(G.quiet, S.BAR, [873, 338, 440, 4], { z: 5, u: { u_t: [1, 1, 1, 0.2], u_f: this.accent.concat(1) }, links: { u_fill: 'song' } }),
@@ -281,7 +282,7 @@ class Theme {
     };
     // the song on the foot line ...
     this.foot = {
-      cover: E(G.foot, S.COVER, [646, 650, 54, 54], { z: 14, cover: COVER.foot, u: { u_rad: [5] }, links: { u_pause: 'pause' } }),
+      cover: E(G.foot, S.COVER, [646, 650, 54, 54], { z: 14, cover: COVER.foot, u: { u_rad: [5] }, links: { u_pause: 'pause', u_spin: 'spin', u_disc: 'disc', u_label: 'label' } }),
       phone: E(G.foot, S.CALL, [640, 644, 66, 66], { z: 14, time: true, on: false, cell: 'phone25', u: { u_rad: [24.84], u_out: [27], u_ring: [0] } }),
       title: T(G.foot, 't29', [716, 673, 470], C.ink, { z: 14 }), sub: T(G.foot, 'a24', [716, 700, 470], C.dim, { z: 14 }),
       bar: E(G.foot, S.BAR, [646, 709, 528, 3], { z: 14, u: { u_t: [1, 1, 1, 0.2], u_f: this.accent.concat(1) }, links: { u_fill: 'song' } })
@@ -290,7 +291,7 @@ class Theme {
     const part = (l, to, s) => { l.to = to; l.small = s; return l; }, k = { cover: 54 / 104, phone: 0.6455, title: 29 / 35, sub: 24 / 27 };
     this.card = {
       glass: part(E(G.card, S.CARD, [595, 604, 632, 211], { z: 15, u: { u_c: this.accent, u_g: [45, 45, 484, 158], u_near: [-1] } }), [0, -95], null),
-      cover: part(E(G.foot, S.COVER, [646, 650, 104, 104], { z: 16, on: false, cover: COVER.card, px: 0, py: 0, sx: k.cover, sy: k.cover, u: { u_rad: [8] }, links: { u_pause: 'pause' } }), [58, -72], [k.cover, k.cover]),
+      cover: part(E(G.foot, S.COVER, [646, 650, 104, 104], { z: 16, on: false, cover: COVER.card, px: 0, py: 0, sx: k.cover, sy: k.cover, u: { u_rad: [8] }, links: { u_pause: 'pause', u_spin: 'spin', u_disc: 'disc', u_label: 'label' } }), [58, -72], [k.cover, k.cover]),
       phone: part(E(G.foot, S.CALL, [612, 616, 122, 122], { z: 16, on: false, time: true, cell: 'phone38', sx: k.phone, sy: k.phone, u: { u_rad: [38.48], u_out: [52], u_ring: [0] } }), [83, -47], [k.phone, k.phone]),
       title: part(T(G.foot, 't35', [716, 673, 330], C.ink, { z: 16, on: false, px: 0, py: 49, sx: k.title, sy: k.title }), [114, -59], [k.title, k.title]),
       sub: part(T(G.foot, 'a27', [716, 700, 330], C.dim, { z: 16, on: false, px: 0, py: 34, sx: k.sub, sy: k.sub }), [114, -51], [k.sub, k.sub]),
@@ -539,7 +540,7 @@ class Theme {
     if (!L.can('t29', title)) { title = L.can('t29', sub) ? sub : call ? 'Phone call' : s.radio ? 'Radio' : 'Music'; if (title === sub) sub = ''; }
     const fill = loud ? V.volume / 100 || -1 : bar ? clamp(s.at / s.len, 0, 1) : -1, began = loud !== this.loud; this.loud = loud;
     if (fill < 0 !== this.last.fill < 0 || Math.abs(fill - this.last.fill) * 528 >= 0.4) { this.turn('song', [fill], fill < 0 || this.last.fill < 0 || !this.V ? 0 : began ? 220 : loud ? 120 : 0, !began); this.last.fill = fill; }
-    this.turn('pause', [plays ? 0 : 1], this.V ? 150 : 0);
+    this.turn('pause', [plays ? 0 : 1], this.V ? 150 : 0); this.spins = plays && !this.back.picture;
     const ink = plays ? C.ink : C.soft, line = call ? C.green.concat(0.9) : [1, 1, 1, 0.2], copper = loud ? C.ink.concat(1) : this.accent.concat(plays ? 1 : 0.55);
     // while somebody turns the volume, it stands where the artist does, and the line under the song is its level
     const level = (font, set) => L.icon('speaker' + font + (V.volume === 0 ? 0 : V.volume > 33 ? 2 : 1)) + L.put(set, V.volume);
@@ -650,7 +651,7 @@ class Theme {
   /* the song's cover in its three sizes; a drawn tile for songs and stations without one, and nothing behind them */
   cover(picture, radio) {
     if (this.play && this.play.at) { this.kept = [picture, radio]; return; }                      // when the light has gone
-    this.back.picture = picture || null;
+    this.back.picture = picture || null; if (this.D && this.D.disc) this.turn('disc', [picture ? 0 : 1], 0);
     const out = Buffer.alloc(ART[0] * ART[1] * 4);
     Object.keys(COVER).forEach((k) => { const c = COVER[k], n = c[2], px = picture ? jpeg.scaleCrop(picture, n, n) : this.tile(radio ? 'radio' : 'note', n); for (let y = 0; y < n; y++) px.copy(out, ((c[1] + y) * ART[0] + c[0]) * 4, y * n * 4, (y + 1) * n * 4); });
     this.cr.pixels(this.art, null, out);
@@ -661,9 +662,16 @@ class Theme {
     return px;
   }
 
+  /* Luma: the record in a cover's place turns while the music plays; from one tick to the next the renderer moves it */
+  spin(now) {
+    const d = this.D.spin, was = this.spinAt; this.spinAt = now; if (!this.spins || !this.shown || was === undefined || now <= was || now - was > 1000) return;
+    if (d.b[0] > Vn.TURN) { d.a = [r4(d.a[0] - Vn.TURN)]; d.b = [r4(d.b[0] - Vn.TURN)]; }
+    this.turn('spin', [d.b[0] + (now - was) * Vn.PER_MS], now - was, true);
+  }
   /* finished fades and dials */
   tick(now) {
     if (this.waits()) this.warmUp(now);
+    this.spin(now);
     if (this.play && this.play.at && now >= this.play.end) this.dim();
     if (this.gearAt && now >= this.gearAt) this.gear(1);
     Object.keys(this.G).forEach((k) => { const g = this.G[k]; if (g.due && now >= g.due) this.reveal(g); });

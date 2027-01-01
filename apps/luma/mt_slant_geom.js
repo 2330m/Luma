@@ -17,7 +17,7 @@ const PANES = [
 /** Two bands across the first pane: x at its top, how broad; where they have gone. Thin lines in the glass. */
 const BANDS = { blue: [529, 84, 560], pink: [696, 81] }, HAIR = [[[640, 292], [796, 292]], [[640, 292], [778, 548]], [[866, 400], [740, 589]], [[1140, 154], [1282, 400]], [[478, 548], [452, 589]]];
 /** The four bars in the left pane. */
-const ROWS = { x: 252, top: 224, w: 444, h: 288, x0: 354, x1: 642, y: [256, 330, 405, 479], bar: 7, h1: 15, icon: 290, unit: 659, cap: 20 };
+const ROWS = { x: 252, top: 224, w: 444, h: 288, x0: 354, x1: 632, y: [256, 330, 405, 479], bar: 7, h1: 15, icon: 290, unit: 659, cap: 20 };
 /** Gear and speed. */
 const READ = { gear: 1028, gearY: 384, gearCap: 104, speed: 1071, speedY: 485, speedCap: 48, unit: 1081 };
 /** The revs: x of its left edge at a height, how broad it is, its scale. */

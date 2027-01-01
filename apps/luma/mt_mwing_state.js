@@ -6,6 +6,7 @@
  *   enabled(get)          the ones that are switched on; Peaks: the largest pull so far, for the G meter; setup(s): four rows of the drive (mt_boomerang_state.js)
  *   modeOf(s)             the words on the plate: the driving mode, and what drives the car if it has an electric motor
  */
+const Power = require('./mt_power');
 const Gs = require('./mt_shared');
 const Bs = require('./mt_boomerang_state');
 const { driveOf } = Bs;
@@ -22,7 +23,7 @@ function outline(r) {
     return r.map((v, k) => { let m = v; for (let a = 1; a < n / 2; a++) for (let b = 1; a + b < n / 2; b++) { const p = r[(k + n - a) % n], q = r[(k + b) % n]; if (p > 0 && q > 0) m = Math.max(m, 0.9 * p * q * Math.sin((a + b) * step) / (p * Math.sin(a * step) + q * Math.sin(b * step))); } return m; });
 }
 /** The ones the button steps through; the one chosen in the settings is always among them. */
-const enabled = (get) => CENTERS.filter((c) => c === 'clean' || c === get('mwingCenter') || get(SWITCH[c]) !== false);
+const enabled = (get) => Power.without(CENTERS.filter((c) => c === 'clean' || c === get('mwingCenter') || get(SWITCH[c]) !== false), get);
 /** The largest pull so far, in g: in 16 directions round the middle (from the right, clockwise as it is drawn), and along the two axes. */
 class Peaks {
     constructor() { this.reset(); }

@@ -29,6 +29,9 @@ const Gg = require('./mt_gallery_geom');
 const Gi = require('./mt_gallery');
 const Dg = require('./mt_id8drive_geom');
 const Di = require('./mt_id8drive');
+const Xg = require('./mt_msport_geom');
+const Xi = require('./mt_msport');
+const Xc = require('./mt_msport_cards');
 const Ti = require('./mt_tint');
 const Ce = require('./mt_center');
 /** A canvas that draws every warm colour in the chosen one; a warning keeps its own, and texts have theirs from the view. */
@@ -149,6 +152,40 @@ function drawId8Drive(cv, x0, y0, k, m) {
     if (U.sign.u_kind[0]) { const p = P(Wg.SIGN_RECT.x + 8, Wg.SIGN_RECT.y + 8); cv.roundRect(p[0], p[1], Wg.SIGN.w * k, Wg.SIGN.h * k, 3, '#f4f5f3'); }
     Di.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Di.FACES[s.face], px = x.size * f.size / f.line; text(x.text.replace(/¹/g, '1'), x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
+/** What is inside the right arc: its lines and fills; its words come with the texts. */
+function drawCard(m, U, text, line, box) {
+    const v = U.card.u_val, white = '#f2f4f7', grey = '#6d7178', red = '#ef1a2c';
+    if (m.page === 'media') { const c = Xc.SONG.cover, b = Xc.SONG.bar, t = U.song.u_song[0]; box(c[0], c[1], c[2], c[2], 0, U.song.u_song[1] ? '#5a6a8a' : '#1c1d21'); line([b[0], b[2]], [b[1], b[2]], 4, grey); if (t > 0) line([b[0], b[2]], [b[0] + (b[1] - b[0]) * t, b[2]], 9, red); }
+    if (m.page === 'trip') { const T = Xc.TRIP; text('Total', T.line[0], T.total, 30, '#a5a9b0', 'left'); line([T.line[0], T.line[2]], [T.line[1], T.line[2]], 3, white); text('Trip computer', T.value - 62, T.head, 30, '#a5a9b0', 'left'); T.rows.forEach((y) => box(T.icon - 9, y - 20, 18, 18, 9, grey)); }
+    if (m.page === 'engine') Xc.BARS.y.forEach((y, i) => { const a = Xc.BARS.x, w = a[1] - a[0]; line([a[0], y], [a[1], y], 4, grey); if (!i) line([a[0] + w * v[2], y], [a[1], y], 6, red); if (v[i] >= 0) line([a[0], y], [a[0] + 7 + (w - 7) * v[i], y], 7, white); box(Xc.BARS.icon - 11, y - 42, 22, 22, 11, grey); });
+    if (m.page === 'sport') { const H = Xc.HOOK; [0, 1].forEach((i) => { const X = H.x + i * H.next, at = (t) => { const y = H.foot + (H.top - H.foot) * t; return [X - H.lean * Math.abs(y - H.mid) - H.wide / 2, y]; }, go = (a, b, c) => { const mid = (H.foot - H.mid) / (H.foot - H.top); if (b <= mid) line(at(a), at(b), H.wide * 0.8, c); else { line(at(a), at(mid), H.wide * 0.8, c); line(at(mid), at(b), H.wide * 0.8, c); } }; go(0, 1, '#4b4d52'); if (v[i] > 0.01) go(0, v[i], i === 0 && v[3] ? '#2f86f0' : red); text(i ? 'Boost' : 'ePower', X - 140, H.foot + 27, 24, '#a5a9b0', 'left'); }); }
+    if (m.page === 'g') { const P = Xc.PULL; [P.r, P.in_].forEach((r) => { for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, b = a + Math.PI / 12; line([P.x + r * Math.cos(a), P.y + r * Math.sin(a)], [P.x + r * Math.cos(b), P.y + r * Math.sin(b)], 3, grey); } }); line([P.x - P.r, P.y], [P.x + P.r, P.y], 2, grey); line([P.x, P.y - P.r], [P.x, P.y + P.r], 2, grey); box(P.x + U.card.u_dot[0] - 8, P.y + U.card.u_dot[1] - 8, 16, 16, 8, '#ff5a2c'); }
+    if (m.page === 'tires') { const T = Xc.TIRES; line([T.x - 92, T.y], [T.x - 26, T.y], 2, grey); line([T.x + 26, T.y], [T.x + 92, T.y], 2, grey); box(T.x - 11, T.y - 28, 22, 56, 7, '#8a8f98'); }
+    if (m.page === 'setup') { const S = Xc.SETUP; S.y.forEach((y, i) => { box(S.icon - 12, y - 8, 24, 24, 12, grey); for (let j = 0; j < S.n[i]; j++) { const x = S.x - 6 + j * (S.seg + S.gap); line([x, y + S.bar], [x + S.seg, y + S.bar], 7, v[i] === j ? red : '#6a6b7c'); } }); }
+}
+/** iD7 M-Sport: the arcs and the small gauges outside with what is lit of them, the needles, what is between them, every text. */
+function drawMsport(cv, x0, y0, k, m) {
+    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, us = Xi.unitsOf(m.get), SC = Xg.SCALES;
+    const text = (s, x, y, size, col, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), col, { align, font: 'bold', literal: true }); };
+    const line = (a, b, w, col) => { const p = P(a[0], a[1]), q = P(b[0], b[1]); cv.line(p[0], p[1], q[0], q[1], Math.max(1, w * k), col); }, box = (x, y, w, h, r, col) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, col); };
+    cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e'); cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#000000');
+    { const M = Xg.MAP, B = Xg.BLADE, A = Xg.ARC, ys = [150, 185, 230, 290, 350, 410, 470, 530, 570], in_ = ys.map((y) => B.at(y)), map = U.scene.u_map[0], out = (y, x) => { let q = x; while (q > 240) { const dx = q - A.c[0], dy = y - A.c[1]; if (dx < 0 && Math.sqrt(dx * dx + dy * dy) > A.rim((Math.atan2(dy, dx) + 2 * Math.PI) % (2 * Math.PI))) break; q -= 8; } return q; };
+        for (let i = 0; i + 1 < ys.length; i++) { const a = ys[i], b = ys[i + 1]; if (map && i) cv.quad([P(in_[i], a), P(Xg.mirror(in_[i]), a), P(Xg.mirror(in_[i + 1]), b), P(in_[i + 1], b)], '#131c2e'); if (m.get('msportPure') !== true) [(x) => x, Xg.mirror].forEach((X) => cv.quad([P(X(out(a, in_[i])), a), P(X(in_[i]), a), P(X(in_[i + 1]), b), P(X(out(b, in_[i + 1])), b)], '#151619')); }
+        if (map) { box(590, 570, 740, 50, 0, '#0c121d'); text('Live phone map', 960, 350, 30, '#7dd3fc', 'center'); } }
+    const E = U.right.u_part[0] === 2; [[Xg.ARC, U.left, 0, us.speed ? SC.mph : SC.kmh], [Xg.ARC, U.right, 1, E ? SC.power : SC.rpm], [Xg.FLANK, U.fuel, 0, SC.fuel], [Xg.FLANK, U.oil, 1, us.temp ? SC.degF : SC.degC]].forEach((g) => {
+        const Q = g[0], u = g[1], X = (q) => [g[2] ? Xg.mirror(q[0]) : q[0], q[1]], S = g[3], n = u.u_ang, big = Q === Xg.ARC, at = [], N = big ? 30 : 12; for (let i = 0; i <= N; i++) at.push(Q.pose(Q.last * i / N));
+        const inner = (p, t) => X([p.p[0] + (p.q[0] - p.p[0]) * t, p.p[1] + (p.q[1] - p.p[1]) * t]);
+        for (let i = 0; i < N; i++) { const a = at[i], b = at[i + 1], mid = (a.a + b.a) / 2, lit = n[1] && (n[3] ? mid > n[0] && mid < n[2] : mid < n[0] && mid > n[2]); if (lit) { cv.quad([inner(a, 0.1), inner(a, 0.62), inner(b, 0.62), inner(b, 0.1)].map((q) => P(q[0], q[1])), n[3] ? '#1c3a5c' : '#3a3c41'); line(inner(a, 0.12), inner(b, 0.12), 5, n[3] ? '#5aa9ff' : '#f2f4f7'); } const z = mid >= u.u_zone[2] ? '#ff3b30' : mid >= u.u_zone[1] ? '#ffc233' : mid < u.u_zone[0] ? hex(u.u_low) : ''; if (z) line(inner(a, 0.05), inner(b, 0.05), 7, z); line(X(a.p), X(b.p), 4, '#b9bdc4'); }
+        S.at.forEach((c, i) => { const q = Q.figure(c), p = X([q[0] + (S.shift ? S.shift[i] : 0), q[1]]); text(S.says ? S.says[i] : String(S.marks[i]), p[0], p[1] + S.cap * 0.55, S.cap * 1.4, '#f6f8fc', 'center'); });
+        if (n[1]) line(X([u.u_ndl[0], u.u_ndl[1]]), X([u.u_ndl[2], u.u_ndl[3]]), 7, '#e0202c');
+    });
+    const L = Xg.LINE, B = Xg.BAR; [(x) => x, Xg.mirror].forEach((X, i) => { line([X(L.x), L.y], [X(L.bend[0]), L.y], 4, '#b9bdc4'); line([X(L.bend[0]), L.y], [X(L.bend[1]), L.up], 5, '#b9bdc4'); line([X(L.bend[1]), L.up], [X(L.bend[2]), L.up], 3, '#6d7178'); if (!i || m.page === 'gear') { line([X(B.x[1]), B.y], [X(B.x[2]), B.y], 3, '#73777e'); line([X(B.x[0]), B.y], [X(B.x[1] - 4), B.y], 7, '#f2f4f7'); } });
+    if (m.view.hide.indexOf('badge') < 0) text('M', 960, Xg.BADGE.y + 36, 40, '#6f9cf4', 'center');
+    drawCard(m, U, text, line, box);
+    turnCard((q, col) => cv.quad(q.map((e) => P(e[0], e[1])), col), line, m, m.view.move.turn, Xg.TURN.y, 'grey');
+    if (U.sign.u_kind[0]) { const p = P(Xg.SIGN.x + 8, Xg.SIGN.y + 8); cv.roundRect(p[0], p[1], Wg.SIGN.w * k, Wg.SIGN.h * k, 3, '#f4f5f3'); }
+    Xi.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Xi.FACES[s.face], px = x.size * f.size / f.line; text(x.text.replace(/¹/g, '1'), x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
+}
 /** iD8 Focus: the two wings with their light, the scales up to their needles, the song or what else is between them, the foot, every text. */
 function drawGallery(cv, x0, y0, k, m) {
     const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, T = Gg.PANES, sides = [(x) => x, Gg.mirror], white = '#f6f8fc', M = Gg.MEDIA, c = M.cover, petrol = m.get('_petrol') === true;
@@ -177,7 +214,7 @@ function drawGallery(cv, x0, y0, k, m) {
 function turnCard(quad, line, m, x, y, warm) {
     if (m.view.hide.indexOf('turn') >= 0) return;
     const u = m.view.uniforms.turn, g = Tn.grounds(x, y, u.u_size[0]), c = [x + Tn.FOOT + 20, y + Tn.H / 2], w = u.u_turn[0] === 0 || u.u_turn[0] === 3 ? [u.u_turn[2], -u.u_turn[1]] : null;
-    quad(g[0], warm ? '#1c1718' : '#0b1c4c'); quad(g[1], warm ? '#aa7753' : '#2f66f6'); if (w) { line([c[0] - w[0] * 14, c[1] - w[1] * 14], [c[0] + w[0] * 14, c[1] + w[1] * 14], 5, '#ffffff'); [-1, 1].forEach((n) => line([c[0] + w[0] * 14, c[1] + w[1] * 14], [c[0] + w[0] * 3 - n * w[1] * 10, c[1] + w[1] * 3 + n * w[0] * 10], 5, '#ffffff')); }
+    quad(g[0], warm === 'grey' ? '#1c1d21' : warm ? '#1c1718' : '#0b1c4c'); quad(g[1], warm === 'grey' ? '#3e4148' : warm ? '#aa7753' : '#2f66f6'); if (w) { line([c[0] - w[0] * 14, c[1] - w[1] * 14], [c[0] + w[0] * 14, c[1] + w[1] * 14], 5, '#ffffff'); [-1, 1].forEach((n) => line([c[0] + w[0] * 14, c[1] + w[1] * 14], [c[0] + w[0] * 3 - n * w[1] * 10, c[1] + w[1] * 3 + n * w[0] * 10], 5, '#ffffff')); }
 }
 /** iD8 Sport: the wing and its bars, the revs, oil and fuel, the plate, every text. */
 function drawSlant(cv, x0, y0, k, m) {
@@ -320,6 +357,7 @@ function draw(cv, x0, y0, k, m) {
     if (m.vista) { drawVista(cv, x0, y0, k, m); return; }
     if (m.boomerang) { drawBoomerang(cv, x0, y0, k, m); return; }
     if (m.mwing) { drawMwing(cv, x0, y0, k, m); return; }
+    if (m.msport) { drawMsport(cv, x0, y0, k, m); return; }
     if (m.id8drive) { drawId8Drive(inHue(cv, Ti.numberOf(m.get('id8driveColor'))), x0, y0, k, m); return; }
     if (m.gallery) { drawGallery(inHue(cv, Ti.numberOf(m.get('galleryColor'))), x0, y0, k, m); return; }
     if (m.slant) { drawSlant(cv, x0, y0, k, m); return; }

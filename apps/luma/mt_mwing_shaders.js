@@ -3,6 +3,7 @@
  * mt_mwing_shaders.js - the iD8 Road View design's fragment shaders (GLSL ES 1.00). Node 8. Inside what KOMBIs were seen to take (docs/RESEARCH.md): one
  * texture read a pixel, no loops, alpha times u_alive (the watchdog). Lettering and ticks are in R8 sheets (mt_mwing.js); the shaders colour them.
  */
+const Vn = require('./mt_vinyl');
 const C = require('./mt_config');
 const G = require('./mt_mwing_geom');
 const Art = require('./mt_mwing_art');
@@ -83,7 +84,7 @@ void main() {
     gl_FragColor = vec4((c + (u_base + u_far * (x * x)) * clamp((${f(Art.AT[1] + 0.06)} - v) * 16.0, 0.0, 1.0)) * u_bright, u_alive);
 }
 `;
-/** Two lines of light that reach into each other, and a beam through the sign: cold at its left, red at its right, brightest at the sign. */
+/** Two lines of light that reach into each other, and a beam through the sign: blue at its left, red at its right, brightest at the sign, as far as the blue line. */
 function light() {
     const E = G.EMBLEM, b = G.LIGHT.blue, r = G.LIGHT.red;
     return HEAD + SEG + `
@@ -91,8 +92,8 @@ void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     vec4 acc = vec4(0.0);
     float q = p.x - 960.0 - (${f(E.cy)} - p.y) * ${f(E.lean)}, far = clamp(1.0 - (abs(p.y - ${f(E.cy)}) - ${f(E.high - 14)}) / 165.0, 0.0, 1.0);
-    vec3 c = mix(${rgb('#b9d6ea')}, ${rgb('#d8303c')}, smoothstep(-30.0, 46.0, q));
-    acc = over(acc, c, far * far * 0.26 * cov((abs(q) - ${f(E.beam)}) * 0.87)); acc = over(acc, c, far * far * 0.32 * cov((abs(abs(q) - ${f(E.beam - 1)}) - 0.5) * 0.87));
+    vec3 c = mix(${rgb('#2f86f5')}, ${rgb('#ee2436')}, smoothstep(-14.0, 14.0, q)); far *= cov(3.0 - ((p.x - ${f(b[0][0])}) * ${f((b[1][1] - b[0][1]) / Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]))} - (p.y - ${f(b[0][1])}) * ${f((b[1][0] - b[0][0]) / Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]))}));      // it ends at the blue line, clear of the glass
+    acc = over(acc, c, far * far * 0.36 * cov((abs(q) - ${f(E.beam)}) * 0.87)); acc = over(acc, c, far * far * 0.32 * cov((abs(abs(q) - ${f(E.beam - 1)}) - 0.5) * 0.87));
     acc = over(acc, ${rgb('#74bdee')}, cov(min(segd(p, ${pt(b[0])}, ${pt(b[1])}), segd(p, ${pt(b[1])}, ${pt(b[2])})) - 1.3)); acc = over(acc, ${rgb('#fb2c34')}, cov(segd(p, ${pt(r[0])}, ${pt(r[1])}) - 1.3));
     ${OUT}
 }
@@ -238,19 +239,14 @@ void main() {
 }
 `;
 }
-/** The song's cover with a thin edge; without one, or with nothing playing, a note on blue glass. */
-const media = () => HEAD + SEG + `
+/** The song's cover with a thin edge; without one, or with nothing playing, the record. */
+const media = () => HEAD + Vn.GLSL + `
 uniform float u_on;      // 1: there is a cover
 uniform sampler2D u_cover;
 void main() {
     vec2 q = (v_uv - 0.5) * u_rect.zw; vec3 c;
     if (u_on > 0.5) c = texture2D(u_cover, v_uv).rgb;
-    else {
-        c = mix(${rgb('#7ea4f4')}, ${rgb('#33508f')}, clamp(v_uv.y * 1.1, 0.0, 1.0)); c = mix(c, vec3(1.0), 0.28 * cov((q.y + 120.0 - (q.x - 46.0)) * 0.7));
-        vec2 a = q - vec2(-30.0, 52.0), b = q - vec2(36.0, 42.0); a.y += a.x * 0.30; b.y += b.x * 0.30;
-        float d = min(min(length(a / vec2(1.25, 0.9)), length(b / vec2(1.25, 0.9))) - 16.0, min(segd(q, vec2(-13.0, 50.0), vec2(-13.0, -44.0)), segd(q, vec2(53.0, 40.0), vec2(53.0, -56.0))) - 3.0);
-        d = min(d, max(abs(q.y + 46.0 + (q.x - 20.0) * 0.182) - 11.0, abs(q.x - 20.0) - 36.0)); c = mix(c, vec3(1.0), cov(d));
-    }
+    else c = vinyl_(q, u_rect.z, ${Vn.of('#ff2a3c')}, ${Vn.of('#3466dc')});
     c = mix(c, ${rgb('#9db9ee')}, 0.8 * step(${f(G.MEDIA.w / 2 - 2)}, max(abs(q.x), abs(q.y))));
     gl_FragColor = vec4(c * u_bright, u_alive);
 }

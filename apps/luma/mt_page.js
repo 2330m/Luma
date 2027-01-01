@@ -6,6 +6,7 @@
  * (the rail first, then the page). Without it the same picture goes to the HMI as an image and the kit's own settings list (the bar's "All settings") does
  * the rest. Node 8. Every handler runs inside the page's error guard.
  */
+const Power = require('./mt_power');
 const G = require('./kit/gauges');
 const themes = require('./kit/themes');
 const M = require('./mt_modes');
@@ -27,11 +28,11 @@ const CX = 240, CR = 1584, CW = CR - CX, TOP = 116;
 const ROW = { h: 50, pitch: 60 };
 const SECTIONS = [['home', 'Home'], ['themes', 'Themes'], ['modes', 'Driving modes'], ['hud', 'HUD'], ['settings', 'Settings'], ['system', 'System']];
 /** The themes' own pages, by the design's name in the engine. */
-const PAGE_OF = { mtrack: 'ring', apex: 'apex', vista: 'vista', boomerang: 'boomerang', mwing: 'mwing', slant: 'slant', gallery: 'gallery', id8drive: 'id8drive', meridian: 'meridian' }, DESIGN_OF = {};
+const PAGE_OF = { mtrack: 'ring', apex: 'apex', vista: 'vista', boomerang: 'boomerang', mwing: 'mwing', slant: 'slant', gallery: 'gallery', id8drive: 'id8drive', msport: 'msport', meridian: 'meridian' }, DESIGN_OF = {};
 Object.keys(PAGE_OF).forEach((k) => { DESIGN_OF[PAGE_OF[k]] = k; });
-const SAY = { mtrack: 'White dial, lap timer', apex: 'Shift lights, seven rows', vista: 'Everything over the full width', boomerang: 'M style, a widget each side', mwing: 'Blue speed, red revs', slant: 'Four bars, a large gear', gallery: 'Warm glass, the song', id8drive: 'Open wings, speed outside', meridian: 'The phone\'s map' };
+const SAY = { mtrack: 'White dial, lap timer', apex: 'Shift lights, seven rows', vista: 'Everything over the full width', boomerang: 'M style, a widget each side', mwing: 'Blue speed, red revs', slant: 'Four bars, a large gear', gallery: 'Warm glass, the song', id8drive: 'Open wings, speed outside', msport: 'White arcs, red needles', meridian: 'The phone\'s map' };
 /** Every page there is (tests, goTab). */
-const TABS = ['home', 'themes', 'ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'gallery', 'id8drive', 'meridian', 'modes', 'hud', 'settings', 'system'];
+const TABS = ['home', 'themes', 'ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'gallery', 'id8drive', 'msport', 'meridian', 'modes', 'hud', 'settings', 'system'];
 
 /** What stands on the pages with parts: [the part's name, its settings]. 'widgets', 'status', ...: drawn by a method of its own. */
 const PARTS = {
@@ -42,6 +43,7 @@ const PARTS = {
     mwing: [['Shows', ['mwingCenter', 'mwingTurn', 'mwingSecond', 'mwingLimit', 'mwingRow']], ['Widgets', ['mwingOnMap', 'mwingOnEngine', 'mwingOnSport', 'mwingOnG', 'mwingOnTires', 'mwingOnSetup', 'mwingOnMedia']]],
     slant: [['Shows', ['slantLeft', 'slantTurn', 'slantLimit', 'slantRow']], ['Widgets', ['slantOnMap', 'slantOnG', 'slantOnTires', 'slantOnSetup', 'slantOnMedia']]],
     gallery: [['Shows', ['galleryCenter', 'galleryColor', 'galleryRight', 'galleryTires', 'galleryUnits', 'galleryTurn', 'galleryRow']], ['Widgets', ['galleryOnMap', 'galleryOnEngine', 'galleryOnSport', 'galleryOnTrip', 'galleryOnG', 'galleryOnTires', 'galleryOnSetup']]],
+    msport: [['Shows', ['msportCenter', 'msportRight', 'msportOnMap', 'msportUnits', 'msportTurn', 'msportPure', 'msportBadge', 'msportBoth', 'msportLimit', 'msportRow', 'msportStreet']], ['Widgets', ['msportOnMedia', 'msportOnTrip', 'msportOnEngine', 'msportOnSport', 'msportOnG', 'msportOnTires', 'msportOnSetup', 'msportOnClean']]],
     id8drive: [['Shows', ['id8driveCenter', 'id8driveColor', 'id8driveRight', 'id8driveTires', 'id8driveUnits', 'id8driveTurn', 'id8driveLimit', 'id8driveRow']], ['Widgets', ['id8driveOnMap', 'id8driveOnEngine', 'id8driveOnSport', 'id8driveOnTrip', 'id8driveOnG', 'id8driveOnTires', 'id8driveOnSetup', 'id8driveOnSpeed']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
     hud: [['Parts', ['hudOn', 'hudStyle', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudMap']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
@@ -67,6 +69,9 @@ const HELP = {
     bmrArc: 'eDrive: blue climbs as the electric motor drives, and drops below 0 as braking charges.',
     galleryOnTrip: 'The average, the distance and the average speed of the car\'s own trip computer.', id8driveOnTrip: 'The average, the distance and the average speed of the car\'s own trip computer.', id8driveOnSpeed: 'The speed in the middle, large, and nothing else there. It then is not outside.',
     galleryColor: 'The light in the glass, the scales, the widgets and the floor. Warnings and the redline stay amber and red.', id8driveColor: 'The light in the wings, the widgets and the floor. Warnings and the redline stay amber and red.',
+    msportCenter: 'What stands inside the right arc. The BC button steps through all of them.', msportOnMap: 'Between the arcs, whenever a phone sends one, whatever stands at the right.', msportTurn: 'Arrow, distance, street and lanes, when the phone tells the car. Apple Maps does; Waze shows its turns only in its own map.', msportRow: 'Range, clock and outside temperature stand where BMW has its own row. Off shows BMW\'s. Warning lights always show.', msportLimit: 'The limit the car reads; no sign while it reads none. The speed turns amber when you are well over it.', msportBadge: 'Over the middle. It makes room for a turn.', msportBoth: 'The speed in the other unit too, small, under the line.',
+    msportPure: 'Only the gauges on true black, without the two dark blades beside the map.',
+    msportStreet: 'The street and the driving mode at the foot are BMW\'s own, seen through an opening: no street if BMW shows none. The gear\'s letter always shows.', msportUnits: 'One switch for everything on this theme: speed, range, temperatures, tire pressure and boost. Or each as it is under Settings > Units and clock; the pressures then go with the speed.', msportRight: 'For a plug-in hybrid. ePower is the electric motor\'s power in percent, and under its zero how hard the battery is charged. By itself: ePower while the engine stands, the revs while it runs.', msportOnTrip: 'The average, the distance and the average speed of the car\'s own trip computer.', msportOnClean: 'Nothing inside the right arc.',
     id8driveCenter: 'What stands between the wings. Without a phone map the song stands there. The BC button steps through all of them.', id8driveTurn: 'Arrow, distance, street and lanes, when the phone tells the car. Apple Maps does; Waze shows its turns only in its own map.', id8driveRow: 'Battery, clock, outside temperature and range stand where BMW has its own row. Off shows BMW\'s. Warning lights always show.', id8driveLimit: 'The limit the car reads; no sign while it reads none. The speed turns amber when you are well over it.',
     id8driveUnits: 'One switch for everything on this theme: speed, range, temperatures, tire pressure and boost. Or each as it is under Settings > Units and clock; the pressures then go with the speed.', id8driveRight: 'For a plug-in hybrid. ePower is the electric motor\'s power in percent, and under its zero how hard the battery is charged. By itself: ePower while the engine stands, the revs while it runs.', id8driveTires: 'BMW\'s look has the pressures alone, in psi or bar. The car from above has the temperatures too.',
     galleryUnits: 'One switch for everything on this theme: speed, range, mileage, temperatures, tire pressure and boost. Or each as it is under Settings > Units and clock; the pressures then go with the speed.',
@@ -236,13 +241,15 @@ class Page {
         cv.text(v, x + w - 38, base, 17, COL.accentHi, { align: 'right', literal: true }); this.chevron(cv, x + w - 20, y + h / 2);
         cv.target(x, y, w, h, this.g('pick ' + key, () => { this.picker = { key }; this.kick(); }), 'set:' + key, 12);
     }
+    /** Set to petrol: what only a hybrid has is not offered. Found out by itself it still is: a hybrid may not have said so yet. */
+    petrol() { return this.get('powertrain') === 'petrol'; }
     /** Settings in two columns, read from left to right, all on the same places. */
-    rows(cv, keys, x, w, strip) { const c = (w - 12) / 2; keys.forEach((k, i) => this.row(cv, x + (i % 2) * (c + 12), TOP + (i >> 1) * ROW.pitch, c, k, strip)); }
+    rows(cv, keys, x, w, strip) { const c = (w - 12) / 2; keys.filter((k) => !this.petrol() || Power.offers(k)).forEach((k, i) => this.row(cv, x + (i % 2) * (c + 12), TOP + (i >> 1) * ROW.pitch, c, k, strip)); }
 
     drawPicker(cv, bottom) {
         const key = this.picker.key, it = this.item(key);
         if (!it) { this.picker = null; return; }
-        let opts = it.type === 'choice' ? it.options.map((o) => [o[0], o[1]])
+        let opts = it.type === 'choice' ? it.options.filter((o) => !this.petrol() || Power.offers(key, o[0])).map((o) => [o[0], o[1]])
             : (it.steps || []).map((s) => [s, (it.labels && it.labels[String(s)] !== undefined) ? it.labels[String(s)] : s + (it.unit ? ' ' + it.unit : '')]);
         // what is switched on in the kit's own list too stays a choice; here only what can be seen
         cv.fillRect(0, 36, W, bottom - 28, '#000000c0');
@@ -353,7 +360,7 @@ class Page {
         if (id === 'meridian') ((st && st.meridian) || [['Now', 'no driving mode uses it', 1]]).forEach((r, i) => {
             cv.text(r[0], px, by + 8 + i * 24, 15, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, r[1], 15, 1920 * k - 118), px + 118, by + 8 + i * 24, 15, [COL.green, COL.text, COL.accentHi][r[2]], { literal: true });
         });
-        const foot = { slant: 'The BC button steps through the widgets at the left.', gallery: 'The BC button steps through the pages in the center. mph or km/h: Units.', id8drive: 'The BC button steps through the pages in the center. mph or km/h: Units.', mtrack: 'The BC button opens the side panel: the phone\'s map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button ' + ({ left: 'changes the left widget', both: 'changes the right widget', theme: 'changes the theme', peek: 'shows BMW\'s own page', off: 'does nothing here' }[this.get('bcMode')] || 'changes the right widget') + '. Choose under Settings > BC button.' : 'The BC button steps through the pages in the center.');
+        const foot = { slant: 'The BC button steps through the widgets at the left.', gallery: 'The BC button steps through the pages in the center. mph or km/h: Units.', id8drive: 'The BC button steps through the pages in the center. mph or km/h: Units.', msport: 'The BC button steps through the widgets in the right arc. mph or km/h: Units.', mtrack: 'The BC button opens the side panel: the phone\'s map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button ' + ({ left: 'changes the left widget', both: 'changes the right widget', theme: 'changes the theme', peek: 'shows BMW\'s own page', off: 'does nothing here' }[this.get('bcMode')] || 'changes the right widget') + '. Choose under Settings > BC button.' : 'The BC button steps through the pages in the center.');
         cv.text(foot, CX, bottom - 12, 16, COL.faint, { literal: true });
     }
     /** iD7 Track's widgets in one table: a switch for each, and which side it stands at. */
@@ -471,7 +478,7 @@ class Page {
     about(cv) {
         cv.text('Luma ' + this.version(), CX, TOP + 30, 32, '#ffffff', { font: 'bold', literal: true });
         [
-            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with nine designs, Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus, iD8 Drive and Horizon, drawn through cluster-render.',
+            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with ten designs, Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus, iD8 Drive, iD7 M-Sport and Horizon, drawn through cluster-render.',
             'Read-only: Luma never writes to the car, codes nothing and changes no firmware. One setting, off as delivered, reads boost from the engine\'s unit.',
             'BMW\'s warning lights stay above the theme. Luma steps aside for Check Control messages, warnings, missing speed or rpm, and renderer errors.',
             'Unofficial. Not made, approved or supported by BMW. Use at your own risk; set it up parked.',

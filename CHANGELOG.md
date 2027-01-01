@@ -1,5 +1,17 @@
 # Changelog
 
+## Luma 2.28.0, test bench (2027-01-01)
+
+- **A tenth design, iD7 M-Sport** (Themes > iD7 M-Sport; no driving mode has it by default), after its owner's own drawing of BMW's M display: two thin white arcs on black with red needles, the speed in both units, the gear, fuel and oil outside. In a plug-in hybrid the right arc shows the electric power while the engine stands.
+- **Its phone map** lies between two dark blades and fades into black at the top, into the trim and behind words; the shadow is drawn once. *Pure black* takes the blades away. **Inside the right arc** the BC button steps through the gear, media, trip data, engine, sport, G meter, tires, setup and nothing.
+- The street and the driving mode at its foot are BMW's own, seen through an opening. Torque and kilowatts are in no signal known so far: electric power and boost stand there.
+- **A record in a cover's place, in every design that shows a song:** it turns while the music plays, in the design's own color. A phone that never says it is paused may leave it turning.
+- **Boost from the engine computer now works in every design.** iD8 Road View, iD8 Sport, iD8 Focus and iD8 Drive never asked for it, and Apex only with boost among its rows.
+- **iD8 Sport: setup without its words** (seen in a 530e). Most likely the display had no room for the last text layers while one design took over from another, and they stayed away for good. They are made again now, in every design.
+- **iD8 Sport:** the figures stand over their bars, the units in one column. **iD8 Road View:** the stripe behind the M is blue and red and ends at the blue line.
+- **In a petrol car** the electric widgets are gone from the BC button, and with *Petrol* chosen from the settings too.
+- On a computer without a graphics card a picture of iD7 M-Sport takes about 44 ms, of iD8 Focus about the same. **Not yet seen in a car** (docs/VERIFICATION.md).
+
 ## Luma 2.27.0, test bench (2027-01-01)
 
 - **Head-up display: a seventh style, iD8 Sport** (HUD > Style), after its owner's own drawing. Eight slanted blocks light up in yellow over the last 2,000 rpm before the redline; at it all are red and flash. Under them the revs on a red bar with a white edge, 0 to 8, the nearest figure white, the scale red from the redline that is set. At the foot iD8 Road's strip round BMW's own speed limit sign and speed, with the gear large: number and letter, in manual the number alone.

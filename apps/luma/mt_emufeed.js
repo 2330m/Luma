@@ -93,7 +93,7 @@ function create(path, log) {
         if (!e) return;
         const st = e.status();
         send({ status: { reason: st.reason, text: st.reasonText, showing: st.showing, mode: st.mode, theme: st.theme, demo: st.demo, test: st.test,
-            parked: st.parked, bc: st.bc, design: st.design, ring: st.ring, apex: st.apex, vista: st.vista, boomerang: st.boomerang, mwing: st.mwing, slant: st.slant, gallery: st.gallery, id8drive: st.id8drive, hud: st.hud, petrol: st.petrol, renderer: st.renderer && { link: st.renderer.link, target: st.renderer.target, errors: st.renderer.errors, layerError: st.renderer.layerError },
+            parked: st.parked, bc: st.bc, design: st.design, ring: st.ring, apex: st.apex, vista: st.vista, boomerang: st.boomerang, mwing: st.mwing, slant: st.slant, gallery: st.gallery, id8drive: st.id8drive, msport: st.msport, hud: st.hud, petrol: st.petrol, renderer: st.renderer && { link: st.renderer.link, target: st.renderer.target, errors: st.renderer.errors, layerError: st.renderer.layerError },
             msgRate: st.msgRate, errors: st.errors, killed: st.killed } });
     };
     return {

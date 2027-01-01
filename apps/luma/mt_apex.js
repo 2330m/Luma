@@ -190,6 +190,7 @@ function build(input) {
 }
 
 module.exports = {
+    SPIN: ['mid'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'apex', SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
     get FACES() { return { b: F.bold, r: F.regular }; },
     shaders: () => ({ ground: SH.ground(), mid: SH.mid(), rows: SH.rows(), left: SH.left(), mode: SH.mode(), rpmBox: SH.rpmBox(), leds: SH.leds(), tach: SH.tach() }),

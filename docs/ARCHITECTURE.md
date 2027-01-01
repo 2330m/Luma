@@ -45,6 +45,8 @@
 | `mt_slant.js`, `mt_slant_state.js`, `mt_slant_geom.js`, `mt_slant_shaders.js`, `mt_slant_art.js` | iD8 Sport (ids and files say `slant`): its layers, the four bars and sheets; what stands on its left pane; its measures; its shaders; its wing of glass, worked out once. The widgets and the foot are iD8 Road View's |
 | `mt_gallery.js`, `mt_gallery_state.js`, `mt_gallery_geom.js`, `mt_gallery_shaders.js`, `mt_gallery_art.js` | iD8 Focus (ids and files say `gallery`): its layers and sheets; its pages, units and which scale is at the right; its measures (the left wing, mirrored for the right); its shaders; its glass, worked out once. The widgets are iD8 Road View's in other colors |
 | `mt_id8drive.js`, `mt_id8drive_state.js`, `mt_id8drive_geom.js`, `mt_id8drive_shaders.js`, `mt_id8drive_art.js` | iD8 Drive, in the same parts. Its middle is built by iD8 Focus under this design's own settings |
+| `mt_msport.js`, `mt_msport_state.js`, `mt_msport_geom.js`, `mt_msport_shaders.js`, `mt_msport_art.js`, `mt_msport_cards.js` | iD7 M-Sport, in the same parts; `mt_msport_cards.js`: what stands inside its right arc, its lines drawn once in one sheet |
+| `mt_vinyl.js` | the record in a cover's place, for every design: its shader part and its angle. Each design names the layers in `SPIN`; `ClusterOut.spin()` sends the angle |
 | `mt_hudbar.js` | the head-up display's iD8 Road and iD8 Sport: their measures, their shaders, the window for the phone's map, the figures under the revs. The rest of it is in `mt_hud.js` |
 | `mt_center.js` | the G meter, the trip page and the page's name in iD8 Focus and iD8 Drive |
 | `mt_tint.js` | their four colors |
@@ -95,6 +97,8 @@ a color it is to replace is no longer there; the widgets stand higher by `dy`, w
 the car feeds itself (`Engine._ready`), and the revs go 1.2 s after the engine stops (`_ran`).
 
 **iD8 Drive** has 49 layers, 30 of them text. `asFocus()` hands iD8 Focus's `build()` this design's settings under iD8 Focus's names, so both show the same middle. **The colors:** `hued()` in `mt_tint.js` moves a warm color of the drawing to the palette
+**iD7 M-Sport** has 41 layers, 26 of them text. Its blades and the map's shadow are one sheet (`shade()`), looked up by the ground; an effect layer may have a second sheet (`also`). Its map is hosted on every page.
+**Text layers that are refused** (96 layers in all, other apps' too) are made again after 0.4 s, later each time (`ClusterOut._again()`).
 at the same brightness and leaves gray and blue; a warning never goes through it.
 
 **The turn card** (`mt_turn.js`) gets the turn from Horizon's reader (`Meridian.lend()`). `soon`, from `mer_model.js`, says that it is near enough to stand over a widget. Its street shares the layer `demo`: the demo has no turns. Two layers of one name would

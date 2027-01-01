@@ -4,6 +4,7 @@
  * pixel, no loops, alpha times u_alive (the watchdog). Glass, lettering and signs are in R8 sheets; here they get their colours, and what moves is worked out.
  * m: the distance from the outside, the same for both wings.
  */
+const Vn = require('./mt_vinyl');
 const G = require('./mt_gallery_geom');
 const MwG = require('./mt_mwing_geom');
 const Art = require('./mt_gallery_art');
@@ -148,7 +149,7 @@ void main() {
 `;
 }
 /** The song's cover, or a record while there is none; the bar under the words, as far as the song is. */
-const song = () => { const D = G.MEDIA, c = D.cover, b = D.bar; return HUE + `
+const song = () => { const D = G.MEDIA, c = D.cover, b = D.bar; return HUE + Ti.BAND + Vn.GLSL + `
 uniform vec2 u_song;     // how far it is (below 0: not known); 1: there is a cover
 uniform float u_dim;     // 1: nothing plays
 uniform sampler2D u_cover;
@@ -157,10 +158,7 @@ void main() {
     if (in_ < 0.0) {
         vec3 k;
         if (u_song.y > 0.5) k = texture2D(u_cover, q * ${f(1 / c[2])} + 0.5).rgb;
-        else {
-            float r = length(q); k = mix(${v3([76, 97, 133])}, ${v3([44, 60, 92])}, v_uv.y * 1.6);
-            k = mix(k, ${v3([17, 17, 24])}, cov(r - 78.0)); k += 0.10 * (cov(abs(r - 66.0) - 0.4) + cov(abs(r - 56.0) - 0.4) + cov(abs(r - 46.0) - 0.4)); k = mix(k, mix(hued(${v3([218, 142, 54])}), ${v3([96, 98, 106])}, u_dim), cov(r - 22.0)); k *= mix(1.0, 0.55, u_dim);
-        }
+        else k = vinyl_(q, ${f(c[2])}, hued(${Vn.LABEL}), ${Vn.SLATE} * u_band);
         acc = vec4(k, 1.0);
     }
     float y = abs(p.y - ${f(b[2])}) - ${f(b[3] / 2)}, to = mix(${f(b[0])}, ${f(b[1])}, max(u_song.x, 0.0));

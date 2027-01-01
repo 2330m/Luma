@@ -81,7 +81,8 @@ const ICON = {
 };
 function bars(get) {
     const R = G.ROWS, s = sheet(G.RECT_ROWS);
-    barsOf(get || (() => undefined)).forEach((id, i) => { const B = BARS[id], y = R.y[i], put = (t, x, align) => s.text(F.wide, ones(t), x, y, R.cap, { align }); put(B.scale[0], R.x0 + 1, 'left'); put(B.scale[1], (R.x0 + R.x1) / 2 + 2, 'center'); put(B.scale[2], R.x1 + 6, 'right'); s.text(F.regular, B.unit, R.x1 + 50, y, unit(B.unit.length > 2 && id === 'use' ? 19 : 23), { align: 'right' }); ICON[id](s, R.icon, y + 5); });
+    barsOf(get || (() => undefined)).forEach((id, i) => { const B = BARS[id], y = R.y[i], put = (t, x, align) => s.text(F.wide, ones(t), x, y, R.cap, { align }); put(B.scale[0], R.x0 + 5, 'left'); put(B.scale[1], (R.x0 + R.x1) / 2 + 5, 'center'); put(B.scale[2], R.x1 + 5, 'right'); s.text(F.regular, B.unit, R.x1 + 15, y, unit(21), { align: 'left' });      // over the bar's upper corners, which lean; the units in one column
+        ICON[id](s, R.icon, y + 5); });
     return s;
 }
 function revs() { const T = G.TACH, s = sheet(own(T)); G.REV.marks.forEach((v) => { const y = G.heightOf(v * 1000 / G.REV.max); s.text(F.wide, ones(String(v)), G.edge(y) + T.broad + T.gap + 15, y + T.cap / 2, T.cap, { align: 'center' }); }); return s; }
@@ -141,6 +142,7 @@ function build(input) {
 const MOVE = {}; Mw.EFFECTS.forEach((e) => { if (Mw.WIDGETS.indexOf(e.name) >= 0) MOVE[e.name] = e.rect.x + G.SHIFT; });
 const SHADERS = Object.assign({}, MwS, SH, { bars: SH.rows, rows: MwS.rows, trap: () => MwS.trap('#1c3a96', '#2f5cd6'), sign: MwS.sign, mark: MwS.mark, ink: MwS.ink });
 module.exports = {
+    SPIN: ['cover'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'slant', SETTINGS, EFFECTS, TEXTS, TEXT, BARS, barsOf, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, r: Mw.units() }; },
     shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SHADERS[e.shader](); }); return o; },

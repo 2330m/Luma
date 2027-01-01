@@ -294,13 +294,12 @@
             ctx.save();
             ctx.beginPath(); ctx.rect(h.x, h.y, h.w, h.h); ctx.clip();
             ctx.fillStyle = '#16202c'; ctx.fillRect(h.x, h.y, h.w, h.h);
-            ctx.strokeStyle = '#2b3b4e'; ctx.lineWidth = 7;
-            for (let i = -4; i < 9; i++) { ctx.beginPath(); ctx.moveTo(h.x + i * 70, h.y); ctx.lineTo(h.x + i * 70 + 120, h.y + h.h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(h.x, h.y + i * 66); ctx.lineTo(h.x + h.w, h.y + i * 66 - 40); ctx.stroke(); }
-            ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 12; ctx.lineJoin = 'round';
-            ctx.beginPath(); ctx.moveTo(h.x + 160, h.y + h.h); ctx.lineTo(h.x + 130, h.y + 215); ctx.lineTo(h.x + h.w, h.y + 180); ctx.stroke();
-            ctx.fillStyle = '#eaf3ff'; ctx.beginPath(); ctx.arc(h.x + 146, h.y + 310, 11, 0, Math.PI * 2); ctx.fill();
-            ctx.font = '600 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#8fa6bf';
-            ctx.fillText('EMULATED PHONE MAP', h.x + h.w / 2, h.y + h.h - 24);
+            // made-up roads, parks and water round the car, which is where a phone puts it: in the middle, a little low
+            const X = (v) => h.x + h.w / 2 + v, Y = (v) => h.y + h.h * 0.62 + v, way = (w, col, L) => L.forEach((q) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(X(q[0]), Y(q[1])); for (let n = 2; n + 3 < q.length; n += 4) ctx.quadraticCurveTo(X(q[n]), Y(q[n + 1]), X(q[n + 2]), Y(q[n + 3])); ctx.stroke(); });
+            ctx.lineCap = ctx.lineJoin = 'round'; ctx.fillStyle = '#17302f'; [[-330, -170, 120, 60, -0.4], [330, -230, 100, 50, 0.3], [-430, 90, 90, 50, 0.2]].forEach((e) => { ctx.beginPath(); ctx.ellipse(X(e[0]), Y(e[1]), e[2], e[3], e[4], 0, Math.PI * 2); ctx.fill(); }); ctx.fillStyle = '#1b3f63'; ctx.beginPath(); ctx.ellipse(X(250), Y(70), 46, 17, 0.3, 0, Math.PI * 2); ctx.fill();
+            way(3, '#3c4c5f', [[-800, -240, -500, -200, -330, -290, -250, -330, -230, -420], [-780, -60, -560, -90, -420, -30, -330, 10, -210, -50], [-600, 260, -560, 120, -470, 60, -380, 0, -400, -130, -410, -230, -300, -240], [-250, 260, -260, 140, -180, 110, -90, 80, 10, 90], [-210, -50, -190, -170, -90, -190, 20, -210, 60, -330], [120, -420, 140, -260, 260, -210, 400, -150, 430, -20, 450, 80, 380, 130], [180, -170, 300, -110, 320, 0, 330, 60, 260, 130, 200, 180, 210, 280], [260, -210, 420, -260, 560, -210, 680, -170, 800, -190], [430, -20, 560, -40, 640, 40, 700, 100, 800, 90], [320, 0, 380, -10, 430, -20], [90, 120, 200, 160, 380, 130, 520, 110, 560, 260]]);
+            way(13, '#58697e', [[-820, 40, -420, 10, -120, 50, 180, 90, 420, 190, 560, 250, 700, 330], [-60, -420, -70, -280, -40, -190, 0, -80, 0, 60, 0, 200, 10, 320]]); way(5, '#1d2836', [[-820, 40, -420, 10, -120, 50, 180, 90, 420, 190, 560, 250, 700, 330], [-60, -420, -70, -280, -40, -190, 0, -80, 0, 60, 0, 200, 10, 320]]);
+            way(8, '#4aa3ff', [[0, 0, -4, -100, -40, -190, -70, -280, -60, -420]]); ctx.fillStyle = '#ff5a2c'; ctx.beginPath(); ctx.moveTo(X(0), Y(-26)); ctx.lineTo(X(24), Y(20)); ctx.lineTo(X(0), Y(9)); ctx.lineTo(X(-24), Y(20)); ctx.closePath(); ctx.fill(); ctx.lineCap = 'butt';
             ctx.restore();
         }
     }

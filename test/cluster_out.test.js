@@ -25,6 +25,16 @@ const ringView = (t, set) => V.build({ t, rpm: t.rpm, glow: DARK, panel: { page:
 const quiet = { info() {}, warn() {}, error() {} };
 
 module.exports = {
+    'words the service had no room for, while another theme or app holds its layers, are made again until they stand'() {
+        const S = require(A + 'mt_slant'), Vs = require(A + 'mt_vista_state'), Gs = require(A + 'mt_shared'); let now = 1e6, dropped = []; class C extends MockClient { drop(r) { dropped.push(r); } }
+        const out = new ClusterOut({ log: quiet, now: () => now, Client: C, theme: S }); out.start(); const c = MockClient.last; c.texts = true; c.values = true; c.emit('ready'); out.setShown(true);
+        const view = () => S.build({ signals: Vs.signalsOf({ speed: 0, stage: 'P', modeName: 'comfort' }, { rpm: 0 }), page: 'setup', clock: { h: 12, m: 2 }, get: () => undefined }), names = ['n0', 'n1', 'n2', 'n3'], first = names.map((n) => out.refs[n]), v = view();
+        first.forEach((r) => c.emit('refused', 'layer', r, 'too many layers')); assert.strictEqual(out.layerError, '', 'the theme stays'); out.apply(v); assert.deepStrictEqual(dropped, []);
+        const said = (n) => { const r = out.refs[n], q = c.sent.filter((m) => m[1] === r); return [q.some((m) => m[0] === 'setText' && m[2] === v.texts[n].text), q.some((m) => m[0] === 'set' && m[2].visible === true), q.some((m) => m[0] === 'set' && m[2].x === v.texts[n].x)]; };
+        now += 450; out.apply(v); assert.deepStrictEqual(dropped, first); names.forEach((n, i) => { assert.notStrictEqual(out.refs[n], first[i]); assert.deepStrictEqual(said(n), [true, true, true], n); });
+        // still no room: again, later each time; once they stand, never again; what was sent for the others is not sent twice
+        const second = names.map((n) => out.refs[n]); second.forEach((r) => c.emit('refused', 'layer', r, 'too many layers')); now += 450; out.apply(v); assert.strictEqual(dropped.length, 4); now += 450; const at = c.sent.length; out.apply(v); assert.strictEqual(dropped.length, 8); const gear = out.refs.gear; assert.ok(!c.sent.slice(at).some((m) => m[1] === gear && m[0] === 'setText')); now += 60000; out.apply(v); assert.strictEqual(dropped.length, 8); assert.ok(Gs);
+    },
     'builds every layer hidden, then shows them all in one go'() {
         let t = 0;
         const out = new ClusterOut({ log: quiet, now: () => t, Client: MockClient });

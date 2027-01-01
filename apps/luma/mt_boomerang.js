@@ -307,6 +307,7 @@ function next(get) {
 }
 const shaded = (get) => !!St.shownOf(get).shade;
 module.exports = {
+    SPIN: ['wingL', 'wingR'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     KEEP: 9, next,
     id: 'boomerang', withRevs, SHARED, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
     get FACES() { return { b: F.narrow, r: F.narrowlight, w: F.wide }; },

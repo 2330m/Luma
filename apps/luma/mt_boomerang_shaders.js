@@ -3,6 +3,7 @@
  * mt_boomerang_shaders.js - the iD7 Track design's fragment shaders (GLSL ES 1.00). Node 8. Few and short: that is what makes this design the quickest one.
  * At most two texture reads a pixel, no loops, alpha times u_alive (the watchdog). What has nothing to draw at a pixel leaves at once.
  */
+const Vn = require('./mt_vinyl');
 const G = require('./mt_boomerang_geom');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 const { ARROW } = require('./mt_apex_shaders');
@@ -224,7 +225,7 @@ uniform vec3 u_level;    // 1 amber, 2 red
 uniform vec4 u_third;    // a third scale: from, to, its pointer, from where on it is red
 uniform vec3 u_rows;     // where the scales stand (0: no third)
 uniform vec4 u_mark;     // the g meter's dot: x, y in px, 1: there is one; a tire: 0 good, 1 amber, 2 red, 3 no value; the turn: 1: there is one, its arrow; the rows: how many
-uniform vec2 u_song;     // 1: there is a cover; how far the song is (below 0: not known)
+${Vn.GLSL}uniform vec2 u_song;     // 1: there is a cover; how far the song is (below 0: not known)
 uniform vec3 u_needle;
 uniform sampler2D u_sheet;
 uniform sampler2D u_thumb;
@@ -269,7 +270,7 @@ void main() {
         if (k > 0.5 && k < u_mark.x - 0.5) acc = over(acc, vec3(1.0), 0.18 * cov(max(abs(y) - 0.6, abs(p.x) - ${f(G.ROWS.w / 2)})));
     } else if (u_kind < 5.5) {
         vec2 t = p - vec2(0.0, ${f(H.y + H.size / 2)}); float k = box(t, vec2(${f(H.size / 2)}), 9.0);
-        if (k < 1.0) acc = over(acc, u_song.x > 0.5 ? texture2D(u_thumb, t / ${f(H.size)} + 0.5).rgb : mix(${rgb('#2a323f')}, ${rgb('#141b27')}, t.y / ${f(H.size)} + 0.5), cov(k));
+        if (k < 1.0) acc = over(acc, u_song.x > 0.5 ? texture2D(u_thumb, t / ${f(H.size)} + 0.5).rgb : vinyl_(t, ${f(H.size)}, u_needle, vec3(0.20)), cov(k));
 if (u_song.y >= 0.0) { float y = p.y - ${f(N.y)}, x = p.x + ${f(N.w / 2)}, w = max(-x, x - ${f(N.w)}); acc = over(acc, x < u_song.y * ${f(N.w)} ? u_needle : u_needle * 0.32, cov(max(abs(y + 6.0) - 4.0, w))); acc = over(acc, vec3(0.96), cov(max(abs(y) - 1.2, w))); acc = over(acc, vec3(0.96), cov(max(min(abs(x), abs(x - ${f(N.w)})) - 1.0, abs(y - 3.0) - 3.0))); }
     } else if (u_kind > 7.5 && u_kind < 8.5) {
         // BMW's single line: the body stands still on the sheet's place, from grey to white, cut at every mark, pointed at its end; the average is a white mark that stands proud of it; the thin part fills blue while braking charges

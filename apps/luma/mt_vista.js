@@ -305,6 +305,7 @@ function build(input) {
 /** What the sheets depend on. The right wing's row can be another one than the chosen one (mt_vista_state.shownOf): the engine's reader says which. */
 const rightOf = (get) => (get && get.right) || St.configOf(get).right;
 module.exports = {
+    SPIN: ['mid', 'pills'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'vista', wide: true, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
     get FACES() { return { b: F.ring, r: F.regular }; },
     shaders: () => ({ ground: SH.ground(), wing: SH.wing(), arc: SH.arc(), sign: SH.sign(), top: SH.top(), mid: SH.mid(), pills: SH.pills() }),

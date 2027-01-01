@@ -4,6 +4,7 @@
  * (docs/RESEARCH.md): at most two texture reads a pixel, no loops, alpha times u_alive (the watchdog). Lettering that stands still is in R8
  * sheets, the dusk and the car are pictures (mt_vista.js); the shaders add the glass, the light and what moves.
  */
+const Vn = require('./mt_vinyl');
 const G = require('./mt_vista_geom');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 
@@ -259,7 +260,7 @@ function mid() {
 uniform vec2 u_page;     // 1 the song, 2 the tires, 3 the trip, else nothing; 1: moved up, there is no turn over it
 uniform vec4 u_warn;     // a tire: 0 good, 1 amber, 2 red, 3 no value
 uniform vec3 u_accent;
-uniform vec2 u_song;     // how far it is (below 0: not known); 1: there is a cover
+${Vn.GLSL}uniform vec2 u_song;     // how far it is (below 0: not known); 1: there is a cover
 uniform sampler2D u_cover;
 uniform sampler2D u_car;
 vec3 tone(float l) { return l > 2.5 ? ${rgb('#5d6878')} : l > 1.5 ? ${rgb('#ff5a50')} : l > 0.5 ? ${rgb('#fbb024')} : ${rgb('#8b98aa')}; }
@@ -276,11 +277,7 @@ void main() {
         if (k < 1.0) {
             vec3 pic;
             if (u_song.y > 0.5) pic = texture2D(u_cover, q / size + 0.5).rgb;
-            else {                                     // no cover: a tile with a note
-                float t = (q.x + q.y) / (size * 2.0) + 0.5; vec2 n = q * 0.42;
-                pic = mix(u_accent * 0.62, ${rgb('#1a2434')}, t);
-                pic = mix(pic, vec3(1.0), 0.92 * cov(min(min(length((n - vec2(-13.0, 19.0)) * vec2(1.0, 1.25)) - 9.0, length((n - vec2(17.0, 13.0)) * vec2(1.0, 1.25)) - 9.0), min(min(max(abs(n.x + 5.5) - 1.6, abs(n.y) - 19.0), max(abs(n.x - 24.5) - 1.6, abs(n.y + 6.0) - 19.0)), max(abs(n.x - 9.5) - 16.6, abs(n.y + 20.0 + (n.x - 9.5) * 0.19) - 4.0))) / 0.42));
-            }
+            else pic = vinyl_(q, size, u_accent, u_accent * 0.38 + 0.03);      // no cover: the record
             acc = over(acc, pic, cov(k));
             acc = over(acc, vec3(1.0), 0.22 * cov(abs(k + 0.8) - 0.8));
         }
@@ -316,7 +313,7 @@ uniform vec3 u_left;     // the song's: x, width (0 none), where its line starts
 uniform vec3 u_right;    // the range's: x, width (0 none), its icon: 0 a bolt, 1 a pump, 2 none
 uniform vec4 u_tone;     // the icon's colour; 1: the rim has it too
 uniform vec3 u_accent;
-uniform vec3 u_song;     // how far the song is (below 0: not known), its line's width, 1: there is a cover
+${Vn.GLSL}uniform vec3 u_song;     // how far the song is (below 0: not known), its line's width, 1: there is a cover
 uniform sampler2D u_sheet;
 uniform sampler2D u_thumb;
 void main() {
@@ -330,7 +327,7 @@ void main() {
             if (k < 1.0) {
                 vec3 pic = mix(u_accent * 0.7, ${rgb('#1a2434')}, (q.x + q.y) / 84.0);
                 if (u_song.z > 0.5) pic = texture2D(u_thumb, q / 42.0).rgb;
-                else { vec2 n = (q - 21.0) * 1.9; pic = mix(pic, vec3(1.0), cov(min(min(length(n - vec2(-11.0, 17.0)) - 7.0, length(n - vec2(13.0, 12.0)) - 7.0), min(min(max(abs(n.x + 5.5) - 1.6, abs(n.y) - 17.0), max(abs(n.x - 18.5) - 1.6, abs(n.y + 5.0) - 17.0)), max(abs(n.x - 6.5) - 13.6, abs(n.y + 17.0 + (n.x - 6.5) * 0.19) - 4.0))) / 1.9)); }
+                else pic = vinyl_(q - 21.0, 42.0, u_accent, u_accent * 0.38 + 0.03);
                 acc = over(acc, pic, cov(k));
             }
             float x = p.x - u_left.z, at = u_song.y * u_song.x, y = abs(p.y - ${f(P.y + 44)});

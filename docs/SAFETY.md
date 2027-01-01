@@ -54,7 +54,7 @@ Speed and rpm are notified by the car only when they change. When no notificatio
 asks the car (the getter, one request at a time, backing off after failures). A speed that stops completely is
 therefore released, not frozen on screen. System → Status says what BMW's cluster last came back for.
 
-**The Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus, iD8 Drive and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). When the speed falls silent on the road, Horizon asks the car, but believes an unchanged answer for 5 s at most after the last number the car sent by itself: a sensor that stopped must not leave an old speed standing. The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
+**The Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus, iD8 Drive, iD7 M-Sport and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). When the speed falls silent on the road, Horizon asks the car, but believes an unchanged answer for 5 s at most after the last number the car sent by itself: a sensor that stopped must not leave an old speed standing. The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
 to its own place when BMW's cluster returns. Slid aside, the ring stays clear of BMW's gear letter, and nothing in it flashes
 more than twice a second.
 

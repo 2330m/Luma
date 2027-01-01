@@ -93,7 +93,7 @@ module.exports = {
         S.SPORT_ROWS.forEach((l) => l.forEach((id) => assert.ok(S.ROW_IDS.indexOf(id) >= 0, id)));
     },
     'view: every uniform is in its shader and the other way round; every text fits; within the renderer\'s limits'() {
-        const src = Ap.shaders(), long = { title: 'W'.repeat(60), artist: 'M'.repeat(60), progress: 1 }, own = ['u_rect', 'u_alive', 'u_bright'];
+        const src = Ap.shaders(), long = { title: 'W'.repeat(60), artist: 'M'.repeat(60), progress: 1 }, own = ['u_rect', 'u_alive', 'u_bright', 'u_spin'];
         const turn = { icon: 'arriveR', dist: '0.4 mi', road: 'W'.repeat(60), left: '14 min · 6.2 mi', at: '11:16' };
         const some = [S.DEFAULT_ROWS, S.ROW_IDS.slice(0, 7), S.ROW_IDS.slice(7), Array(7).fill('tires'), Array(7).fill('turn'), Array(7).fill('gforce')];
         S.CENTERS.forEach((page) => some.forEach((rows) => Object.keys(Gs.MODES).concat(null).forEach((modeName) => [turn, Object.assign({}, turn, { icon: 'uturnL' })].forEach((n) => {

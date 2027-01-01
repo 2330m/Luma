@@ -224,6 +224,7 @@ function bcPress() {
 const COVERS = path.join(DATA, 'covers');
 let coverNo = 0;
 function cover(n) {
+    if (!n) { try { fs.readdirSync(COVERS).forEach((f) => fs.unlinkSync(path.join(COVERS, f))); } catch (e) { /* none yet */ } return; }      // 0: a song without one
     fs.mkdirSync(COVERS, { recursive: true });
     setTimeout(() => fs.copyFileSync(path.join(ROOT, 'bench', 'covers', n + '.jpg'), path.join(COVERS, 'cover_MGU_MediaEngineWifi_' + (++coverNo) + '.jpg')), 250);
 }

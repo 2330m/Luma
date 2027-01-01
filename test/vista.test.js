@@ -97,7 +97,7 @@ module.exports = {
         assert.ok(pills('tpms', {}, { turn: TURN })[2].indexOf(' · 2:52') >= 0); assert.ok(pills('tpms', { vistaPill: 'mode' })[2].filter((w) => w === 'HYBRID').length === 2);
     },
     'view: every uniform is in its shader and the other way round; every text fits; within the renderer\'s limits'() {
-        const src = Vi.shaders(), own = ['u_rect', 'u_alive', 'u_bright'], long = { title: 'W'.repeat(60), artist: 'M'.repeat(60), progress: 1, pos: 5999, len: 6000 };
+        const src = Vi.shaders(), own = ['u_rect', 'u_alive', 'u_bright', 'u_spin'], long = { title: 'W'.repeat(60), artist: 'M'.repeat(60), progress: 1, pos: 5999, len: 6000 };
         const turns = [Object.assign({}, TURN, { road: 'W'.repeat(60), left: '10 h 14 min · 1206 mi', at: '11:16', lanes: Array(7).fill({ way: 'uturnL', on: true }) }), Object.assign({}, TURN, { icon: 'arriveR', road: 'W'.repeat(40) }), { icon: 'uturnL', dist: 'now', road: '', left: '', at: '' }];
         Object.keys(src).forEach((k) => { assert.ok(Buffer.byteLength(src[k]) < 16384, k); assert.ok((src[k].match(/^uniform (?!sampler)/gm) || []).length <= 22, k); assert.ok(!/\bfor\b|\bwhile\b/.test(src[k]), k + ': no loops'); });
         assert.ok(Vi.EFFECTS.length + Vi.TEXTS.length + 1 <= 64); let most = 0;

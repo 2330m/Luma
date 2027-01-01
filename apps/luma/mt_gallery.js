@@ -45,7 +45,7 @@ const EFFECTS = [
     { name: 'meter', shader: 'gforce', rect: own(Ce.METER), z: 9, sheet: 'gsheet', exact: true }, { name: 'trip', shader: 'trip', rect: own(Ce.TRIP), z: 9, sheet: 'trip', exact: true },      // its own and iD8 Drive's
     { name: 'turn', shader: 'turn', rect: { x: G.TURN.cx - 190, y: G.TURN.y, w: Tn.W, h: Tn.H }, z: 14, sheet: 'small' });
 /** The layers whose colour is chosen (mt_tint.js). */
-const HUED = { ground: 'f', scene: 'pf', glass: 'p', gauge: 'pb', song: 'p', rows: 'p', gforce: 'p', tires: 'p', turn: 'p' }, TINTED = EFFECTS.filter((e) => HUED[e.shader]);
+const HUED = { ground: 'f', scene: 'pf', glass: 'p', gauge: 'pb', song: 'pb', rows: 'p', gforce: 'p', tires: 'p', turn: 'p' }, TINTED = EFFECTS.filter((e) => HUED[e.shader]);
 const PICTURES = { thumb: { w: G.MEDIA.px, h: G.MEDIA.px } }, CENTER = ['song', 'rows', 'meter', 'trip', 'tires', 'tpms'], LAYER = { media: 'song', engine: 'rows', sport: 'rows', setup: 'rows', trip: 'trip', g: 'meter', tires: 'tires' }, layerOf = (page, get) => (page === 'tires' && Ps.oem(get) ? 'tpms' : LAYER[page]);
 
 /** Text layers: each is written from its left end and gets its place and size with its string. The widgets' are iD8 Road View's own. */
@@ -168,6 +168,7 @@ function build(input) {
 
 const SHADERS = Object.assign({}, MwS, SH, Ce.SHADERS), sheetOf = (get) => (get && get('_petrol') === true ? 'coolant' : 'battery'), unitOf = (get) => (Ps.unitsOf(get || (() => undefined)).speed ? 'mph' : 'kmh');
 module.exports = {
+    SPIN: ['song'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'gallery', unitsOf: Ps.unitsOf, readyNow, SETTINGS, EFFECTS, TEXTS, TEXT, CENTER, LAYER, gearOf, said, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, r: Mw.units() }; },
     shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SHADERS[e.shader](); }); return o; },
