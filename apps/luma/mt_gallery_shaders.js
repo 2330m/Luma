@@ -6,7 +6,6 @@
  */
 const Vn = require('./mt_vinyl');
 const G = require('./mt_gallery_geom');
-const MwG = require('./mt_mwing_geom');
 const Art = require('./mt_gallery_art');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 const MwS = require('./mt_mwing_shaders');
@@ -196,7 +195,7 @@ void main() {
  */
 function tint(src, pairs) { pairs.forEach((q) => { const a = src.split(q[0]); if (a.length !== 2) throw new Error('nothing to colour: ' + q[0]); src = a.join(q[1]); }); return src.replace(HEAD, HUE); }
 const C = (a, b) => [rgb(a), `hued(${rgb(b)})`], WARM = (t) => `hued(mix(${rgb('#a66f4d')}, ${rgb('#f6dcc2')}, ${t}))`;
-const rows = () => { const U = MwG.ROWS.setup; return tint(MwS.rows(), [[`${rgb('#fbb024')} : white;`, `${rgb('#fbb024')} : ${WARM('clamp(x / max(to, 1.0), 0.0, 1.0)')};`], [`${rgb('#ff3148')} : white, 0.92`, `hued(${rgb('#b8603f')}) : ${rgb('#aab0bb')}, 0.92`], ['acc = over(acc, white, bar *', `acc = over(acc, ${WARM(`clamp(x * ${f(1 / (U.x1 - U.x0))}, 0.0, 1.0)`)}, bar *`], C('#ff2a3c', '#dfa679'), C('#35c98a', '#aebccb')]); };
+const rows = () => tint(MwS.rows(), [[`${rgb('#fbb024')} : white;`, `${rgb('#fbb024')} : ${WARM('clamp(x / max(to, 1.0), 0.0, 1.0)')};`], [`${rgb('#ff3148')} : white, 0.92`, `hued(${rgb('#b8603f')}) : ${rgb('#aab0bb')}, 0.92`], C('#f0425a', '#d8874f'), C('#ff2a3c', '#dfa679'), C('#35c98a', '#aebccb')]);
 const tires = () => tint(MwS.tires(), [C('#16264f', '#17181d'), C('#a5dcf5', '#d3d6dc'), C('#a9e34b', '#dcbd9f')]);
 const turn = () => tint(Tn.shader(), [C('#0d2158', '#241c1b'), C('#0a1a47', '#161417'), C('#3c74fb', '#c8936b'), C('#2a5eea', '#8c5c41'), C('#4fc0fa', '#ecc9a8'), C('#c8d0e0', '#d5cdc6'), C('#7f8fb8', '#8f8680')]);
 /** The tires as BMW shows them: an outline, a bar at each wheel, green or in its warning's colour. The title and the units are in the sheet. */

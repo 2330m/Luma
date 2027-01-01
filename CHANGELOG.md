@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.29.1, test bench (2027-01-01)
+
+- **Setup in iD8 Road View, Sport, Focus and Drive:** every step shows; the one it stands at has the color (red in Road View and Sport, the chosen color in Focus and Drive), those below it are white, those above it faint. The tires' row stays white.
+- SPORT stands at the second step and SPORT PLUS at the third; both filled all three before.
+- **Not yet seen in a car.**
+
 ## Luma 2.29.0, test bench (2027-01-01)
 
 - **A fifth color, Royal blue: Alpina,** for iD8 Focus and iD8 Drive (Color on either's page), after its owner's own color table: royal blue glass, a cyan-blue glow, a navy floor. In the Sport modes its light turns emerald green. The other four colors are as they were.

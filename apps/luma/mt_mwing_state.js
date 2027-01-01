@@ -41,4 +41,7 @@ function modeOf(s, petrol) {
     return [mode === Gs.DASH ? '' : mode, drive === mode ? '' : drive].filter(Boolean);
 }
 
-module.exports = { CENTERS, SWITCH, enabled, Peaks, outline, modeOf, setup: Bs.setup };
+/** The driving mode's step as BMW's own list counts: SPORT stands at the second, SPORT PLUS at the third. */
+const stepOf = (slot) => ({ ecopro: 1, comfort: 1, adaptive: 1, sport: 2, sportind: 2, sportplus: 3 }[slot] || 0);
+
+module.exports = { stepOf, CENTERS, SWITCH, enabled, Peaks, outline, modeOf, setup: Bs.setup };

@@ -167,7 +167,7 @@ function shows(s, page) {
     switch (page) {
         case 'engine': return [0, 1].map((i) => { const x = scaled(i ? 'coolant' : 'boost', s); return [x.at, x.level]; });
         case 'sport': return power(s).map((q) => [q.at, q.text, q.unit, q.back]);
-        case 'setup': return St.setup(s);
+        case 'setup': return [St.setup(s), St.stepOf(s.slot)];
         case 'tires': return wheels(s).map((w) => [w.psi, w.temp, w.level]);
         case 'g': return [num(s.gLat) && num(s.gLon), s.peaks ? [s.peaks.r, s.peaks.up, s.peaks.down, s.peaks.left, s.peaks.right] : null];
         case 'media': return m && m.title ? [m.title, m.artist, m.cover && m.cover.id, clockOf(m)] : null;
@@ -242,7 +242,7 @@ function widget(c) {
         const P = G.ROWS.sport, q = power(s); if (as) as.boost(q[1], s); U.rows.u_a = [q[0].at, q[1].at, q[0].back ? 1 : 0, 0];
         q.forEach((x, i) => { const at = P.bars[i], left = at[0] + P.w + P.text, w = put('v' + i, x.text, left, at[1] + 21, 'left', fig, dim(x.text, INK)); put('n' + i, x.unit, left + w + 9, at[1] + 21, 'left', 29, SOFT); });
     } else if (page === 'setup') {
-        const q = St.setup(s), P = G.ROWS.setup; U.rows.u_a = q.map((x) => x[1]); U.rows.u_b = q.map((x) => x[2]); q.forEach((x, i) => put('n' + i, x[0], P.x0, P.y[i] - 8, 'left', 28, dim(x[0], x[0] === 'TIRE LOW' ? Bt.AMBER : INK), 330));
+        const q = St.setup(s), P = G.ROWS.setup; q[0][1] = St.stepOf(s.slot); U.rows.u_a = q.map((x) => x[1]); U.rows.u_b = q.map((x) => x[2]); q.forEach((x, i) => put('n' + i, x[0], P.x0, P.y[i] - 8, 'left', 28, dim(x[0], x[0] === 'TIRE LOW' ? Bt.AMBER : INK), 330));
     } else if (page === 'g') {
         const M = G.METER, k = s.peaks, on = num(s.gLat) && num(s.gLon), two = (v) => (k && k.any ? v.toFixed(2) : DASH), ring = k ? St.outline(k.r) : ZERO, far = (a) => ring.slice(a, a + 4).map((v) => r1(v * M.r / rim(k)));
         U.meter.u_on = [on || (k && k.any) ? 1 : 0]; if (on) U.meter.u_dot = dotAt([get('bmrFlipG') === true ? -s.gLat : s.gLat, -s.gLon], k); if (k) ['a', 'b', 'c', 'd'].forEach((n, i) => { U.meter['u_' + n] = far(i * 4); });
@@ -302,7 +302,7 @@ module.exports = {
     SPIN: ['cover'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'mwing', rowsIn: rows, tiresIn: tires, writer, foot, FOOT, widget, picture, shows, dotAt, LAYER, WIDGETS, small, rangeSign, gearWindow, units, EM, SETTINGS, EFFECTS, TEXTS, TEXT, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, r: units() }; },
-    shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SH[e.shader](e.shader === 'rows'); }); return o; },
+    shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SH[e.shader](); }); return o; },
     sheetSize: (e) => (e.sheet === 'small' ? G.SMALL : e.rect),
     PICTURES, paintKey: () => 'once', painted: () => ({}),
     art: { left: () => scale(false), right: () => scale(true), fuel: () => bar(false), oil: () => bar(true), small, rows: () => rows(), note, tires: () => tires(),
