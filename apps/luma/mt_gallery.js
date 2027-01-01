@@ -45,7 +45,7 @@ const EFFECTS = [
     { name: 'meter', shader: 'gforce', rect: own(Ce.METER), z: 9, sheet: 'gsheet', exact: true }, { name: 'trip', shader: 'trip', rect: own(Ce.TRIP), z: 9, sheet: 'trip', exact: true },      // its own and iD8 Drive's
     { name: 'turn', shader: 'turn', rect: { x: G.TURN.cx - 190, y: G.TURN.y, w: Tn.W, h: Tn.H }, z: 14, sheet: 'small' });
 /** The layers whose colour is chosen (mt_tint.js). */
-const HUED = { ground: 'f', scene: 'pf', glass: 'p', gauge: 'pb', song: 'pb', rows: 'p', gforce: 'p', tires: 'p', turn: 'p' }, TINTED = EFFECTS.filter((e) => HUED[e.shader]);
+const HUED = { ground: 'f', scene: 'pf', glass: 'pg', gauge: 'pb', song: 'pb', rows: 'p', gforce: 'p', tires: 'p', turn: 'p' }, TINTED = EFFECTS.filter((e) => HUED[e.shader]);
 const PICTURES = { thumb: { w: G.MEDIA.px, h: G.MEDIA.px } }, CENTER = ['song', 'rows', 'meter', 'trip', 'tires', 'tpms'], LAYER = { media: 'song', engine: 'rows', sport: 'rows', setup: 'rows', trip: 'trip', g: 'meter', tires: 'tires' }, layerOf = (page, get) => (page === 'tires' && Ps.oem(get) ? 'tpms' : LAYER[page]);
 
 /** Text layers: each is written from its left end and gets its place and size with its string. The widgets' are iD8 Road View's own. */
@@ -114,7 +114,7 @@ const powerNeedle = (v) => (num(v) ? [r1(G.powerAt(clamp(v, -100, 100))), 1] : [
 /** All that build() shows of the signals, as it shows it, apart from where the needles stand (needles()). */
 function seen(s, get, page) {
     const b = Bt.bounded(s), q = said(b, get), m = page === 'media' ? songOf(b) : null, fuel = Bt.gauge('fuel', b);
-    return [page, page === 'media' ? (m ? [m.title, m.artist, m.cover && m.cover.id, leftOf(m), gone(m)] : null) : page === 'tires' && Ps.oem(get) ? pressures(b, get) : page === 'trip' ? Ce.tripSeen(b, q.U.dist) : Mw.shows(b, page), Ps.powerOf(b, get) && [isReady(b)], num(b.rpm), isHot(b.rpm, get), q.speed, q.range, q.odo, q.outside, gearOf(b), fuel.at === null ? -1 : r3(fuel.at), fuel.level, storeOf(b, get), Tn.shown(b.turn, get('galleryTurn'), page)];
+    return [Ti.hueOf(get('galleryColor'), b.mode), page, page === 'media' ? (m ? [m.title, m.artist, m.cover && m.cover.id, leftOf(m), gone(m)] : null) : page === 'tires' && Ps.oem(get) ? pressures(b, get) : page === 'trip' ? Ce.tripSeen(b, q.U.dist) : Mw.shows(b, page), Ps.powerOf(b, get) && [isReady(b)], num(b.rpm), isHot(b.rpm, get), q.speed, q.range, q.odo, q.outside, gearOf(b), fuel.at === null ? -1 : r3(fuel.at), fuel.level, storeOf(b, get), Tn.shown(b.turn, get('galleryTurn'), page)];
 }
 /** Where both needles are, mph: as it moves between two values of the car, the revs as in s; pull: the G meter's [x, y] in g while it shows, or null. */
 function needles(s, get, mph, pull) { const left = speedNeedle(Bt.bounded(Object.assign({}, s, { speedMph: mph })).speedMph, get), b = Bt.bounded(s), R = Ps.powerOf(b, get) ? powerNeedle(b.ePowerPct) : revNeedle(b.rpm), dot = pull ? Ce.dotAt(pull, s.peaks) : null; return { left, right: R, dot, key: [left, R, dot].join() }; }
@@ -128,7 +128,7 @@ function build(input) {
     const get = input.get, s = Bt.bounded(input.signals), U = {}, X = {}, hide = [], level = (k, d, lo) => clamp((num(get(k)) ? get(k) : d) / 100, lo, 1);
     const bright = level('brightness', 100, 0.3) * (input.night ? level('nightLevel', 55, 0.25) : 1), black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255, B1 = [bright];
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; });
-    const hue = Ti.numberOf(get('galleryColor')), put = Mw.writer(TEXT, X, bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c), win = (r) => [r.x, r.y, r.w, r.h], row = get('galleryRow') !== false && !input.fresh, page = Ps.PAGES.indexOf(input.page) >= 0 || input.page === 'none' ? input.page : 'media', tab = input.title && Ce.TITLE[input.title] ? 1 : 0;
+    const hue = Ti.hueOf(get('galleryColor'), s.mode), put = Mw.writer(TEXT, X, bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c), win = (r) => [r.x, r.y, r.w, r.h], row = get('galleryRow') !== false && !input.fresh, page = Ps.PAGES.indexOf(input.page) >= 0 || input.page === 'none' ? input.page : 'media', tab = input.title && Ce.TITLE[input.title] ? 1 : 0;
 
     const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }; U.top = base; U.scene = Object.assign({ u_map: [page === 'map' ? 1 : 0], u_tab: [tab] }, base); if (tab) put('tab', Ce.TITLE[input.title], 960, Ce.TAB.name, 'center', 26, '#20242b');
     U.bg = U.sideL = U.sideR = Object.assign({ u_gearWin: Mw.gearWindow(get), u_strip: [row ? 0 : 1, input.fresh ? 1 : 0], u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) }, base);

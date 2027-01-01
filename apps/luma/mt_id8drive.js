@@ -98,7 +98,7 @@ function build(input) {
     ['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'turn'].forEach((k) => { U[k] = from.uniforms[k]; }); MIDDLE.forEach((n) => { X[n] = from.texts[n]; }); const hide = from.hide.filter((n) => CENTER.indexOf(n) >= 0 || n === 'turn');
     ['top', 'scene', 'bg', 'sideL', 'sideR', 'glassL', 'glassR'].forEach((k) => { U[k] = from.uniforms[k]; }); if (!row) U.bg = U.sideL = U.sideR = Object.assign({}, U.bg, { u_strip: [1, input.fresh ? 1 : 0] }); else U.bg = U.sideL = U.sideR = Object.assign({}, U.bg, { u_strip: [0, 0] });
 
-    const hue = Ti.numberOf(get('id8driveColor')), toned = (need, o) => Object.assign(o, Ti.uniforms(need, hue)); U.scene = toned('pf', Object.assign({}, U.scene));
+    const hue = Ti.hueOf(get('id8driveColor'), s.mode), toned = (need, o) => Object.assign(o, Ti.uniforms(need, hue)); U.scene = toned('pf', Object.assign({}, U.scene));
 
     /* the two wings, the speed and the gear outside of them */
     const Z = Rl.of(get), at = (rpm) => r1(G.heightOf(rpm / 1000, G.SCALE.rpm)), hot = isHot(s.rpm, get), R = G.READ, q = said(s, get), E = Ps.powerOf(s, get), gear = gearOf(s), su = q.U.speed ? 'mph' : 'km/h', limit = signOf(s, get), none = [-1, -1, -1], ready = from.texts.ready.text !== '';

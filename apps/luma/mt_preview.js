@@ -245,7 +245,7 @@ function mwingWidget(cv, P, k, m, text, line, bare, hue) {
     const a = U.rows.u_a;
     if (m.page === 'engine') { const E = R.engine; [['0', '14.5', '29', 'psi'], ['150', '210', '270', '°F']].forEach((q, i) => { const y = E.y[i], w = E.x1 - E.x0; bar(E.x0, y + 8, w, 5, '#4d6ba3'); if (a[i] > 0) bar(E.x0, y + 8, w * a[i], 5, white); bar(E.x0, y + 17, w, 3, white); text(q[0], E.x0, y, 28, white, 'left'); text(q[1], (E.x0 + E.x1) / 2, y, 28, white, 'center'); text(q[2], E.x1, y, 28, white, 'right'); text(q[3], E.unit, y, 25, '#dfe3ea', 'left'); }); }
     if (m.page === 'sport') R.sport.bars.forEach((b, i) => { bar(b[0], b[1], R.sport.w, R.sport.h, '#5a1020'); if (a[i] > 0) bar(b[0], b[1], R.sport.w * a[i], R.sport.h, a[i + 2] ? '#35c98a' : '#ff2a3c'); });
-    if (m.page === 'setup') R.setup.y.forEach((y, i) => { for (let n = 0; n < U.rows.u_b[i]; n++) bar(R.setup.x0 + n * 112, y - 2, 106, 4, n < a[i] ? white : '#4d6ba3'); });
+    if (m.page === 'setup') R.setup.y.forEach((y, i) => { for (let n = 0; n < U.rows.u_b[i]; n++) bar(R.setup.x0 + n * 112, y - 2, 106, 4, !bare && i < 3 && n === U.rows.u_b[i] - 1 ? (n < a[i] ? '#f0425a' : '#6b3a63') : n < a[i] ? white : '#4d6ba3'); });
     if (m.page === 'g') { const M = Wg.METER, r = U.meter.u_a.concat(U.meter.u_b, U.meter.u_c, U.meter.u_d), d = U.meter.u_dot; line([M.cx - 92, M.cy], [M.cx + 92, M.cy], 2, '#4d78b8'); line([M.cx, M.cy - 92], [M.cx, M.cy + 92], 2, '#4d78b8'); if (Math.max.apply(null, r) > 3) { const pts = r.map((v, i) => P(M.cx + v * Math.cos(i * Math.PI / 8), M.cy + v * Math.sin(i * Math.PI / 8))); cv.polyline(pts.concat([pts[0]]), Math.max(1, 4 * k), H('#ff1f2e')); } if (U.meter.u_on[0]) bar(M.cx + d[0] - 8, M.cy + d[1] - 8, 16, 16, white); }
     if (m.page === 'tires') { const T = Wg.TIRES, c = T.car; { const p = P(c[0] - c[2], c[1] - c[3]); cv.roundRect(p[0], p[1], 2 * c[2] * k, 2 * c[3] * k, 20 * k, H('#9ccdea')); } bar(c[0] - 38, c[1] - 44, 76, 26, '#16264f'); bar(c[0] - 34, c[1] + 48, 68, 22, '#16264f'); T.y0.forEach((y, n) => [0, 1].forEach((i) => { const l = U.tires.u_a[n * 2 + i]; bar(i ? 1101 : 761, y - 2, 58, 4, l > 2 ? '#8b95a3' : l > 1 ? '#ff3b30' : l ? '#fbb024' : '#a9e34b'); text('psi', T.unit[i], y - 7, 24, '#dfe3ea', 'left'); text('°F', T.unit[i], y + 27, 24, '#dfe3ea', 'left'); })); }
     if (m.page === 'media') { const M = Wg.MEDIA; bar(M.x, M.y, M.w, M.h, '#5b7fd0'); bar(M.x + 96, M.y + 70, 74, 14, white); bar(M.x + 96, M.y + 70, 8, 96, white); bar(M.x + 162, M.y + 70, 8, 86, white); bar(M.x + 76, M.y + 154, 28, 22, white); bar(M.x + 142, M.y + 144, 28, 22, white); }
@@ -358,8 +358,8 @@ function draw(cv, x0, y0, k, m) {
     if (m.boomerang) { drawBoomerang(cv, x0, y0, k, m); return; }
     if (m.mwing) { drawMwing(cv, x0, y0, k, m); return; }
     if (m.msport) { drawMsport(cv, x0, y0, k, m); return; }
-    if (m.id8drive) { drawId8Drive(inHue(cv, Ti.numberOf(m.get('id8driveColor'))), x0, y0, k, m); return; }
-    if (m.gallery) { drawGallery(inHue(cv, Ti.numberOf(m.get('galleryColor'))), x0, y0, k, m); return; }
+    if (m.id8drive) { drawId8Drive(inHue(cv, Ti.hueOf(m.get('id8driveColor'), m.t && m.t.modeName)), x0, y0, k, m); return; }
+    if (m.gallery) { drawGallery(inHue(cv, Ti.hueOf(m.get('galleryColor'), m.t && m.t.modeName)), x0, y0, k, m); return; }
     if (m.slant) { drawSlant(cv, x0, y0, k, m); return; }
     if (m.apex) { drawApex(cv, x0, y0, k, m); return; }
     const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;

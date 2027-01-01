@@ -151,8 +151,8 @@ void main() {
 }
 /** Two things in one sheet, sixteen steps each: the lower half of the byte and the upper one. */
 const HALVES = 'vec2 halves(float v) { v = floor(v * 255.0 + 0.5); float h = floor(v / 16.0); return vec2(v - h * 16.0, h) / 15.0; }\n';
-/** Engine: two scales, segment by segment; setup: four rows of steps; sport: two slanting bars. What is written and the signs are in the sheet (mt_mwing.js rows()). */
-function rows() {
+/** Engine: two scales, segment by segment; setup: four rows of steps; sport: two slanting bars. oem: the steps lean and the last is red (iD8 Road View). What is written and the signs are in the sheet (mt_mwing.js rows()). */
+function rows(oem) {
     const R = G.ROWS, E = R.engine, U = R.setup, P = R.sport, seg_ = (E.x1 - E.x0) / 4, step_ = (U.x1 - U.x0) / 3, mid = (a) => f((a[0] + a[1]) / 2), third = (a, x) => `mix(mix(${f(a[0])}, ${f(a[1])}, step(${f((a[0] + a[1]) / 2)}, ${x})), mix(${f(a[2])}, ${f(a[3])}, step(${f((a[2] + a[3]) / 2)}, ${x})), step(${f((a[1] + a[2]) / 2)}, ${x}))`;
     return HEAD + HALVES + `
 uniform float u_kind;    // 0 engine, 1 setup, 2 sport
@@ -174,8 +174,10 @@ void main() {
         acc = over(acc, white, step(0.0, at) * cov(max(abs(x - to) - 1.8, abs(y - 10.5) - 6.0)));
     } else if (u_kind < 1.5) {
         float y = ${third(U.y, 'p.y')}; vec4 pick = vec4(equal(vec4(y), ${v4(U.y[0], U.y[1], U.y[2], U.y[3])}));
-        float x = p.x - ${f(U.x0)}, n = floor(x / ${f(step_)}), r = x - n * ${f(step_)}, bar = cov(max(abs(p.y - y) - 1.9, max(-x, max(r - ${f(step_ - 6)}, -r))));
-        acc = over(acc, white, ink.y); acc = over(acc, white, bar * step(n + 0.5, dot(u_b, pick)) * mix(0.28, 1.0, step(n + 0.5, dot(u_a, pick))));
+        ${oem ? `float x = p.x - ${f(U.x0)} + (p.y - y) * 0.50, n = floor(x / ${f(step_)}), r = x - n * ${f(step_)}, bar = cov(max(abs(p.y - y) - 2.7, max(-x, max(r - ${f(step_ - 6)}, -r)) * 0.89)), of = dot(u_b, pick), lit = step(n + 0.5, dot(u_a, pick));
+        vec3 tick = mix(white, ${rgb('#f0425a')}, step(of - 1.5, n) * (1.0 - pick.w));      // the last step is red, as BMW draws it; not the tires', where red is a warning
+        acc = over(acc, white, ink.y); acc = over(acc, tick, bar * step(n + 0.5, of) * mix(0.34, 1.0, lit));` : `float x = p.x - ${f(U.x0)}, n = floor(x / ${f(step_)}), r = x - n * ${f(step_)}, bar = cov(max(abs(p.y - y) - 1.9, max(-x, max(r - ${f(step_ - 6)}, -r))));
+        acc = over(acc, white, ink.y); acc = over(acc, white, bar * step(n + 0.5, dot(u_b, pick)) * mix(0.28, 1.0, step(n + 0.5, dot(u_a, pick))));`}
     } else {
         float low = step(${mid([P.bars[0][1] + P.h, P.bars[1][1]])}, p.y); vec2 o = mix(${pt(P.bars[0])}, ${pt(P.bars[1])}, low), q = p - o; float x = q.x - (${f(P.h)} - q.y) * 0.55, at = mix(u_a.x, u_a.y, low), to = max(at, 0.0) * ${f(P.w - 14)};
         float in_ = max(max(-x, x - ${f(P.w - 12)}) * 0.88, max(-q.y, q.y - ${f(P.h)})); vec3 lit = mix(${rgb('#ff2a3c')}, ${rgb('#35c98a')}, mix(u_a.z, u_a.w, low));

@@ -186,7 +186,7 @@ Its turn card, speed limit and row at the foot can be chosen as in iD8 Road View
 
 Two wings of dark glass with a warm light in them: the speed on the left one, the gear on the right one, each with its scale along the outside. In the red the gear turns red. At the foot are fuel, range, clock, mileage, outside temperature and the battery. It does not show the speed limit or the driving mode.
 
-Between the wings is the song, the phone's map or a widget, all in bronze and silver; the BC button steps through them. *Themes > iD8 Focus* chooses the first one, and switches off the ones you do not want. *Color* makes the light bronze, red, blue or teal; warnings stay amber and red.
+Between the wings is the song, the phone's map or a widget, all in bronze and silver; the BC button steps through them. *Themes > iD8 Focus* chooses the first one, and switches off the ones you do not want. *Color* makes the light bronze, red, blue or teal, or the glass royal blue (*Alpina*, whose light is green in the Sport modes); warnings stay amber and red.
 
 In a plug-in hybrid the right scale is **eDrive** while the engine stands, the electric motor's power in percent with the charging under its zero, and the revs while it runs. *Right scale* fixes it to one of them. *Units* turns everything on this theme to US or metric units at once.
 
@@ -201,6 +201,8 @@ In a plug-in hybrid the right scale is **eDrive** while the engine stands, the e
 | ![G meter](screenshots/175-gallery-g.png) | ![Setup](screenshots/177-gallery-setup.png) |
 | **Metric units** | **For a petrol car** |
 | ![Metric](screenshots/171-gallery-metric.png) | ![Petrol](screenshots/173-gallery-petrol.png) |
+| **Royal blue: Alpina** | **Alpina in a Sport mode** |
+| ![Alpina](screenshots/290-alpina-gallery.png) | ![Alpina, Sport](screenshots/291-alpina-gallery-sport.png) |
 
 ## iD8 Drive
 
@@ -208,7 +210,7 @@ In a plug-in hybrid the right scale is **eDrive** while the engine stands, the e
 
 Two open wings: the speed stands outside of the left one, the gear outside of the right one. Between them are the song, the phone's map and iD8 Focus's widgets; the BC button steps through them. **No widget** puts the speed in the middle instead. At the foot are the battery, the clock, the speed limit the car reads (nothing while it reads none), outside temperature and range.
 
-In a plug-in hybrid the right scale is **ePower** while the engine stands, with the charging under its zero, and the revs while it runs. *Right scale* fixes it to one of them, *Units* turns everything to US or metric units, and *Color* has the same four colors as iD8 Focus.
+In a plug-in hybrid the right scale is **ePower** while the engine stands, with the charging under its zero, and the revs while it runs. *Right scale* fixes it to one of them, *Units* turns everything to US or metric units, and *Color* has the same five colors as iD8 Focus.
 
 | Braking charges the battery | The redline |
 |---|---|
@@ -221,6 +223,8 @@ In a plug-in hybrid the right scale is **ePower** while the engine stands, with 
 | ![Red](screenshots/215-id8drive-color-sport.png) | ![Blue](screenshots/216-id8drive-color-efficient.png) |
 | **Teal** | **Metric units** |
 | ![Teal](screenshots/217-id8drive-color-relax.png) | ![Metric](screenshots/191-id8drive-metric.png) |
+| **Royal blue: Alpina** | **Alpina in a Sport mode** |
+| ![Alpina](screenshots/292-alpina-id8drive.png) | ![Alpina, Sport](screenshots/293-alpina-id8drive-sport.png) |
 
 ## iD7 M-Sport
 

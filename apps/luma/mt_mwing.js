@@ -302,7 +302,7 @@ module.exports = {
     SPIN: ['cover'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'mwing', rowsIn: rows, tiresIn: tires, writer, foot, FOOT, widget, picture, shows, dotAt, LAYER, WIDGETS, small, rangeSign, gearWindow, units, EM, SETTINGS, EFFECTS, TEXTS, TEXT, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, r: units() }; },
-    shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SH[e.shader](); }); return o; },
+    shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SH[e.shader](e.shader === 'rows'); }); return o; },
     sheetSize: (e) => (e.sheet === 'small' ? G.SMALL : e.rect),
     PICTURES, paintKey: () => 'once', painted: () => ({}),
     art: { left: () => scale(false), right: () => scale(true), fuel: () => bar(false), oil: () => bar(true), small, rows: () => rows(), note, tires: () => tires(),

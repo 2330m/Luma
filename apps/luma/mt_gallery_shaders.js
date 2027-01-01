@@ -72,14 +72,14 @@ void main() {
 }
 `;
 /** A wing's glass as it was worked out, and the bright edge along its inner side. */
-const glass = () => HUE + ROUND + `
+const glass = () => HUE + Ti.PANE + ROUND + `
 uniform float u_side;
 uniform sampler2D u_sheet;
 void main() {
     vec2 uv = vec2(mix(v_uv.x, 1.0 - v_uv.x, u_side), v_uv.y), p = ${v2(G.GLASS.x, G.GLASS.y)} + uv * u_rect.zw;
     float v = texture2D(u_sheet, uv).r; if (v < 0.002 && p.x < 528.0) { gl_FragColor = vec4(0.0); return; }
     float a = clamp(v * ${f(1 / Art.CLEAR)}, 0.0, 1.0);
-    vec3 c = ${Ti.ramp(Art.AT, Art.ROW, 2)};
+    vec3 c = ${Ti.ramp(Art.AT, Art.ROW, 2, 'u_pane')};
     if (p.x > 528.0) {
         float d = ${shape(G.PANES.large)}, l = cov(abs(d + 0.9) - 1.3) * clamp((p.y - 150.0) * 0.012, 0.0, 1.0) * clamp((558.0 - p.y) * 0.016, 0.0, 1.0) * step(8.0, p.x - 528.0 - max(p.y - 470.0, 0.0) * 0.66);
         c = mix(c, mix(${rgb('#8e8d92')}, ${rgb('#a39a94')}, clamp((p.y - 200.0) * 0.004, 0.0, 1.0)), l); a = max(a, l);
@@ -158,7 +158,7 @@ void main() {
     if (in_ < 0.0) {
         vec3 k;
         if (u_song.y > 0.5) k = texture2D(u_cover, q * ${f(1 / c[2])} + 0.5).rgb;
-        else k = vinyl_(q, ${f(c[2])}, hued(${Vn.LABEL}), ${Vn.SLATE} * u_band);
+        else k = vinyl_(q, ${f(c[2])}, hued(${Vn.LABEL}), ${Vn.SLATE} * u_band * (1.0 - 2.0 * max(u_band.b - 1.3, 0.0)));
         acc = vec4(k, 1.0);
     }
     float y = abs(p.y - ${f(b[2])}) - ${f(b[3] / 2)}, to = mix(${f(b[0])}, ${f(b[1])}, max(u_song.x, 0.0));

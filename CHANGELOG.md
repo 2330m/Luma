@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.29.0, test bench (2027-01-01)
+
+- **A fifth color, Royal blue: Alpina,** for iD8 Focus and iD8 Drive (Color on either's page), after its owner's own color table: royal blue glass, a cyan-blue glow, a navy floor. In the Sport modes its light turns emerald green. The other four colors are as they were.
+- **iD8 Road View, Setup:** the steps lean and the last one is red, as BMW draws them; faint until the row is full. The tires' row stays white, where red would read as a warning. BMW's separate settings for engine, dampers, steering and brakes are still in no signal known.
+- **Not yet seen in a car.**
+
 ## Luma 2.28.0, test bench (2027-01-01)
 
 - **A tenth design, iD7 M-Sport** (Themes > iD7 M-Sport; no driving mode has it by default), after its owner's own drawing of BMW's M display: two thin white arcs on black with red needles, the speed in both units, the gear, fuel and oil outside. In a plug-in hybrid the right arc shows the electric power while the engine stands.

@@ -74,12 +74,12 @@ void main() {
     gl_FragColor = vec4((u_base + c) * u_bright, a * u_alive);
 }
 `; };
-const glass = () => HUE + `
+const glass = () => HUE + Ti.PANE + `
 uniform float u_side;
 uniform sampler2D u_sheet;
 void main() {
     float v = texture2D(u_sheet, vec2(mix(v_uv.x, 1.0 - v_uv.x, u_side), v_uv.y)).r; if (v < 0.002) { gl_FragColor = vec4(0.0); return; }
-    vec3 c = ${Ti.ramp(Art.AT, Art.ROW, 1)};
+    vec3 c = ${Ti.ramp(Art.AT, Art.ROW, 1, 'u_pane')};
     gl_FragColor = vec4(c * u_bright, clamp(v * ${f(1 / Art.CLEAR)}, 0.0, 1.0) * u_alive);
 }
 `;
