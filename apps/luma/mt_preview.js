@@ -232,8 +232,8 @@ function drawHud(cv, x0, y0, k0, m) {
     const both = (pts, c) => [pts, Hd.mirror(pts)].forEach((p) => shape(cv, p.map(P), c));
     if (m.cfg.revs && Q.style === 'angle') {
         const A = (a, b, d0, d1, c, flip) => Hd.angleBand(Math.max(0, a), Math.min(1, b), d0, d1).forEach((p) => shape(cv, (flip ? Hd.mirror(p) : p).map(P), c)), r = Math.max(0, U.u_revs[0]), p = Math.max(0, U.u_power[0]), red = U.u_zone[1], dim = ice ? hue.rest : col + '55', V = Q.VALUE, T = m.view.texts;
-        A(0, red, 3, 14, dim); A(red, 1, 3, 14, RED + '80'); if (r > 0.01) A(0, r, 3, 14, r >= red ? RED : band); A(0, 1, 3, 14, dim, true); if (p > 0.01) A(0, p, 3, 14, U.u_power[1] ? '#29e680' : ice ? hue.power : col, true); A(0, 1, 0, 1.6, rail); A(0, 1, 0, 1.6, rail, true);
-        Q.NUMBERS.forEach((n) => text(String(n[0]), P([n[1], n[2]]), 14.5 * S.k, n[0] > 6 ? RED : col, 'center')); Q.POWER.forEach((n) => text(String(n[0]), P([400 - n[1], n[2]]), 14.5 * S.k, col, 'center'));
+        const batt = U.u_left[1] > 0; if (batt) { A(0, 1, 3, 14, dim); A(0, U.u_left[0], 3, 14, ice ? hue.charge : col); } else { A(0, red, 3, 14, dim); A(red, 1, 3, 14, RED + '80'); } if (!batt && r > 0.01) A(0, r, 3, 14, r >= red ? RED : band); A(0, 1, 3, 14, dim, true); if (p > 0.01) A(0, p, 3, 14, U.u_power[1] ? '#29e680' : ice ? hue.power : col, true); A(0, 1, 0, 1.6, rail); A(0, 1, 0, 1.6, rail, true);
+        (batt ? Q.POWER : Q.NUMBERS).forEach((n) => text(String(n[0]), P([n[1], n[2]]), 14.5 * S.k, !batt && n[0] > 6 ? RED : col, 'center')); Q.POWER.forEach((n) => text(String(n[0]), P([400 - n[1], n[2]]), 14.5 * S.k, col, 'center'));
         text(T.revNo.text, P([V.x, V.y]), 23 * S.k, col, 'center'); text(T.powNo.text, P([400 - V.x, V.y]), 23 * S.k, col, 'center');
     } else if (m.cfg.revs && Q.twin) {
         const r = Math.max(0, U.u_revs[0]) * 8, warn = U.u_zone[0] * 8, red = U.u_zone[1] * 8, part = (a, b, c) => { if (b - a > 0.05) both(Hd.plate(a, b), c); };

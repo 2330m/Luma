@@ -9,7 +9,8 @@
  * redline, the gear under it. 'arc': the same parts on a bow, the gear in its middle.
  * 'blades': the revs fill two blades from their tips to the middle, the blocks a bar under each. 'compass': the revs on a tray, over it the points of the compass
  * and an arrow for the car; without a heading from the car a dash, and no points.
- * 'angle': two gauges with cut corners that face each other, the revs left, the electric power right, the gear between them.
+ * 'angle': two gauges with cut corners that face each other, the revs left, the electric power right, the gear between them;
+ * with the engine off the left one shows the battery's charge instead.
  * Blades, Compass and Angle are drawn for glass, where what is faint or soft is only haze: whole fills with hard edges, no glow, nothing thinner than two pixels,
  * and colours far from each other. BMW's own speed and speed limit stay where they are, at the foot on the left. Black is clear glass, so nothing has a ground.
  *
@@ -212,8 +213,10 @@ function angle(k, S, name) {
     for (let i = 1; i < 8; i++) { const g = (i % 2 ? 0.8 : 1.1) / A.len, s = i / 8 * A.len, leg = A.legs.filter((q) => s <= q.from + q.l + 1)[0], u = clamp(s - leg.from, 0, leg.l), e = g * A.len, at = (v, d) => [leg.a[0] + leg.t[0] * (u + v) + leg.n[0] * d, leg.a[1] + leg.t[1] * (u + v) + leg.n[1] * d]; both(band, [at(-e, 2), at(e, 2), at(e, A.deep + 1), at(-e, A.deep + 1)], true); }
     S.BLOCKS.forEach((b) => full.add(b.out));
     const words = new Sheet(w, h, 0, 0), V = S.VALUE, say = (face, str, x, y, cap, level) => words.text(face, str, x * k, y * k, cap * k, { align: 'center', level: level || 1 });
-    S.NUMBERS.forEach((n) => say(F.narrow, String(n[0]), n[1], n[2], 11.5)); S.POWER.forEach((n) => say(F.narrow, String(n[0]), W - n[1], n[2], 11.5)); say(F.narrow, 'x1000', V.x, V.label, 8.5, 0.8); say(F.narrow, '% electric', W - V.x, V.label, 8.5, 0.8);
-    const out = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; out[o] = Math.max(line.at(x, y), words.data[y * w + x]); out[o + 1] = full.at(x, y); out[o + 3] = Math.max(out[o + 1], band.at(x, y)); }
+    S.NUMBERS.forEach((n) => say(F.narrow, String(n[0]), n[1], n[2], 11.5)); S.POWER.forEach((n) => say(F.narrow, String(n[0]), W - n[1], n[2], 11.5)); say(F.narrow, 'x1000', V.x, V.label, 8.5, 0.8); say(F.narrow, '% eDrive', W - V.x, V.label, 8.5, 0.8);
+    // B: the left gauge's other figures, for the battery's charge
+    const other = new Sheet(w, h, 0, 0); S.POWER.forEach((n) => other.text(F.narrow, String(n[0]), (n[0] === 100 ? 129 : n[1]) * k, n[2] * k, 11.5 * k, { align: 'center' })); other.text(F.narrow, '% battery', V.x * k, V.label * k, 8.5 * k, { align: 'center', level: 0.8 });
+    const out = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; out[o] = Math.max(line.at(x, y), words.data[y * w + x]); out[o + 1] = full.at(x, y); out[o + 2] = other.data[y * w + x]; out[o + 3] = Math.max(out[o + 1], band.at(x, y)); }
     kept = { key: name, data: out }; return out;
 }
 /** Compass: the letters of all eight points, once round. It begins between NW and N, so that its seam is never in a letter. */
@@ -263,7 +266,7 @@ const ICE = '#a9c9d8', SLATE = '#566a78';
 const SHADES = { arc: { line: '#ffffff', rail: '#ffffff', band: ICE, rest: SLATE, marks: ICE },
     blades: { line: '#ffffff', rail: '#ffffff', band: '#3cc0ff', rest: '#1b4763', marks: '#a4e2ff' },
     compass: { line: '#fdf3dc', rail: '#ffa585', band: '#ff8f62', rest: '#54301f', marks: '#8fd6cc' },
-    angle: { line: '#ffffff', rail: '#ffffff', band: '#ffae42', rest: '#33424e', marks: '#ffd9a0', power: '#3a9dff' } };
+    angle: { line: '#ffffff', rail: '#ffffff', band: '#ffae42', rest: '#33424e', marks: '#ffd9a0', power: '#3a9dff', charge: '#35e0cf' } };
 const END = 'gl_FragColor = vec4(c, a * u_alive);';
 function shaders(k, style) {
     const REV = (SHAPES[style] || SHAPES.line).REV, bow = !!SHAPES[style] && style !== 'line', B = BLADE, T = TRAY, len = B.x[1] - B.x[0], holo = bow && style !== 'arc', Y = TONES[holo ? 'glass' : bow ? 'arc' : 'line'], YELLOW = Y.yellow, PALE = Y.pale, RED = Y.red, A = ANGLE, angled = style === 'angle', n2 = (v) => `vec2(${f(v[0])}, ${f(v[1])})`;
@@ -275,15 +278,15 @@ uniform vec2 u_zone;     // where it turns yellow, where red
 uniform float u_lit;     // how many blocks are lit
 uniform vec3 u_look;     // the line, the blocks' outlines, the lit blocks: how strong
 uniform vec3 u_line;
-${bow ? 'uniform vec3 u_band;     // the band as far as the revs go\nuniform vec3 u_rest;     // and beyond\n' : ''}${angled ? 'uniform vec2 u_power;    // the electric power, 0..1, under 0: none; 1: it charges\nuniform vec3 u_cool;     // its colour\n' : ''}${angled ? `vec2 leg(vec2 q, vec2 a, vec2 t, vec2 n, float l, float from, vec2 best) { vec2 e = q - a; float d = dot(e, n); return d < best.y ? vec2(from + clamp(dot(e, t), 0.0, l), d) : best; }
+${bow ? 'uniform vec3 u_band;     // the band as far as the revs go\nuniform vec3 u_rest;     // and beyond\n' : ''}${angled ? 'uniform vec2 u_power;    // the electric power, 0..1, under 0: none; 1: it charges\nuniform vec3 u_cool;     // its colour\nuniform vec2 u_left;     // the battery, 0..1, and 1: the left gauge shows it\nuniform vec3 u_full;     // its colour\n' : ''}${angled ? `vec2 leg(vec2 q, vec2 a, vec2 t, vec2 n, float l, float from, vec2 best) { vec2 e = q - a; float d = dot(e, n); return d < best.y ? vec2(from + clamp(dot(e, t), 0.0, l), d) : best; }
 ` : ''}void main() {
     vec4 t = texture2D(u_pic, v_uv);
     vec3 c = u_line; float a;${holo ? ' float deep;' : ''}
-${angled ? `    vec2 q = v_uv * vec2(${f(REV.w)}, ${f(REV.h)}); bool right = q.x > ${f(W / 2)}, up = t.g > 0.0;
+${angled ? `    vec2 q = v_uv * vec2(${f(REV.w)}, ${f(REV.h)}); bool right = q.x > ${f(W / 2)}, up = t.g > 0.0, charge = !right && u_left.y > 0.5; float other = t.b;
     if (up) t.b = (floor(clamp((q.x - ${f(A.x)}) / ${f((W - 2 * A.x) / 8)}, 0.0, 7.0)) + 0.5) / 8.0;
     else { q.x = ${f(W / 2)} - abs(q.x - ${f(W / 2)}); vec2 m = vec2(0.0, 1000.0);
 ${A.legs.map((g) => `        m = leg(q, ${n2(g.a)}, ${n2(g.t)}, ${n2(g.n)}, ${f(g.l)}, ${f(g.from)}, m);`).join('\n')}
-        t.b = m.x / ${f(A.len)}; deep = m.y > ${f(A.deep + 0.5)} ? 0.0 : m.y > ${f(A.deep - A.edge)} ? 0.5 : 1.0; }`
+        t.b = m.x / ${f(A.len)}; deep = m.y > ${f(A.deep + 0.5)} ? 0.0 : m.y > ${f(A.deep - A.edge)} ? 0.5 : 1.0; if (charge && deep <= 0.0) t.r = other; }`
         : style === 'blades' ? `    vec2 q = v_uv * vec2(${f(REV.w)}, ${f(REV.h)}); q.x = ${f(W / 2)} - abs(q.x - ${f(W / 2)});
     float bar = ${f(B.bar[0])} + (q.x - ${f(B.x[0])}) * ${f((B.bar[1] - B.bar[0]) / len)};
     bool up = q.y > bar - 5.0;
@@ -304,9 +307,10 @@ ${holo ? `    if (up) {      // a block: whole when it is lit, a dim one of its 
     } else {       // the band: whole up to the revs, dim and whole beyond; its far part a shade darker, with a hard edge between, as cut glass has
         float at = u_revs, lit, red = step(u_zone.y, t.b), yel = ${angled ? '0.0' : 'step(u_zone.x, t.b)'}; vec3 full = u_band, rest = u_rest;
 ${angled ? `        if (right) { at = u_power.x; red = 0.0; full = u_power.y > 0.5 ? vec3(0.16, 0.90, 0.50) : u_cool; }
+        if (charge) { at = u_left.x; red = 0.0; full = u_full; }
 ` : ''}        lit = at < 0.002 ? 0.0 : clamp((at - t.b) * 300.0 + 0.5, 0.0, 1.0);
         vec3 z = red > 0.5 ? ${RED} : ${YELLOW}; if (red + yel > 0.5) { full = z; rest = z * (red > 0.5 ? 0.45 : 0.40); }
-        if (at >= u_zone.y${angled ? ' && !right' : ''}) full = ${RED};      // at the redline all of it is red
+        if (at >= u_zone.y${angled ? ' && !right && !charge' : ''}) full = ${RED};      // at the redline all of it is red
         c = mix(rest, full, lit) * (deep > 0.75 ? 1.0 : 0.66); a = t.a;
         float tip = at <= 0.004 ? 0.0 : clamp(2.2 - abs(at - t.b) * ${f(angled ? A.len * k : 2 * len * k / (style === 'blades' ? 2 : 1))}, 0.0, 1.0); c = mix(c, vec3(1.0), tip);      // where they are: a white edge
         c = deep <= 0.0 ? vec3(1.0, 0.99, 0.96) : mix(c, red > 0.5 ? z : u_line, t.r); a = max(a, t.r) * u_look.x;
@@ -411,6 +415,10 @@ function litOf(rpm, red) { if (!num(rpm)) return 0; let n = 0; for (let i = 0; i
 /** A heading in steps of a tenth of a degree (a third of a pixel), 0 to 359.9, or null. */
 const headingOf = (h) => (num(h) ? Math.round(((h % 360) + 360) % 360 * 10) / 10 % 360 : null);
 
+/** The engine stands: no revs to speak of (none known is not that). */
+const engineOff = (rpm) => num(rpm) && rpm < 300;
+/** What Angle's left gauge shows instead of the revs then: the battery's charge, where the car has one. */
+const leftOf = (cfg, rpm, soc) => (cfg.revs && engineOff(rpm) && num(soc) ? [r4(clamp(soc, 0, 100) / 100), 1] : [-1, 0]);
 /** The electric power for Angle's right gauge: how far, and whether it charges. */
 const powerOf = (cfg, p) => [cfg.revs && num(p) ? r4(Math.min(1, Math.abs(p) / 100)) : -1, num(p) && p < 0 ? 1 : 0];
 
@@ -424,7 +432,8 @@ function build(input) {
     if (shape.style === 'compass') { const h = headingOf(input.heading); U.tape = { u_head: [h === null ? -1 : h], u_glide: [-1], u_line: line, u_band: soft_ }; if (h === null) put('head', DASH, soft_); }
     if (shape.style === 'angle') {
         const p = num(s.ePowerPct) ? clamp(Math.round(s.ePowerPct), -100, 100) : null, cool = shades ? vec(shades.power) : line; U.rev.u_cool = cool; U.rev.u_power = powerOf(cfg, p);
-        if (cfg.revs) { put('revNo', rpm === null ? DASH : rpm < 100 ? 'Off' : (Math.round(rpm / 100) / 10).toFixed(1), line); put('powNo', p === null ? DASH : String(p), line); }
+        const left = leftOf(cfg, rpm, s.battSocPct); U.rev.u_full = shades ? vec(shades.charge) : line; U.rev.u_left = left; if (left[1]) U.rev.u_look[1] = 0;
+        if (cfg.revs) { put('revNo', rpm === null ? DASH : left[1] ? String(Math.round(left[0] * 100)) : engineOff(rpm) ? 'Off' : (Math.round(rpm / 100) / 10).toFixed(1), line); put('powNo', p === null ? DASH : String(p), line); }
     }
     if (!cfg.revs && cfg.lights === 'off') hide.push('rev');
     // the gear as on the cluster: the number small, before the letter (the three styles for glass: after it, as large); in manual the number alone
@@ -433,16 +442,16 @@ function build(input) {
     // the right side: what was chosen, or first of all what is wrong
     const bad = cfg.warn ? warning(s) : null, Q = [side(cfg.a, s), side(cfg.b, s)]; if (bad) { if (Q[0] && cfg.a === 'turn' && cfg.b !== 'turn') Q[1] = bad; else Q[0] = bad; }
     ['a', 'b'].forEach((n, i) => { const q = Q[i], how = q && q.dir ? 'arrow' : ''; if (how) U[n + 'Way'].u_dir = q.dir; else hide.push(n + 'Way'); if (!q) return; if (q.big) put(n + 'Big' + how, q.big, q.level ? tone(q.level, PLAIN) : soft_); if (q.low) put(n + 'Low' + how, q.low, q.level ? tone(q.level, PLAIN) : soft_.map((v) => r4(v * 0.8))); });
-    return { uniforms: U, texts: X, hide };
+    return { uniforms: U, texts: X, hide, soc: num(s.battSocPct) ? s.battSocPct : null };
 }
 /** The same view with other revs, and in Compass another heading, in Angle another power: they run many times a second, and nothing else is looked at then. */
 function withRevs(base, rpm, red, flash, heading, power) {
     const tape = base.uniforms.tape, moved = tape ? { tape: Object.assign({}, tape, { u_head: [num(heading) ? headingOf(heading) : -1] }) } : {};
-    const r = num(rpm) ? clamp(Math.round(rpm / 10) * 10, 0, MAX) : null, u = base.uniforms.rev, cfg = base.cfg, lit = litOf(r, red);
-    return Object.assign({}, base, { base, only: tape ? ['rev', 'tape'] : ['rev'], uniforms: Object.assign({}, base.uniforms, moved, { rev: Object.assign({}, u, u.u_power && power !== undefined ? { u_power: powerOf(cfg, power) } : {}, { u_revs: [cfg.revs && r !== null ? r4(r / MAX) : -1], u_lit: [lit], u_look: [u.u_look[0], cfg.lights === 'always' || (cfg.lights === 'climb' && lit > 0) ? 1 : 0, cfg.lights === 'off' || flash ? 0 : 1] }) }) });
+    const r = num(rpm) ? clamp(Math.round(rpm / 10) * 10, 0, MAX) : null, u = base.uniforms.rev, cfg = base.cfg, lit = litOf(r, red), left = u.u_left ? leftOf(cfg, r, base.soc) : null;
+    return Object.assign({}, base, { base, only: tape ? ['rev', 'tape'] : ['rev'], uniforms: Object.assign({}, base.uniforms, moved, { rev: Object.assign({}, u, u.u_power && power !== undefined ? { u_power: powerOf(cfg, power) } : {}, left ? { u_left: left } : {}, { u_revs: [cfg.revs && r !== null ? r4(r / MAX) : -1], u_lit: [lit], u_look: [u.u_look[0], left && left[1] ? 0 : cfg.lights === 'always' || (cfg.lights === 'climb' && lit > 0) ? 1 : 0, cfg.lights === 'off' || flash ? 0 : 1] }) }) });
 }
 /** Whether it is to be seen in this driving mode. */
 const SPORTY = ['sport', 'sportind', 'sportplus'];
 const wanted = (cfg, mode, cluster) => cfg.on && (cfg.revs || cfg.lights !== 'off' || cfg.gear !== 'off' || cfg.warn || cfg.a !== 'none' || cfg.b !== 'none' || cfg.style === 'compass') && (cfg.when === 'always' || (cfg.when === 'sport' ? SPORTY.indexOf(mode) >= 0 : cluster));
 
-module.exports = { SHADES, STYLES, SHAPES, shapeFor, sideX, angleAt, angleBand, ANGLE, plate, mirror, headingOf, TAPE, BOW, SCENE, COLORS, WHENS, LIGHTS, GEARS, SIDES, SIZES, STEPX, STEPY, KEYS, SETTINGS, configOf, placeOf, placeKey, make, picture, build, withRevs, wanted, litOf, side, warning, W, H, inset, soft, MAX };
+module.exports = { SHADES, STYLES, SHAPES, shapeFor, sideX, engineOff, angleAt, angleBand, ANGLE, plate, mirror, headingOf, TAPE, BOW, SCENE, COLORS, WHENS, LIGHTS, GEARS, SIDES, SIZES, STEPX, STEPY, KEYS, SETTINGS, configOf, placeOf, placeKey, make, picture, build, withRevs, wanted, litOf, side, warning, W, H, inset, soft, MAX };

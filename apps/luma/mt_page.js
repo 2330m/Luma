@@ -48,7 +48,7 @@ const PARTS = {
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
     dmeBoost: 'For a car that sends no boost. It only reads. Off while a scan tool or a coding app is connected.',
-    hudStyle: 'Compass shows where the car points, if the car sends it; a dash if not. Angle has the electric power at the right.', hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
+    hudStyle: 'Compass shows where the car points, if the car sends it; a dash if not. Angle: eDrive power at the right; with the engine off, the battery at the left.', hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
     hudA: 'Over BMW\'s speed, at the right.', hudB: 'Under the first one.', hudZoom: 'How large all of it is.', hudSide: 'Below zero is to the left.', hudRise: 'Below zero is up.',
     bmrMessages: 'BMW\'s messages, such as \u201cRefueling possible.\u201d, stand at the foot and the theme stays. Red warnings still get the whole cluster.', bmrWait: 'Also when the phone\'s map drops out. After two minutes without it another widget takes the place.',
     bmrCount: 'The third one is a value that nothing else shows.',
