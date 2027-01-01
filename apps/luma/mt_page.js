@@ -39,7 +39,7 @@ const PARTS = {
     apex: [['Rows', Ax.ROW_KEYS], ['Look', ['apexCenter', 'apexColor', 'apexMode', 'apexCover', 'apexSport', 'apexFlipG']]],
     vista: [['Pages', ['vistaCenter', 'vistaTurn', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaLimit']], ['Look', ['vistaColor', 'vistaSport', 'vistaCover', 'vistaInset']], ['Phone map', ['vistaMap', 'vistaSharp']]],
     boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrMessages', 'bmrWait', 'bmrRail']]],
-    mwing: [['Shows', ['mwingCenter', 'mwingSecond', 'mwingLimit', 'mwingRow']]],
+    mwing: [['Shows', ['mwingCenter', 'mwingSecond', 'mwingLimit', 'mwingRow']], ['Widgets', ['mwingOnMap', 'mwingOnEngine', 'mwingOnSport', 'mwingOnG', 'mwingOnTires', 'mwingOnSetup', 'mwingOnMedia']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
     hud: [['Parts', ['hudOn', 'hudStyle', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal', 'dmeBoost']], ['BC button', ['bcMode', 'bcPeekSec']],
@@ -62,7 +62,7 @@ const HELP = {
     ccGuard: 'When Luma gives the cluster back to BMW for a warning.', speedTimeout: 'Missing for this long, the speed is a dash; 4 seconds later Luma leaves.', oneTheme: 'The same theme in every driving mode.', merMapSize: 'Full width sends twice as much to the cluster and can lag.',
     bmrFill: 'The boomerang itself, as far as it is filled. Its shadow takes the same color; the corner gauges stay gray.', bmrFloor: 'The light on the floor under the foot.',
     bmrArc: 'eDrive: blue climbs as the electric motor drives, and drops below 0 as braking charges.',
-    mwingCenter: 'Without a phone map the sign stands there. The BC button changes between them.', mwingRow: 'BMW\'s own strip under it shows these too. Off leaves the foot to the driving mode.', mwingLimit: 'The limit the car reads. The speed turns red when you are well over it.',
+    mwingCenter: 'Only the center changes, the gauges and everything round it stay as they are. Without a phone map the sign stands there. The BC button steps through all of them.', mwingOnSport: 'Electric power and boost. The car sends no torque or horsepower.', mwingOnG: 'With the largest pull each way since Luma started.', mwingRow: 'They stand where BMW has its own. Off shows BMW\'s, with the electric range. Warning lights always show.', mwingLimit: 'The limit the car reads. The speed turns red when you are well over it.',
     bmrNumbers: 'The exact value beside each scale.', bmrTop: 'What stands over the gear. Blank leaves the place empty.', bmrRail: 'BMW\'s own strip shows range and clock already.', vistaSharp: 'Asks the phone for a larger picture. It can lag.', tankLitres: 'For the fuel gauge.',
 };
 const WIDGET_NAME = { scales: 'Scales', tires: 'Tires', g: 'G meter', trip: 'Trip computer', setup: 'Vehicle setup', cell: 'Battery bar', values: 'Four values', media: 'Song', map: 'Phone map' };
@@ -459,7 +459,7 @@ class Page {
     about(cv) {
         cv.text('Luma ' + this.version(), CX, TOP + 30, 32, '#ffffff', { font: 'bold', literal: true });
         [
-            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with six designs, Ring, Apex, Vista, Boomerang, M-Wing and Horizon, drawn through cluster-render.',
+            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with six designs, Ring, Apex, Vista, Boomerang, iD8 Road View and Horizon, drawn through cluster-render.',
             'Read-only: Luma never writes to the car, codes nothing and changes no firmware. One setting, off as delivered, reads boost from the engine\'s unit.',
             'BMW\'s warning lights stay above the theme. Luma steps aside for Check Control messages, warnings, missing speed or rpm, and renderer errors.',
             'Unofficial. Not made, approved or supported by BMW. Use at your own risk; set it up parked.',

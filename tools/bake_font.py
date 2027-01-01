@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bake the signed-distance-field glyph atlases of the designs.
 
-    python3 tools/bake_font.py            # writes apps/luma/mt_font_{ring,bold,regular,italic,wide,narrow,narrowlight}.js
+    python3 tools/bake_font.py            # writes apps/luma/mt_font_{ring,bold,regular,wide,narrow,narrowlight}.js
 
 The car never rasterises fonts. Here, at build time on the developer's machine, each glyph is drawn large,
 turned into a signed distance field (0.5 on the outline, `sdf` atlas px either side) and packed into one R8
@@ -37,8 +37,6 @@ FACES = {
     # Apex and Vista: figures and names, and the units and labels beside them
     'bold': {'file': 'Inter-Bold.otf', 'size': 76, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
     'regular': {'file': 'Inter-Regular.otf', 'size': 60, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
-    # M-Wing: its figures and capitals lean. `slant`: how far to the right a px of height goes (the face has no italic in tools/fonts-src)
-    'italic': {'file': 'Inter-Bold.otf', 'size': 76, 'sdf': 8, 'atlas': (1024, 512), 'digits': ['tnum'], 'slant': 0.2, 'chars': ' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+-–/.'},
     # Boomerang: wide figures for its scales, the gear and the speed; narrow ones for its widgets, and their units
     'wide': {'file': 'luma_wide.py', 'size': 88, 'sdf': 8, 'atlas': (1024, 1024), 'chars': luma_wide.CHARS},
     'narrow': {'file': 'Archivo-Variable.ttf', 'axes': [545, 89], 'size': 72, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},

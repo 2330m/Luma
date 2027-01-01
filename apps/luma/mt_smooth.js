@@ -95,4 +95,24 @@ class Play {
     }
 }
 
-module.exports = { Play, Heading, Spring };
+/**
+ * A needle that runs evenly from one value of the car to the next, and takes about as long for it as the next one will take to come: on a steady pull it
+ * moves as far on every picture. It is that one step behind (60 to 230 ms) and never past what the car said.
+ *   step(target, now)   now: ms; returns where it is, null while there is no value
+ */
+class Glide {
+    constructor() { this.reset(null); }
+    reset(x) { this.x = this.from = this.to = x; this.at = null; this.every = 100; }
+    step(target, now) {
+        if (!(typeof target === 'number' && isFinite(target))) { this.reset(null); return null; }
+        if (this.x === null || (this.at !== null && now < this.at)) { this.reset(target); return target; }
+        if (this.at !== null) { const k = (now - this.at) / Math.max(60, this.every * 1.15); this.x = k >= 1 ? this.to : this.from + (this.to - this.from) * k; }
+        if (target !== this.to) {
+            const gap = this.at === null ? Infinity : now - this.at; this.every = gap <= 400 ? this.every * 0.6 + Math.min(200, gap) * 0.4 : 100;      // after a rest: as if they came ten times a second
+            this.from = this.x; this.to = target; this.at = now;
+        }
+        return this.x;
+    }
+}
+
+module.exports = { Play, Heading, Spring, Glide };

@@ -177,6 +177,12 @@ module.exports = {
         for (let t = 0; t < 2000; t += 33) { const car = 1000 + 3 * Math.floor(t / 100) * 100; x = p.step(car, 0.033); assert.ok(x <= car + 0.5, x + ' > ' + car); if (t > 500) far = Math.max(far, 1000 + 3 * t - x); }
         assert.ok(far < 420, 'under 0.14 s behind at the most: ' + far);
     },
+    'a needle between two values: even on a steady pull, also where they come unevenly; never past one; no value, no place'() {
+        const { Glide } = require('../apps/luma/mt_smooth'), g = new Glide(); assert.strictEqual(g.step(null, 0), null); assert.strictEqual(g.step(50, 10), 50, 'the first one: there at once');
+        let t = 1000, car = 50, next = 1000, was = 50; const d = [], gaps = [66, 99, 132, 99, 66, 132]; for (let i = 0; i < 120; i++, t += 33) { if (t >= next) { const k = gaps[i % 6]; next = t + k; car = 50 + (t - 1000) * 0.02 + 2; } const x = g.step(car, t); assert.ok(x >= was && x <= car); if (i > 10) d.push(x - was); was = x; }
+        assert.ok(d.filter((x) => x < 0.05).length <= d.length * 0.06, 'it hardly ever stands still: ' + d.map((x) => x.toFixed(2)).join(' '));
+        for (let i = 0; i < 10; i++, t += 33) was = g.step(car, t); assert.strictEqual(was, car, 'it gets there'); assert.strictEqual(g.step(NaN, t), null); assert.strictEqual(g.step(7, t + 33), 7); assert.strictEqual(g.step(9, t - 5000), 7); assert.strictEqual(new Glide().step(3, 5), 3);
+    },
     'simulator: a pull to the red zone, deterministic, loops'() {
         const s = new DriveSim();
         assert.deepStrictEqual(s.at(27.5), s.at(27.5));

@@ -1,5 +1,13 @@
 # Changelog
 
+## Luma 2.22.0, test bench (2027-01-01)
+
+- **M-Wing is now called iD8 Road View**, and is drawn anew after photos of BMW's own look: scale, shapes, shading, blue glass at both sides, a driver's M in place of Luma's sign. Settings already made stay.
+- **Six widgets for its center:** Engine (boost, coolant), Sport (electric power, boost), G meter (with the largest pull each way since Luma started), Tires, Setup (driving mode, gearbox, engine, tires) and Media. The BC button steps through them, the phone's map and the M; each can be switched off. Only the center changes, nothing round it. Torque, horsepower and BMW's separate drive settings are in no signal known so far, so they are not shown.
+- **Needles that move evenly:** between two values of the car the speed, the revs and the G meter's dot run on 30 times a second, never past what the car said.
+- **Less work for the cluster:** the glass is worked out once, and each place is drawn once. On the same computer a picture takes 37 to 43 ms instead of 67. Its art is made only if a driving mode uses it.
+- BMW's strip at the foot is covered but for the gear letter, with the clock, range and outside temperature in the design's own figures (can be switched off). **Not yet seen in a car.** Check the G meter's direction first; *Boomerang: G meter mirrored* turns it round here too.
+
 ## Luma 2.21.0, test bench (2026-12-31)
 
 - **A sixth design, M-Wing** (Themes > M-Wing; no driving mode has it by default). The speed on a blue gauge at the left, the revs on a red one at the right, both bent like the edge of a wing. Speed and gear stand large between them, the speed in km/h too, fuel and oil temperature on a small bar each. In the middle is Luma's sign or the phone's live map, and the BC button changes between them.

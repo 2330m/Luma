@@ -2,7 +2,7 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with six designs, Ring, Apex, Vista, Boomerang, M-Wing and Horizon, chosen per driving mode.</b><br>
+<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with six designs, Ring, Apex, Vista, Boomerang, iD8 Road View and Horizon, chosen per driving mode.</b><br>
 An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a US 530e. Built on <a href="https://github.com/markwwd/BMW-Apps">M Track</a> by markwwd and <a href="https://github.com/Drake1804/meridian-cluster">Meridian</a> by Drake1804.</p>
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
@@ -17,7 +17,7 @@ Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on th
 - **Apex**, a tachometer that climbs and then runs across the whole cluster, with seven rows of your choice. For any mode; by default none.
 - **Vista**, the phone's map, the song, the tires or the dusk over the whole width, between two wings of glass. For any mode; by default none.
 - **Boomerang**, the simple one: two brackets that fill with the revs, gear and speed between them, a widget of your choice at each side. For any mode; by default none.
-- **M-Wing**, blue speed at the left, red revs at the right, the phone's map or Luma's sign between them. For any mode; by default none.
+- **iD8 Road View**, blue speed at the left, red revs at the right, a widget of your choice or the phone's map between them. For any mode; by default none.
 - **Horizon**, the phone's map across the screen. Default in COMFORT, SPORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
 ## Ring
@@ -127,21 +127,27 @@ For a plug-in hybrid the left bracket can be BMW's eDrive gauge (*Layout > Left 
 
 ![The phone's map on the whole wing](screenshots/86-boomerang-map.png)
 
-## M-Wing
+## iD8 Road View
 
-![M-Wing](screenshots/140-mwing.png)
+![iD8 Road View](screenshots/140-mwing.png)
 
 The speed on a blue gauge, the revs on a red one, both bent like the edge of a wing; speed and gear large between them, fuel and oil temperature on a small bar each. The plate at the foot says the driving mode and, in a
 plug-in hybrid, what drives: engine, electric, hybrid or charging. In the red the gear turns red, and the speed when you are well over the limit the car reads.
 
-![M-Wing with the phone's map (a stand-in here)](screenshots/141-mwing-map.png)
+The center is a place for one widget at a time, and nothing round it changes with it. The BC button steps through them; *Themes > iD8 Road View* chooses the first one, and switches off the ones you do not want.
 
-The BC button changes between Luma's sign and the phone's live map, which is shown at the phone's own size, at its sharpest. *Themes > M-Wing* chooses which one is there first, and switches off the km/h, the speed limit, or the
-clock, range and outside temperature, which BMW's own strip shows too.
-
-| In the red, over the limit | On electricity |
+| Engine: boost and coolant | Sport: electric power and boost |
 |---|---|
-| ![Red](screenshots/142-mwing-red.png) | ![Electric](screenshots/143-mwing-edrive.png) |
+| ![Engine](screenshots/145-mwing-engine.png) | ![Sport](screenshots/146-mwing-sport.png) |
+| **G meter, with the largest pull each way** | **Tires** |
+| ![G meter](screenshots/147-mwing-g.png) | ![Tires](screenshots/148-mwing-tires.png) |
+| **Setup: mode, gearbox, engine, tires** | **Media** |
+| ![Setup](screenshots/149-mwing-setup.png) | ![Media](screenshots/150-mwing-media.png) |
+| **The phone's map (a stand-in here)** | **In the red, over the limit** |
+| ![Map](screenshots/141-mwing-map.png) | ![Red](screenshots/142-mwing-red.png) |
+
+Torque and horsepower, and BMW's separate settings for engine, dampers, steering and brakes, are in no signal known so far: Sport and Setup show what the car does say. The same page switches off the km/h, the speed limit, or
+the clock, range and outside temperature, which BMW's own strip shows too.
 
 ## Head-up display
 
@@ -195,7 +201,7 @@ battery charge, an electric range or electric power that is not zero, and the hy
 | Ring | battery gauge, electric range and power, EV badge | another gauge (boost), nothing electric |
 | Apex | battery, electric range and power rows, the power flow page | average mpg, outside, next turn; no power flow |
 | Vista | power and revs on one arch, two range bars | revs over the whole arch, one wide fuel bar |
-| M-Wing | what drives, beside the driving mode | the driving mode alone |
+| iD8 Road View | what drives, beside the driving mode | the driving mode alone |
 | Horizon | battery and electric range in place of the mileage | the mileage |
 
 The gauges, cards and rows you chose stay saved: switch back and they are there again.
@@ -206,7 +212,7 @@ The gauges, cards and rows you chose stay saved: switch back and they are there 
 
 ## Driving modes
 
-Each mode chooses Ring, Apex, Vista, Boomerang, M-Wing, Horizon or BMW's cluster:
+Each mode chooses Ring, Apex, Vista, Boomerang, iD8 Road View, Horizon or BMW's cluster:
 
 | ECO PRO | COMFORT | SPORT | SPORT INDIVIDUAL | SPORT+ | ADAPTIVE |
 |---|---|---|---|---|---|

@@ -3,7 +3,7 @@
  * mt_modes.js - which display each driving mode gets. Pure, Node 8.
  *
  * Slots (mt_decode.driveMode): ecopro, comfort, sport, sportind, sportplus, adaptive. Each has a setting whose
- * value is 'mtrack' (the Ring design, mt_ring.js), 'apex' (Apex, mt_apex.js), 'vista' (Vista, mt_vista.js), 'boomerang' (Boomerang, mt_boomerang.js), 'mwing' (M-Wing, mt_mwing.js), 'meridian' (Horizon, the map design, mt_meridian.js) or 'factory' (BMW's own
+ * value is 'mtrack' (the Ring design, mt_ring.js), 'apex' (Apex, mt_apex.js), 'vista' (Vista, mt_vista.js), 'boomerang' (Boomerang, mt_boomerang.js), 'mwing' (iD8 Road View, mt_mwing.js), 'meridian' (Horizon, the map design, mt_meridian.js) or 'factory' (BMW's own
  * cluster). 'mtrack' was the M cluster that Ring replaced: the value kept its name so that a car's saved choice goes on working.
  * Defaults (app.json): Eco Pro BMW's, the way back at a button; Comfort, Sport and Adaptive Horizon; Sport Individual and
  * Sport+ Ring. With no drive mode from the car, modeFallback.
@@ -33,7 +33,7 @@ function themeFor(slot, get) {
 /** Every design, in the order the BC button steps through them. */
 const DESIGNS = ['mtrack', 'apex', 'vista', 'boomerang', 'mwing', 'meridian'];
 /** What a display is called on the centre screen. */
-const THEME_LABEL = { mtrack: 'Ring', apex: 'Apex', vista: 'Vista', boomerang: 'Boomerang', mwing: 'M-Wing', meridian: 'Horizon', factory: 'BMW cluster' };
+const THEME_LABEL = { mtrack: 'Ring', apex: 'Apex', vista: 'Vista', boomerang: 'Boomerang', mwing: 'iD8 Road View', meridian: 'Horizon', factory: 'BMW cluster' };
 /** Does any driving mode (or the fixed display) use one of these designs? */
 function uses(get, list) {
     if (theme(get('oneTheme'), null) || get('followMode') === false) return list.indexOf(themeFor(null, get).theme) >= 0;

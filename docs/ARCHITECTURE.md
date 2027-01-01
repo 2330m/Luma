@@ -41,7 +41,7 @@
 | `mt_apex.js`, `mt_apex_state.js`, `mt_apex_geom.js`, `mt_apex_shaders.js` | Apex: its layers and sheets, what its rows and pages say, its measures and shaders. The signals, pages (`Pages`), badge and turn are in `mt_shared.js`, a cover's colors in `mt_cover.js`, Boomerang's gauges in `mt_gauges.js` |
 | `mt_vista.js`, `mt_vista_state.js`, `mt_vista_geom.js`, `mt_vista_shaders.js`, `mt_vista_art.js` | Vista: its layers, sheets and the painted dusk; its choices, pages and warnings; its measures and the map's places; its shaders; the car from above (baked by `tools/bake_vista.js` from `tools/vista/car.svg`). It borrows Apex's signals and the Glass Wing's pages, badge and cover colors |
 | `mt_boomerang.js`, `mt_boomerang_state.js`, `mt_boomerang_geom.js`, `mt_boomerang_shaders.js` | Boomerang: its layers and sheets; its choices, the BC button's steps; its measures; its shaders |
-| `mt_mwing.js`, `mt_mwing_state.js`, `mt_mwing_geom.js`, `mt_mwing_shaders.js` | M-Wing: its layers and sheets; the plate's words; its measures (the left side, mirrored for the right); its shaders, one for both gauges. It borrows Vista's signals and Boomerang's gauges for fuel and oil |
+| `mt_mwing.js`, `mt_mwing_state.js`, `mt_mwing_geom.js`, `mt_mwing_shaders.js`, `mt_mwing_art.js` | iD8 Road View: its layers and sheets; the plate's words; its measures (the left side, mirrored for the right); its shaders, one for both gauges; its glass, worked out once. It borrows Vista's signals and Boomerang's gauges for fuel and oil |
 | `mt_redline.js` | the redline setting: where the yellow line, the red and the fuel cut's mark are, for every design |
 | `mt_power.js` | plug-in hybrid or petrol: the choice, and which gauge takes an electric one's place |
 | `mt_map.js` | whether the app Maps on cluster has a phone map (its local socket, read-only) |
@@ -75,8 +75,10 @@ onto the left), the arch, the speed limit's sign, the next turn with the pager, 
 `luma/wide` (Horizon's), so it uses the newer client; `MeridianCore.lend().wide` says when the large picture is there, and the map moves to the place made
 for it. The right wing can show another row than the chosen one (a warning), so its view is made before its sheet is drawn.
 
-**M-Wing** has 25 layers: a ground, the two halves of colour with their rails, the sign, two gauges (one shader), two small bars (one shader), the plate, the speed limit, and 16 text layers. Its art depends on no setting and is
-drawn once. The map lies under the halves of colour, at 1088 x 413 of its 1088 x 480, pixel for pixel; they go clear over it.
+**iD8 Road View** has 61 layers (ids and files say `mwing`): the ground in pieces that lie side by side, so that each place is drawn once (`GROUNDS`, `GLASS`, `PANE`, `MAP_GROUND` in `mt_mwing_geom.js`; which of them show depends on the
+center), the lines of light, two gauges and two small bars (one shader each), the plate, the speed limit, one layer a kind of widget, and 29 text layers of which the widgets share 12. What stands still is worked out once (`mt_mwing_art.js`):
+the glass as one byte a pixel, a place along a row of colours that the shader has as well. It takes 5.0 MiB of the renderer's 16 (pixels count twice), so that it fits beside each of the others while the one gives way to the other. Between two
+values of the car the needles and the G meter's dot move evenly (`Glide`, `mt_smooth.js`), 30 times a second, and only those layers are sent (`withNeedles()`). Like every design's, its art is made only if a driving mode uses it.
 
 **Hybrid or petrol:** a design asks its settings reader for `_petrol` (`Engine.petrol()`), and the engine leaves the electric values out of a petrol car's
 snapshot. `_electric` is the app's own note that the car has sent an electric value; like `_merCruise` it has no row.

@@ -6,10 +6,10 @@
  *   const F = require('./mt_fonts');
  *   F.ring                       Inter SemiBold, tabular figures: { name, size, line, ascent, capHeight, sdf, w, h, glyphs, kerning, pixels() }
  *   F.bold, F.regular            Apex's and Vista's: Inter Bold and Regular
- *   F.italic                     M-Wing's: Inter Bold, leaning; figures and capitals only
  *   F.wide, F.narrow, F.narrowlight   Boomerang's: Luma's own wide figures; Archivo, narrow, bold and regular
  *   F.width(face, str, capPx, spacing)        the string's width in px when its capitals are capPx tall
  *   F.textBox(face, capPx, baseline)          { size, top }: a text layer's size (line height) and rect top
+ *   F.subset(face, chars)     the same face with only these characters
  *   F.glyphTable(face) / F.kerningTable(face) the strings for cluster-render's `font` op
  */
 
@@ -101,10 +101,19 @@ function fit(face, str) {
 /** Whether every character of str is in the face (a text layer advances past a missing one). */
 function covers(face, str) { return known(face, str).covers; }
 
-const exp = module.exports = { ring, codes, rawWidth, width, textBox, glyphTable, kerningTable, covers, fit };
+/** A face with only some of its characters, for a design that writes a few words with it: a sixth of the renderer's memory. Measures and looks the same. */
+function subset(f, chars) {
+    const list = codes(chars).filter((c, i, a) => a.indexOf(c) === i && f.glyphs[c]), W = 512, at = {}; let x = 1, y = 1, row = 0;
+    list.sort((a, b) => f.glyphs[b][3] - f.glyphs[a][3]).forEach((c) => { const g = f.glyphs[c]; if (x + g[2] + 1 > W) { x = 1; y += row + 1; row = 0; } at[c] = [x, y].concat(g.slice(2)); x += g[2] + 1; row = Math.max(row, g[3]); });
+    const o = Object.assign({}, f, { w: W, h: Math.ceil((y + row + 1) / 4) * 4, glyphs: at, kern: Object.create(null), known: null }); let px = null;
+    Object.keys(f.kern).forEach((k) => { const q = k.split(','); if (at[q[0]] && at[q[1]]) o.kern[k] = f.kern[k]; });
+    o.pixels = () => { if (px) return px; const from = f.pixels(), to = Buffer.alloc(W * o.h); list.forEach((c) => { const a = f.glyphs[c], b = at[c]; for (let j = 0; j < a[3]; j++) for (let i = 0; i < a[2]; i++) to[(b[1] + j) * W + b[0] + i] = from[(a[1] + j) * f.w + a[0] + i]; }); return (px = to); };
+    return o;
+}
+
+const exp = module.exports = { ring, subset, codes, rawWidth, width, textBox, glyphTable, kerningTable, covers, fit };
 Object.defineProperty(exp, 'bold', { enumerable: true, get: face('bold', () => require('./mt_font_bold')) });
 Object.defineProperty(exp, 'regular', { enumerable: true, get: face('regular', () => require('./mt_font_regular')) });
-Object.defineProperty(exp, 'italic', { enumerable: true, get: face('italic', () => require('./mt_font_italic')) });
 Object.defineProperty(exp, 'wide', { enumerable: true, get: face('wide', () => require('./mt_font_wide')) });
 Object.defineProperty(exp, 'narrow', { enumerable: true, get: face('narrow', () => require('./mt_font_narrow')) });
 Object.defineProperty(exp, 'narrowlight', { enumerable: true, get: face('narrowlight', () => require('./mt_font_narrowlight')) });

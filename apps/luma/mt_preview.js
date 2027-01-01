@@ -98,32 +98,47 @@ function drawVista(cv, x0, y0, k, m) {
     Vs.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Vs.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 
-/** M-Wing: the two halves of colour, the gauges up to their values, the small bars, the plate, every text. */
+/** iD8 Road View: the two halves of colour, the gauges up to their values, the small bars, the plate, every text. */
+/** The widget in iD8 Road View's center, its glass first; its words come with the texts. */
+function mwingWidget(cv, P, k, m, text, line) {
+    const U = m.view.uniforms, R = Wg.ROWS, Q = Wg.PANES, white = '#f8fafc', bar = (x, y, w, h, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), 0, c); }, lean = Wg.SLASH.lean;
+    [Q.mid].concat(Q.left, Q.right).forEach((q) => shape(cv, q.map((e) => P(e[0], e[1])), '#1c3d7a')); [[Wg.SLASH.blue, '#2f5fae'], [Wg.SLASH.red, '#5e2f63']].forEach((b) => cv.quad([P(b[0][0], 143), P(b[0][0] + b[0][1], 143), P(b[0][0] + b[0][1] - 300 * lean, 443), P(b[0][0] - 300 * lean, 443)], b[1]));
+    const a = U.rows.u_a;
+    if (m.page === 'engine') { const E = R.engine; [['0', '14.5', '29', 'psi'], ['150', '210', '270', '°F']].forEach((q, i) => { const y = E.y[i], w = E.x1 - E.x0; bar(E.x0, y + 8, w, 5, '#4d6ba3'); if (a[i] > 0) bar(E.x0, y + 8, w * a[i], 5, white); bar(E.x0, y + 17, w, 3, white); text(q[0], E.x0, y, 28, white, 'left'); text(q[1], (E.x0 + E.x1) / 2, y, 28, white, 'center'); text(q[2], E.x1, y, 28, white, 'right'); text(q[3], E.unit, y, 25, '#dfe3ea', 'left'); }); }
+    if (m.page === 'sport') R.sport.bars.forEach((b, i) => { bar(b[0], b[1], R.sport.w, R.sport.h, '#5a1020'); if (a[i] > 0) bar(b[0], b[1], R.sport.w * a[i], R.sport.h, a[i + 2] ? '#35c98a' : '#ff2a3c'); });
+    if (m.page === 'setup') R.setup.y.forEach((y, i) => { for (let n = 0; n < U.rows.u_b[i]; n++) bar(R.setup.x0 + n * 112, y - 2, 106, 4, n < a[i] ? white : '#4d6ba3'); });
+    if (m.page === 'g') { const M = Wg.METER, r = U.meter.u_a.concat(U.meter.u_b, U.meter.u_c, U.meter.u_d), d = U.meter.u_dot; line([M.cx - 92, M.cy], [M.cx + 92, M.cy], 2, '#4d78b8'); line([M.cx, M.cy - 92], [M.cx, M.cy + 92], 2, '#4d78b8'); if (Math.max.apply(null, r) > 3) { const pts = r.map((v, i) => P(M.cx + v * Math.cos(i * Math.PI / 8), M.cy + v * Math.sin(i * Math.PI / 8))); cv.polyline(pts.concat([pts[0]]), Math.max(1, 4 * k), '#ff1f2e'); } if (U.meter.u_on[0]) bar(M.cx + d[0] - 8, M.cy + d[1] - 8, 16, 16, white); }
+    if (m.page === 'tires') { const T = Wg.TIRES, c = T.car; { const p = P(c[0] - c[2], c[1] - c[3]); cv.roundRect(p[0], p[1], 2 * c[2] * k, 2 * c[3] * k, 20 * k, '#9ccdea'); } bar(c[0] - 38, c[1] - 44, 76, 26, '#16264f'); bar(c[0] - 34, c[1] + 48, 68, 22, '#16264f'); T.y0.forEach((y, n) => [0, 1].forEach((i) => { const l = U.tires.u_a[n * 2 + i]; bar(i ? 1101 : 761, y - 2, 58, 4, l > 2 ? '#8b95a3' : l > 1 ? '#ff3b30' : l ? '#fbb024' : '#a9e34b'); text('psi', T.unit[i], y - 7, 24, '#dfe3ea', 'left'); text('°F', T.unit[i], y + 27, 24, '#dfe3ea', 'left'); })); }
+    if (m.page === 'media') { const M = Wg.MEDIA; bar(M.x, M.y, M.w, M.h, '#5b7fd0'); bar(M.x + 96, M.y + 70, 74, 14, white); bar(M.x + 96, M.y + 70, 8, 96, white); bar(M.x + 162, M.y + 70, 8, 86, white); bar(M.x + 76, M.y + 154, 28, 22, white); bar(M.x + 142, M.y + 144, 28, 22, white); }
+}
 function drawMwing(cv, x0, y0, k, m) {
     const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, B = Wg.BAND, S = Wg.SUB, T = Wg.TRAP, sides = [(x) => x, Wg.mirror], map = m.page === 'map';
     const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); };
     const line = (a, b, w, c) => { const p = P(a[0], a[1]), q = P(b[0], b[1]); cv.line(p[0], p[1], q[0], q[1], Math.max(1, w * k), c); };
+    const mark = (x, y, h) => Wi.EM.forEach((q, n) => [1, -1].forEach((d) => shape(cv, q.map((e) => P(x + d * e[0] * h / 68, y + e[1] * h / 68)), n ? '#2f6bf2' : d > 0 ? '#4fc0fa' : '#ff2a36')));
     cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e');
     cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#000000');
     if (map) { const a = P(Wg.MAP.x, Wg.MAP.y); cv.roundRect(a[0], a[1], Wg.MAP.w * k, Wg.MAP.h * k, 2, '#131c2e'); text('Live phone map', 960, 320, 30, '#7dd3fc', 'center'); }
+    if (!map && m.page !== 'clean') mwingWidget(cv, P, k, m, text, line);
     sides.forEach((X, i) => {
-        const u = i ? U.right : U.left, edge = i ? '#ff2a32' : '#38b6ff', tone = i ? ['#570b11', '#40080c', '#2a0508', '#150203'] : ['#0b2c62', '#0a2653', '#071a39', '#030c1c'];
-        // the colour in four parts, darker toward the middle, each cut at the bend
-        const in_ = (y, n) => { const a = Wg.lineX(y) + B.half, z = map ? 480 : Wg.WINGS.in[0] - (y - B.top) * (Wg.WINGS.in[0] - Wg.WINGS.in[1]) / (B.bot - B.top); return a + (z - a) * n / 4; };
-        for (let n = 0; n < (map ? 1 : 4); n++) [[B.top, B.mid], [B.mid, B.bot]].forEach((y) => cv.quad([P(X(in_(y[0], n)), y[0]), P(X(in_(y[0], map ? 4 : n + 1)), y[0]), P(X(in_(y[1], map ? 4 : n + 1)), y[1]), P(X(in_(y[1], n)), y[1])], tone[n]));
-        const at = (y, off) => P(X(Wg.lineX(y) + off), y), part = (a, b, o, w, c) => { const Y = [a].concat(a > B.mid && b < B.mid ? [B.mid] : [], [b]); for (let j = 1; j < Y.length; j++) cv.quad([at(Y[j - 1], o - w), at(Y[j - 1], o + w), at(Y[j], o + w), at(Y[j], o - w)], c); };
-        part(B.bot, B.top, 0, B.half, i ? '#290709' : '#091629'); if (u.u_val[1] && u.u_val[0] < B.bot - 1) part(B.bot, u.u_val[0], 0, B.fill, edge);
-        if (u.u_zone[0] > 0) { part(u.u_zone[0], u.u_zone[1], -16, 5, '#ffc21a'); part(u.u_zone[1], B.top, -16, 5, '#ff6a5c'); }
-        [-B.half, B.half].forEach((o) => cv.polyline([at(B.bot, o), at(B.mid, o), at(B.top, o)], Math.max(1, 3.5 * k), edge)); [B.top, B.bot].forEach((y) => line([X(Wg.lineX(y) - B.half), y], [X(930), y], 4, i ? '#a8161d' : '#1b70c4'));
-        const D = i ? Wg.REV : Wg.SPEED; D.marks.forEach((v) => { const p = Wg.point(v / D.marks[D.marks.length - 1]); line([X(p[0] - 23), p[1]], [X(p[0] + 23), p[1]], 2, '#c9ced6'); text(String(v), X(p[0] - Wg.NUMBERS.out), p[1] + 9, 25, p[1] < u.u_num[0] ? '#ff5a50' : '#f8fafc', i ? 'left' : 'right'); });
-        if (u.u_val[1]) line([X(Wg.lineX(u.u_val[0]) - 27), u.u_val[0]], [X(Wg.lineX(u.u_val[0]) + 27), u.u_val[0]], 5, '#ffffff');
-        const q = i ? U.oil : U.fuel, v = q.u_val[0], a = [X(S.foot[0]), S.foot[1]], b = [X(S.top[0]), S.top[1]]; line(a, b, 10, '#4a5261'); if (v > 0) line(a, [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v], 10, hex(q.u_tone));
-        (i ? ['120', '210', '300'] : ['0', '1/2', '1']).forEach((t, n) => text(t, X(S.nums[n][0]), S.nums[n][1], 21, '#f8fafc', (n === 0) === !!i ? 'right' : 'left'));
+        const u = i ? U.right : U.left, edge = i ? '#ff3037' : '#5cc8fc', pale = i ? '#f4727a' : '#6fa9f0', known = u.u_val[1] > 0, v = known ? u.u_val[0] : 2000, lo = Math.min(B.bot, v - 7);
+        if (m.page === 'clean') Wg.FACETS.map((q) => q[i]).forEach((q) => cv.quad([P(X(q[2]), q[0]), P(X(q[4]), q[0]), P(X(q[5]), q[1]), P(X(q[3]), q[1])], '#1c3d7a'));
+        const at = (y, off) => P(X(Wg.edge(y, off[0], off[1])), y), part = (a, b, r, c) => { const n = Math.max(1, Math.ceil((a - b) / 45)); for (let j = 0; j < n; j++) { const y = a + (b - a) * j / n, z = a + (b - a) * (j + 1) / n; cv.quad([at(y, r[0]), at(y, r[1]), at(z, r[1]), at(z, r[0])], c); } };
+        part(lo, B.top, B.band, i ? '#640f1c' : '#1a4aa6'); part(lo, B.top, B.line, edge); part(B.bot, B.top, [B.thin, [B.thin[0] + 3, B.thin[1] + 3]], edge);
+        if (u.u_zone[0] > 0 && lo > u.u_zone[1]) { part(Math.min(lo, u.u_zone[0]), u.u_zone[1], [[15, 11], [21, 16]], '#ffd21f'); part(u.u_zone[1], Wg.SCALE.full, [[15, 11], [21, 16]], '#f5841f'); }
+        if (known) { part(B.bot, v + 7, [[0, 0], B.all], i ? '#ff262d' : '#3fbefc'); part(v + 4, v - 4, [[0, 0], B.all], '#f0f0ee'); }
+        line([X(B.head), B.top], [X(Wg.WINGS.top), B.top], 4, edge); line([X(B.foot), B.bot - 1], [i ? Wg.LIGHT.red[1][0] : Wg.LIGHT.blue[2][0], B.bot - 1], 4.5, edge);
+        const D = i ? Wg.REV : Wg.SPEED, last = D.marks.length - 1; D.marks.forEach((d, n) => { const p = Wg.point(n / last); text(String(d), X(p[0] - Wg.NUMBERS.gap), p[1] + 12, 33, Math.abs(p[1] - v) < 44 ? '#ffffff' : pale, i ? 'left' : 'right'); });
+        const q = i ? U.oil : U.fuel, w = q.u_val[0], a = [X(S.foot[0]), S.foot[1]], b = [X(S.top[0]), S.top[1]]; line(a, b, 13, '#4e5157'); if (w > 0) line(a, [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w], 13, hex(q.u_tone));
+        (i ? ['120', '210', '300'] : ['0', '1/2', '1']).forEach((t, n) => text(t, X(S.nums[n][0]), S.nums[n][1], 20, '#f8fafc', i ? 'right' : 'left'));
     });
-    if (!map) [[(x) => x, '#38b6ff'], [Wg.mirror, '#ff2a32']].forEach((s) => { const E = Wg.EMBLEM, x = (dy) => 960 - E.tip + 9 + dy * E.lean; cv.polyline([P(s[0](x(E.high)), E.cy - E.high), P(s[0](x(0)), E.cy), P(s[0](x(E.high)), E.cy + E.high)], Math.max(1, 16 * k), s[1]); });
-    const w = U.trap.u_wide; if (w[0] > 0) cv.quad([P(T.cx - w[0] + T.lean, T.y), P(T.cx + w[0] - T.lean, T.y), P(T.cx + w[0], T.y + T.h), P(T.cx - w[0], T.y + T.h)], '#123068');
+    if (m.page === 'clean') { mark(960, Wg.WORD_RECT.y + Wg.WORD_RECT.h / 2, Wg.MARK.word);
+        [[Wg.LIGHT.blue, '#5cc6fb'], [Wg.LIGHT.red, '#ff3138']].forEach((l) => cv.polyline(l[0].map((q) => P(q[0], q[1])), Math.max(1, 3 * k), l[1])); }
+    { const N = Wg.NOTCH, o = N.rim; cv.quad([P(960 - N.half - o, 0), P(960 + N.half + o, 0), P(960 + N.foot + o, N.h + o), P(960 - N.foot - o, N.h + o)], '#14161d'); cv.quad([P(960 - N.half, 0), P(960 + N.half, 0), P(960 + N.foot, N.h), P(960 - N.foot, N.h)], '#010103'); }
+    mark(960, Wg.BADGE_RECT.y + Wg.BADGE_RECT.h / 2, Wg.MARK.badge + 6);
+    { const q = U.trap.u_parts; for (let n = 0; n < 3; n++) if (q[n + 1] - q[n] > 1) cv.quad([P(q[n] + 2, T.y + T.h), P(q[n + 1] - 2, T.y + T.h), P(q[n + 1] - 2 + T.lean, T.y), P(q[n] + 2 + T.lean, T.y)], '#122f68'); }
     if (U.sign.u_kind[0]) { const p = P(m.view.move.sign + 8, Wg.SIGN_RECT.y + 8); cv.roundRect(p[0], p[1], Wg.SIGN.w * k, Wg.SIGN.h * k, 3, '#f4f5f3'); }
-    Wi.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Wi.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
+    Wi.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Wi.FACES[s.face], px = x.size * f.size / f.line; text(x.text.replace(/¹/g, '1'), x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 
 /** Boomerang: both brackets with their fill and needle, the widgets, the corners, every text. */

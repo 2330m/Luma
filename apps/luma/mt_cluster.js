@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_cluster.js - the Ring, Apex, Vista, Boomerang and M-Wing designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
+ * mt_cluster.js - the Ring, Apex, Vista, Boomerang and iD8 Road View designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
  *
  *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default), mt_apex.js, mt_vista.js, mt_boomerang.js or mt_mwing.js
  *   out.start()                 connect; assets, fonts and every layer are made hidden at once (the client
@@ -78,7 +78,7 @@ const NUMBER = /^[-–+]?\s?\d[\d.,]*(\s?[a-zA-Z%°]{1,4})?$/;      // '2,150', 
 /** What a design's pictures take in the service's memory, once. */
 function bytesOf(t) {
     let n = 0;
-    t.EFFECTS.forEach((e) => { if (e.sheet) { const s = t.sheetSize(e); n += s.w * s.h * (e.rgba ? 4 : 1); } });
+    t.EFFECTS.forEach((e, i) => { if (e.sheet && !t.EFFECTS.slice(0, i).some((q) => q.sheet === e.sheet)) { const s = t.sheetSize(e); n += s.w * s.h * (e.rgba ? 4 : 1); } });
     Object.keys(t.PICTURES || {}).forEach((k) => { n += t.PICTURES[k].w * t.PICTURES[k].h * 4; });
     Object.keys(t.FACES).forEach((k) => { n += t.FACES[k].w * t.FACES[k].h; });
     return n;
@@ -272,9 +272,9 @@ class ClusterOut extends EventEmitter {
         Object.keys(theme.FACES).forEach((k) => { faces[k] = atlas(theme.FACES[k]); this.fontRef[k] = faces[k].font; });
         // sheets (filled by sheets())
         theme.EFFECTS.forEach((e) => {
-            if (!e.sheet) return;
+            if (!e.sheet || this.refs['sheet:' + e.sheet]) return;      // layers may share one
             const size = theme.sheetSize(e);
-            add('sheet:' + e.sheet, cr.asset({ target, format: e.rgba ? 'rgba8' : 'r8', w: size.w, h: size.h, sampling: e.rgba ? 'nearest' : 'bilinear' }));
+            add('sheet:' + e.sheet, cr.asset({ target, format: e.rgba ? 'rgba8' : 'r8', w: size.w, h: size.h, sampling: e.rgba || e.exact ? 'nearest' : 'bilinear' }));
         });
         Object.keys(theme.PICTURES || {}).forEach((k) => {
             const p = theme.PICTURES[k];

@@ -7,7 +7,7 @@ never touches the BC button:
 
 | BC button setting | What a BC press does | Default |
 |---|---|---|
-| **Ring panel, pages of the others** | Apex and Vista: the center's next page; Boomerang: the next widget at the right; M-Wing: the phone's map or Luma's sign. The ring slides aside: the phone's live map if there is one, then Tires / This Trip, then closed. Only while one of them shows | yes |
+| **Ring panel, pages of the others** | Apex and Vista: the center's next page; Boomerang: the next widget at the right; iD8 Road View: the center's next widget, the phone's map among them. The ring slides aside: the phone's live map if there is one, then Tires / This Trip, then closed. Only while one of them shows | yes |
 | **Show BMW's BC (peek)** | Luma steps aside for a set time (5 to 30 s; 10 s by default). The BMW cluster comes back with its own BC card, and further presses page through BMW's BC as usual. Luma returns when the time is up | |
 | **Off** | Luma ignores the button | |
 

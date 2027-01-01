@@ -42,7 +42,7 @@ const Power = require('./mt_power');
 const Gd = require('./mt_guard');
 const { BcButton, Peek } = require('./mt_bc');
 const { Telemetry } = require('./mt_telemetry');
-const { Play, Heading, Spring } = require('./mt_smooth');
+const { Play, Heading, Spring, Glide } = require('./mt_smooth');
 const { DriveSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
 const { EngineBoost } = require('./mt_dme');
@@ -78,7 +78,7 @@ class Engine extends EventEmitter {
         this.source = o.signals;
         this.OutClass = o.Out || ClusterOut;
         this.MeridianClass = o.MeridianOut || MeridianOut;
-        this.design = 'mtrack';    // which design this.out draws: 'mtrack' (Ring) | 'apex' (Apex) | 'vista' (Vista) | 'boomerang' (Boomerang) | 'mwing' (M-Wing) | 'meridian' (Horizon)
+        this.design = 'mtrack';    // which design this.out draws: 'mtrack' (Ring) | 'apex' (Apex) | 'vista' (Vista) | 'boomerang' (Boomerang) | 'mwing' (iD8 Road View) | 'meridian' (Horizon)
         this.mer = null;           // Meridian's reader of the car and the phone, once a mode uses that design
         this.socketPath = o.socket || null;
         this.get = (k) => (k === '_petrol' ? this.petrol() : k === '_bmrR' ? this.boomerang.at : k === '_bmrLive' ? this.boomerang.live : k === '_bmrWait' ? this.boomerang.waiting : k === '_bmrLast' ? this.boomerang.last : this.over && this.over[k] !== undefined ? this.over[k] : this.settings.get(k));
@@ -90,6 +90,7 @@ class Engine extends EventEmitter {
         this.peek = new Peek();
         this.hudSpring = new Spring(30); this.hudHead = new Heading(); this.hudPlay = new Play(); this.hudForce = new Spring(12); this.hudOut = null; this.hudView = null; this.hudErrors = 0;      // the head-up display: a connection of its own
         this.drive = new Spring(18);       // the eDrive gauge's needle: the car sends it in whole percents
+        this.peaks = new MwingState.Peaks(); this.needles = { speed: new Glide(), rpm: new Glide(), x: new Glide(), y: new Glide() };      // iD8 Road View's: even steps between two values of the car
         this.spring = new Spring(30);      // it moves with the engine and passes no value the car sent
         this.sup = new Gd.Supervisor(T.showHoldMs);
         this.guard = Gd.createErrorGuard({ log: this.log, now: this.now });
@@ -161,7 +162,7 @@ class Engine extends EventEmitter {
 
     /** Meridian's side of the car and the phone: started once, when a driving mode first asks for that design. */
     _meridian() {
-        // Apex, Vista and Boomerang read the song and the next turn from it too, M-Wing the speed limit
+        // Apex, Vista and Boomerang read the song and the next turn from it too, iD8 Road View the speed limit
         if (this.mer || !this.source || (!this.themeOver && !M.uses(this.get, ['meridian', 'apex', 'vista', 'boomerang', 'mwing']) && !this._hudTurn())) return;
         this.mer = new MeridianCore({ log: this.log, settings: this.settings, signals: this.source, guard: this.guard.guard,
             clock: () => this.tele.get('clock'), mapFps: () => this.mapFps(), mapLive: () => this.design === 'vista' && !!(this.out && (this.out.mapHeld || this.out.mapLive)),
@@ -403,7 +404,7 @@ class Engine extends EventEmitter {
     }
 
     /** The next page of a design that has them. A petrol car has no power flow. */
-    _press() { return this[this.design].press(this._mapPlaying() && !this.mapWatch.why, this.petrol() ? 'power' : null, this._first(this.design)); }
+    _press() { if (this.design === 'mwing') this.mwing.list = MwingState.enabled(this.get); return this[this.design].press(this._mapPlaying() && !this.mapWatch.why, this.petrol() ? 'power' : null, this._first(this.design)); }
     /** The page a design opens on. */
     _first(design) { const p = this.get(PAGED[design].first) || 'map'; return p === 'power' && this.petrol() ? 'gear' : p; }
 
@@ -701,10 +702,11 @@ class Engine extends EventEmitter {
             return was && was.base === base && was.r === r && was.flash === flash && was.power === power ? was.view : (this.revView = { base, r, flash, power, view: Boomerang.withRevs(base, rpm, flash, power) }).view;
         }
         if (this.design === 'mwing') {
-            this.mwing.update(now, this._first('mwing'), this._mapPlaying(), live, false);
-            const lent = this._lent(now);
-            return this._same([petrol, Object.assign({}, t, { rpm: 0 }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.mwing.shown, !!this.demo, lent && lent.limit, Mwing.SETTINGS.map(this.get)],
-                () => this._mwingView(t, rpm, night, now));
+            this.mwing.list = MwingState.enabled(this.get); this.mwing.update(now, this._first('mwing'), this._mapPlaying(), live, false);
+            // both needles run thirty times a second; the figures are the car's own. What else there is to see is made only when it changes
+            const kmh = this.needles.speed.step(t.speed, now), mph = kmh === null ? null : kmh / 1.609344, revs = this.needles.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), pull = this._pull(t, now), sig = this._mwingSignals(t, revs, now), l = Mwing.needles(sig, mph, pull);
+            const base = this._same([Mwing.seen(sig, this.get, this.mwing.shown), t.clock, night, this.mwing.shown, !!this.demo, this._fresh(now), Mwing.SETTINGS.map(this.get)], () => this._mwingView(t, revs, night, now)), was = this.needleView;
+            return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Mwing.withNeedles(base, l) }).view;
         }
         const panel = this.ring.panel.update(now, this._mapPlaying(), live);
         return this._same([petrol, t, rpm, night, panel, glow, this.ring.lap.text(now), this.ring.lap.running, !!this.demo, Ring.SETTINGS.map(this.get)],
@@ -857,6 +859,7 @@ class Engine extends EventEmitter {
 
     _wantsG() {
         if (this.design === 'apex') return this.apexGet.rows.indexOf('gforce') >= 0;
+        if (this.design === 'mwing') { if (this.mwing.shown !== 'g') return false; if (this.sig) this.sig.want('g'); return true; }
         if (this.design === 'boomerang') { const c = BoomerangState.shownOf(this.get); if (c.left !== 'g' && c.right !== 'g') return false; if (this.sig) this.sig.want('g'); return true; }
         return false;
     }
@@ -869,8 +872,16 @@ class Engine extends EventEmitter {
     }
 
     _mwingView(t, rpm, night, now) {
-        const lent = this._lent(now), page = this.mwing.shown;
-        return Mwing.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: null, turn: null, limit: lent && lent.limit, mapActive: page === 'map' }), page, clock: t.clock, demo: !!this.demo, night, get: this.get });
+        return Mwing.build({ signals: this._mwingSignals(t, rpm, now), page: this.mwing.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), get: this.get });
+    }
+    /** The G meter's dot, [x, y] in g as it is drawn, moved evenly between two values; null while that widget is not there. The largest pulls are kept until Luma starts anew. */
+    _pull(t, now) {
+        const on = this.mwing.shown === 'g' && num(t.gLat) && num(t.gLon), x = on ? (this.get('bmrFlipG') === true ? -t.gLat : t.gLat) : null, y = on ? -t.gLon : null, N = this.needles;
+        if (on && !this.demo) this.peaks.add(x, y); const at = [N.x.step(x, now), N.y.step(y, now)]; return on ? at : null;
+    }
+    _mwingSignals(t, rpm, now) {
+        const lent = this._lent(now);
+        return Object.assign({ peaks: this.mwing.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: null, limit: lent && lent.limit, mapActive: this.mwing.shown === 'map' }));
     }
 
     _ringView(now, t, rpm, night, panel, glow) {
@@ -924,7 +935,7 @@ class Engine extends EventEmitter {
         if (!this._parked()) return 'The demo plays only while the car is parked';
         if (this.out) this.out.setShown(false);
         this.demo = { design: PAGED[design] ? design : 'mtrack', start: this.now(), sim: new DriveSim({ oilStart: 45, fuelL: num(this.tele.get('fuelL')) ? this.tele.get('fuelL') : 33 }) };
-        this.spring.reset(0); this.drive.reset(0);
+        this.spring.reset(0); this.drive.reset(0); this.needles.speed.reset(null); this.needles.rpm.reset(null); this.needles.x.reset(null); this.needles.y.reset(null);
         this.log.info('demo started (parked)');
         this._tick();
         return '';
@@ -953,7 +964,7 @@ class Engine extends EventEmitter {
         return '';
     }
     simulateBc() { this._bcClick(); this._tick(); }
-    /** The centre screen's own button for the next page (Apex, Vista, Boomerang, M-Wing) or the slide panel (Ring): it works whatever the BC button is set to. */
+    /** The centre screen's own button for the next page (Apex, Vista, Boomerang, iD8 Road View) or the slide panel (Ring): it works whatever the BC button is set to. */
     nextPage() {
         if (!this.decision.show || this.design === 'meridian') return 'Show a theme other than Horizon first (its driving mode, or Play demo)';
         if (PAGED[this.design]) this._press(); else this.ring.panel.press(this._mapPlaying());
@@ -990,7 +1001,7 @@ class Engine extends EventEmitter {
         if (design === 'meridian') return { horizon: true, t, page: '', map: !!(this.out && this.out.theme && this.out.theme.live), accent: ACCENT[this.get('merAccent')] || ACCENT.copper, get: this.get };
         if (design === 'boomerang') return { boomerang: true, view: this._boomerangView(t, t.rpm, false, now), page: '', t, rpm: t.rpm, get: this.get };
         if (design === 'mwing') {
-            if (this.design !== 'mwing') this.mwing.shown = 'clean';
+            if (this.design !== 'mwing') { const p = this._first('mwing'); this.mwing.shown = p === 'map' ? 'clean' : p; }
             return { mwing: true, view: this._mwingView(t, t.rpm, false, now), page: this.mwing.shown, t, rpm: t.rpm, get: this.get };
         }
         if (design === 'vista') {

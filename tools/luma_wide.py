@@ -1,4 +1,4 @@
-"""Luma Wide: the large figures and gear letters of the Boomerang design, drawn here for Luma. Flat and broad: square counters, stems twice as heavy as the
+"""Luma Wide: the large figures and gear letters of the Boomerang and iD8 Road View designs, drawn here for Luma. Flat and broad: square counters, stems twice as heavy as the
 bars, tops and feet with a slight bow. Every glyph is made of plain shapes in units of a hundredth of the capitals' height; tools/bake_font.py renders it.
 
     python3 tools/luma_wide.py out.png     # a specimen
@@ -44,7 +44,7 @@ def glyph(c):
     """A glyph's picture, lighter by THIN and as large as it was."""
     if c in DONE: return DONE[c]
     p = shape(c)
-    if p and c not in '.,':
+    if p and c not in '.,:':
         w, h = p.im.size; dx, dy = int(THIN[0] * K), int(THIN[1] * K)
         a = ndimage.grey_erosion(np.pad(np.asarray(p.im), 4), size=(2 * dy + 1, 2 * dx + 1))[4 + dy:4 + h - dy, 4 + dx:4 + w - dx]
         p.im = Image.fromarray(a).resize((w, h), Image.LANCZOS)
@@ -79,6 +79,8 @@ def shape(c):
         return q
     if c == '1':
         p = Pen(76); p.box(42, 0, 76, 100, 1.6); p.box(0, 0, 60, 19, 1.6); return p
+    if c == '¹':                  # iD8 Road View's 1: a short flag, for small numbers the other one is too much like a 7
+        p = Pen(57); p.box(23, 0, 57, 100, 1.6); p.box(0, 0, 40, 19, 1.6); return p
     if c == '4':
         p = Pen(130); p.poly([(64, 0), (110, 0), (110, 60), (130, 60), (130, 80), (110, 80), (110, 100), (76, 100), (76, 80), (0, 80), (0, 58)]); p.poly([(76, 23), (76, 60), (34, 60)], 0); return p
     if c == '7':
@@ -101,10 +103,14 @@ def shape(c):
         p = Pen(27); p.box(0, 76, 27, 100); return p
     if c == ',':
         p = Pen(27); p.box(0, 76, 27, 100); return p
+    if c == ':':
+        p = Pen(27); p.box(0, 22, 27, 44, 1.6); p.box(0, 66, 27, 88, 1.6); return p
+    if c == '+':
+        p = Pen(76); p.box(0, 42, 76, 62); p.box(26, 20, 50, 84); return p
     return None
 
 
-CHARS = ' 0123456789/.,-–PRNDSM'
+CHARS = ' 0123456789/.,-–PRNDSM:+¹'
 
 
 class Font:
