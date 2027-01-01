@@ -29,12 +29,15 @@ const PSI = 14.5038, F0 = (c) => c * 9 / 5 + 32;
 const LIMITS = { speedMph: [0, 200], rpm: [0, 8000], coolantTempF: [F0(-40), F0(150)], oilTempF: [F0(-40), F0(180)], boostPsi: [-PSI, 3 * PSI], battSocPct: [0, 100], fuelPct: [0, 100], fuelRangeMi: [0, 999], tripMpg: [0, 999], tripMi: [0, 9999], gLat: [-1.5, 1.5], gLon: [-1.5, 1.5] };
 const TIRE = { psi: [0, 6 * PSI], temp: [F0(-40), F0(150)] };
 const within = (v, r) => (num(v) ? Math.max(r[0], Math.min(r[1], v)) : null);
+const BOUND = Object.keys(LIMITS).map((k) => [k, LIMITS[k][0], LIMITS[k][1]]), DONE = new WeakSet();
+/** What it has handed out comes back as it is: a picture is made in several steps, and each asks for it. */
 function bounded(s) {
-    const o = Object.assign({}, s); Object.keys(LIMITS).forEach((k) => { o[k] = within(s[k], LIMITS[k]); });
+    if (DONE.has(s)) return s;
+    const o = Object.assign({}, s); for (let i = 0; i < BOUND.length; i++) { const q = BOUND[i], v = s[q[0]]; o[q[0]] = num(v) ? (v < q[1] ? q[1] : v > q[2] ? q[2] : v) : null; }
     if (s.tpms) { o.tpms = {}; Object.keys(s.tpms).forEach((k) => { const w = s.tpms[k]; o.tpms[k] = w && typeof w === 'object' ? Object.assign({}, w, { psi: within(w.psi, TIRE.psi), temp: within(w.temp, TIRE.temp) }) : w; }); }
     if (s.limit) o.limit = num(s.limit.value) ? Object.assign({}, s.limit, { value: within(s.limit.value, [0, 200]) }) : null;
     if (s.media && s.media.progress !== undefined) o.media = Object.assign({}, s.media, { progress: within(s.media.progress, [0, 1]) });
-    return o;
+    DONE.add(o); return o;
 }
 /** The ends of a corner's scale that are coloured: up to where it is red (below 0: blue, cold), and from where on it is red (2: nowhere). */
 function zoneOf(id) {
@@ -43,4 +46,4 @@ function zoneOf(id) {
     return [0, id === 'coolant' ? part(F0(C.GAUGE.coolant.crit), 160, 260) : 2];
 }
 
-module.exports = { GAUGES, CORNERS, RED, AMBER, GREEN, DIM, LIMITS, TIRE, bounded, zoneOf, gauge };
+module.exports = { GAUGES, CORNERS, RED, AMBER, GREEN, DIM, LIMITS, TIRE, within, bounded, zoneOf, gauge };

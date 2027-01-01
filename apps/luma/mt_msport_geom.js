@@ -30,9 +30,15 @@ function curve(o) {
         const m = mark(k), p = m.p, d = m.d; let r = o.reach ? o.reach * K : 30; if (edge) while (r < 140) { const x = p[0] + d[0] * r - c[0], y = p[1] + d[1] * r - c[1]; if (x * x + y * y <= Math.pow(rim(angle(x, y)), 2)) break; r += 0.5; }
         return { p: [p[0] + d[0] * 3, p[1] + d[1] * 3], q: [p[0] + d[0] * r, p[1] + d[1] * r], n: [-d[1], d[0]], a: angle(p[0] - c[0], p[1] - c[1]) };
     }
+    /** The same for a needle, thirty times a second: from a table of 240 places a mark (a quarter of a pixel apart), between two of them. */
+    const TABLE = [], FINE = 240;
+    function posed(k) {
+        const f = Math.max(0, Math.min((TICKS.length - 1) * FINE, k * FINE)), i = Math.floor(f), t = f - i, get = (n) => TABLE[n] || (TABLE[n] = pose(n / FINE)), a = get(i); if (t < 1e-6) return a;
+        const b = get(i + 1); return Math.abs(b.a - a.a) > Math.PI ? pose(k) : { p: [mix(a.p[0], b.p[0], t), mix(a.p[1], b.p[1], t)], q: [mix(a.q[0], b.q[0], t), mix(a.q[1], b.q[1], t)], a: mix(a.a, b.a, t) };
+    }
     /** A figure's middle. */
     const figure = (k) => { const m = mark(k), X_ = o.figures.map((q, i) => at(q[0], q[1])[0] - mark(i).p[0]), Y_ = o.figures.map((q, i) => at(q[0], q[1])[1] - mark(i).p[1]); return [m.p[0] + along(N, X_, k), m.p[1] + along(N, Y_, k)]; };
-    return { L, S, c, TICKS, rim, mark, pose, figure, last: TICKS.length - 1, angles: L.map((q) => angle(q[0] - c[0], q[1] - c[1])) };
+    return { L, S, c, TICKS, rim, mark, pose, posed, figure, last: TICKS.length - 1, angles: L.map((q) => angle(q[0] - c[0], q[1] - c[1])) };
 }
 const px = (L) => L.map((q) => [q[0] * PIC, q[1] * PIC]);
 /** The large one: eleven marks, 0 to 200 mph. */

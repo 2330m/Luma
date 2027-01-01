@@ -304,9 +304,14 @@ function build(input) {
 
 /** What the sheets depend on. The right wing's row can be another one than the chosen one (mt_vista_state.shownOf): the engine's reader says which. */
 const rightOf = (get) => (get && get.right) || St.configOf(get).right;
+/** The same picture with other revs on the arc, thirty times a second: that layer alone is looked at and sent (mt_cluster.js, view.only). Their figure comes with the base. */
+function withRevs(base, rpm, petrol) {
+    const U = base.uniforms, r = num(rpm) ? Math.max(0, rpm) : null;
+    return Object.assign({}, base, { base, only: ['arc'], uniforms: Object.assign({}, U, { arc: Object.assign({}, U.arc, { u_rev: [r === null ? 0 : r4(G.arcRev(r, petrol)), r !== null && r > 60 ? 1 : 0] }) }) });
+}
 module.exports = {
     SPIN: ['mid', 'pills'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
-    id: 'vista', wide: true, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
+    id: 'vista', wide: true, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, withRevs, build,
     get FACES() { return { b: F.ring, r: F.regular }; },
     shaders: () => ({ ground: SH.ground(), wing: SH.wing(), arc: SH.arc(), sign: SH.sign(), top: SH.top(), mid: SH.mid(), pills: SH.pills() }),
     sheetSize: (e) => (e.sheet === 'icons' ? G.ICONS : e.rect),

@@ -11,7 +11,7 @@ An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a
 
 ## Ten designs
 
-Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
+Each driving mode picks one of them, or BMW's own cluster (a tap on its card on *Home*, on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
 
 - **Ring**, a white rev counter with the speed and gear inside. Default in SPORT INDIVIDUAL and SPORT+.
 - **Apex**, a tachometer that climbs and then runs across the whole cluster, with seven rows of your choice. For any mode; by default none.
@@ -332,7 +332,7 @@ Each mode chooses Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Fo
 |---|---|---|---|---|---|
 | BMW | Horizon | Horizon | Ring | Ring | Horizon |
 
-Those are the defaults. A car with saved settings keeps its own; change them under *Driving modes*. **BMW display now** on the centre screen restores BMW's cluster at once,
+Those are the defaults. A car with saved settings keeps its own; change them on *Home*: a tap on a driving mode, then on its theme. **BMW display now** on the centre screen restores BMW's cluster at once,
 until you resume or change mode.
 
 ## Safety in one paragraph
@@ -347,18 +347,17 @@ sends none; it can only read. Details:
 
 ## The centre-screen app
 
-<p align="center"><img src="screenshots/centre/home.png" width="100%" alt="Luma Home on the centre screen"></p>
+<p align="center"><img src="screenshots/centre/home.png" width="100%" alt="Luma Home on the center screen"></p>
 
-Five sections. **Home**: what shows, Luma on and off, and the theme of the driving mode you are in, a tap away. **Themes**: a picture of each; a tap opens its settings beside a live miniature.
-**Driving modes**: one table, a tap chooses. **Settings**: screen, car, BC button, units. **System**: the decision and its reason, the renderer's state, every signal, a test pattern and a watchdog
-test for the car, the safety settings, and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's All settings list). Parked only: **Play demo**
-(a simulated drive in any theme but Horizon, marked DEMO) and the **test pattern**.
+**Home**: what the cluster shows now, and every driving mode with its theme; a tap on a mode changes it. **Themes**: one at a time, large, as a blueprint; *Use this theme* puts it in the driving modes you tap or in every mode, *Customize* opens its settings beside its live picture. **HUD**: its styles as pictures, and its parts. **Settings**: screen, car, BC button, units, safety, and under *Status* and *Signals* what Luma says of itself. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's All settings list). Parked only: **Play demo** (a simulated drive in any theme but Horizon, marked DEMO) and, under *Status*, the **test pattern**.
 
-| Themes | iD7 Track's widgets |
+| Themes | Use this theme |
 |---|---|
-| ![Themes](screenshots/centre/themes.png) | ![iD7 Track](screenshots/centre/boomerang.png) |
-| **Driving modes** | **Settings** |
-| ![Modes](screenshots/centre/modes.png) | ![Settings](screenshots/centre/settings.png) |
+| ![Themes](screenshots/centre/themes.png) | ![Use this theme](screenshots/centre/use.png) |
+| **Customize** | **iD7 Track's widgets** |
+| ![Customize](screenshots/centre/gallery.png) | ![iD7 Track](screenshots/centre/boomerang.png) |
+| **HUD** | **Settings** |
+| ![HUD](screenshots/centre/hud.png) | ![Settings](screenshots/centre/settings.png) |
 
 ## Install
 

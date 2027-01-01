@@ -1,10 +1,10 @@
 'use strict';
 /**
- * mt_page.js - Luma's centre-screen app, in five sections: Home (what shows, on and off, the theme of this driving mode), Themes (a picture of each; a tap
- * opens its settings), Driving modes (a table: a tap chooses), Settings, System. Drawn on the MGU App Kit's canvas screen (1600 x 520 logical px). With the
- * kit's GPU renderer every element registered with cv.target() takes a tap on the touchscreen and the iDrive controller's turn and press, in drawing order
- * (the rail first, then the page). Without it the same picture goes to the HMI as an image and the kit's own settings list (the bar's "All settings") does
- * the rest. Node 8. Every handler runs inside the page's error guard.
+ * mt_page.js - Luma's app on the center screen, in four sections: Home (what shows, and the theme of each driving mode), Themes (one large blueprint at a time;
+ * Use puts it in a driving mode, Customize opens its settings beside its live picture), HUD, Settings (the car, the units, and what Luma says of itself).
+ * Drawn on the MGU App Kit's canvas screen (1600 x 520 logical px). With the kit's GPU renderer every element registered with cv.target() takes a tap on the
+ * touchscreen and the iDrive controller's turn and press, in drawing order (the rail first, then the page). Without it the same picture goes to the HMI as an
+ * image and the kit's own settings list (the bar's "All settings") does the rest. Node 8. Every handler runs inside the page's error guard.
  */
 const Power = require('./mt_power');
 const G = require('./kit/gauges');
@@ -12,44 +12,55 @@ const themes = require('./kit/themes');
 const M = require('./mt_modes');
 const Gd = require('./mt_guard');
 const Pv = require('./mt_preview');
+const { Pictures } = require('./mt_pictures');
+const { setImage } = require('./kit/record');
 const Probe = require('./mt_probe');
 const Ax = require('./mt_apex_state');
 const Bm = require('./mt_boomerang_state');
 
 const W = 1600, H = 520;
 const COL = {
-    bg: '#050608', top: '#0c0e12', text: '#f1f3f6', dim: '#a2a8b3', faint: '#6d747f', line: '#ffffff12',
-    card: '#12151a', cardHi: '#1a1e25', edge: '#262b34', accent: '#f0a024', accentHi: '#ffc873', accentBg: '#2c2110', red: '#f04a43', green: '#4cc38a', track: '#2b3039',
+    bg: '#05070c', top: '#0a101d', text: '#eef3fb', dim: '#9aa8bd', faint: '#66758c', line: '#ffffff12',
+    card: '#0e1524', cardHi: '#18233a', edge: '#24334f', accent: '#2b78d8', accentHi: '#7cc4ff', accentBg: '#12315c', red: '#ff4b4b', green: '#4cc38a', track: '#2a374d',
+    paper: '#071022', sky: '#5fb8ee', navy: '#2a4fae', hot: '#e5273a',
 };
-const RAIL = { x: 16, y: 56, w: 196, h: 60, gap: 8 };
+const RAIL = { x: 12, y: 52, w: 112, h: 106, gap: 8 };
 /** The page: its left and right edge, and where its rows begin. */
-const CX = 240, CR = 1584, CW = CR - CX, TOP = 116;
+const CX = 146, CR = 1584, CW = CR - CX, TOP = 116;
 /** A row's height, and how far apart they stand. */
 const ROW = { h: 50, pitch: 60 };
-const SECTIONS = [['home', 'Home'], ['themes', 'Themes'], ['modes', 'Driving modes'], ['hud', 'HUD'], ['settings', 'Settings'], ['system', 'System']];
+const SECTIONS = [['home', 'Home'], ['themes', 'Themes'], ['hud', 'HUD'], ['settings', 'Settings']];
 /** The themes' own pages, by the design's name in the engine. */
 const PAGE_OF = { mtrack: 'ring', apex: 'apex', vista: 'vista', boomerang: 'boomerang', mwing: 'mwing', slant: 'slant', gallery: 'gallery', id8drive: 'id8drive', msport: 'msport', meridian: 'meridian' }, DESIGN_OF = {};
 Object.keys(PAGE_OF).forEach((k) => { DESIGN_OF[PAGE_OF[k]] = k; });
-const SAY = { mtrack: 'White dial, lap timer', apex: 'Shift lights, seven rows', vista: 'Everything over the full width', boomerang: 'M style, a widget each side', mwing: 'Blue speed, red revs', slant: 'Four bars, a large gear', gallery: 'Warm glass, the song', id8drive: 'Open wings, speed outside', msport: 'White arcs, red needles', meridian: 'The phone\'s map' };
+const SAY = { mtrack: 'White dial, lap timer', apex: 'Shift lights, seven rows', vista: 'Everything over the full width', boomerang: 'M style, a widget each side', mwing: 'Blue speed, red revs', slant: 'Four bars, a large gear', gallery: 'Warm glass, the song', id8drive: 'Open wings, speed outside', msport: 'White arcs, red needles', meridian: 'The phone\'s map', factory: 'Luma stays away' };
 /** Every page there is (tests, goTab). */
-const TABS = ['home', 'themes', 'ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'gallery', 'id8drive', 'msport', 'meridian', 'modes', 'hud', 'settings', 'system'];
+const TABS = ['home', 'themes', 'use', 'ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'gallery', 'id8drive', 'msport', 'meridian', 'hud', 'settings'];
+/** What older names open now. */
+/** What is too long for a card on Home. */
+const MODE_SHORT = { sportind: 'SPORT IND.' };
+/** Its owner's own M, each half in two convex pieces: color, points round its middle (the sign of mt_mwing.js). */
+const M_SIGN = [['#4fc0fa', 1], ['#ff2a36', -1]].reduce((o, h) => o.concat([[h[0], [[-48, -22], [-41.4, -34], [-32, -34], [-32, 24]]], [h[0], [[-48, -22], [-32, 24], [-37.5, 34], [-48, 34]]], ['#2f6bf2', [[-28, -34], [-15.5, -34], [0.4, -5.8], [-28, -28]]], ['#2f6bf2', [[-28, -28], [0.4, -5.8], [0.4, 20], [-1.5, 20]]]].map((q) => [q[0], q[1].map((e) => [e[0] * h[1], e[1]])])), []);
+const MODE_KEYS = M.SLOTS.map((q) => M.KEY[q]).concat('modeFallback');
+const WAS = { modes: ['use'], system: ['settings', 'Status'] };
+/** Every theme there is to choose, BMW's own cluster last; the head-up display's styles have their names from the setting. */
+const CHOICE = M.DESIGNS.concat('factory');
 
 /** What stands on the pages with parts: [the part's name, its settings]. 'widgets', 'status', ...: drawn by a method of its own. */
 const PARTS = {
-    ring: [['Gauges', ['ringLT', 'ringRT', 'ringLB', 'ringRB', 'ringWell', 'ringElectric']], ['Look', ['ringDial', 'ringNeedle', 'ringBezel', 'ringOutside', 'ringClock']]],
-    apex: [['Rows', Ax.ROW_KEYS], ['Look', ['apexCenter', 'apexColor', 'apexMode', 'apexCover', 'apexSport', 'apexFlipG']]],
-    vista: [['Pages', ['vistaCenter', 'vistaTurn', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaLimit']], ['Look', ['vistaColor', 'vistaSport', 'vistaCover', 'vistaInset']], ['Phone map', ['vistaMap', 'vistaSharp']]],
-    boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrMessages', 'bmrWait', 'bmrRail']]],
-    mwing: [['Shows', ['mwingCenter', 'mwingTurn', 'mwingSecond', 'mwingLimit', 'mwingRow']], ['Widgets', ['mwingOnMap', 'mwingOnEngine', 'mwingOnSport', 'mwingOnG', 'mwingOnTires', 'mwingOnSetup', 'mwingOnMedia']]],
-    slant: [['Shows', ['slantLeft', 'slantTurn', 'slantLimit', 'slantRow']], ['Widgets', ['slantOnMap', 'slantOnG', 'slantOnTires', 'slantOnSetup', 'slantOnMedia']]],
-    gallery: [['Shows', ['galleryCenter', 'galleryColor', 'galleryRight', 'galleryTires', 'galleryUnits', 'galleryTurn', 'galleryRow']], ['Widgets', ['galleryOnMap', 'galleryOnEngine', 'galleryOnSport', 'galleryOnTrip', 'galleryOnG', 'galleryOnTires', 'galleryOnSetup']]],
-    msport: [['Shows', ['msportCenter', 'msportRight', 'msportOnMap', 'msportUnits', 'msportTurn', 'msportPure', 'msportBadge', 'msportBoth', 'msportLimit', 'msportRow', 'msportStreet']], ['Widgets', ['msportOnMedia', 'msportOnTrip', 'msportOnEngine', 'msportOnSport', 'msportOnG', 'msportOnTires', 'msportOnSetup', 'msportOnClean']]],
-    id8drive: [['Shows', ['id8driveCenter', 'id8driveColor', 'id8driveRight', 'id8driveTires', 'id8driveUnits', 'id8driveTurn', 'id8driveLimit', 'id8driveRow']], ['Widgets', ['id8driveOnMap', 'id8driveOnEngine', 'id8driveOnSport', 'id8driveOnTrip', 'id8driveOnG', 'id8driveOnTires', 'id8driveOnSetup', 'id8driveOnSpeed']]],
-    meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
-    hud: [['Parts', ['hudOn', 'hudStyle', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudMap']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
+    ring: [['Look', { chips: ['ringDial', 'ringNeedle', 'ringBezel'] }], ['Gauges', ['ringLT', 'ringRT', 'ringLB', 'ringRB', 'ringWell', 'ringElectric']], ['More', ['ringOutside', 'ringClock']]],
+    apex: [['Look', { chips: ['apexColor', 'apexCenter'] }], ['Rows', Ax.ROW_KEYS], ['More', ['apexMode', 'apexCover', 'apexSport', 'apexFlipG']]],
+    vista: [['Look', { chips: ['vistaColor', 'vistaCenter'] }], ['Pages', ['vistaTurn', 'vistaLeft', 'vistaRight', 'vistaPill', 'vistaLimit']], ['Phone map', ['vistaMap', 'vistaSharp']], ['More', ['vistaSport', 'vistaCover', 'vistaInset']]],
+    boomerang: [['Widgets', 'widgets'], ['Colors', { chips: ['bmrFill', 'bmrWing', 'bmrNeedle'] }], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrMessages', 'bmrWait', 'bmrRail']], ['More', ['bmrPure', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']]],
+    mwing: [['Look', { chips: ['mwingCenter', 'mwingTurn'] }], ['Widgets', ['mwingOnMap', 'mwingOnEngine', 'mwingOnSport', 'mwingOnG', 'mwingOnTires', 'mwingOnSetup', 'mwingOnMedia']], ['More', ['mwingSecond', 'mwingLimit', 'mwingRow']]],
+    slant: [['Look', { chips: ['slantLeft', 'slantTurn'] }], ['Widgets', ['slantOnMap', 'slantOnG', 'slantOnTires', 'slantOnSetup', 'slantOnMedia']], ['More', ['slantLimit', 'slantRow']]],
+    gallery: [['Look', { chips: ['galleryColor', 'galleryCenter', 'galleryUnits'] }], ['Widgets', ['galleryOnMap', 'galleryOnEngine', 'galleryOnSport', 'galleryOnTrip', 'galleryOnG', 'galleryOnTires', 'galleryOnSetup']], ['More', ['galleryRight', 'galleryTires', 'galleryTurn', 'galleryRow']]],
+    msport: [['Look', { chips: ['msportCenter', 'msportUnits', 'msportRight'] }], ['Widgets', ['msportOnMedia', 'msportOnTrip', 'msportOnEngine', 'msportOnSport', 'msportOnG', 'msportOnTires', 'msportOnSetup', 'msportOnClean']], ['More', ['msportOnMap', 'msportTurn', 'msportPure', 'msportBadge', 'msportBoth', 'msportLimit', 'msportRow', 'msportStreet']]],
+    id8drive: [['Look', { chips: ['id8driveColor', 'id8driveCenter', 'id8driveUnits'] }], ['Widgets', ['id8driveOnMap', 'id8driveOnEngine', 'id8driveOnSport', 'id8driveOnTrip', 'id8driveOnG', 'id8driveOnTires', 'id8driveOnSetup', 'id8driveOnSpeed']], ['More', ['id8driveRight', 'id8driveTires', 'id8driveTurn', 'id8driveLimit', 'id8driveRow']]],
+    meridian: [['Look', { chips: ['merAccent', 'merMapSize'] }], ['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['More', ['merMap', 'merTurns', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
+    hud: [['Parts', ['hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudMap']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal', 'dmeBoost']], ['BC button', ['bcMode', 'bcPeekSec']],
-        ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']]],
-    system: [['Status', 'status'], ['Signals', 'signals'], ['Safety', ['autoStart', 'watchdog', 'preload', 'ccGuard', 'speedTimeout']], ['About', 'about']],
+        ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']], ['Safety', ['autoStart', 'watchdog', 'preload', 'ccGuard', 'speedTimeout']], ['Status', 'status'], ['Signals', 'signals'], ['About', 'about']],
 };
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
@@ -82,9 +93,15 @@ const HELP = {
     mwingCenter: 'Only the center changes, the gauges and everything round it stay as they are. Without a phone map the sign stands there. The BC button steps through all of them.', mwingOnSport: 'Electric power and boost. The car sends no torque or horsepower.', mwingOnG: 'With the largest pull each way since Luma started.', mwingRow: 'They stand where BMW has its own. Off shows BMW\'s, with the electric range. Warning lights always show.', mwingLimit: 'The limit the car reads. The speed turns red when you are well over it.',
     bmrNumbers: 'The exact value beside each scale.', bmrTop: 'What stands over the gear. Blank leaves the place empty.', bmrRail: 'BMW\'s own strip shows range and clock already.', vistaSharp: 'Asks the phone for a larger picture. It can lag.', tankLitres: 'For the fuel gauge.',
 };
+/** The colors a choice has, as it is shown: a field of the color itself, no word. */
+const GEMS = { sapphire: '#3b7cf0', emerald: '#22b07a', violet: '#8a63e8', ice: '#55d0ea', silver: '#c3cad4' }, LIGHT = { personal: '#c98d62', sport: '#e0362f', efficient: '#3f8bf0', relax: '#3bb3a0', alpina: '#16309c' };
+const SWATCH = { galleryColor: LIGHT, id8driveColor: LIGHT, apexColor: Object.assign({ amber: '#f0a024' }, GEMS), vistaColor: Object.assign({ bronze: '#b98a5e' }, GEMS), merAccent: Object.assign({ copper: '#c9784a' }, GEMS) };
+/** What a chip says where the setting's own words are too long for one. */
+const SHORT = { 'msportRight:auto': 'Automatic', set: 'As in Settings', 'bmrWing:match': 'Same', 'mwingTurn:map': 'Over the map too', 'slantTurn:map': 'Over the map too' };
+const shortOf = (key, o) => SHORT[key + ':' + o[0]] || SHORT[o[0]] || String(o[1]).split(/[:(,]/)[0].trim();
 const WIDGET_NAME = { scales: 'Scales', tires: 'Tires', g: 'G meter', trip: 'Trip computer', setup: 'Vehicle setup', cell: 'Battery bar', values: 'Four values', media: 'Song', map: 'Phone map' };
 
-// the kit's own chrome (header tabs, the settings list) in Luma's amber
+// the kit's own chrome (header tabs, the settings list) in Luma's blue
 Object.assign(themes.THEMES.m_tricolour, { sel: COL.accent, selText: '#ffffff', accent2: COL.accentHi, bg: COL.bg });
 
 class Page {
@@ -92,7 +109,11 @@ class Page {
         this.ctx = ctx; this.eng = eng;
         this.tab = 'home';
         this.part = {};            // the part open on each page that has parts
-        this.models = {};          // the gallery's pictures, each made at most once in a while
+        this.models = {};          // the live pictures' values, each made at most once in a while
+        this.pick = null;          // the theme Themes shows large (null: the one on the cluster)
+        this.mode = null;          // the driving mode a theme is being chosen for (a tap on its card on Home)
+        this.was = null;           // Use: what each mode had when the page was opened
+        this.pics = new Pictures({ setImage, onReady: () => this.kick(), log: ctx.log });
         this.picker = null;
         this.overlay = null;       // { title, lines, foot }: a list over the page (System > Signals)
         this.note = '';
@@ -122,7 +143,7 @@ class Page {
         }, () => cv.text('No picture', x + 960 * k, y + 360 * k, 16, COL.dim, { align: 'center', literal: true }));
     }
     kick() { if (this.loop && this.loop.kick) this.loop.kick(); }
-    goTab(id) { if (TABS.indexOf(id) >= 0) { this.tab = id; this.picker = null; this.overlay = null; this.kick(); } }
+    goTab(name) { const o = WAS[name], id = o ? o[0] : name; if (o && o[1]) this.part[id] = PARTS[id].map((q) => q[0]).indexOf(o[1]); if (TABS.indexOf(id) >= 0) { if (id === 'use' && this.tab !== 'use') this.was = null; this.tab = id; this.picker = null; this.overlay = null; this.kick(); } }
     get(k) { return this.ctx.settings.get(k); }
     set(k, v) { this.ctx.settings.set(k, v); this.models = {}; this.kick(); }
     flash(msg) { this.note = msg; this.noteAt = Date.now(); this.kick(); }
@@ -157,61 +178,92 @@ class Page {
         const age = Date.now() - this.noteAt;
         if (this.note && age >= 0 && age < 3500) {
             const w = cv.textWidth(this.note, 18, { literal: true }) + 56;
-            cv.roundRect((W - w) / 2, bottom - 58, w, 44, 22, COL.accentBg); cv.strokeRoundRect((W - w) / 2, bottom - 58, w, 44, 22, 1, '#f0a02466');
+            cv.roundRect((W - w) / 2, bottom - 58, w, 44, 22, COL.accentBg); cv.strokeRoundRect((W - w) / 2, bottom - 58, w, 44, 22, 1, COL.sky);
             cv.text(this.note, W / 2, bottom - 29, 18, COL.accentHi, { align: 'center', literal: true });
         }
         return ctx.ui.image('MAIN_GFX', cv);
     }
 
     rail(cv, bottom, st) {
-        cv.fillRect(RAIL.x + RAIL.w + 13, 56, 1, bottom - 64, COL.line);
-        const here = DESIGN_OF[this.tab] ? 'themes' : this.tab;
+        const here = DESIGN_OF[this.tab] || this.tab === 'use' ? 'themes' : this.tab;
         SECTIONS.forEach((tb, i) => {
-            const x = RAIL.x, y = RAIL.y + i * (RAIL.h + RAIL.gap), w = RAIL.w, h = RAIL.h, sel = tb[0] === here, c = sel ? COL.accentHi : COL.dim;
-            if (sel) { cv.roundRect(x, y, w, h, 12, COL.cardHi); cv.roundRect(x, y + 16, 4, h - 32, 2, COL.accent); }
-            this.icon(cv, tb[0], x + 32, y + h / 2, c);
-            cv.text(tb[1], x + 60, y + h / 2 + 7, 19, sel ? '#ffffff' : COL.dim, { font: sel ? 'bold' : 'label', literal: true });
-            if (tb[0] === 'system' && st && (st.errors || st.tripped)) cv.circle(x + w - 18, y + h / 2, 5, COL.red);
-            cv.target(x, y, w, h, () => this.goTab(tb[0]), 'tab:' + tb[0], 12);
+            const x = RAIL.x, y = RAIL.y + i * (RAIL.h + RAIL.gap), w = RAIL.w, h = RAIL.h, sel = tb[0] === here;
+            if (sel) { cv.roundRect(x, y, w, h, 6, COL.cardHi); [COL.sky, COL.navy, COL.hot].forEach((c, n) => cv.fillRect(x, y + n * h / 3, 5, h / 3, c)); }
+            this.icon(cv, tb[0], x + w / 2, y + 40, sel ? '#ffffff' : COL.dim);
+            cv.text(tb[1], x + w / 2, y + 82, 18, sel ? '#ffffff' : COL.dim, { align: 'center', font: sel ? 'bold' : 'label', literal: true });
+            if (tb[0] === 'settings' && st && (st.errors || st.tripped)) cv.circle(x + w - 20, y + 22, 6, COL.red);
+            cv.target(x, y, w, h, () => { this.mode = null; if (tb[0] === 'themes') this.pick = null; this.goTab(tb[0]); }, 'tab:' + tb[0], 6);
         });
     }
-    /** The rail's signs, in lines: a gauge, four tiles, a selector, sliders, a pulse. */
+    /** The rail's signs, in lines: a house, a cluster, a windshield, sliders. */
     icon(cv, id, x, y, c) {
-        const l = (a, b, d, e) => cv.line(x + a, y + b, x + d, y + e, 2, c);
-        if (id === 'home') { cv.polyline([[x - 10, y + 6], [x - 11, y - 1], [x - 7, y - 8], [x, y - 11], [x + 7, y - 8], [x + 11, y - 1], [x + 10, y + 6]], 2, c); l(0, 2, 5, -5); cv.circle(x, y + 2, 2.5, c); }
-        else if (id === 'themes') [[-10, -10], [2, -10], [-10, 2], [2, 2]].forEach((p) => cv.strokeRoundRect(x + p[0], y + p[1], 8, 8, 2, 2, c));
-        else if (id === 'modes') { l(0, -10, 0, 10); l(-9, -10, -9, 0); l(9, -10, 9, 0); l(-9, 0, 9, 0); cv.circle(x, y + 10, 2.5, c); }
-        else if (id === 'hud') { cv.polyline([[x - 11, y - 7], [x + 11, y - 7], [x + 8, y + 5], [x - 8, y + 5], [x - 11, y - 7]], 2, c); l(-5, -1, 5, -1); l(-6, 10, 6, 10); }
-        else if (id === 'settings') [[-7, 4], [0, -4], [7, 5]].forEach((p) => { l(-10, p[0], 10, p[0]); cv.circle(x + p[1], y + p[0], 3.5, c); });
-        else cv.polyline([[x - 11, y + 1], [x - 5, y + 1], [x - 2, y - 8], [x + 3, y + 8], [x + 6, y + 1], [x + 11, y + 1]], 2, c);
+        const l = (a, b, d, e) => cv.line(x + a, y + b, x + d, y + e, 2.4, c), p = (q) => cv.polyline(q.map((e) => [x + e[0], y + e[1]]), 2.4, c);
+        if (id === 'home') p([[-14, 0], [0, -13], [14, 0], [10, 0], [10, 13], [4, 13], [4, 4], [-4, 4], [-4, 13], [-10, 13], [-10, 0], [-14, 0]]);
+        else if (id === 'themes') { p([[-6, -10], [-13, -10], [-18, 0], [-12, 10], [-6, 10]]); p([[6, -10], [13, -10], [18, 0], [12, 10], [6, 10]]); l(-4, 4, 5, -5); }
+        else if (id === 'hud') { p([[-13, -11], [13, -11], [18, 11], [-18, 11], [-13, -11]]); l(-7, 4, -3, 4); l(0, 4, 8, 4); }
+        else [[-9, 5], [0, -6], [9, 2]].forEach((q) => { l(-15, q[0], 15, q[0]); cv.circle(x + q[1], y + q[0], 4.5, c); });
     }
 
+    /** Three lengths of color under a title. */
+    stripe(cv, x, y, w) { const n = (w || 96) / 3; [COL.sky, COL.navy, COL.hot].forEach((c, i) => cv.fillRect(x + i * n, y, n, 4, c)); }
+    /** A field that leans, as everything that can be pressed here. */
+    lean(cv, x, y, w, h, c) { const d = Math.min(14, h * 0.24); cv.quad([[x + d, y], [x + w, y], [x + w - d, y + h], [x, y + h]], c); }
+    leanEdge(cv, x, y, w, h, c, t) { const d = Math.min(14, h * 0.24); cv.polyline([[x + d, y], [x + w, y], [x + w - d, y + h], [x, y + h], [x + d, y]], t || 1.5, c); }
+    frame(cv, x, y, w, h, on) { if (on) cv.strokeRoundRect(x - 4, y - 4, w + 8, h + 8, 6, 3, COL.sky); else cv.strokeRoundRect(x, y, w, h, 3, 1, COL.edge); }
+    /** A theme's blueprint, in the color it is set to; BMW's own cluster has none of Luma's. size: 1, 2, 4 (mt_pictures.js). */
+    picOf(design) { const c = design === 'gallery' ? this.get('galleryColor') : design === 'id8drive' ? this.get('id8driveColor') : '', n = design + ':' + c; return c && this.pics.has(n) ? n : design; }
+    picture(cv, name, x, y, w, h, size) {
+        cv.fillRect(x, y, w, h, COL.paper);
+        if (name === 'factory') { const k = h / 288; cv.text('BMW', x + w / 2, y + h / 2 + 12 * k + 2, Math.max(15, 54 * k), COL.dim, { align: 'center', font: 'bold', literal: true }); if (k > 0.6) cv.text('The cluster the car came with', x + w / 2, y + h / 2 + 54, 19, COL.faint, { align: 'center', literal: true }); return; }
+        const id = this.pics.id(name, size); if (id) cv.image(id, x, y, w, h);
+    }
+    /** What a driving mode shows now. */
+    themeOf(key) { const one = this.get('oneTheme'), t = one && one !== 'off' ? one : this.get(key); return CHOICE.indexOf(t) >= 0 ? t : 'factory'; }
+    /** A theme for one mode: what was the same in every mode is then each mode's own, as it was seen. */
+    give(key, theme) { const one = this.get('oneTheme'); if (one && one !== 'off') { MODE_KEYS.forEach((k) => { if (k !== key) this.set(k, one); }); this.set('oneTheme', 'off'); } this.set(key, theme); }
+
     panel(cv, x, y, w, h) { cv.roundRect(x, y, w, h, 14, COL.card); cv.strokeRoundRect(x, y, w, h, 14, 1, COL.edge); }
-    title(cv, x, y, s) { cv.text(s, x, y, 26, '#ffffff', { font: 'bold', literal: true }); }
+    title(cv, x, y, s) { const w = cv.text(s, x, y, 30, '#ffffff', { font: 'bold', literal: true }); this.stripe(cv, x, y + 12); return w || cv.textWidth(s, 30, { font: 'bold', literal: true }); }
     chevron(cv, x, y, c, back) { const d = back ? -1 : 1; cv.polyline([[x - 3 * d, y - 6], [x + 3 * d, y], [x - 3 * d, y + 6]], 2, c || COL.faint); }
     /** Words cut to a width. */
     cut(cv, t, size, room, font) { let q = String(t); const o = { literal: true, font }; if (cv.textWidth(q, size, o) <= room) return q; while (q.length > 3 && cv.textWidth(q + '\u2026', size, o) > room) q = q.slice(0, -1); return q.trim() + '\u2026'; }
 
     button(cv, x, y, w, h, text, run, key, kind) {
         const prim = kind === 'primary', warn = kind === 'warn';
-        cv.roundRect(x, y, w, h, 12, prim ? COL.accent : warn ? '#3a1a18' : COL.cardHi);
-        if (!prim) cv.strokeRoundRect(x, y, w, h, 12, 1, warn ? '#f04a4366' : COL.edge);
-        cv.text(text, x + w / 2, y + h / 2 + 6, 18, prim ? '#191205' : warn ? '#ff9a94' : COL.text, { align: 'center', font: 'bold', literal: true });
+        this.lean(cv, x, y, w, h, prim ? COL.accent : warn ? '#5a1420' : COL.cardHi);
+        cv.text(text, x + w / 2, y + h / 2 + 7, 20, prim ? '#ffffff' : warn ? '#ffb3b3' : COL.text, { align: 'center', font: 'bold', literal: true });
         cv.target(x, y, w, h, this.g('button ' + key, () => { const r = run(); if (typeof r === 'string' && r) this.flash(r); this.kick(); }), 'btn:' + key, 12);
     }
-    toggle(cv, x, y, on) { cv.roundRect(x, y, 54, 28, 14, on ? COL.accent : COL.track); cv.circle(on ? x + 40 : x + 14, y + 14, 10, on ? '#191205' : '#a9afb9'); }
+    toggle(cv, x, y, on) { cv.roundRect(x, y, 54, 28, 14, on ? COL.accent : COL.track); cv.circle(on ? x + 40 : x + 14, y + 14, 10, on ? '#ffffff' : '#9fb0c8'); }
 
     /** The parts of a page, side by side; a tap opens one. Returns the open one. */
-    parts(cv, id, x) {
-        const P = PARTS[id], at = Math.min(this.part[id] || 0, P.length - 1); let px = x;
+    parts(cv, id, x, y) {
+        const P = PARTS[id], at = Math.min(this.part[id] || 0, P.length - 1), top = y || 48; let px = x;
         P.forEach((p, i) => {
-            const w = Math.round(cv.textWidth(p[0], 18, { literal: true, font: 'bold' })) + 40, sel = i === at;
-            cv.roundRect(px, 54, w, 42, 21, sel ? COL.accentBg : COL.card); cv.strokeRoundRect(px, 54, w, 42, 21, 1, sel ? '#f0a02488' : COL.edge);
-            cv.text(p[0], px + w / 2, 81, 18, sel ? COL.accentHi : COL.dim, { align: 'center', font: sel ? 'bold' : 'label', literal: true });
-            cv.target(px, 54, w, 42, () => { this.part[id] = i; this.kick(); }, 'part:' + id + ':' + i, 21);
-            px += w + 10;
+            const w = Math.round(cv.textWidth(p[0], 18, { literal: true, font: 'bold' })) + 44, sel = i === at;
+            this.chip(cv, px, top, w, 46, p[0], sel); cv.target(px, top, w, 46, () => { this.part[id] = i; this.kick(); }, 'part:' + id + ':' + i, 4);
+            px += w + 6;
         });
         return P[at];
+    }
+    chip(cv, x, y, w, h, t, sel) { this.lean(cv, x, y, w, h, sel ? '#e8f1ff' : COL.card); if (!sel) this.leanEdge(cv, x, y, w, h, COL.edge); cv.text(t, x + w / 2, y + h / 2 + 7, 18, sel ? '#0a1426' : COL.text, { align: 'center', font: sel ? 'bold' : 'label', literal: true }); }
+    /** Choices side by side, each a tap away: colors as colors, the rest as words. */
+    chips(cv, keys, x0, y0, w0, strip) {
+        let y = y0;
+        keys.forEach((key) => {
+            const it = this.item(key), cur = this.get(key), sw = SWATCH[key]; if (!it) return;
+            let label = it.label.indexOf(strip) === 0 ? it.label.slice(strip.length) : it.label; label = label.charAt(0).toUpperCase() + label.slice(1);
+            const opts = it.options.filter((o) => !this.petrol() || Power.offers(key, o[0])), now = opts.filter((o) => o[0] === cur)[0], lw = cv.textWidth(label, 18, { literal: true });
+            cv.text(label, x0, y + 16, 18, COL.dim, { literal: true }); if (sw && now) cv.text(now[1].replace(/ \(.*/, ''), x0 + lw + 14, y + 16, 18, '#ffffff', { font: 'bold', literal: true });
+            let x = x0; y += 28;
+            opts.forEach((o) => {
+                const t = shortOf(key, o), w = sw ? 74 : Math.round(cv.textWidth(t, 18, { literal: true, font: 'bold' })) + 40, h = 46; if (x + w > x0 + w0) { x = x0; y += h + 8; }
+                if (sw) { this.lean(cv, x + 4, y + 4, w - 8, h - 8, sw[o[0]] || COL.cardHi); if (o[0] === cur) this.leanEdge(cv, x, y, w, h, '#ffffff', 2.5); } else this.chip(cv, x, y, w, h, t, o[0] === cur);
+                cv.target(x, y, w, h, this.g('chip ' + key, () => this.set(key, o[0])), 'set:' + key + ':' + o[0], 4); x += w + 6;
+            });
+            y += 46 + 20;
+        });
+        return y;
     }
 
     /** One setting: its label, and a switch (bool), minus and plus round the value (number), or its value (choice, opens the picker). */
@@ -244,7 +296,7 @@ class Page {
     /** Set to petrol: what only a hybrid has is not offered. Found out by itself it still is: a hybrid may not have said so yet. */
     petrol() { return this.get('powertrain') === 'petrol'; }
     /** Settings in two columns, read from left to right, all on the same places. */
-    rows(cv, keys, x, w, strip) { const c = (w - 12) / 2; keys.filter((k) => !this.petrol() || Power.offers(k)).forEach((k, i) => this.row(cv, x + (i % 2) * (c + 12), TOP + (i >> 1) * ROW.pitch, c, k, strip)); }
+    rows(cv, keys, x, w, strip, top) { const c = (w - 12) / 2; keys.filter((k) => !this.petrol() || Power.offers(k)).forEach((k, i) => this.row(cv, x + (i % 2) * (c + 12), (top || TOP) + (i >> 1) * ROW.pitch, c, k, strip)); }
 
     drawPicker(cv, bottom) {
         const key = this.picker.key, it = this.item(key);
@@ -261,7 +313,7 @@ class Page {
         const cur = this.get(key), full = cols === 1 ? w - 48 : cw;
         opts.forEach((o, i) => {
             const ox = x + 24 + Math.floor(i / per) * (cw + 12), oy = y + top + (i % per) * rowH, sel = o[0] === cur;
-            cv.roundRect(ox, oy, full, rowH - 8, 10, sel ? COL.accentBg : COL.cardHi); if (sel) cv.strokeRoundRect(ox, oy, full, rowH - 8, 10, 1, '#f0a02488');
+            cv.roundRect(ox, oy, full, rowH - 8, 10, sel ? COL.accentBg : COL.cardHi); if (sel) cv.strokeRoundRect(ox, oy, full, rowH - 8, 10, 1, COL.sky);
             cv.text(this.cut(cv, o[1], 18, full - 60), ox + 18, oy + 29, 18, sel ? COL.accentHi : COL.text, { literal: true });
             if (sel) cv.polyline([[ox + full - 32, oy + 23], [ox + full - 26, oy + 29], [ox + full - 15, oy + 17]], 2.5, COL.accent);
             cv.target(ox, oy, full, rowH - 8, this.g('choose', () => { this.picker = null; this.set(key, o[0]); }), 'opt:' + i, 10);
@@ -308,60 +360,96 @@ class Page {
 
     /* ---------------- pages ---------------- */
     homeTab(cv, bottom, st) {
-        const eng = this.eng, on = !!(st && st.showing), enabled = this.get('enabled') !== false, k = 0.40, pw = 1920 * k, ph = 720 * k, id = (st && st.design) || 'mtrack';
-        this.preview(cv, CX, 60, k, id);
-        cv.target(CX, 60, pw, ph, () => this.goTab(PAGE_OF[id]), 'home:preview', 10);
-        const x = CX + pw + 28, w = CR - x;
-        cv.circle(x + 8, 82, 7, on ? COL.green : enabled ? COL.accent : COL.faint);
-        cv.text(on ? M.THEME_LABEL[st.design] : enabled ? 'BMW cluster' : 'Luma is off', x + 28, 92, 30, '#ffffff', { font: 'bold', literal: true });
-        cv.text(this.cut(cv, st ? (st.reasonDetail ? st.reasonDetail : st.reasonText) : 'The engine did not start: see System', 17, w), x, 126, 17, on ? COL.dim : COL.accentHi, { literal: true });
-        const y = 148; cv.roundRect(x, y, w, 56, 12, COL.card); cv.text('Luma', x + 20, y + 35, 19, COL.text, { font: 'bold', literal: true }); this.toggle(cv, x + w - 74, y + 14, enabled);
-        cv.target(x, y, w, 56, this.g('button enabled', () => this.set('enabled', !enabled)), 'btn:enabled', 12);
-        if (st && st.restore) this.button(cv, x, y + 68, w, 56, 'Resume Luma', () => eng.resume(), 'resume', 'primary');
-        else this.button(cv, x, y + 68, w, 56, 'BMW display now', () => eng && eng.restore(), 'restore', '');
-        if (st && st.demo) this.button(cv, x, y + 136, w, 56, 'Stop demo', () => eng.stopDemo('stopped'), 'demo', 'warn');
-        else this.button(cv, x, y + 136, w, 56, 'Play demo', () => eng && eng.startDemo(st && st.theme), 'demo', '');
-        // the theme of this driving mode, a tap away
-        const one = this.get('oneTheme'), all = one && one !== 'off', key = all ? 'oneTheme' : st && st.mode ? M.KEY[st.mode] : 'modeFallback', now = st ? st.theme : '';
-        cv.text(all ? 'Theme for every driving mode' : st && st.mode ? 'Theme for ' + M.LABEL[st.mode] : 'Theme while the car sends no driving mode', CX, 386, 18, COL.dim, { literal: true });
-        const L = M.DESIGNS.concat('factory'), cw = (CW - (L.length - 1) * 12) / L.length;
-        L.forEach((d, i) => {
-            const cx = CX + i * (cw + 12), sel = d === now; cv.roundRect(cx, 402, cw, 58, 12, sel ? COL.accentBg : COL.card); cv.strokeRoundRect(cx, 402, cw, 58, 12, 1, sel ? '#f0a02499' : COL.edge);
-            cv.text(M.THEME_LABEL[d], cx + cw / 2, 438, 19, sel ? COL.accentHi : COL.text, { align: 'center', font: sel ? 'bold' : 'label', literal: true });
-            cv.target(cx, 402, cw, 58, this.g('theme now', () => { this.set(key, d); }), 'now:' + d, 12);
+        const eng = this.eng, on = !!(st && st.showing), enabled = this.get('enabled') !== false, pw = 768, ph = 288, y0 = 52, one = this.get('oneTheme'), all = !!one && one !== 'off', key = st && st.mode ? M.KEY[st.mode] : 'modeFallback', id = on ? st.design : this.themeOf(key);
+        this.picture(cv, this.picOf(id), CX, y0, pw, ph, 1); this.frame(cv, CX, y0, pw, ph);
+        cv.target(CX, y0, pw, ph, () => this.change(id, null), 'home:preview', 4);
+        const x = CX + pw + 30, w = CR - x, half = (w - 10) / 2, h = 56, name = on ? M.THEME_LABEL[st.design] : enabled ? 'BMW cluster' : 'Luma is off';
+        cv.circle(x + 7, 67, 7, on ? COL.green : enabled ? COL.accentHi : COL.faint);
+        cv.text(this.cut(cv, on ? 'On the cluster' + (st.mode ? ', in ' + M.LABEL[st.mode] : '') : st ? (st.reasonDetail ? st.reasonDetail : st.reasonText) : 'The engine did not start: see Settings', 18, w - 90), x + 24, 73, 18, on ? COL.dim : COL.accentHi, { literal: true });
+        cv.text(name, x, 116, 38, '#ffffff', { font: 'bold', literal: true }); this.stripe(cv, x, 130, 120);
+        M_SIGN.forEach((q) => cv.quad(q[1].map((e) => [CR - 34 + e[0] * 0.62, 78 + e[1] * 0.62]), q[0]));
+        const y = [150, 150 + h + 10, 150 + 2 * (h + 10)];
+        this.button(cv, x, y[0], half, h, 'Change theme', () => this.change(id, st && st.mode ? key : null), 'change', 'primary');
+        this.button(cv, x + half + 10, y[0], half, h, 'Customize', () => this.goTab(PAGE_OF[id] || 'themes'), 'custom', '');
+        [['Luma', 'enabled', enabled], ['HUD', 'hudOn', this.get('hudOn') === true]].forEach((q, i) => {
+            const bx = x + i * (half + 10); this.lean(cv, bx, y[1], half, h, COL.card); this.leanEdge(cv, bx, y[1], half, h, COL.edge); cv.text(q[0], bx + 30, y[1] + 35, 20, COL.text, { font: 'bold', literal: true }); this.toggle(cv, bx + half - 84, y[1] + 14, q[2]);
+            cv.target(bx, y[1], half, h, this.g('button ' + q[1], () => this.set(q[1], !q[2])), 'btn:' + q[1], 4);
         });
-        cv.text(st && st.demo ? 'Demo: simulated values, marked DEMO on the cluster.' : st && !st.parked ? 'The demo plays only while parked.' : 'Tap the picture to change what this theme shows.', CX, 492, 16, COL.faint, { literal: true });
+        if (st && st.restore) this.button(cv, x, y[2], half, h, 'Resume Luma', () => eng.resume(), 'resume', 'primary');
+        else this.button(cv, x, y[2], half, h, 'BMW display now', () => eng && eng.restore(), 'restore', '');
+        if (st && st.demo) this.button(cv, x + half + 10, y[2], half, h, 'Stop demo', () => eng.stopDemo('stopped'), 'demo', 'warn');
+        else this.button(cv, x + half + 10, y[2], half, h, st && !st.parked ? 'Demo: only parked' : 'Play demo', () => eng && eng.startDemo(st && st.theme), 'demo', '');
+        // every driving mode and what it shows
+        const n = M.SLOTS.length, gap = 12, cw = (CW - (n - 1) * gap) / n, cy = 372, ch = 134, pic = (cw - 12) * 0.375;
+        M.SLOTS.forEach((slot, i) => {
+            const k = M.KEY[slot], t = this.themeOf(k), cx = CX + i * (cw + gap), now = !!st && st.mode === slot; cv.roundRect(cx, cy, cw, ch, 4, now ? COL.cardHi : COL.card);
+            this.picture(cv, this.picOf(t), cx + 6, cy + 6, cw - 12, pic, 2); if (now) this.stripe(cv, cx, cy + ch - 4, cw);
+            cv.text(MODE_SHORT[slot] || M.LABEL[slot], cx + 10, cy + ch - 14, 16, '#ffffff', { font: 'bold', literal: true }); cv.text(M.THEME_LABEL[t], cx + cw - 10, cy + ch - 14, 16, all ? COL.accentHi : COL.dim, { align: 'right', literal: true });
+            cv.target(cx, cy, cw, ch, () => this.change(t, k), 'mode:' + k, 4);
+        });
+        cv.text(all ? 'One theme for every driving mode. Tap a mode to give it its own.' : 'Tap a driving mode to change its theme.', CX, 362, 16, COL.faint, { literal: true });
     }
+    /** To Themes, with this one large; key: for that driving mode alone. */
+    change(theme, key) { this.pick = CHOICE.indexOf(theme) >= 0 ? theme : null; this.mode = key; this.goTab('themes'); }
+    nameOf(key) { return key === 'modeFallback' ? 'No mode from the car' : M.LABEL[M.SLOTS.filter((q) => M.KEY[q] === key)[0]]; }
     themesTab(cv, bottom, st) {
-        const gap = 14, w = (CW - 4 * gap) / 5, k = (w - 20) / 1920, h = 172;
-        M.DESIGNS.forEach((d, i) => {
-            const x = CX + (i % 5) * (w + gap), y = 62 + Math.floor(i / 5) * (h + 18), on = st && st.showing && st.design === d;
-            this.panel(cv, x, y, w, h); if (on) cv.strokeRoundRect(x, y, w, h, 14, 2, COL.accent);
-            this.preview(cv, x + 10, y + 10, k, d, 1500);
-            cv.text(M.THEME_LABEL[d], x + 16, y + h - 42, 20, '#ffffff', { font: 'bold', literal: true });
-            cv.text(on ? 'On the cluster' : SAY[d], x + 16, y + h - 17, 16, on ? COL.accentHi : COL.dim, { literal: true }); this.chevron(cv, x + w - 20, y + h - 46);
-            cv.target(x, y, w, h, () => this.goTab(PAGE_OF[d]), 'theme:' + d, 14);
+        const pw = 768, ph = 288, px = CX + (CW - pw) / 2, py = 48, n = CHOICE.length, live = st && st.showing ? st.design : null, cur = CHOICE.indexOf(this.pick) >= 0 ? this.pick : live || this.themeOf('modeComfort'), at = CHOICE.indexOf(cur), id = CHOICE[at], go = (d) => () => { this.pick = CHOICE[(at + d + n) % n]; this.kick(); };
+        // the ones beside it, as far as there is room, in the shade
+        const side = px - CX - 14, sh = side * 0.375, sy = py + (ph - sh) / 2;
+        [[-1, CX, CX + 40], [1, px + pw + 14, CR - 40]].forEach((q) => {
+            const d = q[0], c = q[2], my = py + ph / 2; this.picture(cv, this.picOf(CHOICE[(at + d + n) % n]), q[1], sy, side, sh, 2); cv.fillRect(q[1], sy, side, sh, '#05070c80'); this.frame(cv, q[1], sy, side, sh);
+            cv.circle(c, my, 27, COL.accent); cv.polyline([[c - 5 * d, my - 11], [c + 6 * d, my], [c - 5 * d, my + 11]], 3.5, '#ffffff'); cv.target(q[1], sy, side, sh, go(d), d < 0 ? 'theme:back' : 'theme:on', 4);
         });
-        cv.text('Tap a theme to change what it shows. Driving modes, at the left, says when each one is used.', CX, 62 + 2 * (h + 18) + 14, 16, COL.faint, { literal: true });
+        this.picture(cv, this.picOf(id), px, py, pw, ph, 1); this.frame(cv, px, py, pw, ph, id === live); if (PAGE_OF[id]) cv.target(px, py, pw, ph, () => this.goTab(PAGE_OF[id]), 'theme:open', 4);
+        const y = 354, nw = cv.text(M.THEME_LABEL[id], CX, y + 26, 32, '#ffffff', { font: 'bold', literal: true }) || 200; cv.text(id === live ? 'On the cluster' : SAY[id], CX, y + 52, 17, id === live ? COL.accentHi : COL.dim, { literal: true });
+        const ck = id === 'gallery' ? 'galleryColor' : id === 'id8drive' ? 'id8driveColor' : id === 'apex' ? 'apexColor' : id === 'vista' ? 'vistaColor' : id === 'meridian' ? 'merAccent' : null;
+        if (ck) { const sw = SWATCH[ck], c = this.get(ck), x0 = CX + Math.max(nw, cv.textWidth(SAY[id], 17, { literal: true })) + 34; Object.keys(sw).forEach((o, i) => { const x = x0 + i * 72; this.lean(cv, x + 5, y + 9, 58, 38, sw[o]); if (o === c) this.leanEdge(cv, x, y + 4, 68, 48, '#ffffff', 2.5); cv.target(x, y + 4, 68, 48, this.g('color', () => this.set(ck, o)), 'set:' + ck + ':' + o, 4); }); }
+        const k = this.mode, has = k && this.themeOf(k) === id, uw = 270;
+        if (k) { this.button(cv, CR - uw, y, uw, 56, (has ? 'In ' : 'Use in ') + this.nameOf(k), () => { this.give(k, id); return this.nameOf(k) + ': ' + M.THEME_LABEL[id]; }, 'use', has ? '' : 'primary'); this.button(cv, CR - uw - 190, y, 180, 56, 'Other modes', () => this.goTab('use'), 'others', ''); }
+        else { this.button(cv, CR - uw, y, uw, 56, 'Use this theme', () => this.goTab('use'), 'use', 'primary'); if (PAGE_OF[id]) this.button(cv, CR - uw - 190, y, 180, 56, 'Customize', () => this.goTab(PAGE_OF[id]), 'custom', ''); }
+        const gap = 8, w = (CW - (n - 1) * gap) / n, h = w * 0.375, ty = 428;
+        CHOICE.forEach((d, i) => {
+            const x = CX + i * (w + gap), sel = d === id; this.picture(cv, this.picOf(d), x, ty, w, h, 4); if (sel) this.frame(cv, x, ty, w, h, true); else if (d === live) this.stripe(cv, x, ty + h + 2, w);
+            cv.text(M.THEME_LABEL[d], x + w / 2, ty + h + 24, 15, sel ? '#ffffff' : COL.dim, { align: 'center', font: sel ? 'bold' : 'label', literal: true });
+            cv.target(x, ty, w, h + 30, () => { this.pick = d; this.kick(); }, 'theme:' + d, 4);
+        });
     }
-    /** A theme's own page: back, its parts, their settings, its picture and what can be tried. */
+    /** One theme and the driving modes: a tap puts it there, a second tap takes it out again. */
+    useTab(cv, bottom, st) {
+        const live = st && st.showing ? st.design : null, id = CHOICE.indexOf(this.pick) >= 0 ? this.pick : live || this.themeOf('modeComfort'), one = this.get('oneTheme'), all = one === id; this.pick = id;
+        if (!this.was) { this.was = {}; MODE_KEYS.forEach((k) => { this.was[k] = this.themeOf(k); }); }
+        this.title(cv, CX, 82, 'Use ' + M.THEME_LABEL[id] + ' in');
+        this.button(cv, CR - 170, 48, 170, 54, 'Done', () => { this.mode = null; this.goTab('themes'); }, 'done', 'primary');
+        this.button(cv, CR - 400, 48, 220, 54, all ? 'Each mode its own' : 'Every mode', () => { this.set('oneTheme', all ? 'off' : id); }, 'oneTheme', ''); cv.target(CR - 640, 48, 230, 54, this.g('bmw', () => { this.pick = id === 'factory' ? live || 'gallery' : 'factory'; this.kick(); }), 'use:factory', 4);
+        this.lean(cv, CR - 640, 48, 230, 54, COL.card); this.leanEdge(cv, CR - 640, 48, 230, 54, COL.edge); cv.text(id === 'factory' ? 'A Luma theme' : 'BMW\'s own cluster', CR - 525, 82, 18, COL.text, { align: 'center', literal: true });
+        const gap = 14, w = (CW - 3 * gap) / 4, h = 184, pic = (w - 16) * 0.375;
+        MODE_KEYS.forEach((k, i) => {
+            const x = CX + (i % 4) * (w + gap), y = 122 + (i >> 2) * (h + gap), t = this.themeOf(k), sel = t === id, now = !!st && (st.mode ? M.KEY[st.mode] : 'modeFallback') === k;
+            cv.roundRect(x, y, w, h, 4, sel ? COL.accentBg : COL.card); this.picture(cv, this.picOf(t), x + 8, y + 8, w - 16, pic, 2); if (sel) this.frame(cv, x + 2, y + 2, w - 4, h - 4, true);
+            cv.text(this.nameOf(k), x + 14, y + h - 16, 18, '#ffffff', { font: 'bold', literal: true }); cv.text(M.THEME_LABEL[t], x + w - 14, y + h - 16, 17, now ? COL.accentHi : COL.dim, { align: 'right', literal: true });
+            if (sel) { cv.circle(x + w - 32, y + 32, 18, COL.accent); cv.polyline([[x + w - 40, y + 32], [x + w - 34, y + 38], [x + w - 23, y + 25]], 3, '#ffffff'); }
+            cv.target(x, y, w, h, this.g('use ' + k, () => { if (!sel) this.give(k, id); else if (this.was[k] !== id) this.give(k, this.was[k]); else this.flash('To change ' + this.nameOf(k) + ', choose another theme for it.'); }), 'set:' + k, 4);
+        });
+        const x = CX + 3 * (w + gap); cv.text('A tap puts ' + M.THEME_LABEL[id] + ' there.', x, 122 + h + gap + 40, 17, COL.dim, { literal: true }); cv.text('A second tap takes it out again.', x, 122 + h + gap + 66, 17, COL.dim, { literal: true });
+    }
+    /** A theme's own page: back, its live picture and what can be tried, its parts and their settings. */
     themeTab(cv, bottom, st) {
-        const id = DESIGN_OF[this.tab], name = M.THEME_LABEL[id], eng = this.eng;
-        cv.roundRect(CX, 54, 42, 42, 21, COL.card); cv.strokeRoundRect(CX, 54, 42, 42, 21, 1, COL.edge); this.chevron(cv, CX + 20, 75, COL.text, true); cv.target(CX, 54, 42, 42, () => this.goTab('themes'), 'back', 21);
-        this.title(cv, CX + 58, 84, name);
-        const part = this.parts(cv, this.tab, CX + 58 + 170), k = 0.25, px = CR - 1920 * k, lw = px - 24 - CX;
-        if (part[1] === 'widgets') this.widgets(cv, CX, lw); else this.rows(cv, part[1], CX, lw, name + ': ');
-        this.preview(cv, px, 60, k, id);
-        const by = 60 + 720 * k + 22, bw = (1920 * k - 12) / 2, list = [];
+        const id = DESIGN_OF[this.tab], name = M.THEME_LABEL[id], eng = this.eng, k = 1 / 3, pw = 1920 * k, ph = 720 * k, py = 114, x = CX + pw + 28, w = CR - x;
+        cv.circle(CX + 25, 71, 25, COL.cardHi); this.chevron(cv, CX + 24, 71, '#ffffff', true); cv.target(CX, 46, 50, 50, () => { this.pick = id; this.goTab('themes'); }, 'back', 25);
+        this.title(cv, CX + 66, 82, name);
+        cv.fillRect(CX, py, pw, ph, '#000000'); this.preview(cv, CX, py, k, id, st && st.demo ? 0 : 400); this.frame(cv, CX, py, pw, ph);
+        const part = this.parts(cv, this.tab, x);
+        if (part[1] === 'widgets') this.widgets(cv, x, w); else if (part[1].chips) this.chips(cv, part[1].chips, x, TOP, w, name + ': '); else this.rows(cv, part[1], x, w, name + ': ');
+        const by = py + ph + 14, bw = (pw - 10) / 2, list = [];
         if (id !== 'meridian') list.push(st && st.demo ? ['Stop demo', () => eng.stopDemo('stopped'), 'pdemo', 'warn'] : ['Play demo', () => eng.startDemo(id), 'pdemo', 'primary'], [id === 'boomerang' ? 'Next widget' : id === 'mtrack' ? 'Slide panel' : 'Next page', () => eng.nextPage(), 'pnext', '']);
         if (id === 'mtrack') { const run = st && st.ring && st.ring.lapRunning; list.push([run ? 'Stop lap' : 'Start lap', () => { eng.lapToggle(); }, 'plap', run ? 'warn' : ''], ['Reset lap', () => { eng.lapReset(); }, 'plapreset', '']); }
         if (id === 'apex') { const rows = (R) => { Ax.ROW_KEYS.forEach((key, i) => { if (this.get(key) !== R[i]) this.set(key, R[i]); }); }; list.push(['Default rows', () => rows(Ax.DEFAULT_ROWS), 'arows', ''], ['Sport rows', () => rows(eng.sportRows()), 'asport', '']); }
-        if (eng) list.forEach((b, i) => this.button(cv, px + (i % 2) * (bw + 12), by + (i >> 1) * 62, bw, 50, b[0], b[1], b[2], b[3]));
-        if (id === 'meridian') ((st && st.meridian) || [['Now', 'no driving mode uses it', 1]]).forEach((r, i) => {
-            cv.text(r[0], px, by + 8 + i * 24, 15, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, r[1], 15, 1920 * k - 118), px + 118, by + 8 + i * 24, 15, [COL.green, COL.text, COL.accentHi][r[2]], { literal: true });
+        if (eng) list.forEach((b, i) => this.button(cv, CX + (i % 2) * (bw + 10), by + (i >> 1) * 56, bw, 50, b[0], b[1], b[2], b[3]));
+        if (id === 'meridian') ((st && st.meridian) || [['Now', 'no driving mode uses it', 1]]).slice(0, 4).forEach((r, i) => {
+            cv.text(r[0], CX, by + 14 + i * 24, 15, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, r[1], 15, pw - 118), CX + 118, by + 14 + i * 24, 15, [COL.green, COL.text, COL.accentHi][r[2]], { literal: true });
         });
-        const foot = { slant: 'The BC button steps through the widgets at the left.', gallery: 'The BC button steps through the pages in the center. mph or km/h: Units.', id8drive: 'The BC button steps through the pages in the center. mph or km/h: Units.', msport: 'The BC button steps through the widgets in the right arc. mph or km/h: Units.', mtrack: 'The BC button opens the side panel: the phone\'s map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button ' + ({ left: 'changes the left widget', both: 'changes the right widget', theme: 'changes the theme', peek: 'shows BMW\'s own page', off: 'does nothing here' }[this.get('bcMode')] || 'changes the right widget') + '. Choose under Settings > BC button.' : 'The BC button steps through the pages in the center.');
-        cv.text(foot, CX, bottom - 12, 16, COL.faint, { literal: true });
+        const foot = { mtrack: 'The BC button opens the side panel: the map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button ' + ({ left: 'changes the left widget', both: 'changes the right widget', theme: 'changes the theme', peek: 'shows BMW\'s own page', off: 'does nothing here' }[this.get('bcMode')] || 'changes the right widget') + ' (Settings > BC button).' : 'The BC button on the stalk steps through the widgets.');
+        cv.text(this.cut(cv, foot, 16, pw), CX, bottom - 8, 16, COL.faint, { literal: true });
     }
     /** iD7 Track's widgets in one table: a switch for each, and which side it stands at. */
     widgets(cv, x0, w0) {
@@ -373,7 +461,7 @@ class Page {
             cv.text(this.cut(cv, WIDGET_NAME[id], 18, c - 270), x + 82, y + 38, 18, on ? COL.text : COL.faint, { literal: true });
             [['Left', 'bmrL', L, cfg.left], ['Right', 'bmrR', R, cfg.right]].forEach((s, j) => {
                 const bx = x + c - 172 + j * 82, sel = on && s[3] === id;
-                cv.roundRect(bx, y + 11, 74, 40, 10, sel ? COL.accentBg : COL.cardHi); if (sel) cv.strokeRoundRect(bx, y + 11, 74, 40, 10, 1, '#f0a02499');
+                cv.roundRect(bx, y + 11, 74, 40, 10, sel ? COL.accentBg : COL.cardHi); if (sel) cv.strokeRoundRect(bx, y + 11, 74, 40, 10, 1, COL.sky);
                 cv.text(s[0], bx + 37, y + 37, 16, sel ? COL.accentHi : on ? COL.dim : COL.faint, { align: 'center', font: sel ? 'bold' : 'label', literal: true });
                 // chosen again: nothing at that side
                 cv.target(bx, y + 11, 74, 40, this.g('side', () => { this.set(s[1], sel ? 'none' : id); }), s[1] + ':' + id, 10);
@@ -383,50 +471,32 @@ class Page {
         const n = Object.keys(Bm.SWITCH).length, odd = n % 2 === 1, tx = x0 + (odd ? c + 26 : 0), ty = TOP + (odd ? (n >> 1) : n / 2) * 72 + (odd ? 27 : 22);
         ['Left and Right put a widget at that side.', 'Tap again for nothing there.'].forEach((q, k) => cv.text(q, tx, ty + k * 24, 16, COL.dim, { literal: true }));
     }
-    modesTab(cv, bottom, st) {
-        this.title(cv, CX, 84, 'Which theme in which driving mode');
-        const L = M.DESIGNS.concat('factory'), x1 = CX + 300, cw = (CR - x1) / L.length, one = this.get('oneTheme'), all = !!one && one !== 'off';
-        L.forEach((d, i) => cv.text(d === 'factory' ? 'BMW' : M.THEME_LABEL[d], x1 + (i + 0.5) * cw, 116, 17, COL.dim, { align: 'center', font: 'bold', literal: true }));
-        const list = [['oneTheme', 'Every mode the same']].concat(M.SLOTS.map((s) => [M.KEY[s], M.LABEL[s], s]), [['modeFallback', 'No mode from the car', null]]), h = 42;
-        list.forEach((r, n) => {
-            const y = 128 + n * (h + 5), first = n === 0, now = !all && !!st && (st.mode || null) === (r[2] === undefined ? 0 : r[2]), dead = all && !first, cur = this.get(r[0]);
-            cv.roundRect(CX, y, CW, h, 10, now ? COL.cardHi : COL.card); if (now) cv.roundRect(CX, y + 10, 4, h - 20, 2, COL.accent);
-            cv.text(r[1], CX + 18, y + 27, 18, dead ? COL.faint : now ? '#ffffff' : COL.text, { font: now || first ? 'bold' : 'label', literal: true }); if (now) cv.text('now', x1 - 16, y + 27, 15, COL.accentHi, { align: 'right', literal: true });
-            L.forEach((d, i) => {
-                const x = x1 + i * cw, sel = cur === d, mx = x + cw / 2, my = y + h / 2;
-                if (sel) { cv.circle(mx, my, 11, dead ? COL.track : COL.accent); cv.polyline([[mx - 5, my], [mx - 1, my + 4], [mx + 6, my - 4]], 2.5, dead ? COL.faint : '#191205'); } else { cv.circle(mx, my, 10, COL.track); cv.circle(mx, my, 8, now ? COL.cardHi : COL.card); }
-                // the same for every mode: chosen again, each mode has its own again
-                cv.target(x, y, cw, h, this.g('mode ' + r[0], () => { if (dead) this.set('oneTheme', 'off'); this.set(r[0], first && sel ? 'off' : d); }), 'set:' + r[0] + (i ? ':' + d : ''), 10);
-            });
+    /** The head-up display: its styles as blueprints, the one in use live, and its parts. */
+    hudTab(cv, bottom, st) {
+        const on = this.get('hudOn') === true, h = st && st.hud, style = this.get('hudStyle'), it = this.item('hudStyle'), pw = 480, x = CX + pw + 28, w = CR - x, name = it ? (it.options.filter((o) => o[0] === style)[0] || ['', ''])[1] : '';
+        cv.fillRect(CX, 50, pw, 288, COL.paper); this.preview(cv, CX, 50, 0.25, 'hud'); this.frame(cv, CX, 50, pw, 288);
+        this.title(cv, x, 78, name); const say = on ? (h ? h.why : '') : 'Off'; cv.circle(CR - 330, 68, 6, h && h.why === 'Showing' ? COL.green : on ? COL.accentHi : COL.faint); cv.text(this.cut(cv, say, 17, 150), CR - 314, 74, 17, COL.dim, { literal: true });
+        const bx = CR - 156; this.lean(cv, bx, 46, 156, 50, COL.card); this.leanEdge(cv, bx, 46, 156, 50, COL.edge); cv.text('HUD', bx + 22, 78, 19, COL.text, { font: 'bold', literal: true }); this.toggle(cv, bx + 82, 57, on); cv.target(bx, 46, 156, 50, this.g('hud on', () => this.set('hudOn', !on)), 'set:hudOn', 4);
+        const part = this.parts(cv, 'hud', x, 106); this.rows(cv, part[1], x, w, 'HUD: ', 164);
+        const words = { 'Right side': ['Two places beside the gear. The next turn shows while a route runs.'], 'Size and place': ['Set it from the driver\'s seat, parked, with the engine on.'] }[part[0]]; if (words) cv.text(words[0], x, 164 + Math.ceil(part[1].length / 2) * ROW.pitch + 20, 16, COL.dim, { literal: true });
+        const L = it ? it.options : [], gap = 10, cw = (CW - (L.length - 1) * gap) / L.length, y = 360, ph = 110, iw = ph * 5 / 3;
+        L.forEach((o, i) => {
+            const cx = CX + i * (cw + gap), sel = o[0] === style; cv.fillRect(cx, y, cw, ph, COL.paper); this.picture(cv, 'hud:' + o[0], cx + (cw - iw) / 2, y, iw, ph, 1 + (this.pics.has('hud:' + o[0]) ? 1 : 0)); this.frame(cv, cx, y, cw, ph, sel);
+            cv.text(o[1], cx + cw / 2, y + ph + 27, 18, sel ? '#ffffff' : COL.dim, { align: 'center', font: sel ? 'bold' : 'label', literal: true }); cv.target(cx, y, cw, ph + 36, this.g('hud style', () => this.set('hudStyle', o[0])), 'set:hudStyle:' + o[0], 4);
         });
     }
-    /** The head-up display: its parts, each by itself, and how they look together. */
-    hudTab(cv, bottom, st) {
-        this.title(cv, CX, 84, 'HUD');
-        const part = this.parts(cv, 'hud', CX + 90), px = CR - 480, lw = px - 24 - CX, on = this.get('hudOn') === true, h = st && st.hud;
-        this.rows(cv, part[1], CX, lw, 'HUD: '); this.preview(cv, px, 60, 0.25, 'hud');
-        const y = 60 + 288 + 30; cv.circle(px + 8, y - 6, 6, h && h.why === 'Showing' ? COL.green : on ? COL.accent : COL.faint); cv.text(this.cut(cv, on ? (h ? h.why : '') : 'Off', 17, 440), px + 24, y, 17, on ? COL.text : COL.dim, { literal: true });
-        const say = { 'Parts': ['BMW\'s speed and speed limit stay. Everything else can be mixed as you like.', 'Yellow and red follow the redline under Settings > Car.', 'Only one app can use the HUD: switch another one off there first.'],
-            'Right side': ['Two places beside the gear. The next turn shows while a route runs.', 'A warning takes the first place, and goes when all is well.'], 'Size and place': ['Set it from the driver\'s seat, parked, with the engine on.', 'The seat\'s height and BMW\'s own HUD height move the picture too.'] }[part[0]];
-        const sy = TOP + Math.ceil(part[1].length / 2) * ROW.pitch + 24; say.forEach((t, i) => cv.text(t, CX, sy + i * 26, 16, COL.dim, { literal: true }));
-    }
     settingsTab(cv, bottom, st) {
-        this.title(cv, CX, 84, 'Settings');
-        const part = this.parts(cv, 'settings', CX + 170); this.rows(cv, part[1], CX, CW);
+        const part = this.parts(cv, 'settings', CX);
+        if (part[1] === 'about') { this.about(cv); return; }
+        if (typeof part[1] === 'string') { if (st) this[part[1]](cv, bottom, st); else cv.text('The engine did not start. See the app log.', CX, TOP + 20, 18, COL.red, { literal: true }); return; }
+        this.rows(cv, part[1], CX, CW);
         const y = TOP + Math.ceil(part[1].length / 2) * ROW.pitch + 24, bc = st && st.bc; let say = [];
         if (part[0] === 'BC button' && bc) say = [bc.available ? 'The car sends the button. Presses so far: ' + bc.clicks + (bc.lastAt ? ', the last ' + Math.max(0, Math.round((Date.now() - bc.lastAt) / 1000)) + ' s ago.' : '.') : 'No signal from the button yet. Press it once on the stalk.', 'Which widgets it steps through in iD7 Track: Themes > iD7 Track > Widgets.'];
         else if (part[0] === 'Car' && st) say = ['Shown as a ' + (st.petrol ? 'petrol car' : 'plug-in hybrid') + (this.get('powertrain') === 'auto' ? ', found out from its signals.' : '.'), HELP.redline];
         else if (part[0] === 'Units and clock') say = ['The units are Horizon\'s. The other themes show mph, \u00b0F and psi.'];
+        else if (part[0] === 'Safety') say = [HELP.ccGuard, HELP.watchdog, HELP.preload];
         else if (part[0] === 'Screen') say = ['Brightness, night and black level are not for Horizon.', HELP.gearWindowX.replace('this', 'the gear letter position')];
         say.forEach((t, i) => cv.text(t, CX, y + i * 26, 16, COL.dim, { literal: true }));
-    }
-    systemTab(cv, bottom, st) {
-        this.title(cv, CX, 84, 'System');
-        const part = this.parts(cv, 'system', CX + 170);
-        if (part[1] === 'about') { this.about(cv); return; }
-        if (!st) { cv.text('The engine did not start. See the app log.', CX, TOP + 20, 18, COL.red, { literal: true }); return; }
-        if (Array.isArray(part[1])) { this.rows(cv, part[1], CX, CW); [HELP.ccGuard, HELP.watchdog, HELP.preload].forEach((t, i) => cv.text(t, CX, TOP + 3 * ROW.pitch + 24 + i * 26, 16, COL.dim, { literal: true })); return; }
-        this[part[1]](cv, bottom, st);
     }
     /** Why BMW's cluster came back, newest first: what, how long ago, for how long. */
     tookOver(L) {

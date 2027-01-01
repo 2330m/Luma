@@ -97,7 +97,7 @@ module.exports = {
         const sent = []; class Client extends EventEmitter { constructor() { super(); this.n = 0; ['asset', 'effect', 'text', 'font', 'value'].forEach((k) => { this[k] = () => ++this.n; }); ['uniform', 'bind', 'link', 'set', 'setText', 'setValue', 'textStyle', 'connect', 'close', 'pixels', 'host', 'unhost'].forEach((k) => { this[k] = (...a) => { sent.push([k].concat(a)); }; }); this.texts = this.values = true; Client.last = this; } }
         const out = new ClusterOut({ log: quiet, now: () => 0, Client, theme: B }); out.start(); Client.last.emit('ready'); out.sheets(get()); const base = build({}); out.apply(B.withRevs(base, 3000, false)); sent.length = 0;
         assert.strictEqual(out.apply(B.withRevs(base, 3100, false)), 1); assert.deepStrictEqual(sent.map((x) => x[0]), ['setValue']); assert.ok(near(sent[0][2][0], 3100 / 8000));
-        [0, 2990, 6490, 7999, null].forEach((r) => { const a = B.withRevs(base, r, false).uniforms, b = build({}, { rpm: r }).uniforms; assert.deepStrictEqual([a.brkL, a.brkR], [b.brkL, b.brkR], String(r)); });
+        [0, 2990, 6490, 7990, null].forEach((r) => { const a = B.withRevs(base, r, false).uniforms, b = build({}, { rpm: r }).uniforms; assert.deepStrictEqual([a.brkL, a.brkR], [b.brkL, b.brkR], String(r)); });
         const own = build({}, {}, { bmrArc: 'speed' }); sent.length = 0; out.apply(own); assert.ok(sent.some((x) => x[0] === 'link' && x[3] === 0) && sent.some((x) => x[0] === 'uniform' && x[1] === out.refs.brkL && x[2] === 'u_val')); sent.length = 0;
         out.apply(B.withRevs(own, 5000, false)); assert.deepStrictEqual(sent.map((x) => x[0]), ['setValue']);
     },

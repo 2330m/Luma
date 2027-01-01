@@ -188,7 +188,7 @@ const clockOf = (m) => (num(m.pos) && num(m.len) && m.len > 0 ? Vs.mmss(clamp(m.
 /** Where the G meter's dot is, px from its middle; full: the g at its rim. */
 const rim = (k) => Math.max(0.7, k ? Math.max.apply(null, k.r) : 0), dotAt = (g, k) => g.map((v) => r1(clamp(v, -1.5, 1.5) * G.METER.r / rim(k)));
 /** Where the needles are: mph as it moves between two values of the car, the revs as in s; pull: the G meter's [x, y] in g while it shows, or null. */
-function needles(s, mph, pull) { const left = speedNeedle(Bt.bounded(Object.assign({}, s, { speedMph: mph })).speedMph), right = revNeedle(Bt.bounded(s).rpm), dot = pull ? dotAt(pull, s.peaks) : null; return { left, right, dot, key: [left, right, dot].join() }; }
+function needles(s, mph, pull) { const left = speedNeedle(Bt.within(mph, Bt.LIMITS.speedMph)), right = revNeedle(Bt.bounded(s).rpm), dot = pull ? dotAt(pull, s.peaks) : null; return { left, right, dot, key: [left, right, dot].join() }; }
 /** The same picture with its needles elsewhere, thirty times a second: only the two gauges, and the G meter while it shows, are looked at and sent (mt_cluster.js, view.only). */
 function withNeedles(base, at) {
     const U = base.uniforms, gauge = (k) => Object.assign({}, U[k], { u_val: at[k] }), o = { left: gauge('left'), right: gauge('right') }; if (at.dot) o.meter = Object.assign({}, U.meter, { u_dot: at.dot });

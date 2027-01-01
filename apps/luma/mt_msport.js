@@ -76,7 +76,7 @@ const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWind
 const isHot = (rpm, get) => num(rpm) && Math.round(rpm / 10) * 10 >= Rl.of(get).red;
 /** A needle: its two ends, and [its angle, 1: there is a value, the angle the light begins at, 1: charging]. */
 function needle(C_, S, v) {
-    const from = S.low === undefined ? 0 : r4(C_.pose(S.at[0]).a), q = C_.pose(G.placeOf(num(v) ? v : S.marks[0], S)); return [q.p.concat(q.q).map(r1), [r4(q.a), num(v) ? 1 : 0, from, num(v) && S.low !== undefined && v < 0 ? 1 : 0]];
+    const from = S.low === undefined ? 0 : r4(C_.posed(S.at[0]).a), q = C_.posed(G.placeOf(num(v) ? v : S.marks[0], S)); return [q.p.concat(q.q).map(r1), [r4(q.a), num(v) ? 1 : 0, from, num(v) && S.low !== undefined && v < 0 ? 1 : 0]];
 }
 const leftNeedle = (mph, get) => needle(G.ARC, speedOf(get), num(mph) ? (Ps.unitsOf(get).speed ? mph : mph * KM) : null);
 const rightNeedle = (b, get) => (Ps.powerOf(b, get) ? needle(G.ARC, G.SCALES.power, num(b.ePowerPct) ? clamp(b.ePowerPct, -100, 100) : null) : needle(G.ARC, G.SCALES.rpm, num(b.rpm) ? b.rpm / 1000 : null));
@@ -91,14 +91,14 @@ const TITLE = { gear: 'Gear', media: 'Media', trip: 'Trip data', engine: 'Engine
 /** All that build() shows of the signals, as it shows it, apart from where the large needles stand (needles()). */
 function seen(s, get, page, map) { const b = Bt.bounded(s), L = signOf(b, get); return [Fo.seen(s, Ps.asFocus(get), wayOf(get)), !!map, Cd.seen(cardOf(b, get, page)), otherOf(b, get), outer(b), L, !!L && Vs.tooFast(b)]; }
 /** Where both needles are, mph: as it moves between two values of the car, revs and power as in s; pull: the G meter's [x, y] in g while it shows, or null. */
-function needles(s, get, mph, pull) { const left = leftNeedle(Bt.bounded(Object.assign({}, s, { speedMph: mph })).speedMph, get), R = rightNeedle(Bt.bounded(s), get), dot = pull ? Cd.dotAt(pull) : null; return { left, right: R, dot, key: [left, R, dot].join() }; }
+function needles(s, get, mph, pull) { const left = leftNeedle(Bt.within(mph, Bt.LIMITS.speedMph), get), R = rightNeedle(Bt.bounded(s), get), dot = pull ? Cd.dotAt(pull) : null; return { left, right: R, dot, key: [left, R, dot].join() }; }
 /** The same picture with them elsewhere: only these layers are looked at and sent (mt_cluster.js, view.only). */
 function withNeedles(base, at) {
     const U = base.uniforms, go = (u, n) => Object.assign({}, u, { u_ndl: n[0], u_ang: n[1] }), o = { left: go(U.left, at.left), right: go(U.right, at.right) }; if (at.dot) o.card = Object.assign({}, U.card, { u_dot: at.dot, u_at: U.card.u_at.slice(0, 3).concat(1) });
     return Object.assign({}, base, { base, only: Object.keys(o), uniforms: Object.assign({}, U, o) });
 }
 
-const NONE = 9, part = (q) => [q[0] / MwG.SMALL.w, q[1] / MwG.SMALL.h, q[2] / MwG.SMALL.w, q[3] / MwG.SMALL.h].map(r4), RED = [0.9, 0.09, 0.12], BLUE = [0.16, 0.42, 0.85], BLACK = [0, 0, 0], angleAt = (C_, S, v) => r4(C_.pose(G.placeOf(v, S)).a);
+const NONE = 9, part = (q) => [q[0] / MwG.SMALL.w, q[1] / MwG.SMALL.h, q[2] / MwG.SMALL.w, q[3] / MwG.SMALL.h].map(r4), RED = [0.9, 0.09, 0.12], BLUE = [0.16, 0.42, 0.85], BLACK = [0, 0, 0], angleAt = (C_, S, v) => r4(C_.posed(G.placeOf(v, S)).a);
 function build(input) {
     const get = input.get, s = Bt.bounded(input.signals), as = Ps.asFocus(get), X = {}, page = Ps.PAGES.indexOf(input.page) >= 0 ? input.page : 'gear', from = Fo.build(Object.assign({}, input, { page: wayOf(get), title: null, get: as })), U = {}, B1 = [from.bright], row = get('msportRow') !== false && !input.fresh;
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; }); const put = writer(X, from.bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c);

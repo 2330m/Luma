@@ -67,9 +67,38 @@ module.exports = {
         tap('set:bmrOnTires'); assert.strictEqual(r.v.bmrOnTires, false); assert.deepStrictEqual(now(), ['trip', 'scales']); tap('bmrL:tires'); assert.strictEqual(r.v.bmrOnTires, true); assert.deepStrictEqual(now(), ['tires', 'scales']);
         tap('bmrR:tires'); assert.deepStrictEqual(now(), ['scales', 'tires'], 'they change places'); tap('bmrR:tires'); assert.deepStrictEqual(now(), ['scales', 'none']); r.end();
     },
-    'driving modes: a tap in the table is the choice; the same for every mode, and back'() {
-        const r = rig(), tap = (k) => { r.draw('modes'); r.spots[k][4](); }; tap('set:modeSport:vista'); assert.strictEqual(r.v.modeSport, 'vista'); tap('set:oneTheme:boomerang'); assert.strictEqual(r.v.oneTheme, 'boomerang'); tap('set:oneTheme:boomerang'); assert.strictEqual(r.v.oneTheme, 'off');
-        tap('set:oneTheme:apex'); tap('set:modeComfort'); assert.deepStrictEqual([r.v.oneTheme, r.v.modeComfort], ['off', 'mtrack']); r.draw('home'); r.spots['now:apex'][4](); assert.strictEqual(r.v.modeSport, 'apex', 'Home changes the mode the car is in'); r.end();
+    'a theme and the driving modes: a tap puts it there, a second takes it out; the same for every mode, and back to each its own'() {
+        const r = rig({ modeSport: 'vista', modeComfort: 'apex', modeEcoPro: 'factory' }), tap = (tab, k) => { r.draw(tab); assert.ok(r.spots[k], tab + ' ' + k); r.spots[k][4](); r.run(1); };
+        r.page.pick = 'gallery'; tap('use', 'set:modeSport'); assert.strictEqual(r.v.modeSport, 'gallery'); tap('use', 'set:modeSport'); assert.strictEqual(r.v.modeSport, 'vista', 'what it had before');
+        tap('use', 'btn:oneTheme'); assert.strictEqual(r.v.oneTheme, 'gallery'); tap('use', 'btn:oneTheme'); assert.deepStrictEqual([r.v.oneTheme, r.v.modeComfort], ['off', 'apex'], 'each has its own again');
+        // from one theme for all: a mode gets its own, the others stay as they were seen
+        tap('use', 'btn:oneTheme'); r.page.pick = 'slant'; tap('use', 'set:modeComfort'); assert.deepStrictEqual([r.v.oneTheme, r.v.modeComfort, r.v.modeSport, r.v.modeEcoPro], ['off', 'slant', 'gallery', 'gallery']);
+        // from Home: a mode's card, then the theme for it
+        tap('home', 'mode:modeEcoPro'); assert.deepStrictEqual([r.page.tab, r.page.mode, r.page.pick], ['themes', 'modeEcoPro', 'gallery']); tap('themes', 'theme:factory'); tap('themes', 'btn:use'); assert.strictEqual(r.v.modeEcoPro, 'factory');
+        // round the end and back, and the names older versions opened
+        tap('themes', 'theme:on'); assert.strictEqual(r.page.pick, 'mtrack'); tap('themes', 'theme:back'); assert.strictEqual(r.page.pick, 'factory'); r.page.goTab('system'); assert.deepStrictEqual([r.page.tab, PARTS.settings[r.page.part.settings][0]], ['settings', 'Status']); r.page.goTab('modes'); assert.strictEqual(r.page.tab, 'use'); assert.deepStrictEqual(r.errors, []); r.end();
+    },
+    'the blueprints: one for every theme, each of its colors and every style of the HUD; unpacked off the main thread, the last whole ones kept'() {
+        const { Pictures, paint, WHOLE } = require(path.join(A, 'mt_pictures')), P = require(path.join(A, 'mt_blueprints')), M = require(path.join(A, 'mt_modes')), o = (k) => app.settings.filter((s) => s.key === k)[0].options.map((x) => x[0]);
+        const need = M.DESIGNS.concat(o('galleryColor').slice(1).map((c) => 'gallery:' + c), o('id8driveColor').slice(1).map((c) => 'id8drive:' + c), o('hudStyle').map((h) => 'hud:' + h)); assert.deepStrictEqual(Object.keys(P).sort(), need.sort());
+        need.forEach((n) => { const p = P[n], b = require('zlib').inflateRawSync(Buffer.from(p.z, 'base64')); assert.strictEqual(b.length, p.w * p.h, n); assert.ok(b.every((c) => c * 3 < p.pal.length), n); [1, 2, 4].forEach((k) => { const im = paint(p, b, k); assert.strictEqual(im.data.length, im.w * im.h * 4); assert.strictEqual(im.w, Math.floor(p.w / k)); for (let i = 3; i < im.data.length; i += 4) if (im.data[i] !== 255) throw new Error(n + ': not opaque'); }); });
+        assert.ok(fs.statSync(path.join(A, 'mt_blueprints.js')).size < 600000);
+        const ids = {}, q = new Pictures({ setImage: (id, w, h) => { ids[id] = w; } }); assert.strictEqual(q.id('nothing', 1), 0); const all = M.DESIGNS.slice(0, WHOLE + 2);
+        return all.reduce((p, n) => p.then(() => { assert.strictEqual(q.id(n, 1), 0, 'on its way'); return new Promise((ok) => { q.o.onReady = ok; }); }), Promise.resolve()).then(() => { assert.strictEqual(Object.keys(ids).length, WHOLE, 'no more than these'); assert.ok(q.id(all[all.length - 1], 1) > 0); assert.strictEqual(q.id(all[0], 1), 0, 'made again when it is asked for'); });
+    },
+    'Vista and iD7 Track move thirty times a second, evenly, and only what moves is looked at; the shift lights come with the revs alone'() {
+        [['vista', 'arc', 'u_rev'], ['boomerang', 'brkR', 'u_val']].forEach((d) => {
+            const r = rig({ modeSport: d[0] }); let t = r.eng.now(); r.eng.now = r.eng.tele.now = () => t; const say = (k, v) => r.eng._signal(IF + (k === 'rpm' ? 'vehicle.CDS' : 'vehicle.Vehicle2'), k === 'rpm' ? 'statusEngineSpeed2' : 'statusCarSpeed2', k === 'rpm' ? { actualValueRPMEngineCrankshaft: v * 4 } : { speedVehicleCentreOfGravity: v * 64 });
+            const at = [], bases = new Set(); for (let i = 0; i < 90; i++) { t += 33; if (i % 3 === 0) { say('rpm', 2000 + i * 20); say('speed', 50); } const v = r.eng._view(t, 0.033); if (i >= 30) { at.push(v.uniforms[d[1]][d[2]][0]); bases.add(v.base); assert.ok(v.only.length <= 3); } }
+            const by = at.slice(1).map((x, i) => x - at[i]); assert.ok(by.every((x) => x > -1e-9) && by.filter((x) => x <= 0).length <= 2, d[0] + ' moves on every picture: ' + at.join()); assert.ok(Math.max.apply(null, by) < 1.6 * Math.min.apply(null, by), d[0] + ' evenly: ' + by.slice(0, 9).join()); assert.ok(bases.size <= (d[0] === 'vista' ? 22 : 2), d[0] + ': drawn whole ' + bases.size + ' times');
+            if (d[0] === 'boomerang') { const lit = () => r.eng._view(t, 0.033).hide.indexOf('shift') < 0; for (let i = 0; i < 30; i++) { t += 33; say('rpm', 2000); say('speed', 50); r.eng._view(t, 0.033); } assert.strictEqual(lit(), false); for (let i = 0; i < 30; i++) { t += 33; say('rpm', 5900); say('speed', 50); r.eng._view(t, 0.033); } assert.strictEqual(lit(), true, 'at the same speed, with nothing else new'); }
+            r.end();
+        });
+    },
+    'a picture after any other kind of drawing reaches the car\'s renderer in its own layout: a slanted field once ended the walk, and all after it stayed blank'() {
+        const { nativeOps } = require(path.join(ROOT, 'kit', 'runtime', 'renderd')), rec = require(path.join(ROOT, 'kit', 'runtime', 'record')), id = 90; rec.setImage(id, 2, 2, new Uint8Array(16)); const c = new Recorder(1600, 520);
+        const draw = [() => c.clear('#000000'), () => c.fillRect(0, 0, 9, 9, '#ffffff'), () => c.gradientRect(0, 0, 9, 9, [[0, '#000000'], [1, '#ffffff']]), () => c.card(0, 0, 9, 9, 2, [[0, '#000000'], [1, '#ffffff']]), () => c.roundRect(0, 0, 9, 9, 2, '#ffffff'), () => c.strokeRoundRect(0, 0, 9, 9, 2, 1, '#ffffff'), () => c.rampRect(0, 0, 9, 9, 2, [[0, '#000000'], [1, '#ffffff']]), () => c.circle(5, 5, 3, '#ffffff'), () => c.line(0, 0, 5, 5, 1, '#ffffff'), () => c.quad([[0, 0], [9, 0], [9, 9], [0, 9]], '#ffffff'), () => c.fillUnder([[0, 0], [5, 5], [9, 0]], 9, '#ffffff'), () => c.text('Ab 1', 5, 20, 18, '#ffffff'), () => c.clip(0, 0, 9, 9), () => c.noclip(), () => c.alpha(1), () => c.xf(1, 0, 0)];
+        draw.forEach((d, i) => { d(); c.image(id, 100 + i, 20, 30, 40); }); const u = c.words(), o = nativeOps(u), f = new Float32Array(o.buffer, o.byteOffset, o.length); let n = 0; for (let i = 0; i + 6 < o.length; i++) if (o[i] === rec.OP.IMAGE && f[i + 1] === 100 + n && f[i + 2] === 20 && f[i + 3] === 30 && f[i + 4] === 40 && o[i + 6] === id) n++; assert.strictEqual(n, draw.length, 'each of them');
     },
     'every setting has a place on one of the pages'() {
         const r = rig(), seen = {}; TABS.forEach((tab) => (PARTS[tab] || [0]).forEach((p, n) => { r.draw(tab, n); Object.keys(r.spots).forEach((k) => { seen[k.split(':')[1]] = seen[k.split(':')[0]] = 1; }); })); seen.followMode = seen.fixedTheme = 1;      // only read from what an older version saved

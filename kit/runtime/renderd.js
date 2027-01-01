@@ -81,6 +81,7 @@ function nativeOps(u) {
         case 7: i += 8; break;                              // RAMPRECT
         case 8: i += 11; break;                             // ARC
         case 10: i += 1 + 9 * u[i]; break;                  // TRIS n (x y c)*3n
+        case 15: i += 9; break;                             // QUAD (x y)*4 c
         case 11: i += 3 + 8 * u[i + 2]; break;              // GLYPHS atlas c n (8 words)*n
         case 12: case 17: i += 3; break;                    // LAYER id x y, XF s ox oy
         case 13: i += 4; break;                             // CLIP

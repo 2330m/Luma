@@ -1,5 +1,16 @@
 # Changelog
 
+## Luma 2.30.0, test bench (2027-01-01)
+
+- **The app on the center screen is new,** in the colors of BMW's M cars, with four sections in place of six: *Home* (what shows, and every driving mode with its theme), *Themes* (one large picture at a time, its color beside it; *Use this theme* puts it in one mode, several or all), *HUD* (its seven styles as pictures) and *Settings* (with *Status* and *Signals*, before under *System*). No setting is gone: what is seldom needed stands under *More*.
+- **Its pictures are blueprints** of every theme, each of its colors and every HUD style, made from the emulator's pictures (`tools/bake_blueprints.py`). They are unpacked off the main thread, so that the gauges never wait for them.
+- **Vista and iD7 Track move as evenly as the newer themes:** 30 times a second instead of about 19, from one value of the car to the next. Like those they are now up to a tenth of a second behind it. In Vista only the arc is sent for it, no longer the whole picture.
+- **Less work in iD8 Road View, Sport, Focus and Drive and iD7 M-Sport:** the car's values are checked once a picture, not three to five times. On a computer iD7 M-Sport takes a quarter of the processor time it took, iD8 Focus and iD8 Drive about a quarter to a third less.
+- **Fixed: iD7 Track's shift lights** could come late or stay on: the picture was not made anew when only the revs had changed.
+- **Fixed in the kit:** a picture on an app's page stayed blank after any slanted shape (`kit/runtime/renderd.js`).
+- `test/fuzz.js` runs every theme and the app under random values, settings and presses, and looks for faults and for pictures that are out of date. `emulator/app_shots.js` draws the app's pages without a browser.
+- **Not yet seen in a car.**
+
 ## Luma 2.29.1, test bench (2027-01-01)
 
 - **Setup in iD8 Road View, Sport, Focus and Drive:** every step shows; the one it stands at has the color (red in Road View and Sport, the chosen color in Focus and Drive), those below it are white, those above it faint. The tires' row stays white.

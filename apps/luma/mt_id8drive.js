@@ -86,7 +86,7 @@ const rightNeedle = (b, get) => (Ps.powerOf(b, get) ? needle(num(b.ePowerPct) ? 
 /** All that build() shows of the signals, as it shows it, apart from where the needles stand (needles()). */
 function seen(s, get, page) { const b = Bt.bounded(s), L = signOf(b, get); return [Fo.seen(s, Ps.asFocus(get), page), stored(b, get), L, !!L && Vs.tooFast(b)]; }
 /** Where both needles are, mph: as it moves between two values of the car, revs and power as in s; pull: the G meter's [x, y] in g while it shows, or null. */
-function needles(s, get, mph, pull) { const left = leftNeedle(Bt.bounded(Object.assign({}, s, { speedMph: mph })).speedMph, get), R = rightNeedle(Bt.bounded(s), get), dot = pull ? Ce.dotAt(pull, s.peaks) : null; return { left, right: R, dot, key: [left, R, dot].join() }; }
+function needles(s, get, mph, pull) { const left = leftNeedle(Bt.within(mph, Bt.LIMITS.speedMph), get), R = rightNeedle(Bt.bounded(s), get), dot = pull ? Ce.dotAt(pull, s.peaks) : null; return { left, right: R, dot, key: [left, R, dot].join() }; }
 /** The same picture with them elsewhere: only these layers are looked at and sent (mt_cluster.js, view.only). */
 const withNeedles = Fo.withNeedles;
 

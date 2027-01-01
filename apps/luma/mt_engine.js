@@ -36,6 +36,7 @@ const Boomerang = require('./mt_boomerang');
 const Hud = require('./mt_hud');
 const BoomerangGeom = require('./mt_boomerang_geom');
 const BoomerangState = require('./mt_boomerang_state');
+const Bt = require('./mt_gauges');
 const Mwing = require('./mt_mwing');
 const MwingGeom = require('./mt_mwing_geom');
 const MwingState = require('./mt_mwing_state');
@@ -106,7 +107,6 @@ class Engine extends EventEmitter {
         this.bc = new BcButton();
         this.peek = new Peek();
         this.hudSpring = new Spring(30); this.hudHead = new Heading(); this.hudPlay = new Play(); this.hudForce = new Spring(12); this.hudOut = null; this.hudView = null; this.hudErrors = 0;      // the head-up display: a connection of its own
-        this.drive = new Spring(18);       // the eDrive gauge's needle: the car sends it in whole percents
         this.peaks = new MwingState.Peaks(); this.needles = { speed: new Glide(), rpm: new Glide(), x: new Glide(), y: new Glide(), power: new Glide() }; this.ranAt = null;      // iD8 Road View's: even steps between two values of the car
         this.spring = new Spring(30);      // it moves with the engine and passes no value the car sent
         this.sup = new Gd.Supervisor(T.showHoldMs);
@@ -708,52 +708,57 @@ class Engine extends EventEmitter {
             this.vista.update(now, this._first('vista'), this._mapPlaying(), live, !!t.tyreP);
             const lent = this._lent(now), m = lent && lent.media;
             if (live) this.wide = !!(lent && lent.wide);       // while it is away its size stays what it was
+            // the revs run evenly on the arc, thirty times a second; their figure ten times, at once into yellow and red. What else there is to see is made only when it changes
+            const revs = this.needles.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), fig = this._figure(revs, now);
             // the song's place in steps of about a pixel, its times in seconds; the clock, which it does not show, makes no new view
-            return this._same([Object.assign({}, t, { rpm: 0, clock: null }), num(rpm) ? Math.round(rpm / 10) : rpm, night, this.vista.shown, this.wide, !!this.demo, lent && [lent.turn, lent.limit], m && [m.title, m.artist, Math.round(m.progress * 700), Math.floor(m.pos), m.len, m.cover && m.cover.id], Vista.SETTINGS.map(this.get)],
-                () => this._vistaView(t, rpm, night, now));
+            const base = this._same([Object.assign({}, t, { rpm: 0, clock: null }), fig, night, this.vista.shown, this.wide, !!this.demo, lent && [lent.turn, lent.limit], m && [m.title, m.artist, Math.round(m.progress * 700), Math.floor(m.pos), m.len, m.cover && m.cover.id], Vista.SETTINGS.map(this.get)],
+                () => this._vistaView(t, fig, night, now)), r = num(revs) ? Math.round(revs * 10) / 10 : null, was = this.revView;
+            return was && was.base === base && was.r === r ? was.view : (this.revView = { base, r, view: Vista.withRevs(base, r, petrol) }).view;
         }
         if (this.design === 'boomerang') {
             this.boomerang.hear(this._wingLive(now), now); const fresh = this._fresh(now);
             // only what its widgets show: a value that nothing shows makes no new view. The revs come last, by themselves: they run thirty times a second
-            const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w, flash = this._shiftFlash(rpm, now), edrive = cfg.arc === 'edrive', power = !edrive ? undefined : num(t.evPower) ? Math.round(this.drive.step(t.evPower, dt) * 2) / 2 : (this.drive.reset(null), null);
-            const base = this._same([BoomerangState.seen(t, cfg, lent && lent.limit, this.get('speedCal')), fresh, this._noteNow(now), num(rpm), (has('setup') || cfg.top === 'drive') && num(rpm) && rpm >= 5, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
-                () => this._boomerangView(t, rpm, night, now));
-            const r = num(rpm) ? Math.round(rpm / 10) : null, was = this.revView;
-            return was && was.base === base && was.r === r && was.flash === flash && was.power === power ? was.view : (this.revView = { base, r, flash, power, view: Boomerang.withRevs(base, rpm, flash, power) }).view;
+            const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w, edrive = cfg.arc === 'edrive', power = !edrive ? undefined : num(t.evPower) ? Math.round(this.needles.power.step(t.evPower, now) * 10) / 10 : (this.needles.power.reset(null), null);
+            // evenly from one value of the car to the next, as every newer design's needles
+            const revs = this.needles.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), flash = this._shiftFlash(num(t.rpm) ? revs : null, now);
+            const base = this._same([BoomerangState.seen(t, cfg, lent && lent.limit, this.get('speedCal')), fresh, this._noteNow(now), num(revs), Boomerang.shifting(cfg, revs, this.get), (has('setup') || cfg.top === 'drive') && num(revs) && revs > 0, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
+                () => this._boomerangView(t, revs, night, now));
+            const r = num(revs) ? Math.round(revs * 10) / 10 : null, was = this.revView;
+            return was && was.base === base && was.r === r && was.flash === flash && was.power === power ? was.view : (this.revView = { base, r, flash, power, view: Boomerang.withRevs(base, r, flash, power) }).view;
         }
         if (this.design === 'mwing') {
             this.mwing.list = MwingState.enabled(this.get); this.mwing.update(now, this._first('mwing'), this._mapPlaying(), live, false);
             // both needles run thirty times a second; the figures are the car's own. What else there is to see is made only when it changes
-            const kmh = this.needles.speed.step(t.speed, now), mph = kmh === null ? null : kmh / 1.609344, revs = this.needles.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), pull = this._pull(t, now, this.mwing.shown), sig = this._mwingSignals(t, revs, now), l = Mwing.needles(sig, mph, pull);
+            const kmh = this.needles.speed.step(t.speed, now), mph = kmh === null ? null : kmh / 1.609344, revs = this.needles.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), pull = this._pull(t, now, this.mwing.shown), sig = Bt.bounded(this._mwingSignals(t, revs, now)), l = Mwing.needles(sig, mph, pull);
             const base = this._same([Mwing.seen(sig, this.get, this.mwing.shown), t.clock, night, this.mwing.shown, !!this.demo, this._fresh(now), Mwing.SETTINGS.map(this.get)], () => this._mwingView(t, revs, night, now)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Mwing.withNeedles(base, l) }).view;
         }
         if (this.design === 'slant') {
             // the revs, the electric power and the boost run evenly, thirty times a second; what else there is to see is made only when it changes
             const N = this.needles; this.slant.list = SlantState.enabled(this.get); this.slant.update(now, this._first('slant'), this._mapPlaying(), live, false); const page = this.slant.shown, bars = page === 'bars';
-            const revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), sig = this._slantSignals(t, revs, now); const pull = this._pull(t, now, page);
-            if (bars) { sig.ePowerPct = N.x.step(sig.ePowerPct, now); sig.boostPsi = N.y.step(num(sig.boostPsi) ? Math.round(sig.boostPsi * 20) / 20 : null, now); }
-            const l = Slant.needles(sig, this.get, page, pull), base = this._same([Slant.seen(sig, this.get, page), t.clock, night, !!this.demo, this._fresh(now), Slant.SETTINGS.map(this.get)], () => this._slantView(t, sig, night, now)), was = this.needleView;
+            const revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._slantSignals(t, revs, now); const pull = this._pull(t, now, page);
+            if (bars) { raw.ePowerPct = N.x.step(raw.ePowerPct, now); raw.boostPsi = N.y.step(num(raw.boostPsi) ? Math.round(raw.boostPsi * 20) / 20 : null, now); }
+            const sig = Bt.bounded(raw), l = Slant.needles(sig, this.get, page, pull), base = this._same([Slant.seen(sig, this.get, page), t.clock, night, !!this.demo, this._fresh(now), Slant.SETTINGS.map(this.get)], () => this._slantView(t, sig, night, now)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Slant.withNeedles(base, l) }).view;
         }
         if (this.design === 'gallery') {
             // both needles run evenly, thirty times a second; what else there is to see is made only when it changes
             const N = this.needles; this.gallery.list = GalleryState.enabled(this.get); this.gallery.update(now, this._first('gallery'), this._mapPlaying(), live, false); const page = this.gallery.shown;
-            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), sig = this._gallerySignals(t, revs, now); sig.ready = this._ready(sig); sig.ePowerPct = N.power.step(num(sig.ePowerPct) ? Math.round(sig.ePowerPct) : null, now); const l = Gallery.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
+            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._gallerySignals(t, revs, now); raw.ready = this._ready(raw); raw.ePowerPct = N.power.step(num(raw.ePowerPct) ? Math.round(raw.ePowerPct) : null, now); const sig = Bt.bounded(raw), l = Gallery.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
             const title = this._title(now, page), base = this._same([Gallery.seen(sig, this.get, page), title, t.clock, night, !!this.demo, this._fresh(now), Gallery.SETTINGS.map(this.get)], () => this._galleryView(t, sig, night, now, title)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Gallery.withNeedles(base, l) }).view;
         }
         if (this.design === 'id8drive') {
             // both needles run evenly, thirty times a second; what else there is to see is made only when it changes
             const N = this.needles; this.id8drive.list = Id8DriveState.enabled(this.get); this.id8drive.update(now, this._first('id8drive'), this._mapPlaying(), live, false); const page = this.id8drive.shown;
-            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), sig = this._id8driveSignals(t, revs, now); sig.ready = this._ready(sig); sig.ePowerPct = N.power.step(num(sig.ePowerPct) ? Math.round(sig.ePowerPct) : null, now); const l = Id8Drive.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
+            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._id8driveSignals(t, revs, now); raw.ready = this._ready(raw); raw.ePowerPct = N.power.step(num(raw.ePowerPct) ? Math.round(raw.ePowerPct) : null, now); const sig = Bt.bounded(raw), l = Id8Drive.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
             const title = this._title(now, page), base = this._same([Id8Drive.seen(sig, this.get, page), title, t.clock, night, !!this.demo, this._fresh(now), Id8Drive.SETTINGS.map(this.get)], () => this._id8driveView(t, sig, night, now, title)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Id8Drive.withNeedles(base, l) }).view;
         }
         if (this.design === 'msport') {
             // both needles run evenly, thirty times a second; what else there is to see is made only when it changes
             const N = this.needles; this.msport.list = MsportState.enabled(this.get); this.msport.update(now, this._first('msport'), false, false, false); this.msportMap.update(now, 'map', this._mapPlaying() && MsportState.mapOn(this.get), live, false); const page = this.msport.shown, map = this.msportMap.shown === 'map';
-            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), sig = this._msportSignals(t, revs, now); sig.ready = this._ready(sig); sig.ePowerPct = N.power.step(num(sig.ePowerPct) ? Math.round(sig.ePowerPct) : null, now); const l = Msport.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
+            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._msportSignals(t, revs, now); raw.ready = this._ready(raw); raw.ePowerPct = N.power.step(num(raw.ePowerPct) ? Math.round(raw.ePowerPct) : null, now); const sig = Bt.bounded(raw), l = Msport.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
             const title = this._title(now, page), base = this._same([Msport.seen(sig, this.get, page, map), title, t.clock, night, !!this.demo, this._fresh(now), Msport.SETTINGS.map(this.get)], () => this._msportView(t, sig, night, now, title)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Msport.withNeedles(base, l) }).view;
         }
@@ -888,6 +893,12 @@ class Engine extends EventEmitter {
     }
     _wingLive(now) { return this.design === 'boomerang' && BoomerangState.mapSide(BoomerangState.wantOf(this.get)) !== null && this._wingSettled(now) && this._mapPlaying() && !!this.mapGood; }
     /** The shift marks go dark in turn, under three times a second, from just below the cut on. */
+    /** A figure of the revs for a picture that is made anew with it: every tenth of a second, and at once where its color changes or the value comes or goes. */
+    _figure(revs, now) {
+        const z = Rl.of(this.get), at = num(revs) ? Math.round(revs / 10) * 10 : null, zone = at === null ? -1 : at >= z.red ? 2 : at >= z.warn ? 1 : 0, f = this.figAt;
+        if (!f || f.zone !== zone || now < f.at || now - f.at >= T.rpmTextMs) this.figAt = { at: now, zone, v: at };
+        return this.figAt.v;
+    }
     _shiftFlash(rpm, now) { return this.design === 'boomerang' && num(rpm) && rpm >= Rl.of(this.get).flash && Math.floor(now / 200) % 2 === 1; }
     /** Whether a g meter is on the cluster now: only then are its values asked for, many times a second. */
     /** The record that stands where the phone sends no cover turns while the music plays, and only where it is to be seen. */
@@ -1006,7 +1017,7 @@ class Engine extends EventEmitter {
         if (!this._parked()) return 'The demo plays only while the car is parked';
         if (this.out) this.out.setShown(false);
         this.demo = { design: PAGED[design] ? design : 'mtrack', start: this.now(), sim: new DriveSim({ oilStart: 45, fuelL: num(this.tele.get('fuelL')) ? this.tele.get('fuelL') : 33 }) };
-        this.spring.reset(0); this.drive.reset(0); this.needles.speed.reset(null); this.needles.rpm.reset(null); this.needles.x.reset(null); this.needles.y.reset(null);
+        this.spring.reset(0); Object.keys(this.needles).forEach((k) => this.needles[k].reset(null)); this.figAt = null;
         this.log.info('demo started (parked)');
         this._tick();
         return '';
