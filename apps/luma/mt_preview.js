@@ -237,18 +237,19 @@ function drawHud(cv, x0, y0, k0, m) {
     } else if (m.cfg.revs && Q.twin) {
         const r = Math.max(0, U.u_revs[0]) * 8, warn = U.u_zone[0] * 8, red = U.u_zone[1] * 8, part = (a, b, c) => { if (b - a > 0.05) both(Hd.plate(a, b), c); };
         part(r, warn, (ice ? hue.rest : col) + '66'); part(0, Math.min(r, warn), band + (ice ? '' : 'b0')); part(warn, red, YEL + (r >= red ? '' : '70')); part(red, 8, RED + (r >= 7.9 ? '' : '70')); both(Q.strip(1, Q.lengthOf(8), 0, 3.4), rail);
-        Q.NUMBERS.forEach((n) => text(String(n[0]), P([n[1], n[2]]), 15 * S.k, col, 'center'));
+        text(m.view.texts.revNo.text, P([Q.VALUE.x, Q.VALUE.y]), 15 * S.k, col, 'center');
     } else if (m.cfg.revs) {
         along(1, Q.lengthOf(8), -2.15, 2.15, rail); for (let i = 0; i <= 8; i++) along(Q.lengthOf(i) - 2.4, Q.lengthOf(i) + 2.4, 0, 6.8, rail);
         const r = Math.max(0, U.u_revs[0]) * 8; if (bow) along(2, Q.lengthOf(7.95), 4, 12.5, (ice ? hue.rest : col) + '66'); if (r > 0.1) along(2, Q.lengthOf(r), 4, 12.5, band + (ice ? '' : 'b0'));
         [[U.u_zone[0] * 8, U.u_zone[1] * 8, YEL], [U.u_zone[1] * 8, 7.9, RED]].forEach((z) => { const a = Math.max(z[0], r); if (z[1] > a) along(Q.lengthOf(a), Q.lengthOf(z[1]), bow ? 4 : 2.9, bow ? 12.5 : 6.5, z[2]); });
         Q.NUMBERS.forEach((n) => text(String(n[0]), P([n[1], n[2]]), 18 * S.k, col, 'center'));
     }
-    if (m.cfg.lights !== 'off') Q.BLOCKS.forEach((b, i) => { const c = i < 6 ? YEL : RED, q = (b.corners || b.out).map(P); (Q.twin ? [q, (b.corners || b.out).map((p) => [400 - p[0], p[1]]).map(P)] : [q]).forEach((one) => { if (i < U.u_lit[0]) shape(cv, one, c); else if (m.cfg.lights === 'always' && Q.style !== 'angle') cv.polyline(one.concat([one[0]]), 1.2, c + 'c0'); }); });
+    if (m.cfg.lights !== 'off') Q.BLOCKS.forEach((b, i) => { const c = i < 6 ? YEL : RED, q = (b.corners || b.out).map(P); (Q.twin ? [q, (b.corners || b.out).map((p) => [400 - p[0], p[1]]).map(P)] : [q]).forEach((one) => { if (i < U.u_lit[0]) shape(cv, one, c); else if (m.cfg.lights === 'always') cv.polyline(one.concat([one[0]]), 1.2, c + 'c0'); }); });
     if (Q.style === 'compass') {
         const deg = m.view.uniforms.tape.u_head[0], T = Hd.TAPE; T.points.forEach((p, i) => { const off = ((i * 45 - deg) % 360 + 540) % 360 - 180; if (deg >= 0 && Math.abs(off) < 58) { text(p, P([200 + off * T.deg, 13]), (i % 2 ? 13 : 16) * S.k, col, 'center'); cv.polyline([P([200 + off * T.deg, 18]), P([200 + off * T.deg * 1.3, 32])], 1.5, marks); } });
         cv.polyline([[186, 47], [200, 36], [214, 47]].map(P), 2.2, col);
     }
+    if (Q.BAY && U.u_bay[0]) { const B = Q.BAY, f = (x, y) => P([B.c[0] + x, B.c[1] + y]), c = U.u_bay[0] > 1 ? (U.u_bay[0] > 2 ? RED : YEL) : '#9fb5c7'; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach((q) => cv.polyline([f(q[0] * B.w * 0.62, q[1] * B.h), f(q[0] * (B.w - B.cut), q[1] * B.h), f(q[0] * B.w, q[1] * (B.h - B.cut)), f(q[0] * B.w, q[1] * B.h * 0.34)], 1.6, c)); }
     const T = m.view.texts, say = (n, x, y, size, align) => { if (T[n] && T[n].text) text(T[n].text, P([x, y]), size * S.k, hex(T[n].color), align); };
     say('gear', Q.GEAR.x, Q.GEAR.y, Q.GEAR.cap * 1.385, 'center'); say('gearNo', Q.GEAR.x - Q.GEAR.small, Q.GEAR.y, Q.GEAR.small * 1.39, 'right');
     ['a', 'b'].forEach((n, i) => ['', 'arrow'].forEach((how) => { const sx = Hd.sideX(Q.SIDE, i), x = sx + (how ? Q.SIDE.arrow[i] + 8 : 0); say(n + 'Big' + how, x, Q.SIDE.y[i][0], Q.SIDE.cap[i][0] * 1.38, 'left'); say(n + 'Low' + how, x, Q.SIDE.y[i][1], Q.SIDE.cap[i][1] * 1.38, 'left'); if (how && T[n + 'Big' + how].text) { const c = P([sx + 10, Q.SIDE.y[i][1] - 18]); cv.polyline([[c[0], c[1] + 10], [c[0], c[1] - 3], [c[0] + 12, c[1] - 3]], 2.5, col); shape(cv, [[c[0] + 11, c[1] - 8], [c[0] + 17, c[1] - 3], [c[0] + 11, c[1] + 2]], col); } }));

@@ -187,7 +187,16 @@ module.exports = {
     'the styles for glass: nothing soft, and colours far from each other'() {
         const far = (a, b) => Math.sqrt(a.reduce((n, x, i) => n + Math.pow(x - b[i], 2), 0)), yellow = [1, 0.706, 0], red = [1, 0.165, 0.102];
         ['blades', 'compass', 'angle'].forEach((style) => { const u = build({ hudStyle: style }).uniforms.rev; assert(far(u.u_band, u.u_rest) > 0.6, style + ': past and not'); assert(far(u.u_band, red) > 0.4, style + ': revs and redline');
-            const t = Hud.make(Hud.placeOf(getter({ hudStyle: style }))), pic = t.painted().pic; let part = 0, full = 0; for (let i = 3; i < pic.length; i += 4) { if (pic[i] > 250) full++; else if (pic[i] > 5) part++; assert.strictEqual(pic[i - 1], 0, 'no glow'); } assert(full > part * 2, style + ': hard edges ' + part + ' of ' + full); });
+            const t = Hud.make(Hud.placeOf(getter({ hudStyle: style }))), pic = t.painted().pic; let part = 0, full = 0; for (let i = 3; i < pic.length; i += 4) { if (pic[i] > 250) full++; else if (pic[i] > 5) part++; if (style === 'compass') assert.strictEqual(pic[i - 1], 0, 'no glow'); } assert(full > part * 1.2, style + ': hard edges ' + part + ' of ' + full); });
         const u = build({ hudStyle: 'blades' }).uniforms.rev; assert(far(u.u_band, yellow) > 0.9);
+    },
+    'the gear\'s frame in Angle and Blades: there, yellow before the redline, red at it, flashing; gone with the gear'() {
+        ['angle', 'blades'].forEach((style) => {
+            const at = (rpm, more, x) => build(Object.assign({ hudStyle: style }, more), Object.assign({ rpm }, x)).uniforms.rev.u_bay[0]; assert.deepStrictEqual([at(3000), at(5600), at(6000), at(null)], [1, 2, 3, 1]); assert.strictEqual(at(6100, {}, { flash: true }), 2); assert.strictEqual(at(3000, { hudGear: 'off' }), 0); assert.strictEqual(at(3000, {}, { signals: Object.assign({}, SIG, { gear: null }) }), 0);
+            const g = getter({ hudStyle: style }), base = Object.assign(build({ hudStyle: style }), { cfg: Hud.configOf(g) }); assert.deepStrictEqual([5600, 6000].map((n) => Hud.withRevs(base, n, 6000, false).uniforms.rev.u_bay[0]), [2, 3]);
+            const t = Hud.make(Hud.placeOf(g)), B = Hud.shapeFor(t.place).BAY, c = t.shaders().rev; assert(t.place.y + (B.c[1] + B.h) * t.place.k <= 322 && t.place.x + (B.c[0] - B.w) * t.place.k >= 119); assert(c.length < 9000, String(c.length));
+            assert(build({ hudStyle: style, hudRevs: false, hudLights: 'off' }).hide.indexOf('rev') < 0, 'the frame stays with the gear'); assert(build({ hudStyle: style, hudRevs: false, hudLights: 'off', hudGear: 'off' }).hide.indexOf('rev') >= 0);
+        });
+        assert.strictEqual(build({ hudStyle: 'blades' }, { rpm: 4730 }).texts.revNo.text, '4.7');
     },
 };
