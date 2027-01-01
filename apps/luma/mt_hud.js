@@ -5,7 +5,7 @@
  *   const theme = Hud.make(place)      what mt_cluster.js draws: layers, one drawn-beforehand picture, a shader each; made again for another place
  *   Hud.placeOf(get), Hud.configOf(get), Hud.build({ signals, rpm, zone, flash, demo, get }), Hud.SETTINGS
  *
- * Six styles; the sixth, 'bar', is in mt_hudbar.js. 'line': a line that climbs and then runs level, its marks and figures, the revs a band under it, eight slanted blocks over it that light up towards the
+ * Seven styles; the last two, 'bar' and 'sport', are in mt_hudbar.js. 'line': a line that climbs and then runs level, its marks and figures, the revs a band under it, eight slanted blocks over it that light up towards the
  * redline, the gear under it. 'arc': the same parts on a bow, the gear in its middle.
  * 'blades': the revs fill two blades from their tips to the middle, the blocks a bar under each. 'compass': the revs on a tray, over it the points of the compass
  * and an arrow for the car; without a heading from the car a dash, and no points.
@@ -43,9 +43,11 @@ const WHENS = ['always', 'sport', 'luma'], LIGHTS = ['always', 'climb', 'off'], 
 /** What can stand at the right, in two places. */
 const SIDES = ['none', 'turn', 'battery', 'power', 'oil', 'coolant', 'boost', 'fuel', 'range', 'tires'];
 const SIZES = [60, 70, 80, 90, 100, 110, 120], STEPX = [-60, -40, -30, -20, -10, 0, 10, 20, 30, 40, 60, 80, 100], STEPY = [-120, -90, -60, -40, -30, -20, -10, 0, 10, 20, 30, 40, 60];
-const STYLES = { line: 'Line', arc: 'Arc', blades: 'Blades', compass: 'Compass', angle: 'Angle', bar: 'iD8 Road' }, KEYS = ['hudOn', 'hudWhen', 'hudStyle', 'hudMap', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudA', 'hudB', 'hudWarn', 'hudZoom', 'hudSide', 'hudRise'];
+const STYLES = { line: 'Line', arc: 'Arc', blades: 'Blades', compass: 'Compass', angle: 'Angle', bar: 'iD8 Road', sport: 'iD8 Sport' }, KEYS = ['hudOn', 'hudWhen', 'hudStyle', 'hudMap', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudA', 'hudB', 'hudWarn', 'hudZoom', 'hudSide', 'hudRise'];
 const SETTINGS = KEYS.concat('redline', '_petrol');
 const styleOf = (get) => (Object.prototype.hasOwnProperty.call(STYLES, get('hudStyle')) ? get('hudStyle') : 'line');
+/** The two that go round BMW's own sign and speed. */
+const stripped = (style) => style === 'bar' || style === 'sport';
 function configOf(get) {
     const pick = (L, k, d) => (L.indexOf(get(k)) >= 0 ? get(k) : d), a = pick(SIDES, 'hudA', 'none'), b = pick(SIDES, 'hudB', 'none'), gone = get('_petrol') === true ? ['battery', 'power'] : [];
     const have = (x) => (gone.indexOf(x) >= 0 ? 'none' : x);
@@ -57,7 +59,7 @@ const HOME = { k: 1.36, x: 120, foot: 318 }, MID = 196;
 /** Where it stands: its size, and how far it is moved. */
 function placeOf(get) {
     const n = (k, d) => { const v = Number(get(k)); return get(k) === undefined || !isFinite(v) ? d : v; }, k = Math.round(HOME.k * clamp(n('hudZoom', 100), 60, 120) * 10) / 1000;
-    if (styleOf(get) === 'bar') return { style: 'bar', k: 1, x: clamp(Br.BAR.x + clamp(n('hudSide', 0), -60, 100), 0, SCENE.w - Br.BAR.w), y: Br.BAR.line[0] + clamp(n('hudRise', 0), -96, 60), map: configOf(get).map };      // its size is BMW's
+    if (stripped(styleOf(get))) return { style: styleOf(get), k: 1, x: clamp(Br.BAR.x + clamp(n('hudSide', 0), -60, 100), 0, SCENE.w - Br.BAR.w), y: Br.BAR.line[0] + clamp(n('hudRise', 0), styleOf(get) === 'bar' ? -96 : -88, 60), map: configOf(get).map };      // its size is BMW's
     return { style: styleOf(get), k, x: Math.round(clamp(HOME.x + (HOME.k - k) * MID + clamp(n('hudSide', 0), -60, 100), 4, SCENE.w - W * k - 4)), y: Math.round(clamp(HOME.foot - GEAR.y * k + clamp(n('hudRise', 0), -120, 60), 4, SCENE.h - H * k - 4)) };
 }
 const placeKey = (p) => [p.style || 'line', p.k, p.x, p.y].concat(p.map ? 'map' : []).join();
@@ -178,7 +180,7 @@ const ANGLED = (() => {
 })();
 /** The left blade between two places on the scale (0..8). */
 const plate = (a, b) => [bladeAt(BLADE.top, a / 8, BLADE.lean), bladeAt(BLADE.top, b / 8, BLADE.lean), bladeAt(BLADE.foot, b / 8, BLADE.lean), bladeAt(BLADE.foot, a / 8, BLADE.lean)];
-const SHAPES = { line: shapeOf('line'), arc: shapeOf('arc'), blades: shapeOf('blades'), compass: shapeOf('compass'), angle: ANGLED, bar: { style: 'bar', shaded: false, holo: false, BLOCKS: [] } }, shapeFor = (place) => SHAPES[place.style] || SHAPES.line;
+const SHAPES = { line: shapeOf('line'), arc: shapeOf('arc'), blades: shapeOf('blades'), compass: shapeOf('compass'), angle: ANGLED, bar: { style: 'bar', shaded: false, holo: false, BLOCKS: [] }, sport: { style: 'sport', shaded: false, holo: false, BLOCKS: [] } }, shapeFor = (place) => SHAPES[place.style] || SHAPES.line;
 
 /* ---------------- the picture ---------------- */
 /** A one-channel drawing of filled shapes, four by four samples a pixel: add(points), cut(points). */
@@ -267,7 +269,7 @@ const ICE = '#a9c9d8', SLATE = '#566a78';
 const SHADES = { arc: { line: '#ffffff', rail: '#ffffff', band: ICE, rest: SLATE, marks: ICE },
     blades: { line: '#ffffff', rail: '#ffffff', band: '#3cc0ff', rest: '#1d3a4c', marks: '#a4e2ff' },
     compass: { line: '#fdf3dc', rail: '#ffa585', band: '#ff8f62', rest: '#54301f', marks: '#8fd6cc' },
-    angle: { line: '#ffffff', rail: '#ffffff', band: '#ffae42', rest: '#2b3842', marks: '#ffd9a0', power: '#3a9dff', charge: '#35e0cf' }, bar: Br.HUES };
+    angle: { line: '#ffffff', rail: '#ffffff', band: '#ffae42', rest: '#2b3842', marks: '#ffd9a0', power: '#3a9dff', charge: '#35e0cf' }, bar: Br.HUES, sport: Br.SPORT_HUES };
 const END = 'gl_FragColor = vec4(c, a * u_alive);';
 function shaders(k, style) {
     const REV = (SHAPES[style] || SHAPES.line).REV, bow = !!SHAPES[style] && style !== 'line', B = BLADE, T = TRAY, len = B.x[1] - B.x[0], holo = bow && style !== 'arc', Y = TONES[holo ? 'glass' : bow ? 'arc' : 'line'], YELLOW = Y.yellow, PALE = Y.pale, RED = Y.red, A = ANGLE, angled = style === 'angle', rich = angled || style === 'blades', BAY = rich ? SHAPES[style].BAY : null, n2 = (v) => `vec2(${f(v[0])}, ${f(v[1])})`;
@@ -381,19 +383,19 @@ void main() {
 /** Where the first and the second place at the right begin. */
 const sideX = (SIDE, i) => (SIDE.xs ? SIDE.xs[i] : SIDE.x);
 const themes = {};
-/** iD8 Road: nothing of it is drawn beforehand. */
+/** iD8 Road and iD8 Sport: of the first nothing is drawn beforehand, of the second its figures. */
 function makeBar(place) {
-    const TEXTS = [], B = Br.SIDE, E = Br.GEAR, at = (x, y, w, h) => Br.rect(place, x, y, w, h);
+    const sport = place.style === 'sport', top = sport ? Br.SPORT.top : Br.BAR.line[0], TEXTS = [], B = sport ? Br.SPORT.side : Br.SIDE, E = sport ? Br.SPORT.gear : Br.GEAR, at = (x, y, w, h) => Br.rect(place, x, y, w, h);
     const text = (name, face, cap, base, x, w, align, max) => { const b = F.textBox(F[face], cap, base), r = at(align === 'right' ? x - w : x, Math.round(b.top), w, Math.ceil(b.size)); TEXTS.push({ name, face, align, max, spacing: 0, psize: b.size, cap, room: w, rect: r }); };
     text('gear', 'wide', E.cap, E.base, E.letter, 130, 'left', 3); text('gearNo', 'wide', E.cap, E.base, E.number, 110, 'right', 2);
     ['a', 'b'].forEach((s, i) => ['', 'arrow'].forEach((how) => { const o = how ? B.arrow + 12 : 0; text(s + 'Big' + how, 'narrow', B.big[1], B.big[0], B.x[i] + o, B.w - o, 'left', 16); text(s + 'Low' + how, 'narrow', B.low[1], B.low[0], B.x[i] + o, B.w - o, 'left', 40); }));
-    const EFFECTS = [{ name: 'rev', shader: 'rev', rect: at(Br.BAR.x, Br.BAR.line[0], Br.BAR.w, Br.BAR.y[1] - Br.BAR.line[0]), z: 10 }].concat(['aWay', 'bWay'].map((name, i) => ({ name, shader: 'arrow', rect: at(B.x[i], B.low[0] - B.arrow + 2, B.arrow, B.arrow), z: 12 })), place.map ? { name: 'veil', shader: 'veil', rect: at(Br.WINDOW.x, Br.WINDOW.y, Br.WINDOW.w, Br.WINDOW.h), z: 8 } : []);
-    return { EFFECTS, TEXTS, FACES: { wide: F.wide, narrow: F.narrow }, PICTURES: {}, art: {}, sheetSize: () => ({ w: 0, h: 0 }), paintKey: () => 'bar', paintSteps: () => [], painted: () => ({}), mapSlot: place.map ? Br.mapSlot(place) : null,
-        shaders: () => Object.assign({ rev: Br.SHADERS.rev(), arrow: shaders(1, 'line').arrow }, place.map ? { veil: Br.SHADERS.veil() } : {}) };
+    const EFFECTS = [Object.assign({ name: 'rev', shader: 'rev', rect: at(Br.BAR.x, top, Br.BAR.w, Br.BAR.y[1] - top), z: 10 }, sport ? { pictures: { u_pic: 'pic' } } : {})].concat(['aWay', 'bWay'].map((name, i) => ({ name, shader: 'arrow', rect: at(B.x[i], B.low[0] - B.arrow + 2, B.arrow, B.arrow), z: 12 })), place.map ? { name: 'veil', shader: 'veil', rect: at(Br.WINDOW.x, Br.WINDOW.y, Br.WINDOW.w, Br.WINDOW.h), z: 8 } : []);
+    return { EFFECTS, TEXTS, FACES: { wide: F.wide, narrow: F.narrow }, PICTURES: sport ? { pic: { w: Br.BAR.w, h: Br.SPORT.words.h, exact: true } } : {}, art: {}, sheetSize: () => ({ w: 0, h: 0 }), paintKey: () => place.style, paintSteps: () => (sport ? [Br.figures] : []), painted: () => (sport ? { pic: Br.figures() } : {}), mapSlot: place.map ? Br.mapSlot(place) : null,
+        shaders: () => Object.assign({ rev: sport ? Br.SHADERS.sport() : Br.SHADERS.rev(), arrow: shaders(1, 'line').arrow }, place.map ? { veil: Br.SHADERS.veil() } : {}) };
 }
 function make(place) {
     const key = placeKey(place); if (themes[key]) return themes[key];
-    if (place.style === 'bar') { themes[key] = Object.assign({ id: 'hud ' + key, target: SCENE.target, place }, makeBar(place)); const all = Object.keys(themes); if (all.length > 3) delete themes[all[0]]; return themes[key]; }
+    if (stripped(place.style)) { themes[key] = Object.assign({ id: 'hud ' + key, target: SCENE.target, place }, makeBar(place)); const all = Object.keys(themes); if (all.length > 3) delete themes[all[0]]; return themes[key]; }
     const S = shapeFor(place), REV = S.REV, GEAR = S.GEAR, SIDE = S.SIDE, k = place.k, X = (x) => Math.round(place.x + x * k), Y = (y) => Math.round(place.y + y * k), TEXTS = [];
     const text = (name, face, cap, base, x, w, align, max) => { const b = F.textBox(F[face], cap * k, place.y + base * k), ww = Math.round(w * k), x0 = align === 'right' ? X(x) - ww : align === 'center' ? X(x) - Math.round(ww / 2) : X(x); TEXTS.push({ name, face, align, max, spacing: 0, psize: b.size, cap: cap * k, room: ww, rect: { x: x0, y: Math.round(b.top), w: ww, h: Math.ceil(b.size) } }); };
     text('gear', S.holo ? 'narrow' : 'wide', GEAR.cap, GEAR.y, GEAR.x, 96, 'center', 3); text('gearNo', 'wide', GEAR.small, GEAR.y, GEAR.x - (S.VALUE ? 33 : S.shaded ? 36 : 23), 60, 'right', 2);
@@ -459,7 +461,7 @@ function build(input) {
     }
     if (shape.style === 'blades' && cfg.revs) put('revNo', rpm === null ? DASH : engineOff(rpm) ? 'Off' : (Math.round(rpm / 100) / 10).toFixed(1), line);
     if (shape.BAY) U.rev.u_bay = [bayOf(cfg.gear !== 'off' && !!s.gear, rpm, U.rev.u_zone, input.flash)];
-    const bar = shape.style === 'bar', map = bar && !!input.mapLive; if (bar) { U.rev.u_line = shades ? vec(shades.rail) : line.map((v) => r4(v * 0.7)); U.rev.u_band = shades ? vec(shades.band) : line; if (theme.place.map) U.veil = { u_map: [map ? 1 : 0] }; }
+    const bar = stripped(shape.style), map = bar && !!input.mapLive; if (bar) { U.rev.u_line = shades ? vec(shades.rail) : line.map((v) => r4(v * 0.7)); U.rev.u_band = shades ? vec(shades.band) : line; if (theme.place.map) U.veil = { u_map: [map ? 1 : 0] }; }
     if (!bar && !cfg.revs && cfg.lights === 'off' && !(shape.BAY && U.rev.u_bay[0])) hide.push('rev');
     // the gear as on the cluster: the number small, before the letter (the three styles for glass: after it, as large); in manual the number alone
     const gear = s.gear || DASH, manual = /^M\d+$/.test(gear), split = /^[A-Z]\d+$/.test(gear) && !manual;
@@ -477,6 +479,6 @@ function withRevs(base, rpm, red, flash, heading, power) {
 }
 /** Whether it is to be seen in this driving mode. */
 const SPORTY = ['sport', 'sportind', 'sportplus'];
-const wanted = (cfg, mode, cluster) => cfg.on && (cfg.revs || cfg.lights !== 'off' || cfg.gear !== 'off' || cfg.warn || cfg.a !== 'none' || cfg.b !== 'none' || cfg.style === 'compass' || cfg.style === 'bar') && (cfg.when === 'always' || (cfg.when === 'sport' ? SPORTY.indexOf(mode) >= 0 : cluster));
+const wanted = (cfg, mode, cluster) => cfg.on && (cfg.revs || cfg.lights !== 'off' || cfg.gear !== 'off' || cfg.warn || cfg.a !== 'none' || cfg.b !== 'none' || cfg.style === 'compass' || stripped(cfg.style)) && (cfg.when === 'always' || (cfg.when === 'sport' ? SPORTY.indexOf(mode) >= 0 : cluster));
 
 module.exports = { Br, SHADES, STYLES, SHAPES, shapeFor, sideX, engineOff, angleAt, angleBand, ANGLE, plate, mirror, headingOf, TAPE, BOW, SCENE, COLORS, WHENS, LIGHTS, GEARS, SIDES, SIZES, STEPX, STEPY, KEYS, SETTINGS, configOf, placeOf, placeKey, make, picture, build, withRevs, wanted, litOf, side, warning, W, H, inset, soft, MAX };

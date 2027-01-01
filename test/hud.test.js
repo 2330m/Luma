@@ -228,4 +228,18 @@ module.exports = {
         r.run(300); assert(last() && last().src, 'the cluster does not show it: here'); r.panel().hosted = {}; r.panel().mapSeen = true; r.run(100); assert.strictEqual(last(), null, 'it does'); r.panel().mapSeen = false; r.run(100); assert(last(), 'kept hidden there: here again');
         r.e.map.playing = false; r.run(100); assert.strictEqual(last(), null); r.e.map.playing = true; r.run(100); assert(last()); r.st.set('enabled', false); r.run(300); assert.strictEqual(r.hud(), undefined);
     },
+    'iD8 Sport: blocks, revs and figures over iD8 Road\'s strip; inside the glass, clear of BMW\'s sign and speed, on the display wherever it is moved'() {
+        const B = Hud.Br, S = B.SPORT, t = Hud.make(Hud.placeOf(getter({ hudStyle: 'sport' }))); assert.strictEqual(t.id.indexOf('hud sport'), 0); assert.deepStrictEqual(t.EFFECTS.map((e) => e.name), ['rev', 'aWay', 'bWay']); assert(t.EFFECTS.length + t.TEXTS.length <= 16);
+        assert(S.blocks.x + 7 * S.blocks.step + S.blocks.w + (S.blocks.y[1] - S.blocks.y[0]) * S.lean <= 679 && S.revs.x[1] + (S.revs.y[1] - S.revs.y[0]) * S.lean <= 679); assert(S.words.base < S.line[0] && S.line[1] < 322, 'over BMW\'s sign');
+        const at = (n) => t.TEXTS.filter((x) => x.name === n)[0].rect; assert(at('gearNo').x > 352); ['aBig', 'bBig', 'aLow', 'bLow', 'aBigarrow', 'bLowarrow'].forEach((n) => assert(at(n).y >= 95 && at(n).y + at(n).h <= S.blocks.y[0] + 3, n + ' ' + JSON.stringify(at(n))));
+        Hud.STEPX.forEach((x) => Hud.STEPY.forEach((y) => { const q = Hud.make(Hud.placeOf(getter({ hudStyle: 'sport', hudSide: x, hudRise: y }))); q.EFFECTS.concat(q.TEXTS).forEach((e) => { const r = e.rect; assert(r.x >= 0 && r.y >= 0 && r.x + r.w <= 800 && r.y + r.h <= 480, [e.name, x, y].join()); }); }));
+        const P = t.painted().pic; assert.strictEqual(P.length, t.PICTURES.pic.w * t.PICTURES.pic.h * 4); let n = 0; for (let k = 0; k < P.length; k += 4) if (P[k] > 200) n++; assert(n > 200, 'the figures'); const c = t.shaders(); Object.keys(c).forEach((k) => assert(!/\b(for|while)\b/.test(c[k]) && c[k].length < 9000, k + c[k].length));
+        assert.strictEqual(Hud.make(Hud.placeOf(getter({ hudStyle: 'sport', hudMap: true }))).mapSlot, null, 'no room there is for a map');
+    },
+    'iD8 Sport: its values are the other styles\'; the gear as drawn: number and letter, in manual the number alone'() {
+        const at = (o, x) => build(Object.assign({ hudStyle: 'sport' }, o), x), v = at({}, { rpm: 5600 }), l = build({}, { rpm: 5600 }).uniforms.rev; ['u_revs', 'u_lit', 'u_zone', 'u_look'].forEach((k) => assert.deepStrictEqual(v.uniforms.rev[k], l[k], k));
+        const say = (gear) => { const T = at({}, { signals: Object.assign({}, SIG, { gear }) }).texts; return [T.gearNo.text, T.gear.text]; }; assert.deepStrictEqual([say('D3'), say('S3'), say('M3'), say('P')], [['3', 'D'], ['3', 'S'], ['', '3'], ['', 'P']]);
+        const src = Hud.Br.SHADERS.sport(), used = (src.match(/uniform \w+ (u_\w+)/g) || []).map((q) => q.split(' ')[2]).filter((n) => n in v.uniforms.rev); assert.deepStrictEqual(used.sort(), Object.keys(v.uniforms.rev).sort());
+        assert(at({ hudRevs: false, hudLights: 'off', hudGear: 'off' }).hide.indexOf('rev') < 0, 'the strip stays'); assert.strictEqual(at({ hudRevs: false }).uniforms.rev.u_look[0], 0); assert.strictEqual(at({}, { rpm: null }).uniforms.rev.u_revs[0], -1);
+    },
 };

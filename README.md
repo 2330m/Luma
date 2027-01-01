@@ -228,7 +228,11 @@ In a plug-in hybrid the right scale is **ePower** while the engine stands, with 
 Off as delivered; *HUD* on the center screen. An rpm line, blocks that fill towards your redline and the gear, over BMW's own speed and speed limit, which stay. Every part can be switched off by itself, and two
 places at the right take the next turn, the battery, the electric power, oil, coolant, boost, fuel, range or the lowest tire. It goes with every design and with BMW's cluster.
 
-*HUD > Style* has six: Line (above), Arc, Blades, Compass, Angle and iD8 Road.
+*HUD > Style* has seven: Line (above), Arc, Blades, Compass, Angle, iD8 Road and iD8 Sport.
+
+![The iD8 Sport style](screenshots/240-hud-sport.png)
+
+iD8 Sport has shift blocks and the revs on a red bar, over the same strip round BMW's own sign and speed as iD8 Road.
 
 ![The iD8 Road style](screenshots/230-hud-bar.png)
 

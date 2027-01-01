@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.27.0, test bench (2027-01-01)
+
+- **Head-up display: a seventh style, iD8 Sport** (HUD > Style), after its owner's own drawing. Eight slanted blocks light up in yellow over the last 2,000 rpm before the redline; at it all are red and flash. Under them the revs on a red bar with a white edge, 0 to 8, the nearest figure white, the scale red from the redline that is set. At the foot iD8 Road's strip round BMW's own speed limit sign and speed, with the gear large: number and letter, in manual the number alone.
+- The two places of your choice stand over the blocks, in small letters. The phone's map has no room in it: that is iD8 Road's.
+- The other six styles are as they were. **Not yet seen in a car** (docs/VERIFICATION.md).
+
 ## Luma 2.26.0, test bench (2027-01-01)
 
 - **Head-up display: a sixth style, iD8 Road** (HUD > Style), after its owner's own drawing: a blue line over a strip with slanted cuts. BMW's own speed limit sign and speed stand in its first part and stay BMW's, so sign and unit are the car's; the gear stands large in the second. Near the redline the line turns yellow, at it red, and it flashes; without *Rpm line* it stays blue. The two places of your choice stand over the line. Its size is given by BMW's figures; its place can be moved.
