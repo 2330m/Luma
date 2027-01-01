@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_gauges.js - Boomerang's gauges, apart from how they look: a value, its place on its scale and its level. Pure, Node 8.
+ * mt_gauges.js - iD7 Track's gauges, apart from how they look: a value, its place on its scale and its level. Pure, Node 8.
  *
  *   gauge(id, s)         { label, text, unit, at (0..1, null: not known), from, scale, level }: from where the bar grows; level 1 amber, 2 red
  *   zoneOf(id)           where its scale is red or blue

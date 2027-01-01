@@ -315,7 +315,7 @@ module.exports = {
         r.go(1800); for (let i = 0; i < 50; i++) r.go(100); assert.strictEqual(eng.decision.show, false, 'and still no word from the car');
         const q = rig(); q.show(); q.run(1000, 60, 'D'); for (let i = 0; i < 52; i++) q.go(100); assert.strictEqual(q.eng.decision.show, false);
     },
-    'Boomerang keeps the cluster for BMW\'s messages and makes room for them; a red one, or the setting off, gives all of it'() {
+    'iD7 Track keeps the cluster for BMW\'s messages and makes room for them; a red one, or the setting off, gives all of it'() {
         const K2 = 'de.bmw.infotainment.KombiInterface_2', on = (r) => [r.eng.decision.show, r.eng._noteNow(r.now())], start = (o) => { const r = rig(Object.assign({ modeSport: 'boomerang' }, o)); r.show(); r.run(1000, 52); return r; };
         const r = start(); assert.deepStrictEqual(on(r), [true, false]); r.feed(K2, 'newCCMessage', { ccmId: 31 }); r.feed(CCM, 'basicList', [{ ccmId: 31, activeState: 'AKTIV' }]); r.go(10); assert.deepStrictEqual(on(r), [true, true]);
         r.run(2000, 52); r.feed(CCM, 'basicList', [{ ccmId: 31, activeState: 'INAKTIV' }]); r.run(1000, 52); assert.deepStrictEqual(on(r), [true, true], 'a few seconds at least'); r.run(1500, 52); assert.deepStrictEqual(on(r), [true, false]);

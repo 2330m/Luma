@@ -13,9 +13,9 @@ it should, and never shows numbers it does not have.
   shows is always visible.
 - **BMW's parking-brake light** (the red (P) at the top right) is always left uncovered, in a window of its own. AUTO H
   beside it has a window too (*Ring → BMW's AUTO H* can close that one, never the (P)'s). Under
-  Boomerang the phone's map in the right wing covers AUTO H while it is there; the (P) stays open.
-- **BMW's recognized speed-limit sign and LIM ASSIST do not show under the Ring, Apex, Vista or Boomerang** (it covers their places and says nothing in
-  their stead). Horizon and iD8 Road View show the limit they read from the car (iD8 Road View: *Speed limit*, can be switched off).
+  iD7 Track the phone's map in the right wing covers AUTO H while it is there; the (P) stays open.
+- **BMW's recognized speed-limit sign and LIM ASSIST do not show under the Ring, Apex, Vista or iD7 Track** (it covers their places and says nothing in
+  their stead). Horizon, iD8 Road View and iD8 Sport show the limit they read from the car (the last two: *Speed limit*, can be switched off).
 - **System → Speed limit signals, Drive signals** only reads a file on the head unit (its list of interfaces). It subscribes to nothing.
 - **Nothing is written to the car.** Every signal is a read-only subscription or getter. There is no coding, and no
   change to firmware or to other apps' configuration.
@@ -41,7 +41,7 @@ the conditions all hold again, it waits 1 s before showing.
 | cluster-render is not available | no service, or one without text layers (cluster-render < 0.9.0; Horizon needs 0.10.0) | no |
 | The cluster refused part of the theme | an effect layer or asset in `error` (a shader the KOMBI did not compile, memory full) | no |
 | BMW display restored | Home → BMW display now, until Resume or the next driving-mode change | it is the switch |
-| A Check Control message | each new message (`newCCMessage`, or an entry of `basicList` that becomes active: `activeState` AKTIV) gives way for 7 s (15 s if chosen), or until it has gone again but at least 4 s; the same message once more within 10 minutes does not (BMW has just shown it); in Boomerang the message has a place at the foot instead (a hole over the strip, for up to 15 s) and the theme stays, unless BMW marks it red or that is switched off; setting *While any is active* gives way as long as any entry is active (until the car reports it INAKTIV) | strict option only |
+| A Check Control message | each new message (`newCCMessage`, or an entry of `basicList` that becomes active: `activeState` AKTIV) gives way for 7 s (15 s if chosen), or until it has gone again but at least 4 s; the same message once more within 10 minutes does not (BMW has just shown it); in iD7 Track the message has a place at the foot instead (a hole over the strip, for up to 15 s) and the theme stays, unless BMW marks it red or that is switched off; setting *While any is active* gives way as long as any entry is active (until the car reports it INAKTIV) | strict option only |
 | Waiting for the Check Control signal | at start, until the Check Control list has come (at most 10 s, or 1.5 s after its interface subscribed) | no |
 | The cluster is showing a warning / BMW is using the cluster panel | the panel is locked, or parked behind BMW's content; Luma then waits 10 s before asking again | no |
 | No current vehicle speed | no valid `statusCarSpeed2` for 1 s (0.5 to 3 s; no saved value can go outside these bounds), or once the car marks it invalid for 0.5 s: a dash stands in its place, never the old number, and 4 s later Luma leaves (Horizon: at once) | the time only |
@@ -54,7 +54,7 @@ Speed and rpm are notified by the car only when they change. When no notificatio
 asks the car (the getter, one request at a time, backing off after failures). A speed that stops completely is
 therefore released, not frozen on screen. System → Status says what BMW's cluster last came back for.
 
-**The Ring, Apex, Vista, Boomerang, iD8 Road View and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). When the speed falls silent on the road, Horizon asks the car, but believes an unchanged answer for 5 s at most after the last number the car sent by itself: a sensor that stopped must not leave an old speed standing. The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
+**The Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). When the speed falls silent on the road, Horizon asks the car, but believes an unchanged answer for 5 s at most after the last number the car sent by itself: a sensor that stopped must not leave an old speed standing. The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
 to its own place when BMW's cluster returns. Slid aside, the ring stays clear of BMW's gear letter, and nothing in it flashes
 more than twice a second.
 

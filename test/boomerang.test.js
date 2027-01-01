@@ -1,5 +1,5 @@
 'use strict';
-/* The Boomerang design: its widgets and gauges, that nothing is made up or shown twice, that it fits the panel, the renderer and BMW's own drawing, and how
+/* The iD7 Track design: its widgets and gauges, that nothing is made up or shown twice, that it fits the panel, the renderer and BMW's own drawing, and how
  * the engine shows it. Node 8 compatible. */
 const assert = require('assert');
 const fs = require('fs');
@@ -44,7 +44,7 @@ module.exports = {
         [['bmrL', S.WIDGETS], ['bmrR', S.WIDGETS], ['bmrL1', S.GAUGES], ['bmrL2', S.GAUGES], ['bmrR1', S.GAUGES], ['bmrR2', S.GAUGES], ['bmrCornerL', S.CORNERS], ['bmrCornerR', S.CORNERS], ['bmrArc', S.ARCS], ['bmrBig', S.BIG], ['bmrTop', S.TOPS], ['bmrFill', Object.keys(S.FILLS)], ['bmrNeedle', Object.keys(S.NEEDLES)]].forEach((x) => assert.deepStrictEqual(ids(x[0]).sort(), x[1].slice().sort(), x[0]));
         assert.deepStrictEqual(app.settings.filter((x) => /^bmr/.test(x.key)).map((x) => x.key).sort(), S.KEYS.slice().sort());
         const d = S.configOf((k) => o[k] && o[k].default); assert.deepStrictEqual(d, S.configOf(() => undefined)); assert.deepStrictEqual(S.configOf(() => 'constructor'), d);
-        assert.deepStrictEqual([M.themeFor('sport', get({ modeSport: 'boomerang' })).theme, M.themeFor('comfort', get({ oneTheme: 'boomerang' })).theme, M.THEME_LABEL.boomerang], ['boomerang', 'boomerang', 'Boomerang']);
+        assert.deepStrictEqual([M.themeFor('sport', get({ modeSport: 'boomerang' })).theme, M.themeFor('comfort', get({ oneTheme: 'boomerang' })).theme, M.THEME_LABEL.boomerang], ['boomerang', 'boomerang', 'iD7 Track']);
         M.SLOTS.forEach((m) => assert.notStrictEqual(M.DEFAULT[m], 'boomerang'));
     },
     'the look of the picture: revs on both brackets, gear over speed, tires left, scales right, fuel and oil in the corners'() {

@@ -1,8 +1,8 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for BMW iDrive 7 with six designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Boomerang, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. iD8 Road View: the speed on a blue gauge at the left and the revs on a red one at the right, bent like the edge of a wing, and between them a widget of your choice or the phone's map. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.22.0",
+  "description": "A digital cluster for BMW iDrive 7 with seven designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. iD7 Track, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. iD8 Road View: the speed on a blue gauge at the left and the revs on a red one at the right, bent like the edge of a wing, and between them a widget of your choice or the phone's map. iD8 Sport: four bars, a widget or the phone's map on a wing of glass, the gear very large over the speed, the revs on a leaning red bar. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "version": "2.23.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -10,7 +10,7 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit sechs Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Boomerang, das schlichte: zwei Klammern, die sich mit der Drehzahl füllen, Gang und Geschwindigkeit dazwischen, je Seite eine Anzeige Ihrer Wahl und in jeder unteren Ecke ein Instrument. iD8 Road View: das Tempo links auf einer blauen, die Drehzahl rechts auf einer roten Anzeige, geformt wie die Kante eines Flügels, dazwischen eine Anzeige Ihrer Wahl oder die Karte des Telefons. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit sieben Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. iD7 Track, das schlichte: zwei Klammern, die sich mit der Drehzahl füllen, Gang und Geschwindigkeit dazwischen, je Seite eine Anzeige Ihrer Wahl und in jeder unteren Ecke ein Instrument. iD8 Road View: das Tempo links auf einer blauen, die Drehzahl rechts auf einer roten Anzeige, geformt wie die Kante eines Flügels, dazwischen eine Anzeige Ihrer Wahl oder die Karte des Telefons. iD8 Sport: vier Balken, eine Anzeige Ihrer Wahl oder die Karte des Telefons auf einem Flügel aus Glas, der Gang sehr groß über dem Tempo, die Drehzahl auf einem schrägen roten Balken. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
     }
   },
   "signals": {
@@ -242,11 +242,15 @@
         ],
         [
           "boomerang",
-          "Boomerang"
+          "iD7 Track"
         ],
         [
           "mwing",
           "iD8 Road View"
+        ],
+        [
+          "slant",
+          "iD8 Sport"
         ],
         [
           "meridian",
@@ -284,11 +288,15 @@
         ],
         [
           "boomerang",
-          "Boomerang"
+          "iD7 Track"
         ],
         [
           "mwing",
           "iD8 Road View"
+        ],
+        [
+          "slant",
+          "iD8 Sport"
         ],
         [
           "meridian",
@@ -320,11 +328,15 @@
         ],
         [
           "boomerang",
-          "Boomerang"
+          "iD7 Track"
         ],
         [
           "mwing",
           "iD8 Road View"
+        ],
+        [
+          "slant",
+          "iD8 Sport"
         ],
         [
           "meridian",
@@ -356,11 +368,15 @@
         ],
         [
           "boomerang",
-          "Boomerang"
+          "iD7 Track"
         ],
         [
           "mwing",
           "iD8 Road View"
+        ],
+        [
+          "slant",
+          "iD8 Sport"
         ],
         [
           "meridian",
@@ -392,11 +408,15 @@
         ],
         [
           "boomerang",
-          "Boomerang"
+          "iD7 Track"
         ],
         [
           "mwing",
           "iD8 Road View"
+        ],
+        [
+          "slant",
+          "iD8 Sport"
         ],
         [
           "meridian",
@@ -428,11 +448,15 @@
         ],
         [
           "boomerang",
-          "Boomerang"
+          "iD7 Track"
         ],
         [
           "mwing",
           "iD8 Road View"
+        ],
+        [
+          "slant",
+          "iD8 Sport"
         ],
         [
           "meridian",
@@ -464,11 +488,15 @@
         ],
         [
           "boomerang",
-          "Boomerang"
+          "iD7 Track"
         ],
         [
           "mwing",
           "iD8 Road View"
+        ],
+        [
+          "slant",
+          "iD8 Sport"
         ],
         [
           "meridian",
@@ -500,11 +528,15 @@
         ],
         [
           "boomerang",
-          "Boomerang"
+          "iD7 Track"
         ],
         [
           "mwing",
           "iD8 Road View"
+        ],
+        [
+          "slant",
+          "iD8 Sport"
         ],
         [
           "meridian",
@@ -536,11 +568,15 @@
         ],
         [
           "boomerang",
-          "Boomerang"
+          "iD7 Track"
         ],
         [
           "mwing",
           "iD8 Road View"
+        ],
+        [
+          "slant",
+          "iD8 Sport"
         ],
         [
           "meridian",
@@ -1913,61 +1949,61 @@
     },
     {
       "key": "bmrOnScales",
-      "label": "Boomerang: use Scales",
+      "label": "iD7 Track: use Scales",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrOnTires",
-      "label": "Boomerang: use Tires",
+      "label": "iD7 Track: use Tires",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrOnG",
-      "label": "Boomerang: use G meter",
+      "label": "iD7 Track: use G meter",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrOnTrip",
-      "label": "Boomerang: use This trip",
+      "label": "iD7 Track: use This trip",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrOnSetup",
-      "label": "Boomerang: use Drive setup",
+      "label": "iD7 Track: use Drive setup",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrOnCell",
-      "label": "Boomerang: use Battery bar",
+      "label": "iD7 Track: use Battery bar",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrOnValues",
-      "label": "Boomerang: use Four more values",
+      "label": "iD7 Track: use Four more values",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrOnMedia",
-      "label": "Boomerang: use Song",
+      "label": "iD7 Track: use Song",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrOnMap",
-      "label": "Boomerang: use Phone map",
+      "label": "iD7 Track: use Phone map",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrL",
-      "label": "Boomerang: left widget",
+      "label": "iD7 Track: left widget",
       "type": "choice",
       "default": "tires",
       "options": [
@@ -2015,7 +2051,7 @@
     },
     {
       "key": "bmrL1",
-      "label": "Boomerang: left, upper scale",
+      "label": "iD7 Track: left, upper scale",
       "type": "choice",
       "default": "battery",
       "options": [
@@ -2051,7 +2087,7 @@
     },
     {
       "key": "bmrL2",
-      "label": "Boomerang: left, lower scale",
+      "label": "iD7 Track: left, lower scale",
       "type": "choice",
       "default": "power",
       "options": [
@@ -2087,7 +2123,7 @@
     },
     {
       "key": "bmrR",
-      "label": "Boomerang: right widget",
+      "label": "iD7 Track: right widget",
       "type": "choice",
       "default": "scales",
       "options": [
@@ -2135,7 +2171,7 @@
     },
     {
       "key": "bmrR1",
-      "label": "Boomerang: right, upper scale",
+      "label": "iD7 Track: right, upper scale",
       "type": "choice",
       "default": "coolant",
       "options": [
@@ -2171,7 +2207,7 @@
     },
     {
       "key": "bmrR2",
-      "label": "Boomerang: right, lower scale",
+      "label": "iD7 Track: right, lower scale",
       "type": "choice",
       "default": "boost",
       "options": [
@@ -2207,7 +2243,7 @@
     },
     {
       "key": "bmrCornerL",
-      "label": "Boomerang: left corner",
+      "label": "iD7 Track: left corner",
       "type": "choice",
       "default": "fuel",
       "options": [
@@ -2235,7 +2271,7 @@
     },
     {
       "key": "bmrCornerR",
-      "label": "Boomerang: right corner",
+      "label": "iD7 Track: right corner",
       "type": "choice",
       "default": "oil",
       "options": [
@@ -2263,7 +2299,7 @@
     },
     {
       "key": "bmrArc",
-      "label": "Boomerang: left bracket",
+      "label": "iD7 Track: left bracket",
       "type": "choice",
       "default": "revs",
       "options": [
@@ -2283,7 +2319,7 @@
     },
     {
       "key": "bmrBig",
-      "label": "Boomerang: large in the middle",
+      "label": "iD7 Track: large in the middle",
       "type": "choice",
       "default": "gear",
       "options": [
@@ -2299,7 +2335,7 @@
     },
     {
       "key": "bmrCount",
-      "label": "Boomerang: bars at the right",
+      "label": "iD7 Track: bars at the right",
       "type": "choice",
       "default": "three",
       "options": [
@@ -2315,13 +2351,13 @@
     },
     {
       "key": "bmrMessages",
-      "label": "Boomerang: BMW's messages at the foot",
+      "label": "iD7 Track: BMW's messages at the foot",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrWait",
-      "label": "Boomerang: until the phone's map is there",
+      "label": "iD7 Track: until the phone's map is there",
       "type": "choice",
       "default": "card",
       "options": [
@@ -2337,7 +2373,7 @@
     },
     {
       "key": "bmrGear",
-      "label": "Boomerang: gear number",
+      "label": "iD7 Track: gear number",
       "type": "choice",
       "default": "small",
       "options": [
@@ -2357,7 +2393,7 @@
     },
     {
       "key": "bmrGRange",
-      "label": "Boomerang: G meter up to",
+      "label": "iD7 Track: G meter up to",
       "type": "choice",
       "default": "0.6",
       "options": [
@@ -2373,7 +2409,7 @@
     },
     {
       "key": "bmrFill",
-      "label": "Boomerang: fill color",
+      "label": "iD7 Track: fill color",
       "type": "choice",
       "default": "white",
       "options": [
@@ -2405,7 +2441,7 @@
     },
     {
       "key": "bmrNeedle",
-      "label": "Boomerang: needle color",
+      "label": "iD7 Track: needle color",
       "type": "choice",
       "default": "red",
       "options": [
@@ -2429,7 +2465,7 @@
     },
     {
       "key": "bmrWing",
-      "label": "Boomerang: wing color",
+      "label": "iD7 Track: wing color",
       "type": "choice",
       "default": "grey",
       "options": [
@@ -2469,7 +2505,7 @@
     },
     {
       "key": "bmrFloor",
-      "label": "Boomerang: shadow under it",
+      "label": "iD7 Track: shadow under it",
       "type": "choice",
       "default": "match",
       "options": [
@@ -2489,25 +2525,25 @@
     },
     {
       "key": "bmrShade",
-      "label": "Boomerang: shadows on the glass",
+      "label": "iD7 Track: shadows on the glass",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrShift",
-      "label": "Boomerang: shift lights over the gear",
+      "label": "iD7 Track: shift lights over the gear",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrPure",
-      "label": "Boomerang: pure black, no glass wings",
+      "label": "iD7 Track: pure black, no glass wings",
       "type": "bool",
       "default": false
     },
     {
       "key": "bmrStrip",
-      "label": "Boomerang: BMW's bottom strip",
+      "label": "iD7 Track: BMW's bottom strip",
       "type": "choice",
       "default": "all",
       "options": [
@@ -2527,43 +2563,43 @@
     },
     {
       "key": "bmrTails",
-      "label": "Boomerang: tails",
+      "label": "iD7 Track: tails",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrBars",
-      "label": "Boomerang: three bars by the gear",
+      "label": "iD7 Track: three bars by the gear",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrFoot",
-      "label": "Boomerang: red at the foot",
+      "label": "iD7 Track: red at the foot",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrNumbers",
-      "label": "Boomerang: figures beside the scales",
+      "label": "iD7 Track: figures beside the scales",
       "type": "bool",
       "default": false
     },
     {
       "key": "bmrLimit",
-      "label": "Boomerang: speed limit",
+      "label": "iD7 Track: speed limit",
       "type": "bool",
       "default": true
     },
     {
       "key": "bmrTop",
-      "label": "Boomerang: over the gear",
+      "label": "iD7 Track: over the gear",
       "type": "choice",
       "default": "emblem",
       "options": [
         [
           "emblem",
-          "Boomerang emblem"
+          "iD7 Track emblem"
         ],
         [
           "luma",
@@ -2593,13 +2629,13 @@
     },
     {
       "key": "bmrRail",
-      "label": "Boomerang: range and clock at the foot",
+      "label": "iD7 Track: range and clock at the foot",
       "type": "bool",
       "default": false
     },
     {
       "key": "bmrFlipG",
-      "label": "Boomerang: G meter mirrored",
+      "label": "iD7 Track: G meter mirrored",
       "type": "bool",
       "default": false
     },
@@ -2692,6 +2728,26 @@
       "default": true
     },
     {
+      "key": "mwingTurn",
+      "label": "iD8 Road View: turn card",
+      "type": "choice",
+      "default": "near",
+      "options": [
+        [
+          "near",
+          "Near a turn, not over the map"
+        ],
+        [
+          "map",
+          "Over the map too"
+        ],
+        [
+          "off",
+          "Never"
+        ]
+      ]
+    },
+    {
       "key": "mwingLimit",
       "label": "iD8 Road View: speed limit",
       "type": "bool",
@@ -2700,6 +2756,100 @@
     {
       "key": "mwingRow",
       "label": "iD8 Road View: clock, range and outside temperature",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "slantLeft",
+      "label": "iD8 Sport: left widget",
+      "type": "choice",
+      "default": "bars",
+      "options": [
+        [
+          "map",
+          "Phone map"
+        ],
+        [
+          "bars",
+          "Four bars"
+        ],
+        [
+          "g",
+          "G meter"
+        ],
+        [
+          "tires",
+          "Tires"
+        ],
+        [
+          "setup",
+          "Setup"
+        ],
+        [
+          "media",
+          "Media"
+        ]
+      ]
+    },
+    {
+      "key": "slantOnMap",
+      "label": "iD8 Sport: use Phone map",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "slantOnG",
+      "label": "iD8 Sport: use G meter",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "slantOnTires",
+      "label": "iD8 Sport: use Tires",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "slantOnSetup",
+      "label": "iD8 Sport: use Setup",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "slantOnMedia",
+      "label": "iD8 Sport: use Media",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "slantTurn",
+      "label": "iD8 Sport: turn card",
+      "type": "choice",
+      "default": "near",
+      "options": [
+        [
+          "near",
+          "Near a turn, not over the map"
+        ],
+        [
+          "map",
+          "Over the map too"
+        ],
+        [
+          "off",
+          "Never"
+        ]
+      ]
+    },
+    {
+      "key": "slantLimit",
+      "label": "iD8 Sport: speed limit",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "slantRow",
+      "label": "iD8 Sport: clock, range and outside temperature",
       "type": "bool",
       "default": true
     },

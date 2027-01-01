@@ -33,7 +33,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.22.0');
+        assert.strictEqual(app.version, '2.23.0');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);
@@ -96,7 +96,7 @@ module.exports = {
         assert.strictEqual(d.modeSportPlus, 'mtrack');
         const M = require(path.join(APP, 'mt_modes'));
         M.SLOTS.forEach((m) => assert.strictEqual(M.DEFAULT[m], d[M.KEY[m]], m));
-        app.settings.filter((s) => /^mode|^fixed/.test(s.key)).forEach((s) => assert.deepStrictEqual(s.options.map((o) => o[1]), ['Ring', 'Apex', 'Vista', 'Boomerang', 'iD8 Road View', 'Horizon (map)', 'BMW cluster'], s.key));
+        app.settings.filter((s) => /^mode|^fixed/.test(s.key)).forEach((s) => assert.deepStrictEqual(s.options.map((o) => o[1]), ['Ring', 'Apex', 'Vista', 'iD7 Track', 'iD8 Road View', 'iD8 Sport', 'Horizon (map)', 'BMW cluster'], s.key));
         assert.strictEqual(d.enabled, true);
         assert.strictEqual(d.bcMode, 'mtrack');
     },

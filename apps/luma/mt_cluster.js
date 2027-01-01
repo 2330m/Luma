@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_cluster.js - the Ring, Apex, Vista, Boomerang and iD8 Road View designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
+ * mt_cluster.js - the Ring, Apex, Vista, iD7 Track and iD8 Road View designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
  *
  *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default), mt_apex.js, mt_vista.js, mt_boomerang.js or mt_mwing.js
  *   out.start()                 connect; assets, fonts and every layer are made hidden at once (the client

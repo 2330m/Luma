@@ -207,14 +207,15 @@ class Model {
   next(m, now, wall, far) {
     const t = turnOf(m, this.us('distance')); if (!t) { this.turn = null; return null; }
     const id = [t.icon, t.road, t.exit].join('|'), was = this.turn, km = this.o.feed.trip.km;
-    if (!was || was.id !== id || was.m !== t.m) this.turn = { id, m: t.m, km, near: !!was && was.id === id && was.near && !(t.m > was.m + 150) };      // farther away again: another one that looks the same
+    const same = !!was && was.id === id && !(t.m > was.m + 150); if (!was || was.id !== id || was.m !== t.m) this.turn = { id, m: t.m, km, near: same && was.near, soon: same && was.soon };      // farther away again: another one that looks the same
     const gone = Math.max(0, km - this.turn.km) * 1000, d = t.m === null ? null : Math.max(0, t.m - gone);
     const g = this.o.feed.car.goal; if (g !== this.goalOf) { this.goalOf = g; this.goalAt = g.s === null ? null : wall - (now - g.at) + g.s * 1000; }
     const T = this.turn; if (t.lanes || t.then) T.near = T.near || d === null || d < (t.long ? 1300 : 260);      // lanes matter only when they are there to be seen
+    T.soon = T.soon || (d !== null && d < (t.long ? 1700 : 500));      // a mile before an exit, a third of one before a street: time for a card over something else (mt_turn.js)
     const left = [], way = t.dtd !== null && t.m !== null ? t.dtd + d : g.m;
     if (this.goalAt !== null) { const min = Math.max(1, Math.round((this.goalAt - wall) / 60000)); left.push(min < 60 ? min + ' min' : Math.floor(min / 60) + ' h ' + two(min % 60)); }
     if (way !== null && way > 0) left.push(far(way / 1000) + (this.us('distance') ? ' mi' : ' km'));
-    return { icon: t.icon, dist: t.dist, unit: t.unit, exit: t.exit, road: t.road, near: d === null ? 0 : k01(1 - d / (t.long ? 800 : 320)), at: this.goalAt === null ? '' : this.clock(this.goalAt).time, left: left.join(' · '), lanes: T.near ? t.lanes : null, then: T.near ? t.then : '' };
+    return { icon: t.icon, dist: t.dist, unit: t.unit, exit: t.exit, road: t.road, near: d === null ? 0 : k01(1 - d / (t.long ? 800 : 320)), at: this.goalAt === null ? '' : this.clock(this.goalAt).time, left: left.join(' · '), lanes: T.near ? t.lanes : null, then: T.near ? t.then : '', soon: T.soon };
   }
 }
 

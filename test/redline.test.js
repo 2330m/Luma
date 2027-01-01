@@ -13,6 +13,7 @@ const VIEW = {
     apex: (red, rpm) => require(A + 'mt_apex').build({ signals: Ax.signalsOf(T, { rpm, tankLitres: 46 }), page: 'speed', rows: Ax.DEFAULT_ROWS, demo: false, night: false, get: get(red) }),
     vista: (red, rpm) => require(A + 'mt_vista').build({ signals: sig(rpm), page: 'trip', cfg: Vs.configOf(get(red)), demo: false, night: false, get: get(red) }),
     mwing: (red, rpm) => require(A + 'mt_mwing').build({ signals: sig(rpm), page: 'clean', clock: null, demo: false, night: false, get: get(red) }),
+    slant: (red, rpm) => require(A + 'mt_slant').build({ signals: sig(rpm), page: 'clean', clock: null, demo: false, night: false, get: get(red) }),
     boomerang: (red, rpm) => require(A + 'mt_boomerang').build({ signals: sig(rpm), clock: null, demo: false, night: false, get: get(red) }),
 };
 

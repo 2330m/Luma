@@ -102,9 +102,17 @@ void main() {
 const line = () => HEAD + `
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw; float right = step(960.0, p.x), m = mix(p.x, 1920.0 - p.x, right);
-    float d = p.y < 360.0 ? max(abs(p.y - ${f(B.top)}) - 2.0, max(${f(B.head)} - m, m - ${f(G.WINGS.top)}))
-        : max(abs(p.y - ${f(B.bot - 1)}) - 2.6, max(${f(B.foot + B.thin[1] - 4)} - m, m - mix(${f(G.LIGHT.blue[2][0])}, ${f(1920 - G.LIGHT.red[1][0])}, right)));
+    float d = max(abs(p.y - ${f(B.top)}) - 2.0, max(${f(B.head)} - m, m - ${f(G.WINGS.top)}));
     vec4 acc = vec4(mix(${rgb('#52bdf4')}, ${rgb('#fb2c34')}, right), 1.0) * cov(d);
+    ${OUT}
+}
+`;
+/** The line along the foot with the light under it at the right, as far as BMW's letters let it: one layer. */
+const foot = () => HEAD + GLOW + `
+void main() {
+    vec2 p = u_rect.xy + v_uv * u_rect.zw; float right = step(960.0, p.x), m = mix(p.x, 1920.0 - p.x, right);
+    float d = max(abs(p.y - ${f(B.bot - 1)}) - 2.6, max(${f(B.foot + B.thin[1] - 4)} - m, m - mix(${f(G.LIGHT.blue[2][0])}, ${f(1920 - G.LIGHT.red[1][0])}, right)));
+    vec4 acc = vec4(mix(${rgb('#52bdf4')}, ${rgb('#fb2c34')}, right), 1.0) * cov(d), g = glow(p); acc = over(acc, g.rgb, g.a * step(632.0, p.y) * step(1232.0, p.x));
     ${OUT}
 }
 `;
@@ -364,7 +372,7 @@ void main() {
 }
 
 /** The plate with the driving mode: leaning parts side by side. */
-function trap() {
+function trap(top, foot) {
     const T = G.TRAP, k = T.lean / T.h;
     return HEAD + `
 uniform vec4 u_parts;    // where the parts begin and the last one ends, at the foot; the same twice: no such part
@@ -373,7 +381,7 @@ void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     float x = p.x - (${f(T.y + T.h)} - p.y) * ${f(k)}, y = (p.y - ${f(T.y)}) / ${f(T.h)};
     float d = max(min(part(x, u_parts.x, u_parts.y), min(part(x, u_parts.y, u_parts.z), part(x, u_parts.z, u_parts.w))), abs(p.y - ${f(T.y + T.h / 2)}) - ${f(T.h / 2)});
-    vec4 acc = over(vec4(0.0), mix(${rgb('#0a1a42')}, ${rgb('#173a80')}, clamp(y, 0.0, 1.0)), cov(d));
+    vec4 acc = over(vec4(0.0), mix(${rgb(top || '#0a1a42')}, ${rgb(foot || '#173a80')}, clamp(y, 0.0, 1.0)), cov(d));
     ${OUT}
 }
 `;
@@ -398,4 +406,4 @@ void main() {
 `;
 }
 
-module.exports = { glow, notch, mark, ink, plain, ground, glass, light, line, gauge, sub, trap, sign, pane, rows, meter, tires, media };
+module.exports = { foot, turn: () => require('./mt_turn').shader(), shape, glow, notch, mark, ink, plain, ground, glass, light, line, gauge, sub, trap, sign, pane, rows, meter, tires, media };

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_boomerang_state.js - what the Boomerang design shows, apart from how it looks (mt_boomerang.js): a widget at each side of the gear and the speed,
+ * mt_boomerang_state.js - what the iD7 Track design shows, apart from how it looks (mt_boomerang.js): a widget at each side of the gear and the speed,
  * two corner gauges, and the driver's choices. Pure, Node 8. A value the car does not send is a dash, never a number.
  *
  *   configOf(get, right)   the choices, each one checked; right: the widget the BC button has put at the right, or null. Nothing stands at both sides

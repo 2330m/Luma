@@ -1,12 +1,21 @@
 # Changelog
 
+## Luma 2.23.0, test bench (2027-01-01)
+
+- **Boomerang is now called iD7 Track.** Settings already made stay.
+- **A seventh design, iD8 Sport** (Themes > iD8 Sport; no driving mode has it by default), after its owner's own drawing. Everything leans. The gear stands very large over the speed, the revs on a red bar at the right, 0 to 8, with oil temperature and fuel on a small bar each. In the red the gear turns red, and the speed turns amber well over the limit the car reads.
+- **Its left pane** has four bars: boost, coolant, electric power (green while it charges) and the battery; in a petrol car oil and average mpg in place of the last two. The BC button steps through them, the phone's map in the shape of the pane, and iD8 Road View's G meter, tires, setup and media. Each but the bars can be switched off.
+- **A turn card for iD8 Sport and iD8 Road View:** arrow, distance, street and up to four lanes. It comes over a widget about a third of a mile before a street and a mile before an exit, and goes after the turn. *Turn card* has it over the phone's map too, for the whole route, or never. Apple Maps tells the car its turns; Waze does not, it shows them in its own map. Where the car does not say which way, there is a dot and not a guessed arrow.
+- On a computer without a graphics card iD8 Sport takes 23 to 27 ms a picture, iD8 Road View about 36. Its art is made only if a driving mode uses it, and only the bars and the revs are drawn 30 times a second.
+- The car does not say whether two or four wheels drive, so the plate says Hybrid, Electric, Engine or Charging. **Not yet seen in a car.**
+
 ## Luma 2.22.0, test bench (2027-01-01)
 
 - **M-Wing is now called iD8 Road View**, and is drawn anew after photos of BMW's own look: scale, shapes, shading, blue glass at both sides, a driver's M in place of Luma's sign. Settings already made stay.
 - **Six widgets for its center:** Engine (boost, coolant), Sport (electric power, boost), G meter (with the largest pull each way since Luma started), Tires, Setup (driving mode, gearbox, engine, tires) and Media. The BC button steps through them, the phone's map and the M; each can be switched off. Only the center changes, nothing round it. Torque, horsepower and BMW's separate drive settings are in no signal known so far, so they are not shown.
 - **Needles that move evenly:** between two values of the car the speed, the revs and the G meter's dot run on 30 times a second, never past what the car said.
 - **Less work for the cluster:** the glass is worked out once, and each place is drawn once. On the same computer a picture takes 37 to 43 ms instead of 67. Its art is made only if a driving mode uses it.
-- BMW's strip at the foot is covered but for the gear letter, with the clock, range and outside temperature in the design's own figures (can be switched off). **Not yet seen in a car.** Check the G meter's direction first; *Boomerang: G meter mirrored* turns it round here too.
+- BMW's strip at the foot is covered but for the gear letter, with the clock, range and outside temperature in the design's own figures (can be switched off). **Not yet seen in a car.** Check the G meter's direction first; *iD7 Track: G meter mirrored* turns it round here too.
 
 ## Luma 2.21.0, test bench (2026-12-31)
 
@@ -40,11 +49,11 @@
 
 ## Luma 2.20.13, test bench (2026-12-31)
 
-- **Boomerang's carbon weave can be seen again**, at the same overall shade.
+- **iD7 Track's carbon weave can be seen again**, at the same overall shade.
 
 ## Luma 2.20.12, test bench (2026-12-31)
 
-- **Boomerang's brackets are darker again**: the filled part under the needle, the glow along the edges and the tails, beside BMW's own on photos by day and by night.
+- **iD7 Track's brackets are darker again**: the filled part under the needle, the glow along the edges and the tails, beside BMW's own on photos by day and by night.
 - **The fill color is the boomerangs' alone**: the fuel and oil gauges in the corners stay grey, and still turn amber or red when something is wrong.
 
 ## Luma 2.20.11, test bench (2026-12-31)
@@ -54,17 +63,17 @@
 ## Luma 2.20.10, test bench (2026-12-31)
 
 - **Ring, slid aside: no black box in it any more.** It is BMW's own, drawn over every theme at x 1420 to 1612 on some of its pages, so it cannot be painted over: the ring now ends before it. The left gauges move over with it, so the map and Tires / This Trip are as large as before.
-- **Boomerang's brackets are darker where they are not filled**, as BMW has them; the light along their edges stays.
+- **iD7 Track's brackets are darker where they are not filled**, as BMW has them; the light along their edges stays.
 
 ## Luma 2.20.9, test bench (2026-12-31)
 
 - **The phone's map at the right fills the whole wing too.** Its corner then lies over BMW's AUTO H, which is covered while the map is there; the parking brake's sign stays open. With the map at the left both show.
-- **Boomerang's grey wings are much darker**, their pattern is hardly there and the line round them fainter: on photos of the car's screen they were too light and too busy, and the picture looked washed out.
+- **iD7 Track's grey wings are much darker**, their pattern is hardly there and the line round them fainter: on photos of the car's screen they were too light and too busy, and the picture looked washed out.
 
 ## Luma 2.20.8, test bench (2026-12-31)
 
-- **BMW's messages in Boomerang**, such as "Refueling possible.", stand at the foot under a line, and the theme stays; before, BMW's whole cluster came back for 7 seconds. **Red warnings still get all of it.**
-  Boomerang > Layout > *BMW's messages at the foot* switches it off.
+- **BMW's messages in iD7 Track**, such as "Refueling possible.", stand at the foot under a line, and the theme stays; before, BMW's whole cluster came back for 7 seconds. **Red warnings still get all of it.**
+  iD7 Track > Layout > *BMW's messages at the foot* switches it off.
 
 ## Luma 2.20.7, test bench (2026-12-31)
 
@@ -73,7 +82,7 @@
 
 ## Luma 2.20.6, test bench (2026-12-31)
 
-- **Boomerang's layout is BMW's**, measured on two photos laid over each other: the brackets stand 35 px further apart at each side, the widgets moved outward with them, and the speed limit sign sits on the wing's lower line.
+- **iD7 Track's layout is BMW's**, measured on two photos laid over each other: the brackets stand 35 px further apart at each side, the widgets moved outward with them, and the speed limit sign sits on the wing's lower line.
 - **The scale's marks are as far apart along the curve** as BMW's; the needle, the yellow and the red line follow. The eDrive gauge keeps its even scale.
 - **The brackets** have whiter edges, a lighter, smoother grey with only a little carbon in it, and a taller red glow with a fine net.
 
@@ -83,25 +92,25 @@
   once, and that is no reason to leave any more. The fade that runs out if Luma stands still holds 2.5 s instead of 0.9 s. One error alone hides nothing, three do. A Check Control message that BMW has just shown does not
   take the cluster again within 10 minutes. **New ones still do**, and so does BMW when it needs the screen.
 - **System > Status > BMW took over** says why and when BMW's cluster last came back.
-- **Boomerang's widgets no longer swap by themselves.** A map that drops out keeps its wing ("waiting") for up to 2 minutes, and must be back for 3 s before it is drawn again; stray page changes in BMW's cluster no longer add up to a press of the BC button.
-- **Boomerang's wings** are drawn after photos of BMW's own, within a pixel or two: the outline, the shade of the glass, its fine square grid, the thin line round it and the wide shadow beside the bracket. Drawn ahead, as before.
+- **iD7 Track's widgets no longer swap by themselves.** A map that drops out keeps its wing ("waiting") for up to 2 minutes, and must be back for 3 s before it is drawn again; stray page changes in BMW's cluster no longer add up to a press of the BC button.
+- **iD7 Track's wings** are drawn after photos of BMW's own, within a pixel or two: the outline, the shade of the glass, its fine square grid, the thin line round it and the wide shadow beside the bracket. Drawn ahead, as before.
 
 ## Luma 2.20.4, test bench (2026-12-30)
 
 - **Boost from the engine computer** (new, Settings > Car, off as delivered): for a car that sends none, as a 530e, which answers "no value" every time. It reads the pressure from the engine's unit, only while a gauge
   shows boost, and can do nothing but read. Not seen in a car yet; *System > Status > Boost* says what the unit answers. This is the first diagnostic request in Luma: docs/SAFETY.md.
-- **The next turn on Boomerang's map** is a slimmer card at its very top. **No speed limit sign on the map** when it is at the left.
+- **The next turn on iD7 Track's map** is a slimmer card at its very top. **No speed limit sign on the map** when it is at the left.
 
 ## Luma 2.20.3, test bench (2026-12-30)
 
 - **The head-up display is no longer cut off** at its left and at the blocks' tops: measured on a photo of 2.20.2 on the glass, it stands 47 px further right, a little lower, and is 5 % smaller.
-- **The next turn on Boomerang's map is at its foot,** behind the car, where it hides neither the route nor the street's name; the speed limit makes room beside it.
+- **The next turn on iD7 Track's map is at its foot,** behind the car, where it hides neither the route nor the street's name; the speed limit makes room beside it.
 
 ## Luma 2.20.2, test bench (2026-12-30)
 
 - **The phone's map no longer hangs on "waiting for the phone".** It did whenever another widget had been in the map's place first: the renderer says that a map is live only when that changes, and Luma waited to be
   told again. The simulator told it again each time, which hid this; it now keeps to the renderer's rule. A map that was refused once is asked for again after ten seconds. *System > Status* has a line **Phone map**.
-- **Boomerang beside photos of BMW's own cluster at night:** neutral grays in place of bluish ones, wider and lighter letters in the widgets, white kept for the gear, the speed and the scales' numbers, a red light
+- **iD7 Track beside photos of BMW's own cluster at night:** neutral grays in place of bluish ones, wider and lighter letters in the widgets, white kept for the gear, the speed and the scales' numbers, a red light
   over the needle as strong as BMW's, the tires a sixth smaller with a darker car, and a G meter with BMW's broad light arcs, a larger ring and a larger dot.
 - **The head-up display is 43 % larger and its middle 34 px further right:** measured on two photos of a 530e's windscreen with BMW's speed limit sign as the ruler. Another size keeps the middle and the gear's
   place over BMW's speed. The gear's number is larger beside its letter, and brighter. The next turn at its right is about twice as large as before, with a
@@ -120,8 +129,8 @@
 - **Mix it as you like:** the line, the blocks and the gear each by itself, a color, two places at the right (next turn, battery, electric power, oil, coolant, boost, fuel, range, lowest tire), a
   warning of a low tire or hot oil, when it shows, its size and its place.
 - **It never costs the cluster anything:** a connection of its own; BMW's lists there go first; where the renderer has no room for both, or after three faults, the head-up display is what goes.
-- **Boomerang's widgets are larger and nearer to the brackets,** measured on a photo of BMW's look beside one of Luma: 12 % larger, icons, figures and lines alike.
-- **Boomerang calmer where BMW's is:** measured against BMW's own strip in both photos, Luma's lines, gray fill, scale bars and corner gauges were up to two thirds brighter. They are darker now, the
+- **iD7 Track's widgets are larger and nearer to the brackets,** measured on a photo of BMW's look beside one of Luma: 12 % larger, icons, figures and lines alike.
+- **iD7 Track calmer where BMW's is:** measured against BMW's own strip in both photos, Luma's lines, gray fill, scale bars and corner gauges were up to two thirds brighter. They are darker now, the
   frame full only at its bend; the numbers were right and stay.
 - **The song's cover is half as large again,** with the title, the artist and the time under it.
 - The head-up display has only been seen in the simulator. What a 530e's windscreen shows of it is still to be measured, hence the settings for size and place.
@@ -132,27 +141,27 @@
 
 ## Luma 2.19.1, test bench (2026-12-30)
 
-- **Boomerang's wings follow BMW's line more closely,** measured on a sharper photo: fuller at the outer side, tighter corners. The glass is one even dark gray up to its edge, a little darker at the
+- **iD7 Track's wings follow BMW's line more closely,** measured on a sharper photo: fuller at the outer side, tighter corners. The glass is one even dark gray up to its edge, a little darker at the
   foot, and falls softly into the bracket's shadow; the outline is equally faint all the way round. The phone's map has the same shape.
 
 ## Luma 2.19.0, test bench (2026-12-30)
 
-- **The BC button keeps to one side of Boomerang:** the right one, or the left one if that is chosen. What the other side shows is passed over, so nothing changes there and nothing flickers.
+- **The BC button keeps to one side of iD7 Track:** the right one, or the left one if that is chosen. What the other side shows is passed over, so nothing changes there and nothing flickers.
 - **Luma is back sooner after BMW had the cluster:** after a new message 7 seconds instead of 15 (*Safety > Check Control messages* has the longer one), and once the message has gone again, but never
   before 4; after a menu of BMW's 2.5 seconds instead of 10, unless it takes the panel again at once. Then the design comes in 0.4 seconds instead of 1.
 - **The next turn over the phone's map** stands inside the wing, larger: the distance over the street, a larger arrow.
 - **Battery and electric power have a blue icon** in the scales and the battery bar. *Over the gear* has *Blank* for its empty choice (it was called *Nothing*).
 - **A number that turns red or amber does so in the car too:** in a 530e a low tire's figure stayed gray and *TIRE LOW* white, because lettering that already stood there kept its first color. Its fade
   is now ended before a new color is sent, in every design. The simulator never showed the fault, so the car has to confirm it.
-- **Boomerang's wings have BMW's outline,** measured on a photo: steeper sides, the lower corners further out, a thin faint line all the way round.
-- **Lighter lettering in Boomerang:** the wide figures, and all widgets' numbers and words, have thinner strokes; tires, trip and drive setup are a little smaller.
+- **iD7 Track's wings have BMW's outline,** measured on a photo: steeper sides, the lower corners further out, a thin faint line all the way round.
+- **Lighter lettering in iD7 Track:** the wide figures, and all widgets' numbers and words, have thinner strokes; tires, trip and drive setup are a little smaller.
 
 ## Luma 2.18.0, test bench (2026-12-30)
 
 - **The phone's map that is not there yet:** its wing says *Phone map, waiting for the phone* over bands of light in the boomerang's color, for two minutes; then another widget takes the place until
   a phone sends one (*Layout > Until the phone's map is there*). A phone that has gone gives its place away at once, as before.
 - **BMW's message at the start stays whole:** a cleaner strip covers its middle only 25 seconds after the start, as BMW says there that a service is due.
-- **Boomerang less bright and gray, after photos of it beside BMW's look in the same 530e:** the wings are nearly black glass, lit only by the bracket, and their edge fades out instead of framing
+- **iD7 Track less bright and gray, after photos of it beside BMW's look in the same 530e:** the wings are nearly black glass, lit only by the bracket, and their edge fades out instead of framing
   them, the boomerang's shadow on them is long and soft; the album cover behind a song is darker and keeps its colors; the silver bracket is slimmer with a clear highlight, the light under it softer; the face is smooth and cool while it is empty,
   the carbon comes out where it fills. The foot of the scale is one short red bar.
 - **New wide figures:** the scales, the gear and the speed stand in lettering drawn for Luma (`tools/luma_wide.py`), broad with square openings. The widgets' numbers, units and icons are smaller.
@@ -166,25 +175,25 @@
 
 ## Luma 2.17.0, test bench (2026-12-30)
 
-- **Every widget of Boomerang but the map as BMW draws it,** after photos of BMW's own: thin bars with a deeper lit part that hangs from them, the G meter's four arcs and broad inner ones, the
+- **Every widget of iD7 Track but the map as BMW draws it,** after photos of BMW's own: thin bars with a deeper lit part that hangs from them, the G meter's four arcs and broad inner ones, the
   wheel, the turbocharger, the drive setup with only the chosen step lit. The lettering is Archivo now, narrow, which is near to BMW's (BMW's own is not free to use).
 - **A battery bar,** BMW's single line: the electric power now, the average use as a mark on the bar, a thin part that fills blue while braking charges the battery, its charge and its range. A
   petrol car does not have it.
 - **The gear as BMW writes it: 6D,** the number small before the letter; or the number only in S and M; or D6 as before (*Layout > Gear number*).
 - **The G meter up to 1.2 g** (*Gauges > G meter up to*), or 0.6 g as before. **Two bars at the right instead of three** (*Gauges > Bars at the right*).
-- The line at the foot of Boomerang's page says what the BC button changes now, and where to choose it.
-- **Less work while driving:** a sensor's last digits no longer make a new picture that looks like the one before. In a simulated drive with jittering sensors Boomerang makes 40 to 75 % fewer of
+- The line at the foot of iD7 Track's page says what the BC button changes now, and where to choose it.
+- **Less work while driving:** a sensor's last digits no longer make a new picture that looks like the one before. In a simulated drive with jittering sensors iD7 Track makes 40 to 75 % fewer of
   them, and the app needs 9 to 40 % less time a tick, depending on the widgets.
 - Fixed: a test of the map feed that failed on a busy computer.
 - Not in a car yet.
 
 ## Luma 2.16.1, test bench (2026-12-30)
 
-- **No white mark on Boomerang's redline wire any more** (it stood at the 6,500 rpm fuel cut): on the wire it looked like a fault. The shift lights flash just before it.
+- **No white mark on iD7 Track's redline wire any more** (it stood at the 6,500 rpm fuel cut): on the wire it looked like a fault. The shift lights flash just before it.
 
 ## Luma 2.16.0, test bench (2026-12-30)
 
-- **The redline on Boomerang is a wire,** after a photo of BMW's: round and glossy, yellow, then red, in the place of the thin silver line, with a dark gap to the rail. The eDrive gauge's blue and
+- **The redline on iD7 Track is a wire,** after a photo of BMW's: round and glossy, yellow, then red, in the place of the thin silver line, with a dark gap to the rail. The eDrive gauge's blue and
   grey are the same wire.
 - **More of it is drawn ahead:** the wire's shape is in the bracket's picture as well, so the shader no longer works out any of the bracket's curves. A test keeps it so: new looks belong into the
   pictures, not into what is drawn in every frame.
@@ -193,19 +202,19 @@
 
 ## Luma 2.15.1, test bench (2026-12-30)
 
-- **Boomerang's silver rail is one unbroken bar.** It was made of plates that stepped outward at each tick, which looked like it jumped. The ticks now grow out of it with a rounded root.
+- **iD7 Track's silver rail is one unbroken bar.** It was made of plates that stepped outward at each tick, which looked like it jumped. The ticks now grow out of it with a rounded root.
 - Measured in the simulator, five rounds each in turn: 2.12.2 draws a frame in 20.1 ms, 2.15.0 in 15.1 ms, with the shift lights lit in 15.9, in pure black in 13.9.
 
 ## Luma 2.15.0, test bench (2026-12-30)
 
-- **Boomerang in pure black** (*Colors > Pure black, no glass wings*): only the gauges, on true black. Off by default. The phone's map keeps its wing.
+- **iD7 Track in pure black** (*Colors > Pure black, no glass wings*): only the gauges, on true black. Off by default. The phone's map keeps its wing.
 - **A cleaner strip at the foot** (*Layout > BMW's bottom strip*): everything, as before; no street name and no driving mode; or only fuel range, clock, gear and outside temperature. The gear
   letter stays open, as BMW draws a black box over a theme that covers it; telltales are drawn over the panel and always show.
 - Not in a car yet.
 
 ## Luma 2.14.0, test bench (2026-12-29)
 
-- **Boomerang's ribbon folds into its tails** in one piece, after a close photo of BMW's: over the 8 the rail runs out into a thin blade; at the foot it goes round the heel, along under the 0
+- **iD7 Track's ribbon folds into its tails** in one piece, after a close photo of BMW's: over the 8 the rail runs out into a thin blade; at the foot it goes round the heel, along under the 0
   and up again behind it, with the ribbon turned over a sharp fold.
 - **Carbon that fills up:** the weave is a real twill, in the empty part and in the fill's color, and shows in the needle's light as well.
 - **The needle is a round bar** with a lit crest and a shadow on the face.
@@ -215,7 +224,7 @@
 
 ## Luma 2.13.0, test bench (2026-12-29)
 
-- **Boomerang draws faster:** what stands still (the brackets' carbon, folds, ticks and edges, the wings' glass, the corner gauges' lines and words) is worked out once in the app and sent as
+- **iD7 Track draws faster:** what stands still (the brackets' carbon, folds, ticks and edges, the wings' glass, the corner gauges' lines and words) is worked out once in the app and sent as
   pictures; the cluster's graphics only add the fill, the needles and the shift marks. In the simulator a bracket takes about half the time it did, a wing about a fifth less. A new color or
   redline draws nothing again. The pictures are some 3 MB more to send when the design first opens. The ticks and the needle also stand up to half a pixel truer: the old shader rounded the scale.
 - **The brackets have depth, after a close photo of BMW's:** the silver rail is metal, made of plates that step outward at each tick with a dark cut between them; the ticks are blades that grow
@@ -225,18 +234,18 @@
 
 ## Luma 2.12.2, test bench (2026-12-29)
 
-- **Boomerang closer to BMW's own, after a photo:** the tails are drawn anew (a blade of glass that the white edge runs out into at the top, another behind the 0), a pool of light with two
+- **iD7 Track closer to BMW's own, after a photo:** the tails are drawn anew (a blade of glass that the white edge runs out into at the top, another behind the 0), a pool of light with two
   mirrored legs lies on the floor under each foot, the brackets throw a shadow on the wings' glass and the numbers on what lies under them, and three bars stand beside the gear. They show how
   sharp the driving mode sets the car: one in ECO PRO, two in COMFORT and ADAPTIVE, three in the SPORT modes; none while the car sends no mode.
 - **The driving mode's name over the gear is gone:** BMW's strip has it already. The place is yours (*Layout > Over the gear*): a small emblem of Luma's own in the boomerang's color, LUMA,
   electric or engine, the fuel range, the clock, the driving mode as before, or nothing. *Range and clock at the foot* has a switch of its own.
-- **Colors of your own** (*Themes > Boomerang > Colors*): the wings in seven colors or the boomerang's own; the light on the floor in the boomerang's color, white or off; the shadows, the tails
+- **Colors of your own** (*Themes > iD7 Track > Colors*): the wings in seven colors or the boomerang's own; the light on the floor in the boomerang's color, white or off; the shadows, the tails
   and the bars each with a switch.
 - Not in a car yet.
 
 ## Luma 2.12.1, test bench (2026-12-29)
 
-- **Boomerang for a plug-in hybrid** (*Themes > Boomerang > Look > Left bracket > eDrive power*): the left bracket works as BMW's own eDrive gauge. From 0, a quarter of the way up, blue climbs
+- **iD7 Track for a plug-in hybrid** (*Themes > iD7 Track > Look > Left bracket > eDrive power*): the left bracket works as BMW's own eDrive gauge. From 0, a quarter of the way up, blue climbs
   with the electric motor's power and goes down while braking charges the battery, 0 to 100 % each way; the right bracket keeps the engine's revs. The values are the car's own for its eDrive
   gauge. A petrol car keeps the revs at both sides.
 - Not in a car yet.
@@ -245,17 +254,17 @@
 
 - **The app on the center screen is new.** Five sections instead of ten: Home with the theme of the driving mode you are in a tap away, Themes with a picture of each, Driving modes as one table,
   Settings and System. Larger rows, a minus and a plus for numbers, a sentence where a name alone does not say enough.
-- **Boomerang's widgets can be switched off,** each by itself (*Themes > Boomerang > Widgets*), and put at a side with one tap. One that is off shows nowhere, and the BC button passes it over.
-- **Boomerang is quicker.** One message moves both brackets, in the same frame, where it took two; when only the revs change nothing else is made or compared; the widgets' art is drawn ahead
+- **iD7 Track's widgets can be switched off,** each by itself (*Themes > iD7 Track > Widgets*), and put at a side with one tap. One that is off shows nowhere, and the BC button passes it over.
+- **iD7 Track is quicker.** One message moves both brackets, in the same frame, where it took two; when only the revs change nothing else is made or compared; the widgets' art is drawn ahead
   while the car stands and kept, so that the BC button only has to send it; and the ground is in parts, plain black where there is nothing else.
-- **Glass Wing and Brackets are gone,** with their settings, pages and pictures. Five designs are left: Ring, Apex, Vista, Boomerang and Horizon. A driving mode that had one of the two gets what
+- **Glass Wing and Brackets are gone,** with their settings, pages and pictures. Five designs are left: Ring, Apex, Vista, iD7 Track and Horizon. A driving mode that had one of the two gets what
   it has by default (COMFORT, SPORT and ADAPTIVE Horizon, SPORT INDIVIDUAL and SPORT+ Ring, ECO PRO BMW's cluster), and *One theme for every mode* goes back to off. The other designs look and
   work as before.
 - Not in a car yet.
 
 ## Luma 2.11.2, test bench (2026-12-29)
 
-- **Boomerang is drawn again on the scale of BMW's own M view,** after photos of the car: larger brackets and corner gauges, a small gear and speed between them, wide figures and narrow lettering
+- **iD7 Track is drawn again on the scale of BMW's own M view,** after photos of the car: larger brackets and corner gauges, a small gear and speed between them, wide figures and narrow lettering
   as BMW's own look (Saira and Barlow Semi Condensed, both under the Open Font License).
 - **The brackets are solid now:** a white edge, a dark groove behind it with the yellow and red shift marks, and a broad face of carbon with a sheen, folds where it bends and a bright inner
   edge. It fills with a satin grey up to a full red needle. The arms are as wide as BMW's (they were 10 to 13 % slimmer), the numbers larger and closer.
@@ -273,7 +282,7 @@
 
 ## Luma 2.11.1, test bench (2026-12-29)
 
-- **Boomerang's corner gauges are drawn anew, after two photos of BMW's own:** a double line with notches, a bar at each end and in the middle (red where the tank is nearly empty or the oil too
+- **iD7 Track's corner gauges are drawn anew, after two photos of BMW's own:** a double line with notches, a bar at each end and in the middle (red where the tank is nearly empty or the oil too
   hot, blue where it is cold), the fill set in from the line and brightest under the needle, a needle that glows at its outer end, larger numbers and icons. The fill's and the needle's color are
   still yours to choose.
 - Not in a car yet.
@@ -287,7 +296,7 @@ On the branch `test-bench` only.
   that stands still for 6 s while the car moves, or that is no longer drawn, closes its window: another page shows, the map is asked for anew, and it comes back once it moves.
 - **A smoother phone map.** Luma held it to 15 pictures a second; a phone sends 15 to 21, so some were dropped unevenly. While a page shows it, it now gets up to 30 (Horizon's large picture 20).
   *Display > Phone map: how smooth* goes back to 20 or 15 if the gauges lag.
-- **Boomerang, a seventh, simple design:** two carbon brackets that fill with the revs, the gear over the speed between them, one widget at each side and a gauge in each lower corner. It has
+- **iD7 Track, a seventh, simple design:** two carbon brackets that fill with the revs, the gear over the speed between them, one widget at each side and a gauge in each lower corner. It has
   its own page of settings: at each side two scales of your choice, the tires, the G meter, this trip, four more values, the song, the phone's map with the next turn, or nothing, never the same
   at both; the two corners; revs or speed on the left bracket; gear or speed large; the fill's and the needle's color; figures beside the scales; the red foot, the speed limit, and what stands
   at the top and the foot. The BC button changes the right widget. 8 layers and few, short shaders: the lightest of the designs drawn by Luma itself.

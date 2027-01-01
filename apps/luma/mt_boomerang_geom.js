@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_boomerang_geom.js - the Boomerang design's measures, in panel px (1920 x 720): the one source for its shaders, sheets, view and preview.
+ * mt_boomerang_geom.js - the iD7 Track design's measures, in panel px (1920 x 720): the one source for its shaders, sheets, view and preview.
  * Pure, Node 8. The right side is the left one mirrored at x 960.
  */
 

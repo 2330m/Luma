@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_boomerang_art.js - what stands still in the Boomerang design, worked out once here instead of in every frame by the cluster's graphics:
+ * mt_boomerang_art.js - what stands still in the iD7 Track design, worked out once here instead of in every frame by the cluster's graphics:
  * the brackets' carbon, folds, ticks and edges, the wings' glass, the corner gauges' lines. The shaders (mt_boomerang_shaders.js) read it and
  * add only what moves: the fill, the needle, the shift marks. Colours chosen in the settings stay uniforms, so a new one draws nothing again.
  * Pure, Node 8. All pictures are RGBA, a pixel of them a pixel of the panel; the left side is worked out, the right one is its mirror.

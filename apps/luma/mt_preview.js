@@ -22,6 +22,9 @@ const Mr = require('./mt_boomerang');
 const Ms = require('./mt_boomerang_state');
 const Wg = require('./mt_mwing_geom');
 const Wi = require('./mt_mwing');
+const Lg = require('./mt_slant_geom');
+const Tn = require('./mt_turn');
+const Li = require('./mt_slant');
 const Hd = require('./mt_hud');
 
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
@@ -98,11 +101,37 @@ function drawVista(cv, x0, y0, k, m) {
     Vs.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Vs.FACES[s.face], px = x.size * f.size / f.line; text(x.text, x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 
+/** The next turn's card in both: its grounds and a plain arrow; its words come with the texts. */
+function turnCard(quad, line, m, x, y) {
+    if (m.view.hide.indexOf('turn') >= 0) return;
+    const u = m.view.uniforms.turn, g = Tn.grounds(x, y, u.u_size[0]), c = [x + Tn.FOOT + 20, y + Tn.H / 2], w = u.u_turn[0] === 0 || u.u_turn[0] === 3 ? [u.u_turn[2], -u.u_turn[1]] : null;
+    quad(g[0], '#0b1c4c'); quad(g[1], '#2f66f6'); if (w) { line([c[0] - w[0] * 14, c[1] - w[1] * 14], [c[0] + w[0] * 14, c[1] + w[1] * 14], 5, '#ffffff'); [-1, 1].forEach((n) => line([c[0] + w[0] * 14, c[1] + w[1] * 14], [c[0] + w[0] * 3 - n * w[1] * 10, c[1] + w[1] * 3 + n * w[0] * 10], 5, '#ffffff')); }
+}
+/** iD8 Sport: the wing and its bars, the revs, oil and fuel, the plate, every text. */
+function drawSlant(cv, x0, y0, k, m) {
+    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, R = Lg.ROWS, T = Lg.TACH, S = Lg.SUB, Q = Wg.TRAP, white = '#f4f6fc', L = Lg.LEAN;
+    const text = (s, x, y, size, c, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), c, { align, font: 'bold', literal: true }); }, quad = (q, c) => cv.quad(q.map((e) => P(e[0], e[1])), c);
+    const line = (a, b, w, c) => { const p = P(a[0], a[1]), q = P(b[0], b[1]); cv.line(p[0], p[1], q[0], q[1], Math.max(1, w * k), c); };
+    cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e'); cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#030309');
+    Lg.PANES.forEach((p, n) => shape(cv, p.map((e) => P(e[0], e[1])), n ? '#2b60de' : '#2350b8')); [[Lg.BANDS.blue, '#3f7ff0'], [Lg.BANDS.pink, '#d8407f']].forEach((b) => quad([[b[0][0], 154], [b[0][0] + b[0][1], 154], [b[0][0] + b[0][1] - 260 * L, 414], [b[0][0] - 260 * L, 414]], b[1]));
+    if (m.page === 'map') { shape(cv, Lg.PANES[0].map((e) => P(e[0], e[1])), '#131c2e'); text('Live phone map', 470, 380, 30, '#7dd3fc', 'center'); } else if (m.page !== 'bars') mwingWidget(cv, (x, y) => P(x + Lg.SHIFT, y), k, m, (s, x, y, z, c, al) => text(s, x + Lg.SHIFT, y, z, c, al), (p, q, w, c) => line([p[0] + Lg.SHIFT, p[1]], [q[0] + Lg.SHIFT, q[1]], w, c), true);
+    if (m.page === 'bars') Li.barsOf(m.get).forEach((id, i) => { const y = R.y[i] + 14, w = R.x1 - R.x0, a = U.bars.u_a[i], h = U.bars.u_hot[i]; quad([[R.x0, y - 7], [R.x1, y - 7], [R.x1 - 8, y + 7], [R.x0 - 8, y + 7]], '#04081a'); if (a > 0) quad([[R.x0, y - 6], [R.x0 + w * a, y - 6], [R.x0 + w * a - 6, y + 3], [R.x0 - 6, y + 3]], h > 2 ? '#4fe08f' : h > 1 ? '#ff3b30' : h ? '#fbb024' : white); line([R.x0 - 6, y + 5], [R.x1 - 6, y + 5], 3, white);
+        const B = Li.BARS[id]; [[B.scale[0], R.x0, 'left'], [B.scale[1], (R.x0 + R.x1) / 2, 'center'], [B.scale[2], R.x1, 'right'], [B.unit, R.x1 + 48, 'right']].forEach((q) => text(q[0], q[1], R.y[i], 27, white, q[2])); });
+    { const e = Lg.edge, v = U.tach.u_val, y = v[1] ? v[0] : T.bot, side = (a, b, f, g, c) => quad([[e(a) + f, a], [e(a) + g, a], [e(b) + g, b], [e(b) + f, b]], c); side(T.top, y, 7, 111, '#b0122a'); side(T.top, y, T.broad - 16, T.broad, '#ff3a46'); if (v[1]) { side(y + 6, T.bot, 0, T.broad, U.tach.u_hot[0] ? '#ff5340' : '#fd2a38'); side(y - 4, y + 4, 0, T.broad, white); }
+        line([1353, T.top], [e(T.top) + T.broad, T.top], 4, '#ff3a46'); line([957, 630], [1160, 630], 5, '#ff3a46'); line([800, 630], [885, 630], 5, '#58b0f4'); Lg.REV.marks.forEach((n) => { const h = Lg.heightOf(n / 8); text(String(n), e(h) + T.broad + 45, h + 12, 33, v[1] && Math.abs(h - y) < 29 ? '#ffffff' : '#f07a84', 'center'); }); }
+    ['oil', 'fuel'].forEach((id, i) => { const u = U[id].u_val[0], a = [S.x[i], S.foot], b = [S.x[i] + (S.foot - S.top) * S.lean, S.top]; line(a, b, 16, '#5c5d6d'); if (u > 0) line(a, [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], 16, hex(U[id].u_tone)); line([a[0] + 17, a[1]], [b[0] + 17, b[1]], 4, white); (i ? ['0', '1/2', '1'] : ['120', '210', '300']).forEach((t, n) => text(t, S.nums[i][n][0], S.nums[i][n][1], 26, white, 'right')); });
+    Wi.EM.forEach((q, n) => [1, -1].forEach((d) => shape(cv, q.map((e) => P(230 + d * e[0] * 0.6, 620 + e[1] * 0.6)), n ? '#2f6bf2' : d > 0 ? '#4fc0fa' : '#ff2a36')));
+    { const q = U.trap.u_parts; for (let n = 0; n < 3; n++) if (q[n + 1] - q[n] > 1) quad([[q[n] + 2, Q.y + Q.h], [q[n + 1] - 2, Q.y + Q.h], [q[n + 1] - 2 + Q.lean, Q.y], [q[n] + 2 + Q.lean, Q.y]], '#264cb6'); }
+    if (U.sign.u_kind[0]) { const p = P(m.view.move.sign + 8, Wg.SIGN_RECT.y + 8); cv.roundRect(p[0], p[1], Wg.SIGN.w * k, Wg.SIGN.h * k, 3, '#f4f5f3'); }
+    turnCard(quad, line, m, Lg.TURN.x - Tn.FOOT, Lg.TURN.y);
+    Li.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Li.FACES[s.face], px = x.size * f.size / f.line; text(x.text.replace(/¹/g, '1'), x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
+}
+
 /** iD8 Road View: the two halves of colour, the gauges up to their values, the small bars, the plate, every text. */
 /** The widget in iD8 Road View's center, its glass first; its words come with the texts. */
-function mwingWidget(cv, P, k, m, text, line) {
+function mwingWidget(cv, P, k, m, text, line, bare) {
     const U = m.view.uniforms, R = Wg.ROWS, Q = Wg.PANES, white = '#f8fafc', bar = (x, y, w, h, c) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), 0, c); }, lean = Wg.SLASH.lean;
-    [Q.mid].concat(Q.left, Q.right).forEach((q) => shape(cv, q.map((e) => P(e[0], e[1])), '#1c3d7a')); [[Wg.SLASH.blue, '#2f5fae'], [Wg.SLASH.red, '#5e2f63']].forEach((b) => cv.quad([P(b[0][0], 143), P(b[0][0] + b[0][1], 143), P(b[0][0] + b[0][1] - 300 * lean, 443), P(b[0][0] - 300 * lean, 443)], b[1]));
+    if (!bare) [Q.mid].concat(Q.left, Q.right).forEach((q) => shape(cv, q.map((e) => P(e[0], e[1])), '#1c3d7a')); if (!bare) [[Wg.SLASH.blue, '#2f5fae'], [Wg.SLASH.red, '#5e2f63']].forEach((b) => cv.quad([P(b[0][0], 143), P(b[0][0] + b[0][1], 143), P(b[0][0] + b[0][1] - 300 * lean, 443), P(b[0][0] - 300 * lean, 443)], b[1]));
     const a = U.rows.u_a;
     if (m.page === 'engine') { const E = R.engine; [['0', '14.5', '29', 'psi'], ['150', '210', '270', '°F']].forEach((q, i) => { const y = E.y[i], w = E.x1 - E.x0; bar(E.x0, y + 8, w, 5, '#4d6ba3'); if (a[i] > 0) bar(E.x0, y + 8, w * a[i], 5, white); bar(E.x0, y + 17, w, 3, white); text(q[0], E.x0, y, 28, white, 'left'); text(q[1], (E.x0 + E.x1) / 2, y, 28, white, 'center'); text(q[2], E.x1, y, 28, white, 'right'); text(q[3], E.unit, y, 25, '#dfe3ea', 'left'); }); }
     if (m.page === 'sport') R.sport.bars.forEach((b, i) => { bar(b[0], b[1], R.sport.w, R.sport.h, '#5a1020'); if (a[i] > 0) bar(b[0], b[1], R.sport.w * a[i], R.sport.h, a[i + 2] ? '#35c98a' : '#ff2a3c'); });
@@ -138,11 +167,12 @@ function drawMwing(cv, x0, y0, k, m) {
     mark(960, Wg.BADGE_RECT.y + Wg.BADGE_RECT.h / 2, Wg.MARK.badge + 6);
     { const q = U.trap.u_parts; for (let n = 0; n < 3; n++) if (q[n + 1] - q[n] > 1) cv.quad([P(q[n] + 2, T.y + T.h), P(q[n + 1] - 2, T.y + T.h), P(q[n + 1] - 2 + T.lean, T.y), P(q[n] + 2 + T.lean, T.y)], '#122f68'); }
     if (U.sign.u_kind[0]) { const p = P(m.view.move.sign + 8, Wg.SIGN_RECT.y + 8); cv.roundRect(p[0], p[1], Wg.SIGN.w * k, Wg.SIGN.h * k, 3, '#f4f5f3'); }
+    turnCard((q, c) => cv.quad(q.map((e) => P(e[0], e[1])), c), line, m, m.view.move.turn, Wg.TURN.y);
     Wi.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Wi.FACES[s.face], px = x.size * f.size / f.line; text(x.text.replace(/¹/g, '1'), x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }
 
-/** Boomerang: both brackets with their fill and needle, the widgets, the corners, every text. */
-/** Boomerang's wing, from above the bracket round to below it. */
+/** iD7 Track: both brackets with their fill and needle, the widgets, the corners, every text. */
+/** iD7 Track's wing, from above the bracket round to below it. */
 const WING_LINE = [[577, 108], [480, 113], [400, 122], [267, 158], [231, 181], [197, 205], [164, 231], [131, 263], [102, 304], [98, 352], [116, 397], [137, 438], [160, 475], [185, 513], [207, 541], [235, 565], [270, 577], [306, 579], [514, 579]];
 function drawBoomerang(cv, x0, y0, k, m) {
     const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, cfg = Ms.shownOf(m.get), F0 = Mg.FORGED, white = '#f4f7fb', dim = '#97a3b5';
@@ -217,6 +247,7 @@ function draw(cv, x0, y0, k, m) {
     if (m.vista) { drawVista(cv, x0, y0, k, m); return; }
     if (m.boomerang) { drawBoomerang(cv, x0, y0, k, m); return; }
     if (m.mwing) { drawMwing(cv, x0, y0, k, m); return; }
+    if (m.slant) { drawSlant(cv, x0, y0, k, m); return; }
     if (m.apex) { drawApex(cv, x0, y0, k, m); return; }
     const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;
     cv.roundRect(x0 - 6, y0 - 6, W * k + 12, H * k + 12, 14, '#0a0b0e');

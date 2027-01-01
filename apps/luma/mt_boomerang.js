@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_boomerang.js - the Boomerang design: two brackets that fill with the revs, the gear and the speed between them, a widget at each side, a gauge in each
+ * mt_boomerang.js - the iD7 Track design: two brackets that fill with the revs, the gear and the speed between them, a widget at each side, a gauge in each
  * lower corner, and nothing else. What every layer shows, as plain data. Pure, Node 8. mt_cluster.js draws it.
  *
  *   build(input) -> { uniforms, texts, pictures, hide, bright }

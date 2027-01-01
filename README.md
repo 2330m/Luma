@@ -2,22 +2,23 @@
 
 <h1 align="center">Luma</h1>
 
-<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with six designs, Ring, Apex, Vista, Boomerang, iD8 Road View and Horizon, chosen per driving mode.</b><br>
+<p align="center"><b>A digital instrument cluster for BMW iDrive 7 with seven designs, Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport and Horizon, chosen per driving mode.</b><br>
 An MGU Store app for the KOMBI4 live-cockpit cluster (1920 × 720), set up for a US 530e. Built on <a href="https://github.com/markwwd/BMW-Apps">M Track</a> by markwwd and <a href="https://github.com/Drake1804/meridian-cluster">Meridian</a> by Drake1804.</p>
 
 <p align="center"><img src="screenshots/04-ring-shift-green.png" width="100%" alt="The Ring at 5,800 rpm"></p>
 
 > **Barely tested in a car.** Versions 2.7.0 and 2.8.0 have been seen parked in one 530e; 2.11.0 in none. The pictures here were drawn on a computer with simulated values. Read [docs/SAFETY.md](docs/SAFETY.md) and do the parked test in [docs/VERIFICATION.md](docs/VERIFICATION.md) before you drive with it.
 
-## Six designs
+## Seven designs
 
 Each driving mode picks one of them, or BMW's own cluster (*Driving modes* on the center screen). ECO PRO keeps BMW's by default, as the way back at a button:
 
 - **Ring**, a white rev counter with the speed and gear inside. Default in SPORT INDIVIDUAL and SPORT+.
 - **Apex**, a tachometer that climbs and then runs across the whole cluster, with seven rows of your choice. For any mode; by default none.
 - **Vista**, the phone's map, the song, the tires or the dusk over the whole width, between two wings of glass. For any mode; by default none.
-- **Boomerang**, the simple one: two brackets that fill with the revs, gear and speed between them, a widget of your choice at each side. For any mode; by default none.
+- **iD7 Track**, the simple one: two brackets that fill with the revs, gear and speed between them, a widget of your choice at each side. For any mode; by default none.
 - **iD8 Road View**, blue speed at the left, red revs at the right, a widget of your choice or the phone's map between them. For any mode; by default none.
+- **iD8 Sport**, a very large gear, the revs on a leaning red bar, four bars, a widget or the phone's map at the left. For any mode; by default none.
 - **Horizon**, the phone's map across the screen. Default in COMFORT, SPORT and ADAPTIVE, and so in a plug-in hybrid's HYBRID, ELECTRIC and BATTERY CONTROL.
 
 ## Ring
@@ -99,9 +100,9 @@ Everything is in the middle, over the whole width; the speed and one gauge stand
 | **The clean view, violet** | **For a petrol car** |
 | ![Clean](screenshots/55-vista-clean.png) | ![Petrol](screenshots/56-vista-petrol.png) |
 
-## Boomerang
+## iD7 Track
 
-![Boomerang: two scales, the tires, a gauge in each corner](screenshots/83-boomerang.png)
+![iD7 Track: two scales, the tires, a gauge in each corner](screenshots/83-boomerang.png)
 
 Two brackets filled with the revs, the gear over the speed, one widget at each side, a gauge in each lower corner, and nothing else. The BC button changes the right widget, or what *Settings > BC button* says. Its page has all
 of it to choose: the widgets, the scales, the corners, the colors, revs or speed on the left bracket, gear or speed large. What BMW's own strip shows already (range, clock, outside
@@ -149,6 +150,33 @@ The center is a place for one widget at a time, and nothing round it changes wit
 Torque and horsepower, and BMW's separate settings for engine, dampers, steering and brakes, are in no signal known so far: Sport and Setup show what the car does say. The same page switches off the km/h, the speed limit, or
 the clock, range and outside temperature, which BMW's own strip shows too.
 
+*Turn card*: the next turn with its street and lanes comes over the widget when it is near, if the phone tells the car (Apple Maps does; Waze shows its turns only in its own map). It can also stand over the phone's map for the whole route, or never.
+
+| Near a turn | Over the map (a choice) |
+|---|---|
+| ![Turn](screenshots/151-mwing-turn.png) | ![Turn over the map](screenshots/152-mwing-map-turn.png) |
+
+## iD8 Sport
+
+![iD8 Sport](screenshots/155-slant.png)
+
+Everything leans. The gear stands very large over the speed, the revs on a bar from 0 to 8 at the right, oil temperature and fuel on a small bar each. In the red the gear turns red; the speed turns amber when you are well over the limit the car reads.
+
+The left pane has four bars: boost, coolant, electric power (green while it charges) and the battery. In a petrol car oil and average mpg take the places of the last two. The BC button steps from them to the phone's map and to four of iD8 Road
+View's widgets; *Themes > iD8 Sport* chooses the first one, and switches off the ones you do not want. A value the car does not send is a dash.
+
+| The phone's map (a stand-in here) | Near a turn |
+|---|---|
+| ![Map](screenshots/159-slant-map.png) | ![Turn](screenshots/164-slant-turn.png) |
+| **G meter** | **Tires** |
+| ![G meter](screenshots/160-slant-g.png) | ![Tires](screenshots/161-slant-tires.png) |
+| **Setup** | **Media** |
+| ![Setup](screenshots/162-slant-setup.png) | ![Media](screenshots/163-slant-media.png) |
+| **In the red, over the limit** | **For a petrol car, with BMW's own strip** |
+| ![Red](screenshots/156-slant-red.png) | ![Petrol](screenshots/158-slant-petrol.png) |
+
+Its turn card, speed limit and row at the foot can be chosen as in iD8 Road View.
+
 ## Head-up display
 
 ![Luma on the head-up display](screenshots/112-hud-climb.png)
@@ -193,7 +221,7 @@ Horizon is based on [Meridian](https://github.com/Drake1804/meridian-cluster) by
 
 ## Plug-in hybrid or petrol
 
-*Hybrid or petrol* (*Settings > Car*) counts for all six designs. **Automatic** shows the petrol variant until the car sends a
+*Hybrid or petrol* (*Settings > Car*) counts for all seven designs. **Automatic** shows the petrol variant until the car sends a
 battery charge, an electric range or electric power that is not zero, and the hybrid one from then on, also after the next start. Or choose one yourself.
 
 | | Plug-in hybrid | Petrol |
@@ -202,6 +230,7 @@ battery charge, an electric range or electric power that is not zero, and the hy
 | Apex | battery, electric range and power rows, the power flow page | average mpg, outside, next turn; no power flow |
 | Vista | power and revs on one arch, two range bars | revs over the whole arch, one wide fuel bar |
 | iD8 Road View | what drives, beside the driving mode | the driving mode alone |
+| iD8 Sport | bars for electric power and battery; what drives | bars for oil and average mpg |
 | Horizon | battery and electric range in place of the mileage | the mileage |
 
 The gauges, cards and rows you chose stay saved: switch back and they are there again.
@@ -212,7 +241,7 @@ The gauges, cards and rows you chose stay saved: switch back and they are there 
 
 ## Driving modes
 
-Each mode chooses Ring, Apex, Vista, Boomerang, iD8 Road View, Horizon or BMW's cluster:
+Each mode chooses Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, Horizon or BMW's cluster:
 
 | ECO PRO | COMFORT | SPORT | SPORT INDIVIDUAL | SPORT+ | ADAPTIVE |
 |---|---|---|---|---|---|
@@ -240,9 +269,9 @@ Five sections. **Home**: what shows, Luma on and off, and the theme of the drivi
 test for the car, the safety settings, and About. Use touch, or the iDrive knob (with the optional Controller gate; every setting is also in the kit's All settings list). Parked only: **Play demo**
 (a simulated drive in any theme but Horizon, marked DEMO) and the **test pattern**.
 
-| Themes | Boomerang's widgets |
+| Themes | iD7 Track's widgets |
 |---|---|
-| ![Themes](screenshots/centre/themes.png) | ![Boomerang](screenshots/centre/boomerang.png) |
+| ![Themes](screenshots/centre/themes.png) | ![iD7 Track](screenshots/centre/boomerang.png) |
 | **Driving modes** | **Settings** |
 | ![Modes](screenshots/centre/modes.png) | ![Settings](screenshots/centre/settings.png) |
 

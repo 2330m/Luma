@@ -107,7 +107,7 @@ class MeridianCore {
         this.stopped = true;
         [this.feed, this.media, this.turns].forEach((x) => { try { if (x && x.stop) x.stop(); } catch (e) { /* ending anyway */ } });
     }
-    /* For Apex, Vista and Boomerang, which show the song and the next turn too: called while it is up. -> { media, turn }, each
+    /* For Apex, Vista and iD7 Track, which show the song and the next turn too: called while it is up. -> { media, turn }, each
      * null when there is none. The song keeps its place between two reports; the turn is written as Horizon writes it.
      * limit: the speed limit { value, us }; wide: the phone's map is there in its large size */
     lend(now) {
@@ -122,7 +122,7 @@ class MeridianCore {
             const picture = song ? this.media.shownCover || null : null;
             if (picture !== this.picture) { this.picture = picture; this.cover = picture ? { id: this.covers = (this.covers || 0) + 1, image: picture, colors: glassCover.colorsOf(picture) } : null; }
             this.loan = { media: song ? { title: song.title, artist: song.artist, progress: p && p.len > 0 ? p.at / p.len : null, pos: p && p.len > 0 ? p.at : null, len: p && p.len > 0 ? p.len : null, cover: this.cover || null } : null,
-                turn: next ? { icon: next.icon, dist: next.dist === null || next.dist === undefined || next.dist === '' ? '' : (next.dist + ' ' + (next.unit || '')).trim(), road: next.road || '', at: next.at || '', left: next.left || '', lanes: next.lanes ? next.lanes.map((l) => ({ way: l.take || l.ways[0] || 'straight', on: !!l.take })) : null } : null,
+                turn: next ? { icon: next.icon, dist: next.dist === null || next.dist === undefined || next.dist === '' ? '' : (next.dist + ' ' + (next.unit || '')).trim(), road: next.road || '', at: next.at || '', left: next.left || '', lanes: next.lanes ? next.lanes.map((l) => ({ way: l.take || l.ways[0] || 'straight', on: !!l.take })) : null, soon: !!next.soon } : null,
                 limit: this.feed.car.limit ? { value: this.feed.car.limit.value, us: !!this.feed.car.limit.us } : null, wide: this.map.now().size === FULL };
         }
         return this.loan;

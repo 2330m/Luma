@@ -1,6 +1,6 @@
 'use strict';
 /**
- * mt_boomerang_shaders.js - the Boomerang design's fragment shaders (GLSL ES 1.00). Node 8. Few and short: that is what makes this design the quickest one.
+ * mt_boomerang_shaders.js - the iD7 Track design's fragment shaders (GLSL ES 1.00). Node 8. Few and short: that is what makes this design the quickest one.
  * At most two texture reads a pixel, no loops, alpha times u_alive (the watchdog). What has nothing to draw at a pixel leaves at once.
  */
 const G = require('./mt_boomerang_geom');

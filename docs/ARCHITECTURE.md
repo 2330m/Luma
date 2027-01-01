@@ -38,10 +38,12 @@
 | `mt_ring_state.js` | what the Ring decides: slide-out panel, glows and their flash limit, badge, lap timer |
 | `mt_ring_geom.js`, `mt_ring_looks.js`, `mt_ring_shaders.js`, `mt_ring_sheets.js` | the Ring's measures, what of it the driver chooses, effect shaders and static art |
 | `mt_meridian.js`, `mer_*.js`, `mer_art/` | Horizon: Meridian's own code, its settings and supervisor side |
-| `mt_apex.js`, `mt_apex_state.js`, `mt_apex_geom.js`, `mt_apex_shaders.js` | Apex: its layers and sheets, what its rows and pages say, its measures and shaders. The signals, pages (`Pages`), badge and turn are in `mt_shared.js`, a cover's colors in `mt_cover.js`, Boomerang's gauges in `mt_gauges.js` |
+| `mt_apex.js`, `mt_apex_state.js`, `mt_apex_geom.js`, `mt_apex_shaders.js` | Apex: its layers and sheets, what its rows and pages say, its measures and shaders. The signals, pages (`Pages`), badge and turn are in `mt_shared.js`, a cover's colors in `mt_cover.js`, iD7 Track's gauges in `mt_gauges.js` |
 | `mt_vista.js`, `mt_vista_state.js`, `mt_vista_geom.js`, `mt_vista_shaders.js`, `mt_vista_art.js` | Vista: its layers, sheets and the painted dusk; its choices, pages and warnings; its measures and the map's places; its shaders; the car from above (baked by `tools/bake_vista.js` from `tools/vista/car.svg`). It borrows Apex's signals and the Glass Wing's pages, badge and cover colors |
-| `mt_boomerang.js`, `mt_boomerang_state.js`, `mt_boomerang_geom.js`, `mt_boomerang_shaders.js` | Boomerang: its layers and sheets; its choices, the BC button's steps; its measures; its shaders |
-| `mt_mwing.js`, `mt_mwing_state.js`, `mt_mwing_geom.js`, `mt_mwing_shaders.js`, `mt_mwing_art.js` | iD8 Road View: its layers and sheets; the plate's words; its measures (the left side, mirrored for the right); its shaders, one for both gauges; its glass, worked out once. It borrows Vista's signals and Boomerang's gauges for fuel and oil |
+| `mt_boomerang.js`, `mt_boomerang_state.js`, `mt_boomerang_geom.js`, `mt_boomerang_shaders.js` | iD7 Track: its layers and sheets; its choices, the BC button's steps; its measures; its shaders |
+| `mt_mwing.js`, `mt_mwing_state.js`, `mt_mwing_geom.js`, `mt_mwing_shaders.js`, `mt_mwing_art.js` | iD8 Road View: its layers and sheets; the plate's words; its measures (the left side, mirrored for the right); its shaders, one for both gauges; its glass, worked out once. It borrows Vista's signals and iD7 Track's gauges for fuel and oil |
+| `mt_slant.js`, `mt_slant_state.js`, `mt_slant_geom.js`, `mt_slant_shaders.js`, `mt_slant_art.js` | iD8 Sport (ids and files say `slant`): its layers, the four bars and sheets; what stands on its left pane; its measures; its shaders; its wing of glass, worked out once. The widgets and the foot are iD8 Road View's |
+| `mt_turn.js` | the next turn's card in iD8 Road View and iD8 Sport |
 | `mt_redline.js` | the redline setting: where the yellow line, the red and the fuel cut's mark are, for every design |
 | `mt_power.js` | plug-in hybrid or petrol: the choice, and which gauge takes an electric one's place |
 | `mt_map.js` | whether the app Maps on cluster has a phone map (its local socket, read-only) |
@@ -75,10 +77,16 @@ onto the left), the arch, the speed limit's sign, the next turn with the pager, 
 `luma/wide` (Horizon's), so it uses the newer client; `MeridianCore.lend().wide` says when the large picture is there, and the map moves to the place made
 for it. The right wing can show another row than the chosen one (a warning), so its view is made before its sheet is drawn.
 
-**iD8 Road View** has 61 layers (ids and files say `mwing`): the ground in pieces that lie side by side, so that each place is drawn once (`GROUNDS`, `GLASS`, `PANE`, `MAP_GROUND` in `mt_mwing_geom.js`; which of them show depends on the
-center), the lines of light, two gauges and two small bars (one shader each), the plate, the speed limit, one layer a kind of widget, and 29 text layers of which the widgets share 12. What stands still is worked out once (`mt_mwing_art.js`):
+**iD8 Road View** has 62 layers (ids and files say `mwing`): the ground in pieces that lie side by side, so that each place is drawn once (`GROUNDS`, `GLASS`, `PANE`, `MAP_GROUND` in `mt_mwing_geom.js`; which of them show depends on the
+center), the lines of light, two gauges and two small bars (one shader each), the plate, the speed limit, one layer a kind of widget, and 30 text layers of which the widgets share 12. What stands still is worked out once (`mt_mwing_art.js`):
 the glass as one byte a pixel, a place along a row of colours that the shader has as well. It takes 5.0 MiB of the renderer's 16 (pixels count twice), so that it fits beside each of the others while the one gives way to the other. Between two
 values of the car the needles and the G meter's dot move evenly (`Glide`, `mt_smooth.js`), 30 times a second, and only those layers are sent (`withNeedles()`). Like every design's, its art is made only if a driving mode uses it.
+
+**iD8 Sport** has 51 layers: the ground in four pieces round the painted wing (`WING`, `GROUNDS` in `mt_slant_geom.js`), which has a hole in the shape of its left pane for the phone's map, the bars, the revs, two small bars, the foot, iD8 Road
+View's widgets moved to the left (`SHIFT`), and 31 text layers. It takes 4.9 MiB. 30 times a second only the revs and the bars, or the G meter's dot, are sent. The renderer takes 16 new shaders at once and then one every 125 ms, so its 17th, the turn card's, is the last.
+
+**The turn card** (`mt_turn.js`) gets the turn from Horizon's reader (`Meridian.lend()`). `soon`, from `mer_model.js`, says that it is near enough to stand over a widget. Its street shares the layer `demo`: the demo has no turns. Two layers of one name would
+be one, which `test/slant.test.js` checks for every design.
 
 **Hybrid or petrol:** a design asks its settings reader for `_petrol` (`Engine.petrol()`), and the engine leaves the electric values out of a petrol car's
 snapshot. `_electric` is the app's own note that the car has sent an electric value; like `_merCruise` it has no row.
