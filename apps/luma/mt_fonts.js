@@ -6,6 +6,7 @@
  *   const F = require('./mt_fonts');
  *   F.ring                       Inter SemiBold, tabular figures: { name, size, line, ascent, capHeight, sdf, w, h, glyphs, kerning, pixels() }
  *   F.bold, F.regular            Apex's and Vista's: Inter Bold and Regular
+ *   F.italic                     M-Wing's: Inter Bold, leaning; figures and capitals only
  *   F.wide, F.narrow, F.narrowlight   Boomerang's: Luma's own wide figures; Archivo, narrow, bold and regular
  *   F.width(face, str, capPx, spacing)        the string's width in px when its capitals are capPx tall
  *   F.textBox(face, capPx, baseline)          { size, top }: a text layer's size (line height) and rect top
@@ -103,6 +104,7 @@ function covers(face, str) { return known(face, str).covers; }
 const exp = module.exports = { ring, codes, rawWidth, width, textBox, glyphTable, kerningTable, covers, fit };
 Object.defineProperty(exp, 'bold', { enumerable: true, get: face('bold', () => require('./mt_font_bold')) });
 Object.defineProperty(exp, 'regular', { enumerable: true, get: face('regular', () => require('./mt_font_regular')) });
+Object.defineProperty(exp, 'italic', { enumerable: true, get: face('italic', () => require('./mt_font_italic')) });
 Object.defineProperty(exp, 'wide', { enumerable: true, get: face('wide', () => require('./mt_font_wide')) });
 Object.defineProperty(exp, 'narrow', { enumerable: true, get: face('narrow', () => require('./mt_font_narrow')) });
 Object.defineProperty(exp, 'narrowlight', { enumerable: true, get: face('narrowlight', () => require('./mt_font_narrowlight')) });

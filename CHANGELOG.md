@@ -1,5 +1,13 @@
 # Changelog
 
+## Luma 2.21.0, test bench (2026-12-31)
+
+- **A sixth design, M-Wing** (Themes > M-Wing; no driving mode has it by default). The speed on a blue gauge at the left, the revs on a red one at the right, both bent like the edge of a wing. Speed and gear stand large between them, the speed in km/h too, fuel and oil temperature on a small bar each. In the middle is Luma's sign or the phone's live map, and the BC button changes between them.
+- **The redline setting counts for it:** a yellow and a red line along the scale, red numbers, a white mark at the fuel cut, and the gear turns red. The speed turns red well over the limit the car reads.
+- The plate at the foot says the driving mode and, in a plug-in hybrid, what drives. The car does not say whether two or four wheels do, so neither does Luma.
+- Its top is lower than in the drawing it was made from, and the rev scale ends before BMW's AUTO H: the dash's edge would have hidden 200, 8 and the units. **Not yet seen in a car.**
+- **Themes** shows six pictures; the way to *Driving modes* is at the left.
+
 ## Luma 2.20.17, test bench (2026-12-31)
 
 - **Head-up display: a fifth style, Angle** (HUD > Style). Two gauges with cut corners face each other: the revs left in amber, eDrive right in blue, green while it charges, and the gear between them. With the engine off the left one shows the battery's charge, and the revs again as soon as it starts. It is kept as clean as BMW's own: no figures along the scales, one small one in each gauge. The two places of your choice stand side by side under it. It is made for hybrids: a car that sends no electric power gets a dash at the right.

@@ -12,6 +12,7 @@ const VIEW = {
     ring: (red, rpm) => require(A + 'mt_ring').build({ t: Object.assign({ rpm }, T), rpm, glow: DARK, panel: { page: 'off', slide: 0, trip: 0, map: 0 }, badge: RS.badge(T), lap: '', demo: false, night: false, get: get(red) }),
     apex: (red, rpm) => require(A + 'mt_apex').build({ signals: Ax.signalsOf(T, { rpm, tankLitres: 46 }), page: 'speed', rows: Ax.DEFAULT_ROWS, demo: false, night: false, get: get(red) }),
     vista: (red, rpm) => require(A + 'mt_vista').build({ signals: sig(rpm), page: 'trip', cfg: Vs.configOf(get(red)), demo: false, night: false, get: get(red) }),
+    mwing: (red, rpm) => require(A + 'mt_mwing').build({ signals: sig(rpm), page: 'clean', clock: null, demo: false, night: false, get: get(red) }),
     boomerang: (red, rpm) => require(A + 'mt_boomerang').build({ signals: sig(rpm), clock: null, demo: false, night: false, get: get(red) }),
 };
 

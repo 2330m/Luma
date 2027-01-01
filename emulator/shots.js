@@ -34,6 +34,7 @@ const reset = [set('hudOn', false), set('hudStyle', 'line'), set('hudWhen', 'alw
     set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), set('merMapSize', 'large'), { action: 'boost', value: null }, { action: 'song', value: null }, { action: 'g', value: null }, { action: 'heading', value: null }, app({ do: 'turn', value: null }), app({ do: 'limit', value: null }), set('powertrain', 'auto'),
     set('vistaCenter', 'map'), set('vistaLeft', 'range'), set('vistaRight', 'temps'), set('vistaPill', 'range'), set('vistaColor', 'bronze'), set('vistaMap', 'native'), set('vistaTurn', 'pages'), set('vistaInset', 0), set('vistaSport', true), set('vistaLimit', true), set('vistaCover', true),
     set('redline', 6000),
+    set('mwingCenter', 'clean'), set('mwingSecond', true), set('mwingLimit', true), set('mwingRow', true),
     set('bmrWing', 'grey'), set('bmrL', 'tires'), set('bmrL1', 'battery'), set('bmrL2', 'power'), set('bmrR', 'scales'), set('bmrR1', 'coolant'), set('bmrR2', 'boost'), set('bmrCornerL', 'fuel'), set('bmrCornerR', 'oil'), set('bmrArc', 'revs'), set('bmrBig', 'gear'), set('bmrFill', 'white'), set('bmrNeedle', 'red'), set('bmrFoot', true), set('bmrNumbers', false), set('bmrLimit', true), set('bmrRail', false), set('bmrTop', 'emblem'), set('bmrFlipG', false),
     
     set('apexCenter', 'map'), set('apexColor', 'amber'), set('apexSport', false), set('apexMode', true)].concat(['oil', 'batt', 'evrange', 'epower', 'trip', 'odo', 'tires'].map((v, i) => set('apexR' + (i + 1), v)), [
@@ -45,6 +46,9 @@ const reset = [set('hudOn', false), set('hudStyle', 'line'), set('hudWhen', 'alw
 const ring = (car, hv, more) => [{ action: 'hybrid', value: Object.assign({ soc: 72, range: 19, power: 0 }, hv) },
     { action: 'manual', value: Object.assign({ rpm: 0, speed: 0, gear: 0, stage: 'D', oil: 95, coolant: 92, fuelL: 33, range: 480 }, car) }, { action: 'scenario', value: 'manual' }, wait(1600)].concat(more || []);
 const R = (page) => ({ showing: true, design: 'mtrack', page: page || 'off' });
+/** M-Wing, chosen for SPORT. */
+const mwing = (car, hv, more) => [set('modeSport', 'mwing'), { action: 'mode', value: 1 }, set('clock24', false)].concat(ring(car, hv, [app({ do: 'limit', value: { value: 45, us: true } }), wait(1800)].concat(more || [])));
+const MW = (page) => ({ showing: true, design: 'mwing', page });
 /** Apex, chosen for SPORT. */
 const apex = (car, hv, more) => [set('modeSport', 'apex'), { action: 'mode', value: 1 }].concat(ring(car, hv, [wait(1600)].concat(more || [])));
 const A = (page) => ({ showing: true, design: 'apex', page });
@@ -168,6 +172,16 @@ const SCENARIOS = [
     ['vista-check-control', vista(cruise, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
     ['horizon-hybrid', [{ action: 'at', value: null }, set('powertrain', 'hybrid'), { action: 'mode', value: 4 }, wait(9000)], { showing: true, design: 'meridian' }, '63-horizon-hybrid.png', 'Horizon for a plug-in hybrid: battery and electric range where the mileage was'],
     ['petrol-ring', ring(cruise, {}, [set('powertrain', 'petrol'), wait(1200)]), R(), '60-petrol-ring.png', 'The Ring for a petrol car: boost instead of the battery, no electric range'],
+    ['mwing-sign', mwing({ rpm: 4000, speed: 44, gear: 4 }, { soc: 64, range: 17, power: 22 }), MW('clean'), '140-mwing.png', 'M-Wing: the speed in blue, the revs in red, Luma\'s sign between them'],
+    ['mwing-map', mwing({ rpm: 4000, speed: 44, gear: 4 }, { soc: 64, range: 17, power: 22 }, [set('mwingCenter', 'map'), { action: 'map', value: true }, wait(3000)]), MW('map'), '141-mwing-map.png', 'The phone\'s live map (a stand-in here) between the gauges'],
+    ['mwing-red', mwing({ rpm: 6300, speed: 122, gear: 3, oil: 141, fuelL: 5 }, { power: 100 }, [wait(1200)]), MW('clean'), '142-mwing-red.png', 'In the red: the gear turns red; over the limit, hot oil, little fuel'],
+    ['mwing-edrive', mwing({ rpm: 0, speed: 31, gear: 2 }, { soc: 64, range: 17, power: 30 }, [wait(1200)]), MW('clean'), '143-mwing-edrive.png', 'Driving on electricity: no revs'],
+    ['mwing-petrol', mwing({ rpm: 2100, speed: 68, gear: 5 }, {}, [set('powertrain', 'petrol'), set('mwingRow', false), set('mwingSecond', false), set('mwingLimit', false), wait(1200)]), MW('clean'), '144-mwing-petrol.png', 'For a petrol car, with everything off that can be switched off'],
+    ['mwing-pages', mwing({ rpm: 2100, speed: 68, gear: 5 }, {}, [{ action: 'map', value: true }, wait(2500), { action: 'bc' }, wait(3500)]), MW('map'), null, 'BC button: the sign, then the phone\'s map'],
+    ['mwing-no-map', mwing({ rpm: 2100, speed: 68, gear: 5 }, {}, [set('mwingCenter', 'map'), wait(2500)]), MW('clean'), null, 'The map chosen and no phone: the sign'],
+    ['mwing-night', mwing({ rpm: 2100, speed: 68, gear: 5 }, {}, [{ action: 'night', value: true }, wait(900)]), MW('clean'), null, 'Night: dimmed'],
+    ['mwing-check-control', mwing({ rpm: 2100, speed: 68, gear: 5 }, {}, [{ action: 'cc' }, wait(1200)]), { showing: false, reason: 'cc' }, null, 'A new Check Control message gives the cluster back to BMW at once'],
+    ['mwing-to-apex', mwing({ rpm: 2100, speed: 68, gear: 5 }, {}, [set('modeSport', 'apex'), wait(3000)]), { showing: true, design: 'apex' }, null, 'M-Wing goes, Apex comes'],
     ['petrol-apex', apex(cruise, {}, [set('powertrain', 'petrol'), wait(1200)]), A('tpms'), '62-petrol-apex.png', 'Apex for a petrol car: average use, outside and the next turn instead of the electric rows'],
     ['horizon-sport', [{ action: 'at', value: null }, { action: 'mode', value: 1 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'SPORT (default): Horizon, here with no phone, so no map and no song (screenshots/horizon-states.png has them)'],
     ['horizon-accent', [{ action: 'at', value: null }, COVERED(2), { action: 'mode', value: 1 }, set('merAccent', 'sapphire'), set('merMileage', false), wait(9000)], { showing: true, design: 'meridian' }, '12-horizon-sapphire.png', 'Horizon in sapphire, without the mileage'],
@@ -227,7 +241,7 @@ async function main() {
         const app = await page.evaluate(() => window.__emu.app);
         const scene = await page.evaluate(() => window.__emu.scene && window.__emu.scene.panel);
         const exp = sc[2];
-        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'vista' ? app.vista : app.design === 'boomerang' ? app.boomerang : app.design === 'apex' ? app.apex : app.ring).page === exp.page);
+        let ok = !!app && app.showing === exp.showing && (!exp.reason || app.reason === exp.reason) && (!exp.design || app.design === exp.design) && (!exp.page || (app.design === 'vista' ? app.vista : app.design === 'boomerang' ? app.boomerang : app.design === 'apex' ? app.apex : app.design === 'mwing' ? app.mwing : app.ring).page === exp.page);
         if (!ok) fails.push(sc[0] + ': expected ' + JSON.stringify(exp) + ', app says ' + JSON.stringify(app && { showing: app.showing, reason: app.reason, text: app.text, design: app.design, ring: app.ring, apex: app.apex, boomerang: app.boomerang, renderer: app.renderer }));
         if (exp.hud && !(app && app.hud && app.hud.why === exp.hud)) { ok = false; fails.push(sc[0] + ': the head-up display says ' + JSON.stringify(app && app.hud)); }
         if (sc[3] && exp.hud) {

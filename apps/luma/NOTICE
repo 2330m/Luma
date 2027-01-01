@@ -46,6 +46,8 @@ https://github.com/markwwd/bmw-apps). This package also contains:
    Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter).
    The font software itself is not modified or redistributed in this package; the license follows.
 
+   For M-Wing (mt_font_italic.js) under the same license, a rendering of
+   Inter Bold, slanted by tools/bake_font.py.
    For Boomerang (mt_font_narrow.js, mt_font_narrowlight.js) under the same license, renderings of
    Archivo, Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo).
 

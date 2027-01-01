@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bake the signed-distance-field glyph atlases of the designs.
 
-    python3 tools/bake_font.py            # writes apps/luma/mt_font_{ring,bold,regular,wide,narrow,narrowlight}.js
+    python3 tools/bake_font.py            # writes apps/luma/mt_font_{ring,bold,regular,italic,wide,narrow,narrowlight}.js
 
 The car never rasterises fonts. Here, at build time on the developer's machine, each glyph is drawn large,
 turned into a signed distance field (0.5 on the outline, `sdf` atlas px either side) and packed into one R8
@@ -37,6 +37,8 @@ FACES = {
     # Apex and Vista: figures and names, and the units and labels beside them
     'bold': {'file': 'Inter-Bold.otf', 'size': 76, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
     'regular': {'file': 'Inter-Regular.otf', 'size': 60, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
+    # M-Wing: its figures and capitals lean. `slant`: how far to the right a px of height goes (the face has no italic in tools/fonts-src)
+    'italic': {'file': 'Inter-Bold.otf', 'size': 76, 'sdf': 8, 'atlas': (1024, 512), 'digits': ['tnum'], 'slant': 0.2, 'chars': ' 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+-–/.'},
     # Boomerang: wide figures for its scales, the gear and the speed; narrow ones for its widgets, and their units
     'wide': {'file': 'luma_wide.py', 'size': 88, 'sdf': 8, 'atlas': (1024, 1024), 'chars': luma_wide.CHARS},
     'narrow': {'file': 'Archivo-Variable.ttf', 'axes': [545, 89], 'size': 72, 'sdf': 8, 'atlas': (1024, 1024), 'digits': ['tnum'], 'chars': CHARS},
@@ -54,19 +56,24 @@ def load(path, size, axes):
     return f
 
 
-def glyph_field(font, ch, size, spread, features=None):
+def glyph_field(font, ch, size, spread, features=None, slant=0):
     """The glyph's SDF tile (uint8) and its box relative to the pen at the baseline, in base px."""
     big = load(font.path, size * SS, font.axes)
     l, t, r, b = big.getbbox(ch, anchor='ls', features=features)     # left, top (negative: above baseline), right, bottom
     if r <= l or b <= t:
         return None, None
     pad = spread * SS
+    up, down = -t, b                                 # how far it reaches over and under the baseline
+    if slant:                                        # room at both sides for what leans out
+        l, r = l - int(np.ceil(slant * max(0, down))), r + int(np.ceil(slant * max(0, up)))
     w, h = r - l + 2 * pad, b - t + 2 * pad
     img = Image.new('L', (w, h), 0)
     if isinstance(big, luma_wide.Font):
         img.paste(big.draw(ch, r - l, b - t), (pad, pad))
     else:
         ImageDraw.Draw(img).text((pad - l, pad - t), ch, font=big, fill=255, anchor='ls', features=features)
+    if slant:                                        # a row y px over the baseline moves slant * y to the right
+        img = img.transform(img.size, Image.AFFINE, (1, slant, -slant * (pad - t), 0, 1, 0), Image.BICUBIC)
     a = np.asarray(img).astype(np.float32) / 255.0
     inside = a > 0.5
     # distance to the other side, in supersampled px; the sub-pixel coverage refines the edge
@@ -101,7 +108,7 @@ def bake(name, cfg):
     row_h = 0
     for ch in cfg['chars']:
         adv = font.getlength(ch, features=of(ch))
-        tile, box = glyph_field(font, ch, size, spread, of(ch))
+        tile, box = glyph_field(font, ch, size, spread, of(ch), cfg.get('slant', 0))
         code = str(ord(ch))
         if tile is None:              # a space: advance only
             glyphs[code] = [0, 0, 0, 0, 0, 0, round(adv, 2)]
@@ -135,7 +142,7 @@ def bake(name, cfg):
     xh = font.getbbox('x', anchor='ls')
     data = {
         'name': name,
-        'face': os.path.splitext(cfg['file'])[0] + (' wght %d wdth %d' % tuple(cfg['axes']) if cfg.get('axes') else ''),
+        'face': os.path.splitext(cfg['file'])[0] + (' wght %d wdth %d' % tuple(cfg['axes']) if cfg.get('axes') else '') + (' slant %g' % cfg['slant'] if cfg.get('slant') else ''),
         'size': size, 'line': line, 'ascent': ascent, 'descent': descent,
         'capHeight': -cap[1], 'xHeight': -xh[1],
         'sdf': spread, 'w': W, 'h': H2,

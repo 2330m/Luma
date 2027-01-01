@@ -1,8 +1,8 @@
 'use strict';
 /**
- * mt_cluster.js - the Ring, Apex, Vista and Boomerang designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
+ * mt_cluster.js - the Ring, Apex, Vista, Boomerang and M-Wing designs on the cluster through cluster-render (target `panel`, 1920 x 720). Node 8.
  *
- *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default), mt_apex.js, mt_vista.js or mt_boomerang.js
+ *   const out = new ClusterOut({ log, now, theme });   theme: mt_ring.js (the default), mt_apex.js, mt_vista.js, mt_boomerang.js or mt_mwing.js
  *   out.start()                 connect; assets, fonts and every layer are made hidden at once (the client
  *                               sends them when the socket opens, text once the service says it takes text)
  *   out.apply(view)             send what changed since the last view (uniforms, strings, colours, places)
@@ -26,7 +26,7 @@ const SH = require('./mt_ring_shaders');
 const Ring = require('./mt_ring');
 
 /**
- * What is drawn comes from a theme, mt_ring.js, mt_apex.js, mt_vista.js or mt_boomerang.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
+ * What is drawn comes from a theme, mt_ring.js, mt_apex.js, mt_vista.js, mt_boomerang.js or mt_mwing.js: its layers (EFFECTS, TEXTS), FACES (name -> face), shaders(), the size of an
  * effect's sheet (R8, or RGBA with `rgba`), and `art` (sheet name -> a function drawing it). Vista also has PICTURES (RGBA, `painted()` once a
  * connection, others with a view) and text layers that get their place and size with their string.
  */

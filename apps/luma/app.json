@@ -1,8 +1,8 @@
 {
   "id": "luma",
   "title": "Luma",
-  "description": "A digital cluster for BMW iDrive 7 with five designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Boomerang, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
-  "version": "2.20.17",
+  "description": "A digital cluster for BMW iDrive 7 with six designs, chosen per driving mode, each for a plug-in hybrid or a petrol car. Ring: one white 0 to 8,000 rpm dial with speed, gear and a lap timer inside, oil, coolant and fuel, a plug-in hybrid's battery and electric range, and a panel with the phone's map or tires and trip on the BC button. Apex: a tachometer across the whole cluster with eleven shift lights, the phone's map, gear, speed, tires, power flow or song under it, and seven rows of your choice. Vista: the phone's map, the song, the tires, the trip or a view of the dusk across the whole screen, the speed on one wing of glass and one gauge for electric power and revs on the other. Boomerang, the simple one: two brackets that fill with the revs, gear and speed between them, one widget of your choice at each side and a gauge in each lower corner. M-Wing: the speed on a blue gauge at the left and the revs on a red one at the right, bent like the edge of a wing, the phone's map between them. Horizon, based on Meridian by Drake1804: the phone's map across the screen, speed and revs on two glass panels, the song and the next turn. Built on M Track by markwwd.",
+  "version": "2.21.0",
   "vendor": "2330m",
   "loggingId": "LUMA",
   "autostart": true,
@@ -10,7 +10,7 @@
   "texts": {
     "de": {
       "title": "Luma",
-      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit fünf Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Boomerang, das schlichte: zwei Klammern, die sich mit der Drehzahl füllen, Gang und Geschwindigkeit dazwischen, je Seite eine Anzeige Ihrer Wahl und in jeder unteren Ecke ein Instrument. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
+      "description": "Ein digitales Kombiinstrument für BMW iDrive 7 mit sechs Designs, je Fahrmodus wählbar, für Plug-in-Hybride und Benziner. Ring: ein weißer Drehzahlmesser von 0 bis 8.000 mit Tempo, Gang und Rundenzeit, Öl, Kühlwasser, Tank, Hybridbatterie und elektrischer Reichweite; per BC-Taste die Karte des Telefons oder Reifen und Fahrt. Apex: ein Drehzahlband über die ganze Breite mit sieben wählbaren Zeilen. Vista: Karte, Musik, Reifen, Fahrt oder Abendhimmel über den ganzen Bildschirm, dazu Tempo und eine Anzeige für elektrische Leistung und Drehzahl auf zwei Glasflügeln. Boomerang, das schlichte: zwei Klammern, die sich mit der Drehzahl füllen, Gang und Geschwindigkeit dazwischen, je Seite eine Anzeige Ihrer Wahl und in jeder unteren Ecke ein Instrument. M-Wing: das Tempo links auf einer blauen, die Drehzahl rechts auf einer roten Anzeige, geformt wie die Kante eines Flügels, dazwischen die Karte des Telefons. Horizon, auf Grundlage von Meridian von Drake1804: die Karte des Telefons über den ganzen Bildschirm. Aufgebaut auf M Track von markwwd."
     }
   },
   "signals": {
@@ -245,6 +245,10 @@
           "Boomerang"
         ],
         [
+          "mwing",
+          "M-Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -283,6 +287,10 @@
           "Boomerang"
         ],
         [
+          "mwing",
+          "M-Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -313,6 +321,10 @@
         [
           "boomerang",
           "Boomerang"
+        ],
+        [
+          "mwing",
+          "M-Wing"
         ],
         [
           "meridian",
@@ -347,6 +359,10 @@
           "Boomerang"
         ],
         [
+          "mwing",
+          "M-Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -377,6 +393,10 @@
         [
           "boomerang",
           "Boomerang"
+        ],
+        [
+          "mwing",
+          "M-Wing"
         ],
         [
           "meridian",
@@ -411,6 +431,10 @@
           "Boomerang"
         ],
         [
+          "mwing",
+          "M-Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -441,6 +465,10 @@
         [
           "boomerang",
           "Boomerang"
+        ],
+        [
+          "mwing",
+          "M-Wing"
         ],
         [
           "meridian",
@@ -475,6 +503,10 @@
           "Boomerang"
         ],
         [
+          "mwing",
+          "M-Wing"
+        ],
+        [
           "meridian",
           "Horizon (map)"
         ],
@@ -505,6 +537,10 @@
         [
           "boomerang",
           "Boomerang"
+        ],
+        [
+          "mwing",
+          "M-Wing"
         ],
         [
           "meridian",
@@ -2566,6 +2602,40 @@
       "label": "Boomerang: G meter mirrored",
       "type": "bool",
       "default": false
+    },
+    {
+      "key": "mwingCenter",
+      "label": "M-Wing: center",
+      "type": "choice",
+      "default": "clean",
+      "options": [
+        [
+          "map",
+          "Phone map (Luma sign without one)"
+        ],
+        [
+          "clean",
+          "Luma sign"
+        ]
+      ]
+    },
+    {
+      "key": "mwingSecond",
+      "label": "M-Wing: km/h under the speed",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mwingLimit",
+      "label": "M-Wing: speed limit",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "mwingRow",
+      "label": "M-Wing: clock, range and outside temperature",
+      "type": "bool",
+      "default": true
     },
     {
       "key": "hudOn",
