@@ -166,4 +166,24 @@ module.exports = {
         const a = go('compass', true); assert.strictEqual(a.none, 0); assert(a.got.length >= 1 && a.got.length < 4, 'at rest it is sent once'); assert.deepStrictEqual(a.got[0].slice(0, 2), ['tape', 'u_glide']); assert.strictEqual(a.got[0][2][0][1], 630); assert.strictEqual(go('compass', false).got.length, 0); assert.strictEqual(go('arc', true).got.length, 0);
         assert.deepStrictEqual(build({ hudStyle: 'compass' }, { heading: 5 }).uniforms.tape.u_glide, [-1], 'a car that plays none shows u_head');
     },
+    'Angle: two gauges alike, inside the glass and clear of BMW\'s speed, at every size'() {
+        const t = Hud.make(Hud.placeOf(getter({ hudStyle: 'angle' }))), p = t.place, pic = t.painted().pic, w = t.PICTURES.pic.w, h = t.PICTURES.pic.h, S = Hud.shapeFor(p), L = Hud.ANGLE; let off = 0, n = 0;
+        for (let i = 0; i < pic.length; i += 4) if (Math.max(pic[i], pic[i + 1], pic[i + 3]) > 8) { const x = p.x + (i / 4) % w, y = p.y + Math.floor(i / 4 / w); assert(x >= 119 && x <= 670 && y >= 100 && y < 262, x + ' ' + y); }
+        for (let y = 0; y < h; y++) for (let x = 0; x < w / 2; x++) { n++; if (Math.abs(pic[(y * w + x) * 4 + 3] - pic[(y * w + w - 1 - x) * 4 + 3]) > 100) off++; } assert(off / n < 0.004, String(off / n));
+        t.TEXTS.forEach((q) => assert(q.rect.y + q.rect.h <= 332, q.name + ' ' + (q.rect.y + q.rect.h))); assert.strictEqual(S.BLOCKS.length, 8); L.legs.forEach((g) => assert(g.n[0] * (100 - g.a[0]) + g.n[1] * (60 - g.a[1]) > 0, 'into the gauge'));
+        Hud.SIZES.forEach((z) => { const q = Hud.make(Hud.placeOf(getter({ hudStyle: 'angle', hudZoom: z }))); assert(q.EFFECTS.length + q.TEXTS.length <= 16); assert.strictEqual(q.painted().pic.length, q.PICTURES.pic.w * q.PICTURES.pic.h * 4); });
+        const c = t.shaders().rev; assert(!/\b(for|while)\b/.test(c) && c.length < 9000, String(c.length)); assert.strictEqual(t.shaders().tape, undefined);
+    },
+    'Angle: the revs left, the electric power right; charging is said; what the car does not send is a dash, never a zero'() {
+        const on = (p, rpm, more) => build(Object.assign({ hudStyle: 'angle' }, more), { rpm, signals: Object.assign({}, SIG, { ePowerPct: p }) }), a = on(36, 3940); assert.deepStrictEqual([a.texts.revNo.text, a.texts.powNo.text, a.texts.gear.text, a.texts.gearNo.text], ['3.9', '36', 'D6', '']); assert.deepStrictEqual(a.uniforms.rev.u_power, [0.36, 0]);
+        assert.deepStrictEqual(on(-38, 0).uniforms.rev.u_power, [0.38, 1]); assert.deepStrictEqual([on(-38, 0).texts.powNo.text, on(-38, 0).texts.revNo.text], ['-38', 'Off']); const none = on(null, null); assert.strictEqual(none.uniforms.rev.u_power[0], -1); assert(!/\d/.test(none.texts.powNo.text + none.texts.revNo.text) && none.texts.powNo.text);
+        assert.strictEqual(on(36, 3000, { hudRevs: false }).texts.revNo.text, ''); const g = getter({ hudStyle: 'angle' }), base = Object.assign(build({ hudStyle: 'angle' }), { cfg: Hud.configOf(g) }), v = Hud.withRevs(base, 5000, 6000, false, null, -20); assert.deepStrictEqual(v.uniforms.rev.u_power, [0.2, 1]); assert.deepStrictEqual(v.only, ['rev']);
+        const r = rig({ hudOn: true, hudStyle: 'angle' }); for (let i = 0; i < 20; i++) { r.e._signal('de.bmw.infotainment.drivingexcitement.Efficiencytainment2', 'statusPowerRelativHybrid', { displayActualValuePowerRelativeDrivingElectric: 50, displayActualValuePowerRelativeRecuperation: 0 }); r.run(50); } const q = r.hud().views[r.hud().views.length - 1]; assert(Math.abs(q.uniforms.rev.u_power[0] - 0.5) < 0.02);
+    },
+    'the styles for glass: nothing soft, and colours far from each other'() {
+        const far = (a, b) => Math.sqrt(a.reduce((n, x, i) => n + Math.pow(x - b[i], 2), 0)), yellow = [1, 0.706, 0], red = [1, 0.165, 0.102];
+        ['blades', 'compass', 'angle'].forEach((style) => { const u = build({ hudStyle: style }).uniforms.rev; assert(far(u.u_band, u.u_rest) > 0.6, style + ': past and not'); assert(far(u.u_band, red) > 0.4, style + ': revs and redline');
+            const t = Hud.make(Hud.placeOf(getter({ hudStyle: style }))), pic = t.painted().pic; let part = 0, full = 0; for (let i = 3; i < pic.length; i += 4) { if (pic[i] > 250) full++; else if (pic[i] > 5) part++; assert.strictEqual(pic[i - 1], 0, 'no glow'); } assert(full > part * 2, style + ': hard edges ' + part + ' of ' + full); });
+        const u = build({ hudStyle: 'blades' }).uniforms.rev; assert(far(u.u_band, yellow) > 0.9);
+    },
 };

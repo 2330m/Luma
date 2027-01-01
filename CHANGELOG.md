@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.20.17, test bench (2026-12-31)
+
+- **Head-up display: a fifth style, Angle** (HUD > Style). Two gauges with cut corners face each other: the revs left in amber, the electric power right in blue, green while it charges. The gear stands between them, both values inside them, and the two places of your choice stand side by side under them. With the engine off the left one says Off. It is made for hybrids: a car that sends no electric power gets a dash at the right.
+- **Blades redrawn.** On a windshield its soft light and clear glass were only haze, and its pale colors looked alike. Now everything is whole with hard edges and no glow, no line is thinner than two pixels, and the colors are far from each other: bright blue as far as the revs go, dark blue beyond, yellow, red. At the redline all of it turns red. The shift blocks are taller.
+- **Compass** is drawn by the same rules. All three have the cleaner lettering, and the gear reads D5.
+
 ## Luma 2.20.16, test bench (2026-12-31)
 
 - **Compass moves on every picture the head-up display draws.** Until now Luma sent each place of the compass, and the drawing service passes on 30 a second at most. Now it sends a short movement and the renderer plays it by itself, as Horizon's needles do. A car whose display plays no animations goes on as before.

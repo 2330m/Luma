@@ -84,7 +84,7 @@ class Engine extends EventEmitter {
         this.tele = new Telemetry(this.now);
         this.bc = new BcButton();
         this.peek = new Peek();
-        this.hudSpring = new Spring(30); this.hudHead = new Heading(); this.hudPlay = new Play(); this.hudOut = null; this.hudView = null; this.hudErrors = 0;      // the head-up display: a connection of its own
+        this.hudSpring = new Spring(30); this.hudHead = new Heading(); this.hudPlay = new Play(); this.hudForce = new Spring(12); this.hudOut = null; this.hudView = null; this.hudErrors = 0;      // the head-up display: a connection of its own
         this.drive = new Spring(18);       // the eDrive gauge's needle: the car sends it in whole percents
         this.spring = new Spring(30);      // it moves with the engine and passes no value the car sent
         this.sup = new Gd.Supervisor(T.showHoldMs);
@@ -740,14 +740,15 @@ class Engine extends EventEmitter {
         out.sheets(this.get);
         const t = this._plain(this.demo ? this._demoSnap(now) : this._snap(now)), rpm = num(t.rpm) ? this.hudSpring.step(t.rpm, dt) : null, z = Rl.of(this.get), flash = num(rpm) && rpm >= z.flash && Math.floor(now / 200) % 2 === 1;
         const compass = cfg.style === 'compass'; if (compass && this.sig) { this.sig.want('heading'); this.sig.want('g'); }
-        const heading = compass ? this._heading(now, dt) : null;
+        const heading = compass ? this._heading(now, dt) : null, angle = cfg.style === 'angle'; if (!angle || !num(t.evPower)) this.hudForce.reset(null);
+        const force = angle && num(t.evPower) ? this.hudForce.step(t.evPower, dt) : null;
         // twenty pictures a second are plenty on the glass, and leave the link to the cluster; the compass moves at every tick
         if (show || now - (this.hudAt || 0) > 1000) if (now - (this.hudAt || 0) >= (compass ? 0 : 45) || now < this.hudAt) {
             this.hudAt = now;
             const lent = this._hudTurn() ? this._lent(now) : null, turn = lent && lent.turn, need = (k) => cfg.a === k || cfg.b === k || (cfg.warn && (k === 'oil' || k === 'coolant' || k === 'tires')), step = (v, n, on) => (num(v) && on ? Math.round(v * n) : null);
-            const key = JSON.stringify([Hud.SETTINGS.map(this.get), heading === null, t.stage, t.gear, t.program, turn && [turn.icon, turn.dist, turn.road], step(t.oil, 1, need('oil')), step(t.coolant, 1, need('coolant')), step(t.boost, 145, need('boost')), step(t.fuelL, 5, need('fuel')), step(t.rangeKm, 1, need('range')), step(t.soc, 1, need('battery')), step(t.evPower, 1, need('power')), need('tires') && [t.tyreP, t.tyreT, t.tyreTarget]]);
+            const key = JSON.stringify([Hud.SETTINGS.map(this.get), heading === null, t.stage, t.gear, t.program, turn && [turn.icon, turn.dist, turn.road], step(t.oil, 1, need('oil')), step(t.coolant, 1, need('coolant')), step(t.boost, 145, need('boost')), step(t.fuelL, 5, need('fuel')), step(t.rangeKm, 1, need('range')), step(t.soc, 1, need('battery')), step(t.evPower, 1, need('power') || angle), angle && num(rpm) ? Math.round(rpm / 100) : null, need('tires') && [t.tyreP, t.tyreT, t.tyreTarget]]);
             if (key !== this.hudKey || !this.hudView) { this.hudKey = key; this.hudView = Object.assign(Hud.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: null, turn, limit: null, mapActive: false }), rpm, flash, cfg, theme, heading, get: this.get }), { cfg }); this.hudRevs = null; }
-            const r = num(rpm) ? Math.round(rpm / 20) : null, h = Hud.headingOf(heading); let view = this.hudView; if (this.hudRevs && this.hudRevs.r === r && this.hudRevs.h === h && this.hudRevs.flash === flash) view = this.hudRevs.view; else { view = Hud.withRevs(this.hudView, rpm, z.red, flash, h); this.hudRevs = { r, h, flash, view }; }
+            const r = num(rpm) ? Math.round(rpm / 20) : null, h = Hud.headingOf(heading), p = num(force) ? Math.round(force * 2) : null; let view = this.hudView; if (this.hudRevs && this.hudRevs.r === r && this.hudRevs.h === h && this.hudRevs.p === p && this.hudRevs.flash === flash) view = this.hudRevs.view; else { view = Hud.withRevs(this.hudView, rpm, z.red, flash, h, force); this.hudRevs = { r, h, p, flash, view }; }
             if (out.apply(this.hudView === view || out.lastBase === this.hudView ? view : this.hudView)) this._count(1, now);
         }
         out.setShown(show); if (o.target === 'shown') this.hudWait = null;

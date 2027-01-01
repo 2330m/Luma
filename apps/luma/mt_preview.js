@@ -225,12 +225,17 @@ function draw(cv, x0, y0, k, m) {
 
 /** The head-up display: the part of it a driver sees, on a dark road, with a stand-in for BMW's own speed. */
 function drawHud(cv, x0, y0, k0, m) {
-    const w = 1920 * k0, k = w / 640, h = 384 * k, S = m.place, Q = Hd.shapeFor(S), col = Hd.COLORS[m.cfg.color][1], U = m.view.uniforms.rev, faint = '66', bow = Q.shaded, ice = bow && m.cfg.color === 'white', hue = ice ? Hd.SHADES[Q.style] : null, band = ice ? hue.band : col, rail = ice ? hue.rail : col, marks = ice ? hue.marks : col, YEL = bow ? '#f0b428' : '#ffd21f', RED = bow ? '#df3a40' : '#ff3b30';
+    const w = 1920 * k0, k = w / 640, h = 384 * k, S = m.place, Q = Hd.shapeFor(S), col = Hd.COLORS[m.cfg.color][1], U = m.view.uniforms.rev, faint = '66', bow = Q.shaded, ice = bow && m.cfg.color === 'white', hue = ice ? Hd.SHADES[Q.style] : null, band = ice ? hue.band : col, rail = ice ? hue.rail : col, marks = ice ? hue.marks : col, YEL = Q.holo ? '#ffb400' : bow ? '#f0b428' : '#ffd21f', RED = Q.holo ? '#ff2a1a' : bow ? '#df3a40' : '#ff3b30';
     cv.roundRect(x0, y0, w, h, 10, '#0d1014'); shape(cv, [[x0 + w * 0.44, y0 + 8], [x0 + w * 0.56, y0 + 8], [x0 + w * 0.92, y0 + h - 4], [x0 + w * 0.08, y0 + h - 4]], '#15191f');
     const G0 = (p) => [x0 + (p[0] - 78) * k, y0 + (p[1] - 62) * k], P = (p) => G0([S.x + p[0] * S.k, S.y + p[1] * S.k]), text = (s, p, size, c, align) => cv.text(s, p[0], p[1], Math.max(6, size * k), c, { align, font: 'bold', literal: true });
     const along = (a, b, d0, d1, c) => { const s = Q.strip(a, b, d0, d1), n = s.length / 2; for (let i = 0; i + 1 < n; i++) cv.quad([P(s[i]), P(s[i + 1]), P(s[s.length - 2 - i]), P(s[s.length - 1 - i])], c); };
     const both = (pts, c) => [pts, Hd.mirror(pts)].forEach((p) => shape(cv, p.map(P), c));
-    if (m.cfg.revs && Q.twin) {
+    if (m.cfg.revs && Q.style === 'angle') {
+        const A = (a, b, d0, d1, c, flip) => Hd.angleBand(Math.max(0, a), Math.min(1, b), d0, d1).forEach((p) => shape(cv, (flip ? Hd.mirror(p) : p).map(P), c)), r = Math.max(0, U.u_revs[0]), p = Math.max(0, U.u_power[0]), red = U.u_zone[1], dim = ice ? hue.rest : col + '55', V = Q.VALUE, T = m.view.texts;
+        A(0, red, 3, 14, dim); A(red, 1, 3, 14, RED + '80'); if (r > 0.01) A(0, r, 3, 14, r >= red ? RED : band); A(0, 1, 3, 14, dim, true); if (p > 0.01) A(0, p, 3, 14, U.u_power[1] ? '#29e680' : ice ? hue.power : col, true); A(0, 1, 0, 1.6, rail); A(0, 1, 0, 1.6, rail, true);
+        Q.NUMBERS.forEach((n) => text(String(n[0]), P([n[1], n[2]]), 14.5 * S.k, n[0] > 6 ? RED : col, 'center')); Q.POWER.forEach((n) => text(String(n[0]), P([400 - n[1], n[2]]), 14.5 * S.k, col, 'center'));
+        text(T.revNo.text, P([V.x, V.y]), 23 * S.k, col, 'center'); text(T.powNo.text, P([400 - V.x, V.y]), 23 * S.k, col, 'center');
+    } else if (m.cfg.revs && Q.twin) {
         const r = Math.max(0, U.u_revs[0]) * 8, warn = U.u_zone[0] * 8, red = U.u_zone[1] * 8, part = (a, b, c) => { if (b - a > 0.05) both(Hd.plate(a, b), c); };
         part(r, warn, (ice ? hue.rest : col) + '66'); part(0, Math.min(r, warn), band + (ice ? '' : 'b0')); part(warn, red, YEL + (r >= red ? '' : '70')); part(red, 8, RED + (r >= 7.9 ? '' : '70')); both(Q.strip(1, Q.lengthOf(8), 0, 3.4), rail);
         Q.NUMBERS.forEach((n) => text(String(n[0]), P([n[1], n[2]]), 15 * S.k, col, 'center'));
@@ -247,7 +252,7 @@ function drawHud(cv, x0, y0, k0, m) {
     }
     const T = m.view.texts, say = (n, x, y, size, align) => { if (T[n] && T[n].text) text(T[n].text, P([x, y]), size * S.k, hex(T[n].color), align); };
     say('gear', Q.GEAR.x, Q.GEAR.y, Q.GEAR.cap * 1.385, 'center'); say('gearNo', Q.GEAR.x - Q.GEAR.small, Q.GEAR.y, Q.GEAR.small * 1.39, 'right');
-    ['a', 'b'].forEach((n, i) => ['', 'arrow'].forEach((how) => { const x = Q.SIDE.x + (how ? Q.SIDE.arrow[i] + 8 : 0); say(n + 'Big' + how, x, Q.SIDE.y[i][0], Q.SIDE.cap[i][0] * 1.38, 'left'); say(n + 'Low' + how, x, Q.SIDE.y[i][1], Q.SIDE.cap[i][1] * 1.38, 'left'); if (how && T[n + 'Big' + how].text) { const c = P([Q.SIDE.x + 10, Q.SIDE.y[i][1] - 18]); cv.polyline([[c[0], c[1] + 10], [c[0], c[1] - 3], [c[0] + 12, c[1] - 3]], 2.5, col); shape(cv, [[c[0] + 11, c[1] - 8], [c[0] + 17, c[1] - 3], [c[0] + 11, c[1] + 2]], col); } }));
+    ['a', 'b'].forEach((n, i) => ['', 'arrow'].forEach((how) => { const sx = Hd.sideX(Q.SIDE, i), x = sx + (how ? Q.SIDE.arrow[i] + 8 : 0); say(n + 'Big' + how, x, Q.SIDE.y[i][0], Q.SIDE.cap[i][0] * 1.38, 'left'); say(n + 'Low' + how, x, Q.SIDE.y[i][1], Q.SIDE.cap[i][1] * 1.38, 'left'); if (how && T[n + 'Big' + how].text) { const c = P([sx + 10, Q.SIDE.y[i][1] - 18]); cv.polyline([[c[0], c[1] + 10], [c[0], c[1] - 3], [c[0] + 12, c[1] - 3]], 2.5, col); shape(cv, [[c[0] + 11, c[1] - 8], [c[0] + 17, c[1] - 3], [c[0] + 11, c[1] + 2]], col); } }));
     // BMW's own, where it stands
     const b = G0([160, 322]); cv.strokeRoundRect(b[0], b[1], 55 * k, 64 * k, 3, 1, '#ffffff' + faint); text('25', [b[0] + 27 * k, b[1] + 48 * k], 24, '#ffffff' + faint, 'center'); text('BMW\'s speed', [b[0] + 68 * k, b[1] + 48 * k], 18, '#ffffff' + faint, 'left');
 }
