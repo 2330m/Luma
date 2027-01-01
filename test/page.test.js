@@ -16,7 +16,7 @@ function load() {
     Module._resolveFilename = function (r, a, b, c) { return real.call(this, r.indexOf('./kit/') === 0 ? path.join(ROOT, 'kit', 'runtime', r.slice(6)) : r, a, b, c); };
     try { const P = require(path.join(A, 'mt_page')); return { Page: P.Page, TABS: P.TABS, PARTS: P.PARTS, Engine: require(path.join(A, 'mt_engine')).Engine, Pv: require(path.join(A, 'mt_preview')), Recorder: require(path.join(ROOT, 'kit', 'runtime', 'record')).Recorder, themes: require(path.join(ROOT, 'kit', 'runtime', 'themes')) }; } finally { Module._resolveFilename = real; }
 }
-const { Page, TABS, PARTS, Engine, Pv, Recorder, themes } = load(), THEMES = ['ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'meridian'], IF = 'de.bmw.infotainment.';
+const { Page, TABS, PARTS, Engine, Pv, Recorder, themes } = load(), THEMES = ['ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'gallery', 'meridian'], IF = 'de.bmw.infotainment.';
 
 function rig(over, values) {
     const v = {}, errors = []; app.settings.forEach((s) => { v[s.key] = s.default; }); Object.assign(v, over);
@@ -34,12 +34,12 @@ function rig(over, values) {
 
 module.exports = {
     'every page draws on the car\'s canvas, whatever design the driving mode has, with values and with none'() {
-        ['mtrack', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'meridian', 'factory'].forEach((d) => [true, false].forEach((values) => ['auto', 'hybrid', 'petrol'].forEach((powertrain) => {
+        ['mtrack', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'gallery', 'meridian', 'factory'].forEach((d) => [true, false].forEach((values) => ['auto', 'hybrid', 'petrol'].forEach((powertrain) => {
             const r = rig({ modeSport: d, modeFallback: d, powertrain }, values);
             TABS.forEach((tab) => (PARTS[tab] || [0]).forEach((p, n) => r.draw(tab, n))); assert.deepStrictEqual(r.errors, [], d); assert.strictEqual(r.eng.guard.count(), 0); r.end();
         })));
         const o = {}; app.settings.forEach((s) => { o[s.key] = s; });
-        ['apexCenter', 'vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'bmrL', 'bmrR', 'bmrArc', 'bmrCornerR', 'bmrL1', 'mwingCenter', 'slantLeft', 'ringDial', 'merAccent'].forEach((k) => o[k].options.forEach((x) => { const r = rig({ [k]: x[0] }); THEMES.forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], k + ' ' + x[0]); r.end(); }));
+        ['apexCenter', 'vistaCenter', 'vistaLeft', 'vistaRight', 'vistaPill', 'bmrL', 'bmrR', 'bmrArc', 'bmrCornerR', 'bmrL1', 'mwingCenter', 'slantLeft', 'galleryCenter', 'ringDial', 'merAccent'].forEach((k) => o[k].options.forEach((x) => { const r = rig({ [k]: x[0] }); THEMES.forEach((tab) => r.draw(tab)); assert.deepStrictEqual(r.errors, [], k + ' ' + x[0]); r.end(); }));
     },
     'a fault on the centre screen never takes the design off the cluster: the rest of the page is there, and Luma goes on'() {
         const r = rig({ modeSport: 'apex' }); r.run(10); assert.strictEqual(r.eng.decision.show, true); const draw = Pv.draw; Pv.draw = () => { throw new Error('cv.nothing is not a function'); };
@@ -76,11 +76,11 @@ module.exports = {
         app.settings.forEach((s) => assert.ok(seen[s.key], s.key)); r.end();
     },
     'art sheets are a multiple of four pixels wide: any other width arrives slanted on the car\'s cluster'() {
-        ['ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant'].forEach((n) => { const T = require(path.join(A, 'mt_' + n)); T.EFFECTS.filter((e) => e.sheet).forEach((e) => assert.strictEqual(T.sheetSize(e).w % 4, 0, n + ' ' + e.sheet)); Object.keys(T.FACES).forEach((k) => assert.strictEqual(T.FACES[k].w % 4, 0)); });
+        ['ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'gallery'].forEach((n) => { const T = require(path.join(A, 'mt_' + n)); T.EFFECTS.filter((e) => e.sheet).forEach((e) => assert.strictEqual(T.sheetSize(e).w % 4, 0, n + ' ' + e.sheet)); Object.keys(T.FACES).forEach((k) => assert.strictEqual(T.FACES[k].w % 4, 0)); });
     },
     'BMW\'s driving mode and gear letter at the bottom stay whole: nothing of ours from 648 down between x 1190 and 1460'() {
         const C = require(path.join(A, 'mt_config')); assert.deepStrictEqual(C.stripWindow(() => undefined), [1190, 655, 270, 65]); assert.deepStrictEqual(C.stripWindow(() => 1400), [1210, 655, 270, 65]);
-        ['apex', 'vista', 'boomerang', 'mwing', 'slant'].forEach((n) => require(path.join(A, 'mt_' + n)).EFFECTS.forEach((e) => { if (e.z && !/^strip/.test(e.name)) assert.ok(e.rect.y + e.rect.h <= 648 || e.rect.x >= 1460 || e.rect.x + e.rect.w <= 1190, n + ' ' + e.name); }));
+        ['apex', 'vista', 'boomerang', 'mwing', 'slant', 'gallery'].forEach((n) => require(path.join(A, 'mt_' + n)).EFFECTS.forEach((e) => { if (e.z && !/^strip/.test(e.name)) assert.ok(e.rect.y + e.rect.h <= 648 || e.rect.x >= 1460 || e.rect.x + e.rect.w <= 1190, n + ' ' + e.name); }));
         assert.strictEqual(app.settings.filter((s) => s.key === 'blackLevel')[0].default, 0, 'black is black');
     },
 };

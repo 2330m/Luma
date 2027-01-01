@@ -1,5 +1,5 @@
 'use strict';
-/* The redline setting: one number that moves the yellow line, the red, the shift lights and the warnings of all seven designs. Node 8 compatible. */
+/* The redline setting: one number that moves the yellow line, the red, the shift lights and the warnings of all eight designs. Node 8 compatible. */
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +14,7 @@ const VIEW = {
     vista: (red, rpm) => require(A + 'mt_vista').build({ signals: sig(rpm), page: 'trip', cfg: Vs.configOf(get(red)), demo: false, night: false, get: get(red) }),
     mwing: (red, rpm) => require(A + 'mt_mwing').build({ signals: sig(rpm), page: 'clean', clock: null, demo: false, night: false, get: get(red) }),
     slant: (red, rpm) => require(A + 'mt_slant').build({ signals: sig(rpm), page: 'clean', clock: null, demo: false, night: false, get: get(red) }),
+    gallery: (red, rpm) => require(A + 'mt_gallery').build({ signals: sig(rpm), page: 'media', clock: null, demo: false, night: false, get: get(red) }),
     boomerang: (red, rpm) => require(A + 'mt_boomerang').build({ signals: sig(rpm), clock: null, demo: false, night: false, get: get(red) }),
 };
 

@@ -286,7 +286,7 @@ class ClusterOut extends EventEmitter {
         const shaders = theme.shaders();
         theme.EFFECTS.forEach((e) => {
             const r = e.rect;
-            const ref = add(e.name, cr.effect({ target, klass: 'content', z: e.z, x: r.x, y: r.y, w: r.w, h: r.h, visible: false, fs: shaders[e.shader],
+            const ref = add(e.name, cr.effect({ target, klass: 'content', z: e.z, x: r.x, y: r.y + (e.dy || 0), w: r.w, h: r.h, visible: false, fs: shaders[e.shader],
                 // while the theme shows, the map's video leaves the gauges room on the link to the cluster (an older service ignores it)
                 others_fps: this.theme.target ? undefined : C.MAP_FPS }));
             cr.uniform(ref, 'u_rect', [r.x, r.y, r.w, r.h].map((v) => Math.round(v * 100) / 100));

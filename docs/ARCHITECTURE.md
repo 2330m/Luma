@@ -43,7 +43,8 @@
 | `mt_boomerang.js`, `mt_boomerang_state.js`, `mt_boomerang_geom.js`, `mt_boomerang_shaders.js` | iD7 Track: its layers and sheets; its choices, the BC button's steps; its measures; its shaders |
 | `mt_mwing.js`, `mt_mwing_state.js`, `mt_mwing_geom.js`, `mt_mwing_shaders.js`, `mt_mwing_art.js` | iD8 Road View: its layers and sheets; the plate's words; its measures (the left side, mirrored for the right); its shaders, one for both gauges; its glass, worked out once. It borrows Vista's signals and iD7 Track's gauges for fuel and oil |
 | `mt_slant.js`, `mt_slant_state.js`, `mt_slant_geom.js`, `mt_slant_shaders.js`, `mt_slant_art.js` | iD8 Sport (ids and files say `slant`): its layers, the four bars and sheets; what stands on its left pane; its measures; its shaders; its wing of glass, worked out once. The widgets and the foot are iD8 Road View's |
-| `mt_turn.js` | the next turn's card in iD8 Road View and iD8 Sport |
+| `mt_gallery.js`, `mt_gallery_state.js`, `mt_gallery_geom.js`, `mt_gallery_shaders.js`, `mt_gallery_art.js` | iD8 Focus (ids and files say `gallery`): its layers and sheets; its pages, units and which scale is at the right; its measures (the left wing, mirrored for the right); its shaders; its glass, worked out once. The widgets are iD8 Road View's in other colors |
+| `mt_turn.js` | the next turn's card in iD8 Road View, iD8 Sport and iD8 Focus |
 | `mt_redline.js` | the redline setting: where the yellow line, the red and the fuel cut's mark are, for every design |
 | `mt_power.js` | plug-in hybrid or petrol: the choice, and which gauge takes an electric one's place |
 | `mt_map.js` | whether the app Maps on cluster has a phone map (its local socket, read-only) |
@@ -84,6 +85,10 @@ values of the car the needles and the G meter's dot move evenly (`Glide`, `mt_sm
 
 **iD8 Sport** has 51 layers: the ground in four pieces round the painted wing (`WING`, `GROUNDS` in `mt_slant_geom.js`), which has a hole in the shape of its left pane for the phone's map, the bars, the revs, two small bars, the foot, iD8 Road
 View's widgets moved to the left (`SHIFT`), and 31 text layers. It takes 4.9 MiB. 30 times a second only the revs and the bars, or the G meter's dot, are sent. The renderer takes 16 new shaders at once and then one every 125 ms, so its 17th, the turn card's, is the last.
+
+**iD8 Focus** has 47 layers: the ground in five pieces, the glass of both wings from one sheet, two gauges, two small bars, one layer a kind of widget and 30 text layers. It takes 4.6 MiB. iD8 Road View's widget shaders get their colors by `tint()`, which fails when
+a color it is to replace is no longer there; the widgets stand higher by `dy`, which `mt_cluster.js` adds to a layer's place but not to its `u_rect`. The revs' and eDrive's figures share the right sheet, sixteen steps each, so that the scale changes at once. READY holds while
+the car feeds itself (`Engine._ready`), and the revs go 1.2 s after the engine stops (`_ran`).
 
 **The turn card** (`mt_turn.js`) gets the turn from Horizon's reader (`Meridian.lend()`). `soon`, from `mer_model.js`, says that it is near enough to stand over a widget. Its street shares the layer `demo`: the demo has no turns. Two layers of one name would
 be one, which `test/slant.test.js` checks for every design.

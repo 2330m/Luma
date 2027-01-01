@@ -125,9 +125,9 @@ function small() {
     return out;
 }
 /** Engine's figures and signs, and setup's signs. */
-function rows() {
+function rows(metric) {
     const R = G.ROWS, a = sheet(R), b = sheet(R), E = R.engine, U = R.setup, unit = cap('r', 25), mid = (E.x0 + E.x1) / 2;
-    [[['0', '14.5', '29'], 'psi'], [['150', '210', '270'], '°F']].forEach((q, i) => { const y = E.y[i]; a.text(F.wide, ones(q[0][0]), E.x0 + 2, y, 21, { align: 'left' }); a.text(F.wide, ones(q[0][1]), mid, y, 21, { align: 'center' }); a.text(F.wide, ones(q[0][2]), E.x1 + 5, y, 21, { align: 'right' }); a.text(F.regular, q[1], E.unit, y, unit, { align: 'left' }); });
+    (metric ? metric.rows : [[['0', '14.5', '29'], 'psi'], [['150', '210', '270'], '°F']]).forEach((q, i) => { const y = E.y[i]; a.text(F.wide, ones(q[0][0]), E.x0 + 2, y, 21, { align: 'left' }); a.text(F.wide, ones(q[0][1]), mid, y, 21, { align: 'center' }); a.text(F.wide, ones(q[0][2]), E.x1 + 5, y, 21, { align: 'right' }); a.text(F.regular, q[1], E.unit, y, unit, { align: 'left' }); });
     // a turbocharger: its wheel in its housing, and where the air goes out; a thermometer in water
     { const x = E.icon, y = E.y[0] + 3; a.ring(x, y, 14, 2.6); a.ring(x, y, 6.5, 2); for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4; a.line(x + 7 * Math.cos(t), y + 7 * Math.sin(t), x + 12 * Math.cos(t + 0.5), y + 12 * Math.sin(t + 0.5), 1.8); } a.disc(x, y, 2.6); a.poly([[x + 2, y - 14.5], [x + 18, y - 14.5], [x + 18, y - 4], [x + 13, y - 3]], 2.4); }
     { const x = E.icon, y = E.y[1] + 3; a.line(x, y - 17, x, y + 4, 4.5); a.disc(x, y + 6, 5); [-13, -7, -1].forEach((k) => a.line(x + 5, y + k, x + 11, y + k, 2)); [11, 17].forEach((k) => { for (let i = -1; i < 2; i++) a.poly([[x + i * 12 - 6, y + k + 1.5], [x + i * 12 - 3, y + k - 1], [x + i * 12, y + k], [x + i * 12 + 3, y + k + 1.5], [x + i * 12 + 6, y + k + 0.5]], 2); }); }
@@ -141,8 +141,8 @@ function rows() {
 }
 function note() { const s = sheet(G.METER); s.text(F.narrowlight, 'MAX G', G.METER.note[0], G.METER.note[1], 17, { align: 'left' }); return s; }
 /** The units at the tires, and the car between them. */
-function tires() {
-    const T = G.TIRES, s = sheet(T), c = cap('r', 24); T.y0.forEach((y) => T.unit.forEach((x) => { s.text(F.regular, 'psi', x, y - 7, c, { align: 'left' }); s.text(F.regular, '°F', x, y + 27, c, { align: 'left' }); }));
+function tires(metric) {
+    const T = G.TIRES, s = sheet(T), c = cap('r', 24); T.y0.forEach((y) => T.unit.forEach((x) => { s.text(F.regular, metric ? metric.press : 'psi', x, y - 7, c, { align: 'left' }); s.text(F.regular, metric ? metric.temp : '°F', x, y + 27, c, { align: 'left' }); }));
     const car = Art.car(T, T.car); for (let i = 0; i < car.length; i++) if (car[i]) s.data[i] = car[i]; return s;      // they stand apart
 }
 
@@ -233,13 +233,13 @@ function foot(c) {
 
 /** The widgets, here in the center and in iD8 Sport on its left pane. c: { s, get, page, put, U, B1 }. Sets the uniforms of their four layers and writes their words; returns the song's cover. */
 function widget(c) {
-    const s = c.s, get = c.get, page = c.page, put = c.put, U = c.U, B1 = c.B1;
+    const s = c.s, get = c.get, page = c.page, put = c.put, U = c.U, B1 = c.B1, as = c.as;      // as: how a pressure, a temperature and boost are written in other units (iD8 Focus)
     U.rows = { u_bright: B1, u_kind: [page === 'sport' ? 2 : page === 'setup' ? 1 : 0], u_a: [-1, -1, 0, 0], u_b: [0, 0, 0, 0] }; U.meter = { u_bright: B1, u_on: [0], u_dot: [0, 0], u_a: ZERO, u_b: ZERO, u_c: ZERO, u_d: ZERO }; U.tires = { u_bright: B1, u_a: [3, 3, 3, 3] }; U.cover = { u_bright: B1, u_on: [0] };
     const fig = pxOf('w', 22), song = s.media && s.media.title ? s.media : null, cover = page === 'media' && song && song.cover ? song.cover : null;
     if (page === 'engine') {
         const q = [scaled('boost', s), scaled('coolant', s)]; U.rows.u_a = [q[0].at, q[1].at, q[0].level, q[1].level]; q.forEach((x, i) => { if (!x.known) put('v' + i, DASH, G.ROWS.engine.unit + 46, G.ROWS.engine.y[i], 'left', fig, DIM); });
     } else if (page === 'sport') {
-        const P = G.ROWS.sport, q = power(s); U.rows.u_a = [q[0].at, q[1].at, q[0].back ? 1 : 0, 0];
+        const P = G.ROWS.sport, q = power(s); if (as) as.boost(q[1], s); U.rows.u_a = [q[0].at, q[1].at, q[0].back ? 1 : 0, 0];
         q.forEach((x, i) => { const at = P.bars[i], left = at[0] + P.w + P.text, w = put('v' + i, x.text, left, at[1] + 21, 'left', fig, dim(x.text, INK)); put('n' + i, x.unit, left + w + 9, at[1] + 21, 'left', 29, SOFT); });
     } else if (page === 'setup') {
         const q = St.setup(s), P = G.ROWS.setup; U.rows.u_a = q.map((x) => x[1]); U.rows.u_b = q.map((x) => x[2]); q.forEach((x, i) => put('n' + i, x[0], P.x0, P.y[i] - 8, 'left', 28, dim(x[0], x[0] === 'TIRE LOW' ? Bt.AMBER : INK), 330));
@@ -248,7 +248,7 @@ function widget(c) {
         U.meter.u_on = [on || (k && k.any) ? 1 : 0]; if (on) U.meter.u_dot = dotAt([get('bmrFlipG') === true ? -s.gLat : s.gLat, -s.gLon], k); if (k) ['a', 'b', 'c', 'd'].forEach((n, i) => { U.meter['u_' + n] = far(i * 4); });
         [[k && k.up, 0, -M.over], [k && k.left, -M.side, 0], [k && k.right, M.side, 0], [k && k.down, 0, M.over]].forEach((q, i) => { const t = two(q[0]); put('v' + i, t, M.cx + q[1], M.cy + q[2] + 11, 'center', fig, dim(t, INK)); });
     } else if (page === 'tires') {
-        const T = G.TIRES, q = wheels(s); U.tires.u_a = q.map((w) => w.level); q.forEach((w, i) => { const x = T.num[i % 2], y = T.y0[i >> 1], al = i % 2 ? 'left' : 'right'; put('v' + i, w.psi, x, y - 7, al, fig, dim(w.psi, w.level === 2 ? Bt.RED : w.level === 1 ? Bt.AMBER : INK)); put('v' + (i + 4), w.temp, x, y + 29, al, fig, dim(w.temp, INK)); });
+        const T = G.TIRES, q = wheels(s); if (as) as.wheels(q, s); U.tires.u_a = q.map((w) => w.level); q.forEach((w, i) => { const x = T.num[i % 2], y = T.y0[i >> 1], al = i % 2 ? 'left' : 'right'; put('v' + i, w.psi, x, y - 7, al, fig, dim(w.psi, w.level === 2 ? Bt.RED : w.level === 1 ? Bt.AMBER : INK)); put('v' + (i + 4), w.temp, x, y + 29, al, fig, dim(w.temp, INK)); });
     } else if (page === 'media') {
         U.cover.u_on = [cover ? 1 : 0]; if (!song) put('n0', 'No active source.', 960, G.MEDIA.artist, 'center', 32, INK); else { put('n0', song.title, 960, G.MEDIA.title, 'center', 32, INK, 460); if (song.artist) put('n1', song.artist, 960, G.MEDIA.artist, 'center', 28, SOFT, 460); const t = clockOf(song); if (t) put('n2', t, 960, G.MEDIA.artist + 36, 'center', 24, DIM); }
     }
@@ -299,12 +299,12 @@ function build(input) {
 }
 
 module.exports = {
-    id: 'mwing', writer, foot, FOOT, widget, picture, shows, dotAt, LAYER, WIDGETS, small, rangeSign, gearWindow, units, EM, SETTINGS, EFFECTS, TEXTS, TEXT, build, seen, needles, withNeedles,
+    id: 'mwing', rowsIn: rows, tiresIn: tires, writer, foot, FOOT, widget, picture, shows, dotAt, LAYER, WIDGETS, small, rangeSign, gearWindow, units, EM, SETTINGS, EFFECTS, TEXTS, TEXT, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, r: units() }; },
     shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SH[e.shader](); }); return o; },
     sheetSize: (e) => (e.sheet === 'small' ? G.SMALL : e.rect),
     PICTURES, paintKey: () => 'once', painted: () => ({}),
-    art: { left: () => scale(false), right: () => scale(true), fuel: () => bar(false), oil: () => bar(true), small, rows, note, tires,
+    art: { left: () => scale(false), right: () => scale(true), fuel: () => bar(false), oil: () => bar(true), small, rows: () => rows(), note, tires: () => tires(),
         glassHL: () => Art.glass('glassHL'), glassHR: () => Art.glass('glassHR'), glassLL: () => Art.glass('glassLL'), glassLR: () => Art.glass('glassLR') },
     paintSteps: () => Art.steps(),
     /** Nothing in the sheets depends on a setting: drawn once. */

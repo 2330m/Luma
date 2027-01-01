@@ -27,11 +27,11 @@ const CX = 240, CR = 1584, CW = CR - CX, TOP = 116;
 const ROW = { h: 50, pitch: 60 };
 const SECTIONS = [['home', 'Home'], ['themes', 'Themes'], ['modes', 'Driving modes'], ['hud', 'HUD'], ['settings', 'Settings'], ['system', 'System']];
 /** The themes' own pages, by the design's name in the engine. */
-const PAGE_OF = { mtrack: 'ring', apex: 'apex', vista: 'vista', boomerang: 'boomerang', mwing: 'mwing', slant: 'slant', meridian: 'meridian' }, DESIGN_OF = {};
+const PAGE_OF = { mtrack: 'ring', apex: 'apex', vista: 'vista', boomerang: 'boomerang', mwing: 'mwing', slant: 'slant', gallery: 'gallery', meridian: 'meridian' }, DESIGN_OF = {};
 Object.keys(PAGE_OF).forEach((k) => { DESIGN_OF[PAGE_OF[k]] = k; });
-const SAY = { mtrack: 'White dial, lap timer', apex: 'Shift lights, seven rows', vista: 'Everything over the full width', boomerang: 'M style, a widget each side', mwing: 'Blue speed, red revs', slant: 'Four bars, a large gear', meridian: 'The phone\'s map' };
+const SAY = { mtrack: 'White dial, lap timer', apex: 'Shift lights, seven rows', vista: 'Everything over the full width', boomerang: 'M style, a widget each side', mwing: 'Blue speed, red revs', slant: 'Four bars, a large gear', gallery: 'Warm glass, the song', meridian: 'The phone\'s map' };
 /** Every page there is (tests, goTab). */
-const TABS = ['home', 'themes', 'ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'meridian', 'modes', 'hud', 'settings', 'system'];
+const TABS = ['home', 'themes', 'ring', 'apex', 'vista', 'boomerang', 'mwing', 'slant', 'gallery', 'meridian', 'modes', 'hud', 'settings', 'system'];
 
 /** What stands on the pages with parts: [the part's name, its settings]. 'widgets', 'status', ...: drawn by a method of its own. */
 const PARTS = {
@@ -41,6 +41,7 @@ const PARTS = {
     boomerang: [['Widgets', 'widgets'], ['Gauges', ['bmrL1', 'bmrR1', 'bmrL2', 'bmrR2', 'bmrCornerL', 'bmrCornerR', 'bmrCount', 'bmrNumbers', 'bmrGRange', 'bmrFlipG']], ['Colors', ['bmrPure', 'bmrFill', 'bmrWing', 'bmrNeedle', 'bmrFloor', 'bmrShade', 'bmrTails', 'bmrFoot']], ['Layout', ['bmrStrip', 'bmrArc', 'bmrBig', 'bmrGear', 'bmrShift', 'bmrBars', 'bmrTop', 'bmrLimit', 'bmrMessages', 'bmrWait', 'bmrRail']]],
     mwing: [['Shows', ['mwingCenter', 'mwingTurn', 'mwingSecond', 'mwingLimit', 'mwingRow']], ['Widgets', ['mwingOnMap', 'mwingOnEngine', 'mwingOnSport', 'mwingOnG', 'mwingOnTires', 'mwingOnSetup', 'mwingOnMedia']]],
     slant: [['Shows', ['slantLeft', 'slantTurn', 'slantLimit', 'slantRow']], ['Widgets', ['slantOnMap', 'slantOnG', 'slantOnTires', 'slantOnSetup', 'slantOnMedia']]],
+    gallery: [['Shows', ['galleryCenter', 'galleryRight', 'galleryTires', 'galleryUnits', 'galleryTurn', 'galleryRow']], ['Widgets', ['galleryOnMap', 'galleryOnEngine', 'galleryOnSport', 'galleryOnG', 'galleryOnTires', 'galleryOnSetup']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
     hud: [['Parts', ['hudOn', 'hudStyle', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal', 'dmeBoost']], ['BC button', ['bcMode', 'bcPeekSec']],
@@ -63,6 +64,9 @@ const HELP = {
     ccGuard: 'When Luma gives the cluster back to BMW for a warning.', speedTimeout: 'Missing for this long, the speed is a dash; 4 seconds later Luma leaves.', oneTheme: 'The same theme in every driving mode.', merMapSize: 'Full width sends twice as much to the cluster and can lag.',
     bmrFill: 'The boomerang itself, as far as it is filled. Its shadow takes the same color; the corner gauges stay gray.', bmrFloor: 'The light on the floor under the foot.',
     bmrArc: 'eDrive: blue climbs as the electric motor drives, and drops below 0 as braking charges.',
+    galleryUnits: 'One switch for everything on this theme: speed, range, mileage, temperatures, tire pressure and boost. Or each as it is under Settings > Units and clock; the pressures then go with the speed.',
+    galleryRight: 'For a plug-in hybrid. eDrive is the electric motor\'s power in percent, and under its zero how hard the battery is charged. By itself: eDrive while the engine stands, the revs while it runs.', galleryTires: 'BMW\'s look has the pressures alone, in psi or bar. The car from above has the temperatures too.',
+    galleryCenter: 'What stands between the wings. Without a phone map the song stands there. The BC button steps through all of them.', galleryTurn: 'Arrow, distance, street and lanes, when the phone tells the car. Apple Maps does; Waze shows its turns only in its own map.', galleryRow: 'Fuel, range, clock, mileage, outside temperature and battery stand where BMW has its own row. Off shows BMW\'s. Warning lights always show.',
     slantTurn: 'Arrow, distance, street and lanes, when the phone tells the car. Apple Maps does; Waze shows its turns only in its own map.', mwingTurn: 'Arrow, distance, street and lanes, when the phone tells the car. Apple Maps does; Waze shows its turns only in its own map.',
     slantLeft: 'What stands at the left. Four bars: boost, coolant, electric power and battery; in a petrol car oil and average use in place of the last two. The BC button steps through all of them.', slantRow: 'They stand where BMW has its own. Off shows BMW\'s, with the electric range. Warning lights always show.', slantLimit: 'The limit the car reads. The speed turns amber when you are well over it.',
     mwingCenter: 'Only the center changes, the gauges and everything round it stay as they are. Without a phone map the sign stands there. The BC button steps through all of them.', mwingOnSport: 'Electric power and boost. The car sends no torque or horsepower.', mwingOnG: 'With the largest pull each way since Luma started.', mwingRow: 'They stand where BMW has its own. Off shows BMW\'s, with the electric range. Warning lights always show.', mwingLimit: 'The limit the car reads. The speed turns red when you are well over it.',
@@ -98,7 +102,7 @@ class Page {
     safe(name, draw, instead) {
         try { draw(); } catch (e) { this.guard.record(name, e); try { instead(); } catch (x) { /* nothing instead */ } }
     }
-    /** A theme's picture. slow: how many ms an older one still does (the gallery has seven of them, and none is worth a needle that waits). */
+    /** A theme's picture. slow: how many ms an older one still does (the gallery has eight of them, and none is worth a needle that waits). */
     preview(cv, x, y, k, design, slow) {
         if (!this.eng) return;
         this.safe('preview ' + design, () => {
@@ -344,7 +348,7 @@ class Page {
         if (id === 'meridian') ((st && st.meridian) || [['Now', 'no driving mode uses it', 1]]).forEach((r, i) => {
             cv.text(r[0], px, by + 8 + i * 24, 15, COL.faint, { font: 'bold', literal: true }); cv.text(this.cut(cv, r[1], 15, 1920 * k - 118), px + 118, by + 8 + i * 24, 15, [COL.green, COL.text, COL.accentHi][r[2]], { literal: true });
         });
-        const foot = { slant: 'The BC button steps through the widgets at the left.', mtrack: 'The BC button opens the side panel: the phone\'s map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button ' + ({ left: 'changes the left widget', both: 'changes the right widget', theme: 'changes the theme', peek: 'shows BMW\'s own page', off: 'does nothing here' }[this.get('bcMode')] || 'changes the right widget') + '. Choose under Settings > BC button.' : 'The BC button steps through the pages in the center.');
+        const foot = { slant: 'The BC button steps through the widgets at the left.', gallery: 'The BC button steps through the pages in the center. mph or km/h: Units.', mtrack: 'The BC button opens the side panel: the phone\'s map, or tires and trip.', meridian: 'Based on Meridian by Drake1804 (GPL-3.0). Units are under Settings.' }[id] || (id === 'boomerang' ? 'The BC button ' + ({ left: 'changes the left widget', both: 'changes the right widget', theme: 'changes the theme', peek: 'shows BMW\'s own page', off: 'does nothing here' }[this.get('bcMode')] || 'changes the right widget') + '. Choose under Settings > BC button.' : 'The BC button steps through the pages in the center.');
         cv.text(foot, CX, bottom - 12, 16, COL.faint, { literal: true });
     }
     /** iD7 Track's widgets in one table: a switch for each, and which side it stands at. */
@@ -462,7 +466,7 @@ class Page {
     about(cv) {
         cv.text('Luma ' + this.version(), CX, TOP + 30, 32, '#ffffff', { font: 'bold', literal: true });
         [
-            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with seven designs, Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport and Horizon, drawn through cluster-render.',
+            'A cluster theme for BMW iDrive 7 (MGU, KOMBI4) with eight designs, Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus and Horizon, drawn through cluster-render.',
             'Read-only: Luma never writes to the car, codes nothing and changes no firmware. One setting, off as delivered, reads boost from the engine\'s unit.',
             'BMW\'s warning lights stay above the theme. Luma steps aside for Check Control messages, warnings, missing speed or rpm, and renderer errors.',
             'Unofficial. Not made, approved or supported by BMW. Use at your own risk; set it up parked.',

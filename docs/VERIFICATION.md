@@ -64,6 +64,9 @@ You need cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer. Photograph t
    **Vista** (choose it for a mode): the right wing's gear and revs clear of the (P), the wings and pills above BMW's bottom row, no line where the
    picture ends. With a map from the phone, photograph all three of *Vista: phone map*: are the phone's own direction cards clear of the wings and
    the pills? If not, *Small* or *Pills moved inward*. With Apple Maps: the next turn over the song page, and none over the map.
+   **iD8 Focus** (choose it for a mode): AUTO H and the (P) whole beside the right wing, BMW's gear letter in its gap. With a map from the phone: the car's marker above
+   the fade at the foot, nothing that matters under the wings. In a 530e at a stop: READY, which goes as the car moves. Light and hard braking: the needle runs through the zero
+   without a jump. A right turn moves the G meter's dot right; if not, *iD7 Track: G meter mirrored*.
    **Hybrid or petrol** on Automatic: *Settings > Car* must say *Shown as a plug-in hybrid* a few seconds after the start in a 530e.
 9. **Warnings.** In every design: open a door (BMW's warning must show), unbuckle the belt (the telltale must show).
 10. **Ways back.** ECO PRO, *BMW display now*, *Luma OFF*: BMW's cluster each time.

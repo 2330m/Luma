@@ -14,7 +14,7 @@ it should, and never shows numbers it does not have.
 - **BMW's parking-brake light** (the red (P) at the top right) is always left uncovered, in a window of its own. AUTO H
   beside it has a window too (*Ring → BMW's AUTO H* can close that one, never the (P)'s). Under
   iD7 Track the phone's map in the right wing covers AUTO H while it is there; the (P) stays open.
-- **BMW's recognized speed-limit sign and LIM ASSIST do not show under the Ring, Apex, Vista or iD7 Track** (it covers their places and says nothing in
+- **BMW's recognized speed-limit sign and LIM ASSIST do not show under the Ring, Apex, Vista, iD7 Track or iD8 Focus** (it covers their places and says nothing in
   their stead). Horizon, iD8 Road View and iD8 Sport show the limit they read from the car (the last two: *Speed limit*, can be switched off).
 - **System → Speed limit signals, Drive signals** only reads a file on the head unit (its list of interfaces). It subscribes to nothing.
 - **Nothing is written to the car.** Every signal is a read-only subscription or getter. There is no coding, and no
@@ -54,7 +54,7 @@ Speed and rpm are notified by the car only when they change. When no notificatio
 asks the car (the getter, one request at a time, backing off after failures). A speed that stops completely is
 therefore released, not frozen on screen. System → Status says what BMW's cluster last came back for.
 
-**The Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). When the speed falls silent on the road, Horizon asks the car, but believes an unchanged answer for 5 s at most after the last number the car sent by itself: a sensor that stopped must not leave an old speed standing. The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
+**The Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus and Horizon** follow the same table; Horizon adds reasons of its own (docs/VERIFICATION.md). When the speed falls silent on the road, Horizon asks the car, but believes an unchanged answer for 5 s at most after the last number the car sent by itself: a sensor that stopped must not leave an old speed standing. The Ring's map slot is asked for only while the theme shows, so the phone's map goes back
 to its own place when BMW's cluster returns. Slid aside, the ring stays clear of BMW's gear letter, and nothing in it flashes
 more than twice a second.
 
