@@ -19,6 +19,8 @@ const MwG = require('./mt_mwing_geom');
 const MwS = require('./mt_mwing_shaders');
 const MwA = require('./mt_mwing_art');
 const Tn = require('./mt_turn');
+const Ti = require('./mt_tint');
+const Ce = require('./mt_center');
 const Bt = require('./mt_gauges');
 const Ax = require('./mt_apex_state');
 const Vs = require('./mt_vista_state');
@@ -39,9 +41,12 @@ const EFFECTS = [
     { name: 'fuel', shader: 'mini', rect: own(G.MINI.fuel), z: 8, sheet: 'fuel' }, { name: 'store', shader: 'mini', rect: own(G.MINI.right), z: 8, sheet: 'store' },
     { name: 'tpms', shader: 'tpms', rect: own({ x: G.TPMS.x, y: G.TPMS.y, w: G.TPMS.w, h: G.TPMS.h }), z: 9, sheet: 'tpms' },
     { name: 'song', shader: 'song', rect: own(G.MEDIA), z: 9, pictures: { u_cover: 'thumb' } },
-].concat(Mw.EFFECTS.filter((e) => ['rows', 'meter', 'tires'].indexOf(e.name) >= 0).map((e) => Object.assign({}, e, { dy: -G.UP })),      // iD8 Road View's, a little higher
+].concat(Mw.EFFECTS.filter((e) => ['rows', 'tires'].indexOf(e.name) >= 0).map((e) => Object.assign({}, e, { dy: -G.UP })),      // iD8 Road View's, a little higher
+    { name: 'meter', shader: 'gforce', rect: own(Ce.METER), z: 9, sheet: 'gsheet', exact: true }, { name: 'trip', shader: 'trip', rect: own(Ce.TRIP), z: 9, sheet: 'trip', exact: true },      // its own and iD8 Drive's
     { name: 'turn', shader: 'turn', rect: { x: G.TURN.cx - 190, y: G.TURN.y, w: Tn.W, h: Tn.H }, z: 14, sheet: 'small' });
-const PICTURES = { thumb: { w: G.MEDIA.px, h: G.MEDIA.px } }, CENTER = ['song', 'rows', 'meter', 'tires', 'tpms'], LAYER = { media: 'song', engine: 'rows', sport: 'rows', setup: 'rows', g: 'meter', tires: 'tires' }, layerOf = (page, get) => (page === 'tires' && Ps.oem(get) ? 'tpms' : LAYER[page]);
+/** The layers whose colour is chosen (mt_tint.js). */
+const HUED = { ground: 'f', scene: 'pf', glass: 'p', gauge: 'pb', song: 'p', rows: 'p', gforce: 'p', tires: 'p', turn: 'p' }, TINTED = EFFECTS.filter((e) => HUED[e.shader]);
+const PICTURES = { thumb: { w: G.MEDIA.px, h: G.MEDIA.px } }, CENTER = ['song', 'rows', 'meter', 'trip', 'tires', 'tpms'], LAYER = { media: 'song', engine: 'rows', sport: 'rows', setup: 'rows', trip: 'trip', g: 'meter', tires: 'tires' }, layerOf = (page, get) => (page === 'tires' && Ps.oem(get) ? 'tpms' : LAYER[page]);
 
 /** Text layers: each is written from its left end and gets its place and size with its string. The widgets' are iD8 Road View's own. */
 const TEXTS = [], TEXT = {}, face = (k) => (k === 'w' ? F.wide : k === 'b' ? F.narrow : Mw.units());
@@ -49,7 +54,7 @@ function layer(name, k, px, max, w) {
     const f = face(k), h = Math.ceil(f.line * px / f.size); TEXT[name] = { name, face: k, cap: f.capHeight * px / f.size, px, x: 960, baseline: 360, align: 'left', w, max, spacing: 0, psize: f.line * px / f.size, z: 30, rect: { x: 960, y: 200, w, h, size: h } }; TEXTS.push(TEXT[name]);
 }
 layer('gear', 'w', wide(G.READ.cap), 4, 260); layer('speed', 'w', wide(G.READ.cap), 4, 300); layer('unit', 'r', 27, 4, 80); layer('unitL', 'r', 27, 4, 80); layer('unitR', 'r', 27, 14, 190);
-layer('unitE', 'b', 27, 8, 130); layer('ready', 'b', 27, 5, 100);
+layer('unitE', 'b', 27, 8, 130); layer('ready', 'b', 27, 5, 100); layer('tab', 'b', 26, 10, 140);
 layer('range', 'b', 30, 5, 80); layer('rangeUnit', 'b', 30, 2, 50); layer('clock', 'b', 32, 5, 100); layer('half', 'b', 28, 2, 50); layer('total', 'b', 30, 5, 80); layer('odo', 'b', 30, 9, 150); layer('odoUnit', 'b', 30, 2, 50); layer('outside', 'b', 30, 6, 100); layer('outsideUnit', 'b', 30, 2, 40);
 ['demo', 'far'].concat(Object.keys(Mw.TEXT).filter((n) => /^[vn][0-9]$/.test(n))).forEach((n) => { TEXT[n] = Mw.TEXT[n]; TEXTS.push(TEXT[n]); });
 
@@ -102,17 +107,17 @@ const isReady = (s) => (s.ready !== undefined ? s.ready && num(s.speedMph) && s.
 const songOf = (s) => (s.media && s.media.title ? s.media : null), leftOf = (m) => (num(m.pos) && num(m.len) && m.len > 0 ? '- ' + Vs.mmss(m.len - clamp(m.pos, 0, m.len)) : DASH), gone = (m) => (num(m.pos) && num(m.len) && m.len > 0 ? r3(clamp(m.pos / m.len, 0, 1)) : -1);
 
 /** Every setting build() reads: see mt_engine.js. */
-const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24', '_petrol', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'galleryRow', 'galleryTurn', 'galleryRight', 'galleryTires', 'galleryUnits', 'bmrFlipG'];
+const SETTINGS = ['redline', 'brightness', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal', 'clock24', '_petrol', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'galleryRow', 'galleryTurn', 'galleryRight', 'galleryTires', 'galleryUnits', 'galleryColor', 'bmrFlipG'];
 const NONE = [G.MARKS[0], 0], isHot = (rpm, get) => num(rpm) && Math.round(rpm / 10) * 10 >= Rl.of(get).red;
 const powerNeedle = (v) => (num(v) ? [r1(G.powerAt(clamp(v, -100, 100))), 1] : [G.POWER.y[0], 0]), revNeedle = (rpm) => (num(rpm) ? [r1(G.heightOf(rpm / 1000, G.SCALE.rpm)), 1] : NONE), speedNeedle = (mph, get) => (num(mph) ? [r1(G.heightOf(Ps.unitsOf(get).speed ? mph : mph * KM, marksOf(get))), 1] : NONE);
 
 /** All that build() shows of the signals, as it shows it, apart from where the needles stand (needles()). */
 function seen(s, get, page) {
     const b = Bt.bounded(s), q = said(b, get), m = page === 'media' ? songOf(b) : null, fuel = Bt.gauge('fuel', b);
-    return [page, page === 'media' ? (m ? [m.title, m.artist, m.cover && m.cover.id, leftOf(m), gone(m)] : null) : page === 'tires' && Ps.oem(get) ? pressures(b, get) : Mw.shows(b, page), Ps.powerOf(b, get) && [isReady(b)], num(b.rpm), isHot(b.rpm, get), q.speed, q.range, q.odo, q.outside, gearOf(b), fuel.at === null ? -1 : r3(fuel.at), fuel.level, storeOf(b, get), Tn.shown(b.turn, get('galleryTurn'), page)];
+    return [page, page === 'media' ? (m ? [m.title, m.artist, m.cover && m.cover.id, leftOf(m), gone(m)] : null) : page === 'tires' && Ps.oem(get) ? pressures(b, get) : page === 'trip' ? Ce.tripSeen(b, q.U.dist) : Mw.shows(b, page), Ps.powerOf(b, get) && [isReady(b)], num(b.rpm), isHot(b.rpm, get), q.speed, q.range, q.odo, q.outside, gearOf(b), fuel.at === null ? -1 : r3(fuel.at), fuel.level, storeOf(b, get), Tn.shown(b.turn, get('galleryTurn'), page)];
 }
 /** Where both needles are, mph: as it moves between two values of the car, the revs as in s; pull: the G meter's [x, y] in g while it shows, or null. */
-function needles(s, get, mph, pull) { const left = speedNeedle(Bt.bounded(Object.assign({}, s, { speedMph: mph })).speedMph, get), b = Bt.bounded(s), R = Ps.powerOf(b, get) ? powerNeedle(b.ePowerPct) : revNeedle(b.rpm), dot = pull ? Mw.dotAt(pull, s.peaks) : null; return { left, right: R, dot, key: [left, R, dot].join() }; }
+function needles(s, get, mph, pull) { const left = speedNeedle(Bt.bounded(Object.assign({}, s, { speedMph: mph })).speedMph, get), b = Bt.bounded(s), R = Ps.powerOf(b, get) ? powerNeedle(b.ePowerPct) : revNeedle(b.rpm), dot = pull ? Ce.dotAt(pull, s.peaks) : null; return { left, right: R, dot, key: [left, R, dot].join() }; }
 /** The same picture with them elsewhere: only these layers are looked at and sent (mt_cluster.js, view.only). */
 function withNeedles(base, at) {
     const U = base.uniforms, o = { left: Object.assign({}, U.left, { u_val: at.left }), right: Object.assign({}, U.right, { u_val: at.right }) }; if (at.dot) o.meter = Object.assign({}, U.meter, { u_dot: at.dot });
@@ -123,9 +128,9 @@ function build(input) {
     const get = input.get, s = Bt.bounded(input.signals), U = {}, X = {}, hide = [], level = (k, d, lo) => clamp((num(get(k)) ? get(k) : d) / 100, lo, 1);
     const bright = level('brightness', 100, 0.3) * (input.night ? level('nightLevel', 55, 0.25) : 1), black = clamp(num(get('blackLevel')) ? get('blackLevel') : 0, 0, 24) / 255, B1 = [bright];
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; });
-    const put = Mw.writer(TEXT, X, bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c), win = (r) => [r.x, r.y, r.w, r.h], row = get('galleryRow') !== false && !input.fresh, page = Ps.PAGES.indexOf(input.page) >= 0 ? input.page : 'media';
+    const hue = Ti.numberOf(get('galleryColor')), put = Mw.writer(TEXT, X, bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c), win = (r) => [r.x, r.y, r.w, r.h], row = get('galleryRow') !== false && !input.fresh, page = Ps.PAGES.indexOf(input.page) >= 0 || input.page === 'none' ? input.page : 'media', tab = input.title && Ce.TITLE[input.title] ? 1 : 0;
 
-    const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }; U.top = base; U.scene = Object.assign({ u_map: [page === 'map' ? 1 : 0] }, base);
+    const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }; U.top = base; U.scene = Object.assign({ u_map: [page === 'map' ? 1 : 0], u_tab: [tab] }, base); if (tab) put('tab', Ce.TITLE[input.title], 960, Ce.TAB.name, 'center', 26, '#20242b');
     U.bg = U.sideL = U.sideR = Object.assign({ u_gearWin: Mw.gearWindow(get), u_strip: [row ? 0 : 1, input.fresh ? 1 : 0], u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) }, base);
     U.glassL = { u_bright: B1, u_side: [0] }; U.glassR = { u_bright: B1, u_side: [1] }; if (input.demo) put('demo', 'DEMO', 960, 150, 'center', 16, '#f58b1f');
 
@@ -137,17 +142,18 @@ function build(input) {
 
     /* between them: the song, the map or a widget */
     hide.push.apply(hide, CENTER.filter((n) => n !== layerOf(page, get)));
-    Mw.widget({ s, get, page: page === 'media' || (page === 'tires' && Ps.oem(get)) ? '' : page, put: (n, str, x, y, al, px, c, room) => put(n, str, x, y - G.UP, al, px, c, room), U, B1, as: asIn(get) }); delete U.cover;
+    Mw.widget({ s, get, page: page === 'media' || page === 'g' || (page === 'tires' && Ps.oem(get)) ? '' : page, put: (n, str, x, y, al, px, c, room) => put(n, str, x, y - G.UP, al, px, c, room), U, B1, as: asIn(get) }); delete U.cover;
+    const mid = { s, get, put, B1, miles: q.U.dist }; U.meter = page === 'g' ? Ce.gforce(mid) : Object.assign({ u_bright: B1 }, Ce.NO_PULL); U.trip = page === 'trip' ? Ce.trip(mid) : { u_bright: B1, u_val: [-1] };
     const T = G.TPMS, tp = pressures(s, get); U.tpms = { u_bright: B1, u_a: tp.map((w) => w[1]) };
     if (page === 'tires' && Ps.oem(get)) tp.forEach((w, i) => put('n' + i, w[0], T.box[0] + (i % 2 ? T.num : -T.num), T.base[i >> 1], i % 2 ? 'left' : 'right', 33, w[1] === 2 ? Bt.RED : w[1] === 1 ? Bt.AMBER : dim(w[0], INK)));
     const M = G.MEDIA, m = songOf(s), cover = page === 'media' && m && m.cover ? m.cover : null; U.song = { u_bright: B1, u_song: [m ? gone(m) : -1, cover ? 1 : 0], u_dim: [m ? 0 : 1] };
     if (page === 'media') {
         if (!m) put('n0', 'No active source.', 960, M.title, 'center', 30, QUIET);
-        else { put('n0', cut(String(m.title).toUpperCase(), 32, 400), 960, M.title, 'center', 32, GOLD, 400); if (m.artist) put('n1', cut(m.artist, 30, 360), 960, M.artist, 'center', 30, SOFT, 360); const t = leftOf(m); put('n2', t, M.bar[1], M.left, 'right', 25, dim(t, SOFT)); }
+        else { put('n0', cut(String(m.title).toUpperCase(), 32, 400), 960, M.title, 'center', 32, Ti.hex(GOLD, hue), 400); if (m.artist) put('n1', cut(m.artist, 30, 360), 960, M.artist, 'center', 30, SOFT, 360); const t = leftOf(m); put('n2', t, M.bar[1], M.left, 'right', 25, dim(t, SOFT)); }
     }
 
     /* the foot */
-    const V = Bt.gauge('fuel', s), st = storeOf(s, get), O = G.ROW, petrol = get('_petrol') === true; U.fuel = { u_bright: B1, u_kind: [0], u_val: [V.at === null ? -1 : r3(V.at)], u_tone: vec(V.level ? Bt.AMBER : '#b9bdc4') }; U.store = { u_bright: B1, u_kind: [petrol ? 2 : 1], u_val: [st[0]], u_tone: vec('#eec39c') };
+    const V = Bt.gauge('fuel', s), st = storeOf(s, get), O = G.ROW, petrol = get('_petrol') === true; U.fuel = { u_bright: B1, u_kind: [0], u_val: [V.at === null ? -1 : r3(V.at)], u_tone: vec(V.level ? Bt.AMBER : '#b9bdc4') }; U.store = { u_bright: B1, u_kind: [petrol ? 2 : 1], u_val: [st[0]], u_tone: vec(Ti.hex('#eec39c', hue)) };
     if (row) {
         const h12 = get('clock24') === false, time = Fm.clock(input.clock, !h12), known = time.indexOf('-') < 0, clock = known ? time : DASH, du = q.U.dist ? 'mi' : 'km', wd = (str, px) => F.width(F.narrow, str, F.narrow.capHeight * px / F.narrow.size, 0);
         const w = wd(q.range, 30) + 9 + wd(du, 30), x = O.range[0] - w / 2; put('range', q.range, x, O.range[1], 'left', 30, dim(q.range, INK)); put('rangeUnit', du, x + w, O.range[1], 'right', 30, GREY);
@@ -156,18 +162,19 @@ function build(input) {
         const a = O.outside - put('outsideUnit', q.U.temp ? '°F' : '°C', O.outside, O.y, 'right', 30, GREY); put('outside', q.outside, a - 9, O.y, 'right', 30, dim(q.outside, INK));
     } else hide.push('fuel', 'store');
     const tx = Tn.card({ turn: Tn.shown(s.turn, get('galleryTurn'), page), cx: G.TURN.cx, y: G.TURN.y, put, U, B1, hide, sheet: [MwG.SMALL.w, MwG.SMALL.h] });
+    TINTED.forEach((e) => { U[e.name] = Object.assign({}, U[e.name], Ti.uniforms(HUED[e.shader], hue)); });
     return { uniforms: U, texts: X, hide, move: tx === undefined ? {} : { turn: tx }, bright, pictures: { thumb: cover ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, M.px, M.px) } : { key: 0 } } };
 }
 
-const SHADERS = Object.assign({}, MwS, SH), sheetOf = (get) => (get && get('_petrol') === true ? 'coolant' : 'battery'), unitOf = (get) => (Ps.unitsOf(get || (() => undefined)).speed ? 'mph' : 'kmh');
+const SHADERS = Object.assign({}, MwS, SH, Ce.SHADERS), sheetOf = (get) => (get && get('_petrol') === true ? 'coolant' : 'battery'), unitOf = (get) => (Ps.unitsOf(get || (() => undefined)).speed ? 'mph' : 'kmh');
 module.exports = {
     id: 'gallery', unitsOf: Ps.unitsOf, readyNow, SETTINGS, EFFECTS, TEXTS, TEXT, CENTER, LAYER, gearOf, said, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, r: Mw.units() }; },
     shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SHADERS[e.shader](); }); return o; },
     sheetSize: (e) => (e.sheet === 'small' ? MwG.SMALL : e.rect),
-    art: { glass: () => Art.glass(), left: (get) => figures(0, get), right: both, tpms, fuel: () => signs('fuel'), store: (get) => signs(sheetOf(get)), rows: (get) => Mw.rowsIn(metricOf(get)), note: Mw.art.note, tires: (get) => Mw.tiresIn(metricOf(get)), small: Mw.small },
+    art: { glass: () => Art.glass(), left: (get) => figures(0, get), right: both, tpms, fuel: () => signs('fuel'), store: (get) => signs(sheetOf(get)), rows: (get) => Mw.rowsIn(metricOf(get)), gsheet: Ce.gsheet, trip: Ce.car, tires: (get) => Mw.tiresIn(metricOf(get)), small: Mw.small },
     paintSteps: () => Art.steps(),
     PICTURES, paintKey: () => 'once', painted: () => ({}),
     /** Only the figures whose unit can be chosen depend on a setting, and the sign of the bar at the right on the car. */
-    artKey: (get) => unitOf(get) + sheetOf(get) + metricKey(get), artKeys: { left: unitOf, tpms: (get) => (barOf(NOW(get)) ? 'bar' : 'psi'), store: sheetOf, glass: () => 'once', right: () => 'once', fuel: () => 'once', rows: metricKey, note: () => 'once', tires: metricKey, small: () => 'once' },
+    artKey: (get) => unitOf(get) + sheetOf(get) + metricKey(get), artKeys: { left: unitOf, tpms: (get) => (barOf(NOW(get)) ? 'bar' : 'psi'), store: sheetOf, glass: () => 'once', right: () => 'once', fuel: () => 'once', rows: metricKey, gsheet: () => 'once', trip: () => 'once', tires: metricKey, small: () => 'once' },
 };

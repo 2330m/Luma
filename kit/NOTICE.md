@@ -10,4 +10,5 @@ This folder is the MGU App Kit by cauliflowermossgrape
   emulator's page; `platform/` the OAP permissions.
 - bimmer-lab's one change from upstream, kept: `tools/build.py` copies an app.json `"shared"` list of files (marked
   "bimmer-lab addition"). M Track does not use it.
-- M Track makes **no changes** to this folder. Update it by copying a newer kit over it and running the tests.
+- M Track makes no changes to this folder. Luma makes one: `tools/localize.py` stores a text that stands in several settings once (marked
+  "Luma addition"), for a head unit takes 1,024 of them and every theme more repeats the same choices. Update it by copying a newer kit over it and running the tests.

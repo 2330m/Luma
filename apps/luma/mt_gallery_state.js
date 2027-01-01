@@ -6,7 +6,7 @@
  *   unitsOf(get)                   { speed, dist, temp, press }: true for mph, miles, Fahrenheit, psi. One choice for all of them (galleryUnits), or each as under Settings > Units and
  *                                  clock, which Horizon goes by too; the pressure goes with the speed there
  */
-const PAGES = ['media', 'map', 'engine', 'sport', 'g', 'tires', 'setup'], SWITCH = { map: 'galleryOnMap', engine: 'galleryOnEngine', sport: 'galleryOnSport', g: 'galleryOnG', tires: 'galleryOnTires', setup: 'galleryOnSetup' };
+const PAGES = ['media', 'map', 'engine', 'sport', 'trip', 'g', 'tires', 'setup'], SWITCH = { map: 'galleryOnMap', engine: 'galleryOnEngine', sport: 'galleryOnSport', trip: 'galleryOnTrip', g: 'galleryOnG', tires: 'galleryOnTires', setup: 'galleryOnSetup' };
 const enabled = (get) => PAGES.filter((c) => c === 'media' || c === get('galleryCenter') || get(SWITCH[c]) !== false);
 const UNITS = ['set', 'us', 'metric'];
 function unitsOf(get) { const all = get('galleryUnits'), us = (k) => (all === 'us' || all === 'metric' ? all === 'us' : get(k) !== 'metric'), speed = us('merSpeedUnit'); return { speed, dist: us('merDistUnit'), temp: us('merTempUnit'), press: speed }; }

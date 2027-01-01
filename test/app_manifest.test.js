@@ -30,10 +30,14 @@ const PROVEN = {
 function jsFiles() { return fs.readdirSync(APP).filter((f) => /^(mt_.*|mer_.*|main)\.js$/.test(f) && !/^mt_font_/.test(f)); }
 
 module.exports = {
+    'the settings\' texts stay within what a head unit takes: 1,024, each text counted once, with the kit\'s own 256'() {
+        const own = app.settings.filter((s) => s.type === 'bool').length, texts = new Set(); app.settings.filter((s) => s.type !== 'bool').forEach((s) => { texts.add(s.label); (s.options || s.steps || []).forEach((o) => texts.add(String(Array.isArray(o) ? o[1] : o))); }); assert.ok(256 + own + texts.size + 40 <= 1024, String(256 + own + texts.size));
+        assert.ok(/ids\.get\(value\)/.test(fs.readFileSync(path.join(__dirname, '..', 'kit', 'tools', 'localize.py'), 'utf8')), 'a newer kit counts every repeat: see kit/NOTICE.md');
+    },
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.24.0');
+        assert.strictEqual(app.version, '2.25.0');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);
@@ -96,7 +100,7 @@ module.exports = {
         assert.strictEqual(d.modeSportPlus, 'mtrack');
         const M = require(path.join(APP, 'mt_modes'));
         M.SLOTS.forEach((m) => assert.strictEqual(M.DEFAULT[m], d[M.KEY[m]], m));
-        app.settings.filter((s) => /^mode|^fixed/.test(s.key)).forEach((s) => assert.deepStrictEqual(s.options.map((o) => o[1]), ['Ring', 'Apex', 'Vista', 'iD7 Track', 'iD8 Road View', 'iD8 Sport', 'iD8 Focus', 'Horizon (map)', 'BMW cluster'], s.key));
+        app.settings.filter((s) => /^mode|^fixed/.test(s.key)).forEach((s) => assert.deepStrictEqual(s.options.map((o) => o[1]), ['Ring', 'Apex', 'Vista', 'iD7 Track', 'iD8 Road View', 'iD8 Sport', 'iD8 Focus', 'iD8 Drive', 'Horizon (map)', 'BMW cluster'], s.key));
         assert.strictEqual(d.enabled, true);
         assert.strictEqual(d.bcMode, 'mtrack');
     },

@@ -10,7 +10,9 @@ const Art = require('./mt_gallery_art');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 const MwS = require('./mt_mwing_shaders');
 const Tn = require('./mt_turn');
-const { shape } = MwS;
+const Ti = require('./mt_tint');
+const Ce = require('./mt_center');
+const { shape } = MwS, HUE = HEAD + Ti.GLSL;
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')', v3 = (c) => 'vec3(' + c.map((v) => f(v / 255)).join(', ') + ')';
 const ROUND = 'float rmax(float a, float b, float r) { return min(-r, max(a, b)) + length(max(vec2(a, b) + r, vec2(0.0))); }\n';
@@ -23,7 +25,7 @@ const FLOOR = `vec3 ground_(vec2 p) {
     float k = p.y < 552.0 ? exp(-a * a) : 1.0 - 0.30 * clamp((p.y - 552.0) * ${f(1 / 40)}, 0.0, 1.0);
     k *= (0.20 + 0.80 * wide) * (1.0 - clamp((p.y - 592.0) * mix(0.5, 0.0179, smoothstep(500.0, 760.0, m)), 0.0, 1.0));
     k *= 1.0 - 0.62 * clamp((p.y - 572.0) * 0.07, 0.0, 1.0) * clamp(1.0 - abs(m - 620.0) * 0.0125 + 0.6, 0.0, 1.0);
-    return ${v3([2, 3, 5])} + ${v3([37, 67, 95])} * k + (fract(52.9829 * fract(dot(floor(p), vec2(0.06711, 0.00584)))) - 0.5) * 0.004;
+    return ${v3([2, 3, 5])} + u_floor * k + (fract(52.9829 * fract(dot(floor(p), vec2(0.06711, 0.00584)))) - 0.5) * 0.004;
 }\n`;
 const WIN = `uniform vec4 u_gearWin;
 uniform vec4 u_holdWin;
@@ -39,7 +41,7 @@ uniform vec3 u_base;
 void main() { gl_FragColor = vec4((u_base + ${v3([2, 3, 5])}) * u_bright, u_alive); }
 `;
 /** The sides and the foot, with windows onto BMW's gear letter, AUTO H and the (P), and onto its strip with the row switched off. */
-const ground = () => HEAD + FLOOR + WIN + `
+const ground = () => HEAD + Ti.FLOOR + FLOOR + WIN + `
 uniform vec3 u_base;
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
@@ -49,7 +51,7 @@ void main() {
 }
 `;
 /** Between the wings: the mesh, which goes out before it reaches their outer sides, or the phone's map, which goes into the dark at its edges. */
-const scene = () => HEAD + FLOOR + MESH + `
+const scene = () => HUE + Ti.FLOOR + Ce.TAB_GLSL + FLOOR + MESH + `
 uniform vec3 u_base;
 uniform float u_map;
 void main() {
@@ -64,18 +66,19 @@ void main() {
         float on = clamp((m - 590.0) * 0.006, 0.0, 1.0) * clamp((p.y - 100.0) * 0.010, 0.0, 1.0) * clamp((590.0 - p.y) * 0.0055, 0.0, 1.0);
         if (on > 0.0) c += ${v3([36, 36, 48])} * on * clamp(1.5 - mesh(p), 0.0, 1.0);
     }
+    c = tab_(p, m, c);
     gl_FragColor = vec4((u_base + c) * u_bright, a * u_alive);
 }
 `;
 /** A wing's glass as it was worked out, and the bright edge along its inner side. */
-const glass = () => HEAD + ROUND + `
+const glass = () => HUE + ROUND + `
 uniform float u_side;
 uniform sampler2D u_sheet;
 void main() {
     vec2 uv = vec2(mix(v_uv.x, 1.0 - v_uv.x, u_side), v_uv.y), p = ${v2(G.GLASS.x, G.GLASS.y)} + uv * u_rect.zw;
     float v = texture2D(u_sheet, uv).r; if (v < 0.002 && p.x < 528.0) { gl_FragColor = vec4(0.0); return; }
     float a = clamp(v * ${f(1 / Art.CLEAR)}, 0.0, 1.0);
-    vec3 c = ${Art.AT.slice(1).reduce((s, v, i) => `mix(${s}, ${v3(Art.ROW[i + 1])}, seg(${f(Art.AT[i])}, ${f(1 / (v - Art.AT[i]))}, v))`, v3(Art.ROW[0]))};
+    vec3 c = ${Ti.ramp(Art.AT, Art.ROW, 2)};
     if (p.x > 528.0) {
         float d = ${shape(G.PANES.large)}, l = cov(abs(d + 0.9) - 1.3) * clamp((p.y - 150.0) * 0.012, 0.0, 1.0) * clamp((558.0 - p.y) * 0.016, 0.0, 1.0) * step(8.0, p.x - 528.0 - max(p.y - 470.0, 0.0) * 0.66);
         c = mix(c, mix(${rgb('#8e8d92')}, ${rgb('#a39a94')}, clamp((p.y - 200.0) * 0.004, 0.0, 1.0)), l); a = max(a, l);
@@ -87,7 +90,7 @@ void main() {
 function gauge() {
     const R = G.RIM, I = G.INNER, M = G.MARKS, low = (M[0] - M[4]) / 4, high = M[5] - M[6];
     const edge = (q) => `soft(${f(q.high[0])} - ${f(q.high[2])} * (p.y - ${f(q.high[1])}), ${f(q.low[0])} - ${f(q.low[2])} * (${f(q.low[1])} - p.y), ${f(q.round * q.round)})`;
-    return HEAD + MESH + `
+    return HUE + Ti.BAND + MESH + `
 uniform float u_side;
 uniform vec2 u_val;      // the needle's height; 1: there is a value
 uniform vec3 u_zone;     // heights: the yellow begins, the red begins, the fuel is cut (-1: no such mark)
@@ -105,7 +108,7 @@ void main() {
         float back = e * step(zero, v), t = clamp(abs(over_) / max(abs(from - v), 1.0), 0.0, 1.0), lit_ = mix(clamp(0.5 - over_, 0.0, 1.0), clamp(0.5 + over_, 0.0, 1.0), back) * mix(1.0, mix(step(p.y, zero), step(zero, p.y), back), e);
         vec3 cold = mix(${v3([68, 97, 124])}, ${v3([26, 40, 56])}, clamp(over_ * 0.0045, 0.0, 1.0));
         vec3 warm = mix(mix(mix(${v3([247, 236, 226])}, ${v3([224, 189, 156])}, seg(0.0, 3.2, t)), ${v3([180, 128, 94])}, seg(0.30, 2.9, t)), ${v3([104, 53, 48])}, seg(0.62, 2.7, t));
-        warm = mix(warm, ${v3([255, 74, 52])}, 0.55 * u_hot * (1.0 - e)); warm = mix(warm, mix(${v3([226, 234, 242])}, ${v3([122, 140, 158])}, t), back); cold = mix(cold, ${v3([22, 32, 45])}, e * step(zero, p.y));
+        warm = hued(warm); warm = mix(warm, ${v3([255, 74, 52])}, 0.80 * u_hot * (1.0 - e)); warm = mix(warm, mix(${v3([226, 234, 242])}, ${v3([122, 140, 158])}, t), back); cold = mix(cold, ${v3([22, 32, 45])}, e * step(zero, p.y)) * u_band;
         vec3 fill = mix(cold, warm, lit_) * mix(0.42, 1.0, clamp(x * 0.036, 0.0, 1.0));
         fill += vec3(0.16, 0.15, 0.145) * clamp(1.5 - mesh(vec2(m, p.y)), 0.0, 1.0);
         acc = over(acc, vec3(0.008, 0.012, 0.02), cov(max((m - n) * c, max(-x * c, ends + 2.0))));
@@ -145,7 +148,7 @@ void main() {
 `;
 }
 /** The song's cover, or a record while there is none; the bar under the words, as far as the song is. */
-const song = () => { const D = G.MEDIA, c = D.cover, b = D.bar; return HEAD + `
+const song = () => { const D = G.MEDIA, c = D.cover, b = D.bar; return HUE + `
 uniform vec2 u_song;     // how far it is (below 0: not known); 1: there is a cover
 uniform float u_dim;     // 1: nothing plays
 uniform sampler2D u_cover;
@@ -156,7 +159,7 @@ void main() {
         if (u_song.y > 0.5) k = texture2D(u_cover, q * ${f(1 / c[2])} + 0.5).rgb;
         else {
             float r = length(q); k = mix(${v3([76, 97, 133])}, ${v3([44, 60, 92])}, v_uv.y * 1.6);
-            k = mix(k, ${v3([17, 17, 24])}, cov(r - 78.0)); k += 0.10 * (cov(abs(r - 66.0) - 0.4) + cov(abs(r - 56.0) - 0.4) + cov(abs(r - 46.0) - 0.4)); k = mix(k, mix(${v3([218, 142, 54])}, ${v3([96, 98, 106])}, u_dim), cov(r - 22.0)); k *= mix(1.0, 0.55, u_dim);
+            k = mix(k, ${v3([17, 17, 24])}, cov(r - 78.0)); k += 0.10 * (cov(abs(r - 66.0) - 0.4) + cov(abs(r - 56.0) - 0.4) + cov(abs(r - 46.0) - 0.4)); k = mix(k, mix(hued(${v3([218, 142, 54])}), ${v3([96, 98, 106])}, u_dim), cov(r - 22.0)); k *= mix(1.0, 0.55, u_dim);
         }
         acc = vec4(k, 1.0);
     }
@@ -164,8 +167,8 @@ void main() {
     acc = over(acc, ${v3([66, 66, 72])}, (1.0 - 0.5 * u_dim) * cov(max(y, max(${f(b[0])} - p.x, p.x - ${f(b[1])}))));
     // bronze into cream as far as the song is, and a light at its end
     float on = step(0.0, u_song.x), h = (p.y - ${f(b[2])}) * 0.20, w = (p.x - to) * 0.045;
-    acc = over(acc, ${v3([236, 190, 150])}, on * 0.55 * exp(-h * h) * exp(-w * w) * step(${f(c[1] + c[2] + 60)}, p.y));
-    acc = over(acc, mix(${v3([150, 98, 68])}, ${v3([250, 228, 206])}, clamp((p.x - ${f(b[0])}) / max(to - ${f(b[0])}, 1.0), 0.0, 1.0)), on * cov(max(y, max(${f(b[0])} - p.x, p.x - to))));
+    acc = over(acc, hued(${v3([236, 190, 150])}), on * 0.55 * exp(-h * h) * exp(-w * w) * step(${f(c[1] + c[2] + 60)}, p.y));
+    acc = over(acc, hued(mix(${v3([150, 98, 68])}, ${v3([250, 228, 206])}, clamp((p.x - ${f(b[0])}) / max(to - ${f(b[0])}, 1.0), 0.0, 1.0))), on * cov(max(y, max(${f(b[0])} - p.x, p.x - to))));
     acc = over(acc, vec3(1.0, 0.97, 0.94), on * cov(length(p - vec2(to, ${f(b[2])})) - 3.6));
     ${OUT}
 }
@@ -193,10 +196,9 @@ void main() {
  * iD8 Road View's widgets and its turn card in this design's own colours, bronze, cream and silver, in place of blue and red; a warning stays amber or red.
  * tint: each pair once: what stands there, what comes in its place. A change over there that leaves one without its place is an error here, not another look.
  */
-function tint(src, pairs) { pairs.forEach((q) => { const a = src.split(q[0]); if (a.length !== 2) throw new Error('nothing to colour: ' + q[0]); src = a.join(q[1]); }); return src; }
-const C = (a, b) => [rgb(a), rgb(b)], WARM = `mix(${rgb('#a66f4d')}, ${rgb('#f6dcc2')}, `;
-const rows = () => { const U = MwG.ROWS.setup; return tint(MwS.rows(), [[`${rgb('#fbb024')} : white;`, `${rgb('#fbb024')} : ${WARM}clamp(x / max(to, 1.0), 0.0, 1.0));`], [`${rgb('#ff3148')} : white, 0.92`, `${rgb('#b8603f')} : ${rgb('#aab0bb')}, 0.92`], ['acc = over(acc, white, bar *', `acc = over(acc, ${WARM}clamp(x * ${f(1 / (U.x1 - U.x0))}, 0.0, 1.0)), bar *`], C('#ff2a3c', '#dfa679'), C('#35c98a', '#aebccb')]); };
-const meter = () => tint(MwS.meter(), [C('#6ea6ea', '#6d7480'), C('#8fa9d8', '#c9ced6'), C('#f5162c', '#e0ab80'), C('#1f6cf0', '#a8714f'), C('#3f7fc4', '#8c929c'), C('#050b22', '#1a100c'), C('#ff1f2e', '#e6b48c'), C('#6f9fe0', '#9c9088')]);
+function tint(src, pairs) { pairs.forEach((q) => { const a = src.split(q[0]); if (a.length !== 2) throw new Error('nothing to colour: ' + q[0]); src = a.join(q[1]); }); return src.replace(HEAD, HUE); }
+const C = (a, b) => [rgb(a), `hued(${rgb(b)})`], WARM = (t) => `hued(mix(${rgb('#a66f4d')}, ${rgb('#f6dcc2')}, ${t}))`;
+const rows = () => { const U = MwG.ROWS.setup; return tint(MwS.rows(), [[`${rgb('#fbb024')} : white;`, `${rgb('#fbb024')} : ${WARM('clamp(x / max(to, 1.0), 0.0, 1.0)')};`], [`${rgb('#ff3148')} : white, 0.92`, `hued(${rgb('#b8603f')}) : ${rgb('#aab0bb')}, 0.92`], ['acc = over(acc, white, bar *', `acc = over(acc, ${WARM(`clamp(x * ${f(1 / (U.x1 - U.x0))}, 0.0, 1.0)`)}, bar *`], C('#ff2a3c', '#dfa679'), C('#35c98a', '#aebccb')]); };
 const tires = () => tint(MwS.tires(), [C('#16264f', '#17181d'), C('#a5dcf5', '#d3d6dc'), C('#a9e34b', '#dcbd9f')]);
 const turn = () => tint(Tn.shader(), [C('#0d2158', '#241c1b'), C('#0a1a47', '#161417'), C('#3c74fb', '#c8936b'), C('#2a5eea', '#8c5c41'), C('#4fc0fa', '#ecc9a8'), C('#c8d0e0', '#d5cdc6'), C('#7f8fb8', '#8f8680')]);
 /** The tires as BMW shows them: an outline, a bar at each wheel, green or in its warning's colour. The title and the units are in the sheet. */
@@ -214,4 +216,4 @@ void main() {
     ${OUT}
 }
 `; };
-module.exports = { tpms, rows, meter, tires, turn, flat, ground, scene, glass, gauge, song, mini };
+module.exports = { HUE, tpms, rows, tires, turn, flat, ground, scene, glass, gauge, song, mini };

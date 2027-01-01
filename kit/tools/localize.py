@@ -68,14 +68,17 @@ def unicode_resources(ui, strings, language='en'):
     """Localize static resources; give initial Text cells stable Unicode StringIds."""
     words = load_locale(language)
     counter = [0]
+    ids = {}      # Luma addition: a text that stands in several places is one resource, not one for each
 
     def visit(obj):
         if isinstance(obj, dict):
             value = obj.get('value')
             if obj.get('type') == 'Text' and isinstance(value, str) and value:
-                sid = 'SID_CN_STATIC_%04d' % counter[0]
-                counter[0] += 1
-                strings[sid] = value
+                sid = ids.get(value)
+                if sid is None:
+                    sid = ids[value] = 'SID_CN_STATIC_%04d' % counter[0]
+                    counter[0] += 1
+                    strings[sid] = value
                 obj.update(value=sid, type='StringId')
             else:
                 for item in obj.values():

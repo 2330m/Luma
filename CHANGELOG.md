@@ -1,5 +1,16 @@
 # Changelog
 
+## Luma 2.25.0, test bench (2027-01-01)
+
+- **A ninth design, iD8 Drive** (Themes > iD8 Drive; no driving mode has it by default), after its owner's own picture: two open wings, the speed large outside of the left one and the gear outside of the right one. In a plug-in hybrid the right scale shows the electric motor's power in percent while the engine stands, with the charging under its zero, and the revs with the redline while it runs; *Right scale* fixes it to one of them. At the foot: battery, clock, the speed limit the car reads, outside temperature and range. Between the wings is what iD8 Focus has.
+- **Four colors for iD8 Focus and iD8 Drive** (*Color*): bronze, red, blue and teal, named Personal, Sport, Efficient and Relax. Warnings, the redline and the tires' green are the same in each. The color is a setting; it does not follow the driving mode. iD8 Focus's bronze is a little different from before.
+- **A G meter of their own for these two,** after photos of BMW's: four brackets, a glowing mesh, the largest pull each way. The other designs keep theirs.
+- **Trip data, a new page for both:** average consumption, distance and average speed of the car's own trip computer.
+- **No widget, a page of iD8 Drive:** the speed in the middle, and then not outside.
+- **The page's name** stands at the foot for 3 seconds after the BC button in these two.
+- **The settings' texts are stored once each.** A head unit takes 1,024 of them, and with a ninth design there were more; now there are about 700. This changes how the app is built (kit/NOTICE.md), so look through the settings after the first install.
+- On a computer without a graphics card a picture of iD8 Drive takes about 34 ms, of iD8 Focus about 41 as before. **Not yet seen in a car** (docs/VERIFICATION.md).
+
 ## Luma 2.24.0, test bench (2027-01-01)
 
 - **An eighth design, iD8 Focus** (Themes > iD8 Focus; no driving mode has it by default), after its owner's own drawing: two wings of dark glass with a warm bronze light, the speed large on the left one and the gear on the right one, each with its scale along the outside. Between them the song with its cover, the phone's map, or iD8 Road View's engine, sport, G meter, tires and setup, in bronze and silver. The BC button steps through them.

@@ -67,6 +67,8 @@ You need cluster-render 0.10.0 and Maps on cluster 0.18.0 or newer. Photograph t
    **iD8 Focus** (choose it for a mode): AUTO H and the (P) whole beside the right wing, BMW's gear letter in its gap. With a map from the phone: the car's marker above
    the fade at the foot, nothing that matters under the wings. In a 530e at a stop: READY, which goes as the car moves. Light and hard braking: the needle runs through the zero
    without a jump. A right turn moves the G meter's dot right; if not, *iD7 Track: G meter mirrored*.
+   **iD8 Drive** (choose it for a mode): the same, and the speed limit sign as BMW reads it, gone where there is no limit. Trip data beside BMW's own trip page. **First install of 2.25.0:** every
+   setting has its right text and choices; equal texts are stored once since then.
    **Hybrid or petrol** on Automatic: *Settings > Car* must say *Shown as a plug-in hybrid* a few seconds after the start in a 530e.
 9. **Warnings.** In every design: open a door (BMW's warning must show), unbuckle the belt (the telltale must show).
 10. **Ways back.** ECO PRO, *BMW display now*, *Luma OFF*: BMW's cluster each time.

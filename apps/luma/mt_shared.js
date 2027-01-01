@@ -106,7 +106,8 @@ class Pages {
         if (this.stay && this.stay.at === null) this.stay.at = now;
         if (this.stay && (map || !this.wantsMap(first, playing) || now - this.stay.at > MAP_WAIT_MS || now < this.stay.at)) this.stay = null;
         if (this.stay) return this.stay.page;
-        const page = resolveCenterSlot(this.wanted(first), { mapActive: map, tpms: hasTires });
+        // no map: the song where a design says so (iD8 Focus, iD8 Drive), else the tires or the trip
+        const page = this.last === 'media' && this.wanted(first) === 'map' && !map ? 'media' : resolveCenterSlot(this.wanted(first), { mapActive: map, tpms: hasTires });
         this.shown = this.list.indexOf(page) >= 0 ? page : this.last;
         return this.shown;
     }

@@ -27,6 +27,16 @@ const Tn = require('./mt_turn');
 const Li = require('./mt_slant');
 const Gg = require('./mt_gallery_geom');
 const Gi = require('./mt_gallery');
+const Dg = require('./mt_id8drive_geom');
+const Di = require('./mt_id8drive');
+const Ti = require('./mt_tint');
+const Ce = require('./mt_center');
+/** A canvas that draws every warm colour in the chosen one; a warning keeps its own, and texts have theirs from the view. */
+const KEEP = ['#ff3b30', '#fbb024', '#ffcf33', '#ffc233', '#ffb02e'], BLUES = { '#122537': 0.5, '#1b3852': 0.8, '#0a1e27': 0.4, '#12303d': 0.7 };
+function inHue(cv, n) {
+    const T = (c) => (KEEP.indexOf(c) >= 0 ? c : BLUES[c] ? Ti.shade(n, BLUES[c]) : Ti.hex(c, n));
+    return { quad: (q, c) => cv.quad(q, T(c)), line: (a, b, c, d, w, col) => cv.line(a, b, c, d, w, T(col)), roundRect: (x, y, w, h, r, c) => cv.roundRect(x, y, w, h, r, T(c)), circle: (x, y, r, c) => cv.circle(x, y, r, T(c)), polyline: (q, w, c) => cv.polyline(q, w, T(c)), text: function () { return cv.text.apply(cv, arguments); } };
+}
 const Hd = require('./mt_hud');
 
 const hex2 = (v) => { const n = Math.max(0, Math.min(255, Math.round(v * 255))); return (n < 16 ? '0' : '') + n.toString(16); };
@@ -105,6 +115,40 @@ function drawVista(cv, x0, y0, k, m) {
 
 /** The widgets' colours in iD8 Focus: bronze and silver for blue and red (mt_gallery_shaders.js). */
 const WARM = { '#4d6ba3': '#5a514c', '#5a1020': '#4a382c', '#ff2a3c': '#dfa679', '#35c98a': '#aebccb', '#4d78b8': '#6d7480', '#ff1f2e': '#e6b48c', '#9ccdea': '#bfc3ca', '#16264f': '#17181d', '#a9e34b': '#dcbd9f' };
+/** What stands between the wings in iD8 Focus and iD8 Drive: the song, the tires, a widget. */
+function focusMiddle(cv, P, k, m, text, line, box) {
+    const U = m.view.uniforms, M = Gg.MEDIA, c = M.cover;
+    if (m.page === 'media') { const on = !U.song.u_dim[0]; box(c[0], c[1], c[2], c[2], 0, on ? '#40547a' : '#232d42'); const q = P(960, c[1] + c[2] / 2); cv.circle(q[0], q[1], 78 * k, '#121218'); cv.circle(q[0], q[1], Math.max(2, 22 * k), on ? '#da8e36' : '#4a4c52'); line([M.bar[0], M.bar[2]], [M.bar[1], M.bar[2]], 4, '#4a6080'); if (U.song.u_song[0] > 0) line([M.bar[0], M.bar[2]], [M.bar[0] + (M.bar[1] - M.bar[0]) * U.song.u_song[0], M.bar[2]], 4, '#ced4dc'); }
+    else if (m.view.hide.indexOf('tpms') < 0) { const T = Gg.TPMS, b = T.box, w = T.wheel; box(b[0] - b[2], b[1] - b[3], 2 * b[2], 2 * b[3], b[4], '#c3c6cf'); box(b[0] - b[2] + 3, b[1] - b[3] + 3, 2 * b[2] - 6, 2 * b[3] - 6, b[4] - 3, '#06080d'); text('Tire pressure', b[0], T.title, 24, '#a2a6af', 'center'); [0, 1, 2, 3].forEach((n) => { const l = U.tpms.u_a[n], d = n % 2 ? 1 : -1; box(b[0] + d * w[0] - w[1], T.row[n >> 1] - w[2], 2 * w[1], 2 * w[2], 4, l > 2 ? '#6f747e' : l > 1 ? '#ff3b30' : l ? '#fbb024' : '#7fc98f'); text(Gi.unitsOf(m.get).dist ? 'psi' : 'bar', b[0] + d * T.num, T.unit[n >> 1], 21, '#a2a6af', d > 0 ? 'left' : 'right'); }); }
+    else if (m.page === 'g') {
+        const T = Ce.METER, at = P(T.cx, T.cy), R = []; ['a', 'b', 'c', 'd'].forEach((n) => U.meter['u_' + n].forEach((v) => R.push(v))); cv.circle(at[0], at[1], 92 * k, '#2a1a10'); cv.circle(at[0], at[1], 60 * k, '#5a3a24');
+        [-1, 1].forEach((d) => { line([T.cx + d * 290, T.cy - 98], [T.cx + d * 182, T.cy - 98], 3, '#8b9098'); line([T.cx + d * 182, T.cy - 98], [T.cx + d * 158, T.cy - 118], 5, '#dfe3e9'); line([T.cx + d * 212, T.cy + 112], [T.cx + d * 146, T.cy + 112], 3, '#8b9098'); line([T.cx + d * 146, T.cy + 112], [T.cx + d * 128, T.cy + 128], 5, '#dfe3e9'); });
+        if (U.meter.u_on[0]) { const e = R.map((r, i) => [T.cx + Math.cos(i * Math.PI / 8) * r, T.cy + Math.sin(i * Math.PI / 8) * r]); e.forEach((q, i) => line(q, e[(i + 1) % 16], 2, '#f6dcc2')); const q = P(T.cx + U.meter.u_dot[0], T.cy + U.meter.u_dot[1]); cv.circle(q[0], q[1], Math.max(2, 6 * k), '#ffffff'); }
+    } else if (m.page === 'trip') {
+        const T = Ce.TRIP, b = T.bar, c0 = T.car[0], y = T.car[1]; line([b[0], b[2]], [b[1], b[2]], 9, '#4a4d54'); if (U.trip.u_val[0] > 0) line([b[0], b[2]], [b[0] + (b[1] - b[0]) * U.trip.u_val[0], b[2]], 9, '#f6f8fb');
+        box(c0 - 50, y - 116, 100, 50, 14, '#d2d4d9'); box(c0 - 42, y - 105, 84, 32, 6, '#26282c'); box(c0 - 85, y - 70, 170, 68, 16, '#b9bcc2'); box(c0 - 80, y - 57, 32, 14, 3, '#9c2026'); box(c0 + 48, y - 57, 32, 14, 3, '#9c2026'); box(c0 - 64, y - 12, 128, 12, 3, '#26282c');
+    } else if (m.page !== 'map' && m.page !== 'speed') mwingWidget(cv, (x, y) => P(x, y - Gg.UP), k, m, (s, x, y, z, col, al) => text(s, x, y - Gg.UP, z, col, al), (p, q, w, col) => line([p[0], p[1] - Gg.UP], [q[0], q[1] - Gg.UP], w, col), true, (col) => WARM[col] || col);
+}
+/** iD8 Drive: the two open wings up to their needles, the strips of glass, what is between them, every text. */
+function drawId8Drive(cv, x0, y0, k, m) {
+    const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, R = Dg.RIM, L = Dg.LINES, white = '#f6f8fc', us = Di.unitsOf(m.get).speed;
+    const text = (s, x, y, size, col, align) => { const p = P(x, y); cv.text(s, p[0], p[1], Math.max(5, size * k), col, { align, font: 'bold', literal: true }); };
+    const line = (a, b, w, col) => { const p = P(a[0], a[1]), q = P(b[0], b[1]); cv.line(p[0], p[1], q[0], q[1], Math.max(1, w * k), col); }, box = (x, y, w, h, r, col) => { const p = P(x, y); cv.roundRect(p[0], p[1], Math.max(1, w * k), Math.max(1, h * k), r * k, col); };
+    cv.roundRect(x0 - 6, y0 - 6, C.PANEL.w * k + 12, C.PANEL.h * k + 12, 14, '#0a0b0e'); cv.roundRect(x0, y0, C.PANEL.w * k, C.PANEL.h * k, 10, '#010305'); [[150, 560], [1210, 560]].forEach((q) => { box(q[0], 530, q[1], 66, 0, '#0a1e27'); box(q[0] + 130, 548, 300, 48, 0, '#12303d'); });
+    if (m.page === 'map') { shape(cv, [[640, 114], [1280, 114], [1376, 285], [1230, 566], [690, 566], [544, 285]].map((e) => P(e[0], e[1])), '#131c2e'); text('Live phone map', 960, 330, 30, '#7dd3fc', 'center'); }
+    [(x) => x, Dg.mirror].forEach((X, i) => {
+        const u = i ? U.right : U.left, E = u.u_part[0] === 2, zero = E ? Dg.CHARGE.zero : R.bot, known = u.u_val[1] > 0, v = known ? u.u_val[0] : zero, lo = Math.min(v, zero), hi = Math.max(v, zero), o = (y) => Dg.outer(y) + R.metal, n = (y) => Dg.inner(y) - Dg.GAP, at = (y, g) => P(X(g(y)), y);
+        const band = (a, b, f, g, col) => { const c = Math.max(1, Math.ceil((b - a) / 45)); for (let j = 0; j < c; j++) { const y = a + (b - a) * j / c, z = a + (b - a) * (j + 1) / c; cv.quad([at(y, f), at(y, g), at(z, g), at(z, f)], typeof col === 'function' ? col((y + z) / 2) : col); } };
+        band(R.top, lo, o, n, (y) => (lo - y < 110 ? '#3f5363' : '#22313d')); if (hi < R.bot) band(hi, R.bot, o, n, E ? '#132233' : '#22313d'); if (known && hi > lo) band(lo, hi, o, n, (y) => { const t = Math.abs(y - v) / (hi - lo); return E && v > zero ? (t < 0.4 ? '#8fc4f4' : '#2a6cae') : t < 0.2 ? '#fdfaf2' : t < 0.42 ? '#eed0a6' : t < 0.7 ? '#b8815f' : '#5c3330'; });
+        band(R.top, R.bot, Dg.outer, o, (y) => (known && !(E && v > zero) && y > v && y < zero ? '#ffffff' : '#a9bdc2')); band(150, 285, (y) => Dg.inner(y) + 2, Dg.edge, '#1c1820'); band(330, 560, (y) => Dg.inner(y) + 14, Dg.edge, (y) => (y < 420 ? '#c6a486' : y < 490 ? '#7d5546' : '#33232a'));
+        line([X(R.high[0]), 74], [X(R.line), 74], 4, '#92a4ab'); line([X(L.foot[0]), 610], [X(L.foot[1]), 610], 4, '#92a4ab'); line([X(L.foot[2]), 610], [X(L.foot[4]), 610], 4, '#e0b084'); line([X(120), 577], [X(341), 577], 3, '#6f818a'); line([X(341), 577], [X(385), 610], 9, '#7f929b'); line([X(385), 610], [X(478), 610], 3, '#7f929b');
+        if (i && u.u_zone[1] > 0) { const e = (y) => X(Dg.inner(y) - 11); line([e(u.u_zone[0]), u.u_zone[0]], [e(u.u_zone[1]), u.u_zone[1]], 5, '#ffc233'); line([e(u.u_zone[1]), u.u_zone[1]], [e(76), 76], 5, '#ff3b30'); } if (E) line([X(o(zero)), zero], [X(n(zero)), zero], 4, '#5c6c7a');
+        if (known) line([X(o(v)), v], [X(Dg.inner(v) + 6), v], 5, white); const S = i ? (E ? Dg.SCALE.power : Dg.SCALE.rpm) : us ? Dg.SCALE.mph : Dg.SCALE.kmh, last = S.marks.length - 1; S.marks.forEach((d, j) => { const a = Dg.figureAt(S.y[j], j === last); text(String(d), X(a[0]), a[1], 36, known && Math.abs(S.y[j] - v) < 30 ? '#ffffff' : '#77858f', i ? 'left' : 'right'); });
+    });
+    focusMiddle(cv, P, k, m, text, line, box); turnCard((q, col) => cv.quad(q.map((e) => P(e[0], e[1])), col), line, m, m.view.move.turn, Gg.TURN.y, true);
+    if (U.sign.u_kind[0]) { const p = P(Wg.SIGN_RECT.x + 8, Wg.SIGN_RECT.y + 8); cv.roundRect(p[0], p[1], Wg.SIGN.w * k, Wg.SIGN.h * k, 3, '#f4f5f3'); }
+    Di.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Di.FACES[s.face], px = x.size * f.size / f.line; text(x.text.replace(/¹/g, '1'), x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
+}
 /** iD8 Focus: the two wings with their light, the scales up to their needles, the song or what else is between them, the foot, every text. */
 function drawGallery(cv, x0, y0, k, m) {
     const P = (x, y) => [x0 + x * k, y0 + y * k], U = m.view.uniforms, T = Gg.PANES, sides = [(x) => x, Gg.mirror], white = '#f6f8fc', M = Gg.MEDIA, c = M.cover, petrol = m.get('_petrol') === true;
@@ -124,9 +168,7 @@ function drawGallery(cv, x0, y0, k, m) {
         if (E) { line([X(o(zero)), zero], [X(Gg.inner(zero)), zero], 3, '#8f98a6'); Gg.POWER.marks.forEach((d, n) => { const y = Gg.POWER.y[n] + (n === 4 ? 30 : 9); text(String(d), X(n === 4 ? Gg.AT[7][0] : Gg.inner(y - 8) + 21), y, 30, known && Math.abs(y - 11 - v) < 40 ? '#ffffff' : '#747a88', 'right'); }); }
         else (i ? Gg.SCALE.rpm : Gi.unitsOf(m.get).speed ? Gg.SCALE.mph : Gg.SCALE.kmh).forEach((d, n) => text(String(d), X(Gg.AT[n][0]), Gg.AT[n][1], 30, known && Math.abs(Gg.AT[n][1] - 11 - v) < 40 ? '#ffffff' : '#747a88', i ? 'right' : 'left'));
     });
-    if (m.page === 'media') { const on = !U.song.u_dim[0]; box(c[0], c[1], c[2], c[2], 0, on ? '#40547a' : '#232d42'); const q = P(960, c[1] + c[2] / 2); cv.circle(q[0], q[1], 78 * k, '#121218'); cv.circle(q[0], q[1], Math.max(2, 22 * k), on ? '#da8e36' : '#4a4c52'); line([M.bar[0], M.bar[2]], [M.bar[1], M.bar[2]], 4, '#4a6080'); if (U.song.u_song[0] > 0) line([M.bar[0], M.bar[2]], [M.bar[0] + (M.bar[1] - M.bar[0]) * U.song.u_song[0], M.bar[2]], 4, '#ced4dc'); }
-    else if (m.view.hide.indexOf('tpms') < 0) { const T = Gg.TPMS, b = T.box, w = T.wheel; box(b[0] - b[2], b[1] - b[3], 2 * b[2], 2 * b[3], b[4], '#c3c6cf'); box(b[0] - b[2] + 3, b[1] - b[3] + 3, 2 * b[2] - 6, 2 * b[3] - 6, b[4] - 3, '#06080d'); text('Tire pressure', b[0], T.title, 24, '#a2a6af', 'center'); [0, 1, 2, 3].forEach((n) => { const l = U.tpms.u_a[n], d = n % 2 ? 1 : -1; box(b[0] + d * w[0] - w[1], T.row[n >> 1] - w[2], 2 * w[1], 2 * w[2], 4, l > 2 ? '#6f747e' : l > 1 ? '#ff3b30' : l ? '#fbb024' : '#7fc98f'); text(Gi.unitsOf(m.get).dist ? 'psi' : 'bar', b[0] + d * T.num, T.unit[n >> 1], 21, '#a2a6af', d > 0 ? 'left' : 'right'); }); }
-    else if (m.page !== 'map') mwingWidget(cv, (x, y) => P(x, y - Gg.UP), k, m, (s, x, y, z, col, al) => text(s, x, y - Gg.UP, z, col, al), (p, q, w, col) => line([p[0], p[1] - Gg.UP], [q[0], q[1] - Gg.UP], w, col), true, (col) => WARM[col] || col);
+    focusMiddle(cv, P, k, m, text, line, box);
     if (m.view.hide.indexOf('fuel') < 0) [['fuel', Gg.MINI.bar, hex(U.fuel.u_tone)], ['store', Gg.MINI.rightBar, petrol ? '#5b97e6' : hex(U.store.u_tone)]].forEach((b) => { const a = b[1], v = U[b[0]].u_val[0], w = a[1] - a[0]; box(a[0], a[2] - 4, w, 9, 0, '#47494e'); if (v > 0) box(a[0], a[2] - 4, w * v, 9, 0, b[2]); if (v >= 0 && b[0] === 'store') box(a[0] + w * v - 3, a[2] - 6, 7, 13, 0, white); });
     turnCard((q, col) => cv.quad(q.map((e) => P(e[0], e[1])), col), line, m, m.view.move.turn, Gg.TURN.y, true);
     Gi.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Gi.FACES[s.face], px = x.size * f.size / f.line; text(x.text.replace(/¹/g, '1'), x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
@@ -278,7 +320,8 @@ function draw(cv, x0, y0, k, m) {
     if (m.vista) { drawVista(cv, x0, y0, k, m); return; }
     if (m.boomerang) { drawBoomerang(cv, x0, y0, k, m); return; }
     if (m.mwing) { drawMwing(cv, x0, y0, k, m); return; }
-    if (m.gallery) { drawGallery(cv, x0, y0, k, m); return; }
+    if (m.id8drive) { drawId8Drive(inHue(cv, Ti.numberOf(m.get('id8driveColor'))), x0, y0, k, m); return; }
+    if (m.gallery) { drawGallery(inHue(cv, Ti.numberOf(m.get('galleryColor'))), x0, y0, k, m); return; }
     if (m.slant) { drawSlant(cv, x0, y0, k, m); return; }
     if (m.apex) { drawApex(cv, x0, y0, k, m); return; }
     const P = (x, y) => [x0 + x * k, y0 + y * k], W = C.PANEL.w, H = C.PANEL.h;
