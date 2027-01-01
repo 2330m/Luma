@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.26.0, test bench (2027-01-01)
+
+- **Head-up display: a sixth style, iD8 Road** (HUD > Style), after its owner's own drawing: a blue line over a strip with slanted cuts. BMW's own speed limit sign and speed stand in its first part and stay BMW's, so sign and unit are the car's; the gear stands large in the second. Near the redline the line turns yellow, at it red, and it flashes; without *Rpm line* it stays blue. The two places of your choice stand over the line. Its size is given by BMW's figures; its place can be moved.
+- **The phone's map over the line** (*Phone map in iD8 Road*, off as delivered), while the cluster does not show it: there is one map, and the cluster has it first. Whether the car's renderer puts it there is not known; if it refuses, the place stays free, and *System > Status > HUD* says so.
+- The other five styles are as they were. **iD8 Road has not yet been seen in a car** (docs/VERIFICATION.md).
+
 ## Luma 2.25.0, test bench (2027-01-01)
 
 - **A ninth design, iD8 Drive** (Themes > iD8 Drive; no driving mode has it by default), after its owner's own picture: two open wings, the speed large outside of the left one and the gear outside of the right one. In a plug-in hybrid the right scale shows the electric motor's power in percent while the engine stands, with the charging under its zero, and the revs with the redline while it runs; *Right scale* fixes it to one of them. At the foot: battery, clock, the speed limit the car reads, outside temperature and range. Between the wings is what iD8 Focus has.

@@ -561,7 +561,7 @@ class ClusterOut extends EventEmitter {
         if (!slot || !this.hosted) this.mapLive = this.mapHeld = false;
         this.hosted = slot || null;
         if (slot) {
-            this.cr.host(C.PANEL.target, Object.assign({ target: 'map', x: slot.x, y: slot.y, w: slot.w, h: slot.h }, see ? {} : { shown: false, hide: true }, slot.layout && this.cr.hostLayout ? { layout: slot.layout } : {},
+            this.cr.host(this.place, Object.assign({ target: 'map', x: slot.x, y: slot.y, w: slot.w, h: slot.h }, see ? {} : { shown: false, hide: true }, slot.layout && this.cr.hostLayout ? { layout: slot.layout } : {},
                 slot.whole ? {} : { src_x: slot.src.x, src_y: slot.src.y, src_w: slot.src.w, src_h: slot.src.h }));
         } else this.cr.unhost('map');
     }

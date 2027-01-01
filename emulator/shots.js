@@ -26,7 +26,7 @@ const PORT = 8190 + Math.floor(Math.random() * 500);
 const app = (d) => ({ action: 'app', value: d });
 const wait = (ms) => ({ wait: ms });
 const set = (key, value) => app({ do: 'set', key, value });
-const reset = [set('hudOn', false), set('hudStyle', 'line'), set('hudWhen', 'always'), set('hudRevs', true), set('hudLights', 'always'), set('hudGear', 'small'), set('hudColor', 'white'), set('hudA', 'none'), set('hudB', 'none'), set('hudWarn', false), set('hudZoom', 100), set('hudSide', 0), set('hudRise', 0), { action: 'fault', value: 'hudlist', on: false },
+const reset = [set('hudOn', false), set('hudMap', false), set('hudStyle', 'line'), set('hudWhen', 'always'), set('hudRevs', true), set('hudLights', 'always'), set('hudGear', 'small'), set('hudColor', 'white'), set('hudA', 'none'), set('hudB', 'none'), set('hudWarn', false), set('hudZoom', 100), set('hudSide', 0), set('hudRise', 0), { action: 'fault', value: 'hudlist', on: false },
     { action: 'fault', value: 'stock', on: false }, { action: 'fault', value: 'lock', on: false }, { action: 'fault', value: 'quarantine', on: false },
     { action: 'lose', value: 'speed', on: false }, { action: 'lose', value: 'rpm', on: false }, { action: 'lose', value: 'mode', on: false }, { action: 'lose', value: 'kombi', on: false },
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'open', value: [] }, { action: 'noSign', value: false },
@@ -96,6 +96,11 @@ const HUDS = [
     ['hud-compass-red', hud({ rpm: 6200, speed: 74, gear: 3, oil: 104 }, [set('hudStyle', 'compass'), { action: 'heading', value: 300 }]), H(), '126-hud-compass-red.png', 'Head-up display, the Compass style: at the redline, north-westward'],
     ['hud-compass-turn', hud({ rpm: 2300, speed: 50, gear: 4, oil: 104 }, [set('hudStyle', 'compass'), { action: 'heading', value: 80, turn: 15 }], [wait(4000)]), H(), null, 'Head-up display, the Compass style: in a bend, the car sends how fast it turns'],
     ['hud-compass-none', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }, [set('hudStyle', 'compass')]), H(), '127-hud-compass-none.png', 'Head-up display, the Compass style: a car that sends no heading gets a dash'],
+    ['hud-bar', hud({ rpm: 2300, speed: 101, gear: 4, oil: 104 }, [set('hudStyle', 'bar')]), H(), '230-hud-bar.png', 'Head-up display, the iD8 Road style: round BMW\'s own sign and speed'],
+    ['hud-bar-turn', hud({ rpm: 2300, speed: 101, gear: 4, oil: 104 }, [set('hudStyle', 'bar'), set('hudA', 'turn'), set('hudB', 'battery')], [TURN, wait(1500)]), H(), '231-hud-bar-turn.png', 'Head-up display, the iD8 Road style: next turn and battery in its window'],
+    ['hud-bar-map', hud({ rpm: 2300, speed: 101, gear: 4, oil: 104 }, [set('hudStyle', 'bar'), set('hudMap', true)], [{ action: 'map', value: true }, wait(2500)]), H(), '232-hud-bar-map.png', 'Head-up display, the iD8 Road style: the phone\'s map in its window (a stand-in here; not yet tried in a car)'],
+    ['hud-bar-red', hud({ rpm: 6200, speed: 101, gear: 3, oil: 104 }, [set('hudStyle', 'bar')]), H(), '233-hud-bar-red.png', 'Head-up display, the iD8 Road style: at the redline'],
+    ['hud-bar-nomap', hud({ rpm: 2300, speed: 101, gear: 4, oil: 104 }, [set('hudStyle', 'bar'), set('hudMap', true), { action: 'fault', value: 'hudmap', on: true }], [{ action: 'map', value: true }, wait(2500)]), H(), null, 'Head-up display, the iD8 Road style: a renderer that refuses the map leaves the window free'],
     ['hud-list', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }, [], [{ action: 'fault', value: 'hudlist', on: true }, wait(800)]), H({ hud: "Waiting for BMW's display", showing: true, design: 'boomerang' }), '118-hud-list.png', 'A list of BMW\'s on the head-up display goes first; the cluster stays as it is'],
     ['hud-bmw', hud({ rpm: 2300, speed: 105, gear: 6, oil: 104 }, [], [app({ do: 'restore' }), wait(1500)]), { hud: 'BMW display chosen', showing: false }, null, '"BMW display now" takes Luma off the head-up display too'],
 ];

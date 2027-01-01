@@ -329,13 +329,13 @@ class FakeClusterRender extends EventEmitter {
                 c.cutouts[m.id || 0] = m.w && m.h ? { x: m.x, y: m.y, w: m.w, h: m.h } : null;
                 break;
             case 'host':
-                if (m.into !== 'panel' || m.target !== 'map') return this._send(c, { ev: 'error', op: 'host', reason: 'emulator: only map into panel', target: m.target, into: m.into });
+                if ((m.into !== 'panel' && m.into !== 'hud') || m.target !== 'map' || (m.into === 'hud' && this.faults.hudmap)) return this._send(c, { ev: 'error', op: 'host', reason: 'emulator: not into ' + m.into, target: m.target, into: m.into });
                 if (m.src_w === undefined) Object.assign(m, { src_x: 0, src_y: 0, src_w: 1088, src_h: 480 });      // no part named: all of it
-                if (!(m.x >= 0 && m.y >= 0 && m.w >= 64 && m.h >= 32 && m.x + m.w <= 1920 && m.y + m.h <= 720) || !(m.src_x >= 0 && m.src_y >= 0 && m.src_x + m.src_w <= 1088 && m.src_y + m.src_h <= 480)) {
+                if (!(m.x >= 0 && m.y >= 0 && m.w >= 64 && m.h >= 32 && m.x + m.w <= TARGETS[m.into][0] && m.y + m.h <= TARGETS[m.into][1]) || !(m.src_x >= 0 && m.src_y >= 0 && m.src_x + m.src_w <= 1088 && m.src_y + m.src_h <= 480)) {
                     c.host = null;
                     return this._send(c, { ev: 'error', op: 'host', reason: 'x, y, w, h must lie inside the target', target: m.target, into: m.into });
                 }
-                c.host = { x: m.x, y: m.y, w: m.w, h: m.h, src: [m.src_x, m.src_y, m.src_w, m.src_h], layout: String(m.layout || ''), hidden: m.shown === 0 || m.shown === '0', state: '' };
+                c.host = { into: m.into, at: (this.hostNo = (this.hostNo || 0) + 1), x: m.x, y: m.y, w: m.w, h: m.h, src: [m.src_x, m.src_y, m.src_w, m.src_h], layout: String(m.layout || ''), hidden: m.shown === 0 || m.shown === '0', state: '' };
                 break;
             case 'unhost': c.host = null; break;
             case 'status':
@@ -443,11 +443,12 @@ class FakeClusterRender extends EventEmitter {
             if (!c.host) { c.hostSaid = undefined; return; }
             const h = c.host;
             let over = false;
-            c.layers.forEach((l) => { if (l.visible && !l.error && l.x < h.x + h.w && l.x + l.w > h.x && l.y < h.y + h.h && l.y + l.h > h.y) over = true; });
-            const st = p.state !== 'shown' && p.state !== 'lingering' ? 'panel is not on screen (' + p.state + ')' : over ? 'live' : 'no layer of the client is drawn over its rect on panel';
+            c.layers.forEach((l) => { if (l.visible && !l.error && l.target === h.into && l.x < h.x + h.w && l.x + l.w > h.x && l.y < h.y + h.h && l.y + l.h > h.y) over = true; });
+            const into = h.into === 'hud' ? this.hud : p, taken = Array.from(this.clients.values ? this.clients.values() : this.clients).some((o) => o !== c && o.host && !o.host.hidden && o.host.at > h.at);      // one map: who asked last has it
+            const st = into.state !== 'shown' && into.state !== 'lingering' ? h.into + ' is not on screen (' + into.state + ')' : taken ? 'hosted elsewhere' : over ? 'live' : 'no layer of the client is drawn over its rect on ' + h.into;
             h.state = st; if (st === c.hostSaid) return;      // as the service: told only when it changes, whatever was sent in between
             c.hostSaid = st;
-            this._send(c, { ev: 'hosting', target: 'map', into: 'panel', state: st === 'live' ? 'live' : 'waiting', reason: st === 'live' ? '' : st, by: '' });
+            this._send(c, { ev: 'hosting', target: 'map', into: h.into, state: st === 'live' ? 'live' : 'waiting', reason: st === 'live' ? '' : st, by: '' });
             this._scene();
         });
         // layer states

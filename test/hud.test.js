@@ -199,4 +199,33 @@ module.exports = {
         });
         assert.strictEqual(build({ hudStyle: 'blades' }, { rpm: 4730 }).texts.revNo.text, '4.7');
     },
+    'iD8 Road: after its owner\'s drawing, round BMW\'s own sign and speed; the gear clear of them, all of it on the display wherever it is moved'() {
+        const B = Hud.Br, g = getter({ hudStyle: 'bar' }), t = Hud.make(Hud.placeOf(g)); assert.strictEqual(t.id.indexOf('hud bar'), 0); assert.deepStrictEqual(t.EFFECTS.map((e) => e.name), ['rev', 'aWay', 'bWay']);
+        // the sign x 160-217, y 322-388, the speed to x 352: inside of the first cell
+        assert(B.BAR.x < 160 && B.BAR.y[0] < 322 && B.BAR.y[1] > 388); const cut = (y) => B.BAR.cuts[0][0] + (B.BAR.cuts[0][1] - B.BAR.cuts[0][0]) * (y - B.BAR.y[0]) / (B.BAR.y[1] - B.BAR.y[0]) - B.BAR.gap; assert(cut(388) > 352, String(cut(388)));
+        const at = (n) => t.TEXTS.filter((x) => x.name === n)[0].rect; assert(at('gearNo').x > 352); ['aBig', 'bBig', 'aLow', 'bLow', 'aBigarrow', 'bLowarrow'].forEach((n) => assert(at(n).y >= 99 && at(n).y + at(n).h <= B.BAR.line[0] + 2, n));
+        Hud.STEPX.forEach((x) => Hud.STEPY.forEach((y) => { const q = Hud.make(Hud.placeOf(getter({ hudStyle: 'bar', hudMap: true, hudSide: x, hudRise: y }))); q.EFFECTS.concat(q.TEXTS, [{ name: 'map', rect: q.mapSlot }]).forEach((e) => { const r = e.rect; assert(r.x >= 0 && r.y >= 0 && r.x + r.w <= 800 && r.y + r.h <= 480, [e.name, x, y, JSON.stringify(r)].join()); }); }));
+        assert.strictEqual(Hud.placeOf(getter({ hudStyle: 'bar', hudZoom: 60 })).k, 1, 'its size is BMW\'s'); const c = Hud.make(Hud.placeOf(getter({ hudStyle: 'bar', hudMap: true }))).shaders(); assert.deepStrictEqual(Object.keys(c).sort(), ['arrow', 'rev', 'veil']); Object.keys(c).forEach((k) => assert(!/\b(for|while)\b/.test(c[k]) && c[k].length < 9000));
+    },
+    'iD8 Road: the strip is thin enough that BMW\'s figures stay, whoever is drawn last; alone it is the drawing\'s navy'() {
+        const u = build({ hudStyle: 'bar' }).uniforms.rev, navy = u.u_band.map((v) => v * Hud.Br.THIN * 255); assert(Hud.Br.THIN <= 0.25); [24, 40, 60].forEach((v, i) => assert(Math.abs(navy[i] - v) < 4, String(navy)));
+        assert.deepStrictEqual(build({ hudStyle: 'bar', hudColor: 'green' }).uniforms.rev.u_band, build({ hudColor: 'green' }).uniforms.rev.u_line);
+    },
+    'iD8 Road: the gear as drawn, the number grey before the white letter; every choice of the HUD counts'() {
+        const at = (o, x) => build(Object.assign({ hudStyle: 'bar' }, o), x), v = at(), T = v.texts; assert.deepStrictEqual([T.gearNo.text, T.gear.text], ['6', 'D']); assert(T.gear.color[0] === 1 && T.gearNo.color[0] < 0.6);
+        assert.strictEqual(at({}, { signals: Object.assign({}, SIG, { gear: 'M4' }) }).texts.gear.text, '4'); assert.strictEqual(at({ hudGear: 'off' }).texts.gear.text, ''); assert.strictEqual(at({ hudGear: 'letter' }).texts.gearNo.text, ''); assert.strictEqual(at({}, { signals: {} }).texts.gear.text, '');
+        const off = { hudStyle: 'bar', hudRevs: false, hudLights: 'off', hudGear: 'off' }; assert(build(off).hide.indexOf('rev') < 0, 'the strip stays'); assert.strictEqual(Hud.wanted(Hud.configOf(getter(off)), 'comfort', false), true); assert.strictEqual(build(off, { rpm: 6500 }).uniforms.rev.u_revs[0], -1, 'without revs no redline');
+        const src = Hud.Br.SHADERS.rev(), used = (src.match(/uniform \w+ (u_\w+)/g) || []).map((q) => q.split(' ')[2]).filter((n) => n in v.uniforms.rev); assert.deepStrictEqual(used.sort(), Object.keys(v.uniforms.rev).sort(), 'the values are the ones its shader has');
+        const g = getter({ hudStyle: 'bar' }), w = Hud.withRevs(Object.assign(v, { cfg: Hud.configOf(g) }), 6100, 6000, false); assert.deepStrictEqual([w.uniforms.rev.u_lit, w.uniforms.rev.u_band], [[8], v.uniforms.rev.u_band]);
+    },
+    'iD8 Road: the map is off as delivered, takes the window alone, and leaves a warning its place'() {
+        assert.strictEqual(app.settings.filter((s) => s.key === 'hudMap')[0].default, false); assert.strictEqual(Hud.make(Hud.placeOf(getter({ hudStyle: 'bar' }))).mapSlot, null); assert.strictEqual(Hud.configOf(getter({ hudStyle: 'arc', hudMap: true })).map, false, 'only iD8 Road has a window');
+        const o = { hudStyle: 'bar', hudMap: true, hudA: 'battery', hudB: 'range', hudWarn: true }, no = build(o), yes = build(o, { mapLive: true }); assert(no.texts.aBig.text && no.texts.bBig.text); assert.deepStrictEqual([yes.texts.aBig.text, yes.texts.bBig.text, yes.uniforms.veil.u_map[0], no.uniforms.veil.u_map[0]], ['', '', 1, 0]);
+        assert(/^Oil/.test(build(o, { mapLive: true, signals: Object.assign({}, SIG, { oilTempF: 290 }) }).texts.aLow.text)); const s = Hud.make(Hud.placeOf(getter(o))).mapSlot; assert(Math.abs(s.w / s.h - s.src.w / s.src.h) < 0.01 && s.src.x + s.src.w <= 1088 && s.src.y + s.src.h <= 480);
+    },
+    'iD8 Road: there is one phone map, and the cluster has it first'() {
+        const r = rig({ hudOn: true, hudStyle: 'bar', hudMap: true }), asked = []; r.run(1000); r.e.map.playing = true; r.hud().hostMap = (s) => asked.push(s); const last = () => asked[asked.length - 1];
+        r.run(300); assert(last() && last().src, 'the cluster does not show it: here'); r.panel().hosted = {}; r.panel().mapSeen = true; r.run(100); assert.strictEqual(last(), null, 'it does'); r.panel().mapSeen = false; r.run(100); assert(last(), 'kept hidden there: here again');
+        r.e.map.playing = false; r.run(100); assert.strictEqual(last(), null); r.e.map.playing = true; r.run(100); assert(last()); r.st.set('enabled', false); r.run(300); assert.strictEqual(r.hud(), undefined);
+    },
 };

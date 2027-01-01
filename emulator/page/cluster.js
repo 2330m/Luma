@@ -235,7 +235,7 @@
         scene.clients.forEach((c) => c.layers.forEach((l) => { if (l.target === (HUD ? 'hud' : 'panel') && l.visible && !l.error && l.state !== 'error') all.push({ c, l }); }));
         all.sort((a, b) => (CLASS[a.l.klass] - CLASS[b.l.klass]) || (a.l.z - b.l.z) || (a.c.id - b.c.id) || (a.l.order - b.l.order));
         // the hosted map lies over its host's ambient layers and under the others. The stand-in is on the canvas below, so a hole is made for it
-        const host = !HUD && car && car.map && (scene.clients.find((c) => c.host && c.host.state === 'live') || {}).host;
+        const host = car && car.map && (scene.clients.find((c) => c.host && c.host.state === 'live' && (c.host.into === 'hud') === HUD) || {}).host;
         let cut = !host;
         all.forEach((it) => {
             if (!cut && (CLASS[it.l.klass] > 0)) {
@@ -288,13 +288,29 @@
         ctx.fillText(label === 'rpm' ? '' : String(Math.round(v)), x, y + 18);
         ctx.fillStyle = '#7c838f'; ctx.font = '20px sans-serif'; ctx.fillText(unit, x, y + 48);
     }
+    function phoneMap(ctx, on) {
+        const h = scene && on && car && car.map && (scene.clients.find((c) => c.host && c.host.state === 'live' && (c.host.into === 'hud') === HUD) || {}).host;
+        if (h) {
+            ctx.save();
+            ctx.beginPath(); ctx.rect(h.x, h.y, h.w, h.h); ctx.clip();
+            ctx.fillStyle = '#16202c'; ctx.fillRect(h.x, h.y, h.w, h.h);
+            ctx.strokeStyle = '#2b3b4e'; ctx.lineWidth = 7;
+            for (let i = -4; i < 9; i++) { ctx.beginPath(); ctx.moveTo(h.x + i * 70, h.y); ctx.lineTo(h.x + i * 70 + 120, h.y + h.h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(h.x, h.y + i * 66); ctx.lineTo(h.x + h.w, h.y + i * 66 - 40); ctx.stroke(); }
+            ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 12; ctx.lineJoin = 'round';
+            ctx.beginPath(); ctx.moveTo(h.x + 160, h.y + h.h); ctx.lineTo(h.x + 130, h.y + 215); ctx.lineTo(h.x + h.w, h.y + 180); ctx.stroke();
+            ctx.fillStyle = '#eaf3ff'; ctx.beginPath(); ctx.arc(h.x + 146, h.y + 310, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.font = '600 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#8fa6bf';
+            ctx.fillText('EMULATED PHONE MAP', h.x + h.w / 2, h.y + h.h - 24);
+            ctx.restore();
+        }
+    }
     function drawBackdrop() {
         const ctx = bctx;
         ctx.clearRect(0, 0, W, H);
         if (HUD) {      // a grey road, and what BMW shows itself at the foot (measured on photos of a 530e)
             ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, 0, 0, 480); g.addColorStop(0, '#2b2f35'); g.addColorStop(1, '#17191c'); ctx.fillStyle = g; ctx.fillRect(0, 0, 800, 480);
-            ctx.fillStyle = '#e8eaee'; ctx.fillRect(160, 324, 55, 64); ctx.fillStyle = '#111'; ctx.font = '600 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('LIMIT', 187, 342); ctx.font = '600 28px sans-serif'; ctx.fillText('65', 187, 374);
-            ctx.fillStyle = '#e8eaee'; ctx.font = '600 52px sans-serif'; ctx.fillText(String(Math.round((car ? car.sim.speed : 0) / 1.609)), 280, 380); ctx.font = '600 19px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('mph', 314, 354);  ctx.strokeStyle = '#ffffff50'; ctx.setLineDash([6, 6]); ctx.strokeRect(118, 99, 561, 295); ctx.setLineDash([]);return;
+            ctx.fillStyle = '#e8eaee'; ctx.fillRect(160, 324, 55, 64); ctx.fillStyle = '#111'; ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('SPEED', 187, 340); ctx.fillText('LIMIT', 187, 353); ctx.font = '700 28px sans-serif'; ctx.fillText('65', 187, 380);
+            ctx.fillStyle = '#e8eaee'; ctx.font = '600 52px sans-serif'; ctx.fillText(String(Math.round((car ? car.sim.speed : 0) / 1.609)), 280, 380); ctx.font = '600 19px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('mph', 314, 354);  ctx.strokeStyle = '#ffffff50'; ctx.setLineDash([6, 6]); ctx.strokeRect(118, 99, 561, 295); ctx.setLineDash([]); phoneMap(ctx, true); return;
         }
         if (!document.getElementById('showBackdrop').checked) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); return; }
         const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -352,20 +368,7 @@
         }
         // the phone's map in the slot a theme hosts it in: a plain stand-in (the real one is the phone's video), at the
         // slot's place under the theme's layers
-        const h = scene && panelOn && car && car.map && (scene.clients.find((c) => c.host && c.host.state === 'live') || {}).host;
-        if (h) {
-            ctx.save();
-            ctx.beginPath(); ctx.rect(h.x, h.y, h.w, h.h); ctx.clip();
-            ctx.fillStyle = '#16202c'; ctx.fillRect(h.x, h.y, h.w, h.h);
-            ctx.strokeStyle = '#2b3b4e'; ctx.lineWidth = 7;
-            for (let i = -4; i < 9; i++) { ctx.beginPath(); ctx.moveTo(h.x + i * 70, h.y); ctx.lineTo(h.x + i * 70 + 120, h.y + h.h); ctx.stroke(); ctx.beginPath(); ctx.moveTo(h.x, h.y + i * 66); ctx.lineTo(h.x + h.w, h.y + i * 66 - 40); ctx.stroke(); }
-            ctx.strokeStyle = '#4aa3ff'; ctx.lineWidth = 12; ctx.lineJoin = 'round';
-            ctx.beginPath(); ctx.moveTo(h.x + 160, h.y + h.h); ctx.lineTo(h.x + 130, h.y + 215); ctx.lineTo(h.x + h.w, h.y + 180); ctx.stroke();
-            ctx.fillStyle = '#eaf3ff'; ctx.beginPath(); ctx.arc(h.x + 146, h.y + 310, 11, 0, Math.PI * 2); ctx.fill();
-            ctx.font = '600 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#8fa6bf';
-            ctx.fillText('EMULATED PHONE MAP', h.x + h.w / 2, h.y + h.h - 24);
-            ctx.restore();
-        }
+        phoneMap(ctx, panelOn);
         // a Check Control pop-up: drawn by the KOMBI UNDER the panel (cluster-render 0.8.19 notes)
         if (scene && car && car.ccShown) {
             ctx.fillStyle = 'rgba(40,40,46,0.97)'; ctx.fillRect(660, 230, 600, 200);

@@ -44,7 +44,7 @@ const PARTS = {
     gallery: [['Shows', ['galleryCenter', 'galleryColor', 'galleryRight', 'galleryTires', 'galleryUnits', 'galleryTurn', 'galleryRow']], ['Widgets', ['galleryOnMap', 'galleryOnEngine', 'galleryOnSport', 'galleryOnTrip', 'galleryOnG', 'galleryOnTires', 'galleryOnSetup']]],
     id8drive: [['Shows', ['id8driveCenter', 'id8driveColor', 'id8driveRight', 'id8driveTires', 'id8driveUnits', 'id8driveTurn', 'id8driveLimit', 'id8driveRow']], ['Widgets', ['id8driveOnMap', 'id8driveOnEngine', 'id8driveOnSport', 'id8driveOnTrip', 'id8driveOnG', 'id8driveOnTires', 'id8driveOnSetup', 'id8driveOnSpeed']]],
     meridian: [['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['Phone map', ['merMap', 'merMapSize', 'merTurns']], ['Look', ['merAccent', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
-    hud: [['Parts', ['hudOn', 'hudStyle', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
+    hud: [['Parts', ['hudOn', 'hudStyle', 'hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudMap']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal', 'dmeBoost']], ['BC button', ['bcMode', 'bcPeekSec']],
         ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']]],
     system: [['Status', 'status'], ['Signals', 'signals'], ['Safety', ['autoStart', 'watchdog', 'preload', 'ccGuard', 'speedTimeout']], ['About', 'about']],
@@ -52,8 +52,8 @@ const PARTS = {
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
     dmeBoost: 'For a car that sends no boost. It only reads. Off while a scan tool or a coding app is connected.',
-    hudStyle: 'Compass shows where the car points, if the car sends it; a dash if not. Angle: eDrive power at the right; with the engine off, the battery at the left.', hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
-    hudA: 'Over BMW\'s speed, at the right.', hudB: 'Under the first one.', hudZoom: 'How large all of it is.', hudSide: 'Below zero is to the left.', hudRise: 'Below zero is up.',
+    hudStyle: 'Compass shows where the car points, if the car sends it; a dash if not. Angle: eDrive power at the right; with the engine off, the battery at the left. iD8 Road: a strip round BMW\'s own speed.', hudMap: 'Only in iD8 Road, and while the cluster does not show the map. Not yet tried in a car: look at it parked first.', hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
+    hudA: 'Over BMW\'s speed, at the right.', hudB: 'Under the first one.', hudZoom: 'How large all of it is. iD8 Road keeps its size: it goes round BMW\'s speed.', hudSide: 'Below zero is to the left.', hudRise: 'Below zero is up.',
     bmrMessages: 'BMW\'s messages, such as \u201cRefueling possible.\u201d, stand at the foot and the theme stays. Red warnings still get the whole cluster.', bmrWait: 'Also when the phone\'s map drops out. After two minutes without it another widget takes the place.',
     bmrCount: 'The third one is a value that nothing else shows.',
     bmrGear: 'Small puts the number in front of the letter, as BMW M cars do.', bmrGRange: '0.6 g suits normal driving. 1.2 g is for hard cornering.',
@@ -437,7 +437,7 @@ class Page {
             ['Features', r.features ? Object.keys(r.features).filter((k) => r.features[k] === true).join(', ') : '-'],
             ['Speed', p ? (p.drive ? 'driving: ' : '') + 'Luma ' + p.ticks + '/s, longest gap ' + p.gap + ' ms, work ' + p.mean + ' / ' + p.most + ' ms \u00b7 car: rpm ' + p.rpm + '/s, speed ' + p.speed + '/s' : 'measuring'],
             ['Link', st.msgRate + ' messages/s \u00b7 ' + (st.budget ? st.budget.cap + ' of ' + st.budget.max + ' KB/s' + (st.budget.reason ? ' (' + st.budget.reason + ')' : '') : 'no limit reported')],
-            ['HUD', st.hud ? st.hud.why + (st.hud.errors.length ? ' \u00b7 ' + st.hud.errors[0].what + ': ' + st.hud.errors[0].reason : '') : '-'],
+            ['HUD', st.hud ? st.hud.why + (st.hud.map ? ' \u00b7 map: ' + st.hud.map : '') + (st.hud.errors.length ? ' \u00b7 ' + st.hud.errors[0].what + ': ' + st.hud.errors[0].reason : '') : '-'],
             ['Phone map', st.phoneMap || '-'],
             ['BMW took over', this.tookOver(st.gaveBack)],
             ['Boost', this.boostInfo(st.boost)],

@@ -45,6 +45,7 @@
 | `mt_slant.js`, `mt_slant_state.js`, `mt_slant_geom.js`, `mt_slant_shaders.js`, `mt_slant_art.js` | iD8 Sport (ids and files say `slant`): its layers, the four bars and sheets; what stands on its left pane; its measures; its shaders; its wing of glass, worked out once. The widgets and the foot are iD8 Road View's |
 | `mt_gallery.js`, `mt_gallery_state.js`, `mt_gallery_geom.js`, `mt_gallery_shaders.js`, `mt_gallery_art.js` | iD8 Focus (ids and files say `gallery`): its layers and sheets; its pages, units and which scale is at the right; its measures (the left wing, mirrored for the right); its shaders; its glass, worked out once. The widgets are iD8 Road View's in other colors |
 | `mt_id8drive.js`, `mt_id8drive_state.js`, `mt_id8drive_geom.js`, `mt_id8drive_shaders.js`, `mt_id8drive_art.js` | iD8 Drive, in the same parts. Its middle is built by iD8 Focus under this design's own settings |
+| `mt_hudbar.js` | the head-up display's iD8 Road: its measures, its shaders, the window for the phone's map. The rest of it is in `mt_hud.js` |
 | `mt_center.js` | the G meter, the trip page and the page's name in iD8 Focus and iD8 Drive |
 | `mt_tint.js` | their four colors |
 | `mt_turn.js` | the next turn's card in iD8 Road View, iD8 Sport, iD8 Focus and iD8 Drive |
