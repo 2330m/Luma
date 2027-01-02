@@ -18,9 +18,9 @@ const { Sheet } = require('./mt_raster');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders'), v2 = (x, y) => `vec2(${f(x)}, ${f(y)})`;
 
 const DASH = require('./mt_shared').DASH, num = (v) => typeof v === 'number' && isFinite(v), r1 = (v) => Math.round(v * 10) / 10, r3 = (v) => Math.round(v * 1000) / 1000;
-const METER = { x: 664, y: 146, w: 592, h: 396, cx: 960, cy: 338, r: 82, glow: 104, up: 204, side: 192, down: 496, note: 528 }, K = METER.r / MwG.METER.r, STEP = 37;
+const METER = { x: 664, y: 208, w: 592, h: 332, sheet: 576, cx: 960, cy: 338, r: 82, glow: 104, up: 204, side: 192, down: 496, note: 528 }, K = METER.r / MwG.METER.r, STEP = 37;
 const TRIP = { x: 844, y: 330, w: 232, h: 200, title: 250, bar: [856, 1064, 346, 4.5], foot: 560, car: [960, 522], full: { mpg: 50, l: 15 } };
-const TAB = { y0: 586, y1: 612, x: 722, name: 608 }, TITLE = { media: 'Media', map: 'Map', engine: 'Engine', sport: 'Sport', trip: 'Trip data', g: 'G meter', tires: 'Tires', setup: 'Setup', compass: 'Compass', speed: 'Speed' };
+const TAB = { y0: 586, y1: 612, x: 722, name: 608 }, TITLE = { media: 'Media', map: 'Map', engine: 'Engine', sport: 'Sport', trip: 'Trip data', g: 'G meter', tires: 'Tires', setup: 'Setup', compass: 'Compass', range: 'Range prediction', speed: 'Speed' };
 const TAB_MS = 3000;
 
 /** The G meter: four brackets and two lines that fade outward, a tick over and under, MAX G; inside of the glow's rim a mesh, weaker outward. */
@@ -36,11 +36,12 @@ function gsheet() {
     }
     return s;
 }
-/** The owner's own car from behind (tools/bake_trip_car.js), in the widget's rectangle: its tires stand on its foot. RGBA. */
+/** The owner's own car from behind (tools/bake_trip_car.js), no larger than it is: CAR is its place, its tires on the widget's foot. RGBA. */
+const CAR = { x: TRIP.x + 23, y: TRIP.y + TRIP.h - 144, w: 188, h: 144 };
 function car() {
-    const T = TRIP, pic = png.decode(Buffer.from(require('./mt_center_car').car, 'base64')), out = Buffer.alloc(T.w * T.h * 4), x = Math.round((T.w - pic.width) / 2), y = T.h - pic.height;
-    for (let j = 0; j < pic.height; j++) Buffer.from(pic.data.buffer, pic.data.byteOffset + j * pic.width * 4, pic.width * 4).copy(out, ((y + j) * T.w + x) * 4);
-    return { w: T.w, h: T.h, x: T.x, y: T.y, data: out };
+    const pic = png.decode(Buffer.from(require('./mt_center_car').car, 'base64')), out = Buffer.alloc(CAR.w * CAR.h * 4);
+    for (let j = 0; j < pic.height; j++) Buffer.from(pic.data.buffer, pic.data.byteOffset + j * pic.width * 4, pic.width * 4).copy(out, j * CAR.w * 4);
+    return { w: CAR.w, h: CAR.h, x: CAR.x, y: CAR.y, data: out };
 }
 
 const pick = (k) => ['a', 'b', 'c', 'd'].map((n, i) => `dot(u_${n}, vec4(equal(vec4(${k}), vec4(${[0, 1, 2, 3].map((j) => f(i * 4 + j)).join(', ')}))))`).join(' + ');
@@ -55,7 +56,7 @@ uniform vec4 u_d;
 uniform sampler2D u_sheet;
 float far(float k) { return ${pick('k')}; }
 void main() {
-    vec2 p = u_rect.xy + v_uv * u_rect.zw - ${v2(METER.cx, METER.cy)}; float t = texture2D(u_sheet, v_uv).r, r = length(p);
+    vec2 p = u_rect.xy + v_uv * u_rect.zw - ${v2(METER.cx, METER.cy)}; float t = texture2D(u_sheet, v_uv * vec2(1.0, ${f(METER.h / METER.sheet)})).r, r = length(p);      // under it in the sheet: mt_forecast.js's light
     if (r > 132.0) { if (t < 0.004) { gl_FragColor = vec4(0.0); return; } gl_FragColor = vec4(${rgb('#dfe3e9')} * u_bright, t * u_alive); return; }
     vec4 acc = vec4(0.0); float g = max(0.0, 1.0 - r * ${f(1 / 112)}), on = mix(0.45, 1.0, u_on);
     acc = over(acc, mix(u_mid, u_glow, g * g), on * (0.62 * g * g + 0.30 * g));
@@ -81,7 +82,7 @@ void main() {
         acc = over(acc, ${rgb('#8a8f99')}, 0.55 * cov(max(y, max(${f(b[0])} - x, x - ${f(b[1])}))));
         if (u_val >= 0.0) { acc = over(acc, ${rgb('#f6f8fb')}, cov(max(y, max(${f(b[0])} - x, x - to)))); acc = over(acc, vec3(1.0), cov(max(y - 2.0, abs(x - to) - 1.6))); }
     } else {
-        vec4 t = texture2D(u_sheet, v_uv); acc = over(acc, t.rgb, t.a);
+        vec2 q = (p - vec2(${f(CAR.x)}, ${f(CAR.y)})) * vec2(${f(1 / CAR.w)}, ${f(1 / CAR.h)}); vec4 t = texture2D(u_sheet, clamp(q, 0.0, 1.0)); acc = over(acc, t.rgb, t.a * step(abs(q.x - 0.5), 0.5) * step(abs(q.y - 0.5), 0.5));
     }
     ${OUT}
 }
@@ -117,4 +118,4 @@ function tripOf(c) {
     c.put('n3', 'Trip ' + q[2] + (c.miles ? ' mi' : ' km') + '   Avg ' + q[3] + (c.miles ? ' mph' : ' km/h'), 960, T.foot, 'center', 28, q[2] === DASH && q[3] === DASH ? '#7d828c' : '#dfe2e7', 360);
     return { u_bright: c.B1, u_val: [q[1]] };
 }
-module.exports = { METER, TRIP, TAB, TAB_MS, TITLE, TAB_GLSL, NO_PULL, gsheet, car, dotAt, gforce: gforceOf, trip: tripOf, tripSeen, SHADERS: { gforce, trip } };
+module.exports = { METER, TRIP, CAR, TAB, TAB_MS, TITLE, TAB_GLSL, NO_PULL, gsheet, car, dotAt, gforce: gforceOf, trip: tripOf, tripSeen, SHADERS: { gforce, trip } };

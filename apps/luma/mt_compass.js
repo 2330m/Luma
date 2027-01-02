@@ -3,8 +3,8 @@
  * mt_compass.js - the widget `compass` of iD8 Focus and iD8 Drive, after its owner's photos of BMW's own, their drawing and their brief (January 2027): a road that runs away between two
  * lines, across it a tape in two panes of lit glass with the points of the compass, and the car as an arrow of brushed metal in front. The tape turns under the arrow. Pure, Node 8.
  *
- *   road(name), steps(name) what never moves, drawn once at its own size ('DRIVE', 'FOCUS'; RGBA): the road, its light and its lines, the panes, the arrow; the same in short pieces, for a
- *                           quiet moment (mt_cluster.js keeps it, mt_artstore.js on disk too); still(): its shader
+ *   road(name), steps(name) what never moves, drawn once at its own size ('DRIVE', 'FOCUS'; RGBA; mt_forecast.js puts it into a sheet with its own): the road, its light and its lines, the panes, the arrow; the same in short pieces, for a
+ *                           quiet moment (mt_cluster.js keeps it, mt_artstore.js on disk too)
  *   shader(); LIVE          what turns, in a layer of its own over it, as small as it can be: the points and the marks. u_head: where the car points, 0 to 359.9 degrees, or -1: not known
  *   points(sheet)           the eight points, into the sheet of small things (a client may have 16 sheets)
  *   headOf(h), pointOf(h)   u_head (a turn past north is only another number); the nearest of the eight
@@ -17,7 +17,7 @@ const G = require('./mt_mwing_geom');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders'), v2 = (x, y) => `vec2(${f(x)}, ${f(y)})`;
 const num = (v) => typeof v === 'number' && isFinite(v);
 // the drawing's own px, as large as BMW's beside the gauges of iD8 Drive; a design gives its layer's place and size
-const RECT = { x: 672, y: 300, w: 576, h: 272 }, CX = 960, DEG = 2.9, CELL = { w: 64, h: 32, base: 29, cap: 26, row: 3 }, POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const RECT = { x: 672, y: 308, w: 576, h: 264 }, CX = 960, DEG = 2.9, CELL = { w: 64, h: 32, base: 29, cap: 26, row: 3 }, POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 /** A place in the drawing k times as large, the road's near end at y. */
 const placed = (r, k, y) => ({ x: Math.round(CX - r.w * k / 2), y: Math.round(y - (ROAD.near[1] - r.y) * k), w: Math.round(r.w * k), h: Math.round(r.h * k) });
 /** The road: its half width and its height far off and near; the letters' top; the band, its half width and that of the gap round the arrow, over and under, how far a long mark goes and how much the marks lean; the arrow's tip, its ends, its notch. */
@@ -50,10 +50,6 @@ void main() {
     ${OUT}
 }
 `; };
-const still = () => HEAD + `
-uniform sampler2D u_sheet;
-void main() { vec4 t = texture2D(u_sheet, v_uv); gl_FragColor = vec4(t.rgb * u_bright, t.a * u_alive); }
-`;
 /** What never moves, as GLSL would have it: d is a colour that lies over nothing yet, so far with its cover (premultiplied, 0 to 1). */
 const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v), mix = (a, b, t) => a + (b - a) * t, soft = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, col = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255), blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 const INK = { dark: col('#050608'), grey: col('#80868d'), glow: col('#8a98a3'), line: [col('#8e8f92'), col('#d2d3d6')], thin: col('#77797e'), pane: [col('#0b2a38'), col('#08a9cf')], edge: col('#14d8f8'), head: col('#1fa9cc'), foot: col('#18cdef'), halo: col('#12b4d6'), round: col('#22b8d6'), black: [0, 0, 0] };
@@ -98,9 +94,10 @@ function road(name, rows) {
     J.row = end; return J;
 }
 const steps = (name) => Array.from({ length: Math.ceil(PLACE[name].h / PIECE) }, () => () => road(name, PIECE));
-/** In a scene's shader: the blue over the horizon; y: where that is. */
-const sky = (y) => `if (u_map < -0.5) c += ${rgb('#09141f')} * smoothstep(${f(y - 42)}, ${f(y)}, p.y) * (1.0 - smoothstep(${f(y)}, ${f(y + 20)}, p.y)) * (1.0 - smoothstep(60.0, 260.0, abs(p.x - ${f(CX)})));`;
+/** In a scene's shader: the blue over the horizon, for its two widgets with a road that runs away; where it is for the compass (u_map -1) and for the range prediction (-2: mt_forecast.js). */
+const sky = (y, high) => `if (u_map < -0.5) { float y_ = p.y + (u_map < -1.5 ? ${f(y - high)} : 0.0); c += ${rgb('#09141f')} * (u_map < -1.5 ? 1.7 : 1.0) * smoothstep(${f(y - 42)}, ${f(y)}, y_) * (1.0 - smoothstep(${f(y)}, ${f(y + 20)}, y_)) * (1.0 - smoothstep(60.0, 260.0, abs(p.x - ${f(CX)})));
+        if (u_map < -1.5) { float f_ = clamp((p.y - 372.0) * 0.0055, 0.0, 1.0); c += ${rgb('#173a63')} * f_ * f_ * (1.0 - smoothstep(572.0, 604.0, p.y)) * (1.0 - smoothstep(120.0, 330.0, abs(p.x - ${f(CX)}))); } }`;      // the floor under the raised road is lit
 function fill(c) {
-    const h = headOf(c.on ? c.s.heading : null); c.U.compass = { u_bright: c.B1, u_head: [h] }; c.U.road = { u_bright: c.B1 };
+    const h = headOf(c.on ? c.s.heading : null); c.U.compass = { u_bright: c.B1, u_head: [h] };
 }
-module.exports = { RECT, DRIVE, FOCUS, LIVE, LIVE_DRIVE, LIVE_FOCUS, CX, DEG, CELL, POINTS, ROAD, LETTERS, BAND, ARROW, DASH, points, shader, still, sky, road, steps, headOf, pointOf, fill };
+module.exports = { RECT, DRIVE, FOCUS, LIVE, LIVE_DRIVE, LIVE_FOCUS, CX, DEG, CELL, POINTS, ROAD, LETTERS, BAND, ARROW, DASH, points, shader, sky, road, steps, headOf, pointOf, fill };

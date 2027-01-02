@@ -1,5 +1,13 @@
 # Changelog
 
+## Luma 2.36.0, test bench (2027-01-02)
+
+- **New widget for the BC button in iD8 Focus and iD8 Drive, "Range prediction":** a white sedan on a road that climbs away from it, after its owner's photos of BMW's own. Over the gate across the road stands the range the car itself sends; nothing is added to it. Nearer: a hybrid's electric range with its charge, otherwise how far it goes until the tank's reserve. Farther: a full tank at the same consumption, reckoned with the tank size from the settings. Miles or km as the units are set; a quiet dash where the car sends nothing; amber under 15 % of fuel.
+- **The sedan is a 3D model of our own** (`tools/model_forecast_car.py`), seen from the same place as BMW's car, without any make's sign.
+- **Drawn ahead, once:** car, road and gate are pictures, made in short pieces at a quiet moment and kept on disk; only the numbers change. The mesh is off while this widget stands there, as with the compass.
+- **A switch for each of the two themes;** the other themes are untouched.
+- **Not yet seen in a car.**
+
 ## Luma 2.35.3, test bench (2027-01-02)
 
 - **The compass in iD8 Focus and iD8 Drive, after its owner's own drawing:** an arrow of metal with four faces and a shadow, panes of lit glass beside it, a road that comes softly out of the dark; its lines fade only in the distance and have a light shadow at the near end.

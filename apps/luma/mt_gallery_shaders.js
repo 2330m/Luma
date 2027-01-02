@@ -70,7 +70,7 @@ void main() {
         float on = clamp((m - 590.0) * 0.006, 0.0, 1.0) * clamp((p.y - 100.0) * 0.010, 0.0, 1.0) * clamp((590.0 - p.y) * 0.0055, 0.0, 1.0);
         if (on > 0.0 && u_map > -0.5) c += ${v3([36, 36, 48])} * on * clamp(1.5 - mesh(p), 0.0, 1.0);
     }
-    ${Cp.sky(334)}
+    ${Cp.sky(334, 262)}
     c = tab_(p, m, c);
     gl_FragColor = vec4((u_base + c) * u_bright, a * u_alive);
 }

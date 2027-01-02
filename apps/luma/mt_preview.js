@@ -35,6 +35,7 @@ const Xc = require('./mt_msport_cards');
 const Ti = require('./mt_tint');
 const Ce = require('./mt_center');
 const Cp = require('./mt_compass');
+const Fc = require('./mt_forecast');
 /** A canvas that draws every warm colour in the chosen one; a warning keeps its own, and texts have theirs from the view. */
 const KEEP = ['#ff3b30', '#fbb024', '#ffcf33', '#ffc233', '#ffb02e'], BLUES = { '#122537': 0.5, '#1b3852': 0.8, '#0a1e27': 0.4, '#12303d': 0.7 };
 function inHue(cv, n) {
@@ -128,6 +129,13 @@ function compass(cv, P, m, text, line, R) {
     if (h >= 0) Q.POINTS.forEach((n, i) => { const off = ((i * 45 - h + 540) % 360 - 180) * Q.DEG, o = at(c + off, Q.LETTERS + Q.CELL.base); if (Math.abs(off) < 160) text(n, o[0], o[1], 38 * z, '#f4f6fa', 'center'); });
     [[-1, '#bab4bb'], [1, '#77727c']].forEach((q) => poly([[0, A.tip], [A.out, A.end[0]], [A.out, A.end[1]], [0, A.notch]].map((e) => [c + q[0] * e[0], e[1]]), q[1]));
 }
+/** mt_forecast.js's, plainly; n: 'DRIVE' or 'FOCUS'. What is written there is among the texts. */
+function forecast(cv, P, m, text, line, n) {
+    const at = Fc.at[n], poly = (q, c) => shape(cv, q.map((e) => { const o = at(e[0], e[1]); return P(o[0], o[1]); }), c), T = m.view.texts, A = Fc.GATE.a, B = Fc.GATE.b;
+    poly([[690, 474], [1300, 314], [1300, 355], [690, 559]], '#55779f'); line(at(A[0], A[1]), at(B[0], B[1]), 3, '#ffffff'); if (m.view.uniforms.track.u_ramp[0] > 1) line(at(Fc.LINE.a[0], Fc.LINE.a[1]), at(Fc.LINE.b[0], Fc.LINE.b[1]), 4, '#dfe5ee'); [A, B].forEach((p) => line(at(p[0], p[1]), at(p[0], Fc.GATE.top), 1.5, '#c4e6ff'));
+    poly([[700, 457], [736, 407], [806, 401], [856, 417], [902, 427], [904, 467], [816, 499], [704, 487]], '#dfe3e8'); poly([[740, 411], [804, 405], [848, 421], [836, 433], [726, 435]], '#27313c');
+    [['e3', 'left'], ['n2', 'left'], ['n0', 'left'], ['n1', 'left']].forEach((e) => { const t = T[e[0]], s = Fc.SIGN[n]; if (!t || !t.text) return; const big = e[0] === 'e3' || e[0] === 'n2', y = big ? s.y + 32 : e[0] === 'n0' ? at(950, 510)[1] : at(1110, 454)[1]; text(t.text, t.x, y, e[0] === 'e3' ? 46 : 32, e[0] === 'n2' ? '#a2a6af' : '#f8fafc', 'left'); });
+}
 function focusMiddle(cv, P, k, m, text, line, box, rose) {
     const U = m.view.uniforms, M = Gg.MEDIA, c = M.cover;
     if (m.page === 'media') { const on = !U.song.u_dim[0]; box(c[0], c[1], c[2], c[2], 0, on ? '#40547a' : '#232d42'); const q = P(960, c[1] + c[2] / 2); cv.circle(q[0], q[1], 78 * k, '#121218'); cv.circle(q[0], q[1], Math.max(2, 22 * k), on ? '#da8e36' : '#4a4c52'); line([M.bar[0], M.bar[2]], [M.bar[1], M.bar[2]], 4, '#4a6080'); if (U.song.u_song[0] > 0) line([M.bar[0], M.bar[2]], [M.bar[0] + (M.bar[1] - M.bar[0]) * U.song.u_song[0], M.bar[2]], 4, '#ced4dc'); }
@@ -139,7 +147,7 @@ function focusMiddle(cv, P, k, m, text, line, box, rose) {
     } else if (m.page === 'trip') {
         const T = Ce.TRIP, b = T.bar, c0 = T.car[0], y = T.car[1]; line([b[0], b[2]], [b[1], b[2]], 9, '#4a4d54'); if (U.trip.u_val[0] > 0) line([b[0], b[2]], [b[0] + (b[1] - b[0]) * U.trip.u_val[0], b[2]], 9, '#f6f8fb');
         box(c0 - 50, y - 116, 100, 50, 14, '#d2d4d9'); box(c0 - 42, y - 105, 84, 32, 6, '#26282c'); box(c0 - 85, y - 70, 170, 68, 16, '#b9bcc2'); box(c0 - 80, y - 57, 32, 14, 3, '#9c2026'); box(c0 + 48, y - 57, 32, 14, 3, '#9c2026'); box(c0 - 64, y - 12, 128, 12, 3, '#26282c');
-    } else if (m.page === 'compass') compass(cv, P, m, text, line, rose); else if (m.page !== 'map' && m.page !== 'speed') mwingWidget(cv, (x, y) => P(x, y - Gg.UP), k, m, (s, x, y, z, col, al) => text(s, x, y - Gg.UP, z, col, al), (p, q, w, col) => line([p[0], p[1] - Gg.UP], [q[0], q[1] - Gg.UP], w, col), true, (col) => WARM[col] || col);
+    } else if (m.page === 'range') forecast(cv, P, m, text, line, rose === Cp.DRIVE ? 'DRIVE' : 'FOCUS'); else if (m.page === 'compass') compass(cv, P, m, text, line, rose); else if (m.page !== 'map' && m.page !== 'speed') mwingWidget(cv, (x, y) => P(x, y - Gg.UP), k, m, (s, x, y, z, col, al) => text(s, x, y - Gg.UP, z, col, al), (p, q, w, col) => line([p[0], p[1] - Gg.UP], [q[0], q[1] - Gg.UP], w, col), true, (col) => WARM[col] || col);
 }
 /** iD8 Drive: the two open wings up to their needles, the strips of glass, what is between them, every text. */
 function drawId8Drive(cv, x0, y0, k, m) {

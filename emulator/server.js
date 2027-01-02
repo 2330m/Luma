@@ -90,6 +90,7 @@ const Car = {
     boost: null,             // bar; null: the model's
     open: [],                // what stands open: FL FR RL RR trunk hood
     turn: 0,                 // degrees a second to the right: the heading goes along
+    tank: null,              // { fuelL, rangeKm } in place of the scenario's; 255 and 4095: the car says none
     heading: null,           // degrees, north 0, east 90; null: this car sends none
     g: null,                 // [lateral, longitudinal] in g; null: this car sends none
     song: null,              // { title, artist }
@@ -166,7 +167,7 @@ function sendSlow() {
     if (!Car.lost.mode) feed(IF.FES, 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: Car.mode });
     feed(IF.V2, 'statusVehiclePartType', { typeEngine: Car.engineType });
     if (!Car.lost.kombi) {
-        feed(IF.KIF, 'statusRangeTankStatus', { fluidLevelFuelTank: Math.round(d.fuelL), range: Math.round(d.rangeKm), mileageKilometre: 23810 });
+        feed(IF.KIF, 'statusRangeTankStatus', { fluidLevelFuelTank: Car.tank ? Car.tank.fuelL : Math.round(d.fuelL), range: Car.tank ? Car.tank.rangeKm : Math.round(d.rangeKm), mileageKilometre: 23810 });
         feed(IF.KIF, 'statusBordcomputerAverage', { consumptionAverage1BC1: Math.round(t.consumption * 10), statusUnitOfMeasurementConsumptionBC: 1, speedAverage1BC1: Math.round(t.avgSpeed * 10 / (Car.hybrid ? 1.609344 : 1)), statusUnitOfMeasurementSpeedBC: Car.hybrid ? 'MPH' : 'KMH' });
         feed(IF.KIF, 'statusBordcomputerTravelData', { wayPassed: t.tripKm, rideDurationHours: Math.floor(t.tripMin / 60), rideDurationMinutes: t.tripMin % 60 });
         const now = new Date();
@@ -319,6 +320,7 @@ function control(m) {
     else if (a === 'hybrid') { Car.hybrid = m.value || null; sendSlow(); }
     else if (a === 'boost') Car.boost = m.value;
     else if (a === 'open') { Car.open = m.value || []; sendSlow(); }
+    else if (a === 'tank') { Car.tank = typeof m.fuelL === 'number' ? { fuelL: m.fuelL, rangeKm: m.rangeKm } : null; sendSlow(); }
     else if (a === 'heading') { Car.heading = typeof m.value === 'number' ? m.value : null; Car.turn = m.turn || 0; if (Car.heading === null) feed('de.bmw.infotainment.GPSData', 'GPSPositionExtendedCAN', { statusHeadingGPSCAN: 255 }); sendSlow(); }
     else if (a === 'g') { Car.g = m.value; lastFast.g = undefined; }
     else if (a === 'song') { Car.song = m.value; sendSlow(); if (m.value && m.value.cover !== undefined) cover(m.value.cover); }

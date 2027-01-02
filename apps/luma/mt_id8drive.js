@@ -26,6 +26,7 @@ const Vs = require('./mt_vista_state');
 const Ti = require('./mt_tint');
 const Ce = require('./mt_center');
 const Cp = require('./mt_compass');
+const Rg = require('./mt_forecast');
 const { Sheet } = require('./mt_raster');
 
 const num = (v) => typeof v === 'number' && isFinite(v), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -33,13 +34,15 @@ const r1 = (v) => Math.round(v * 10) / 10, r3 = (v) => Math.round(v * 1000) / 10
 const INK = '#f8fafc', SOFT = '#dfe2e7', GREY = '#7f8c96', QUIET = '#7d828c', AMBER = '#ffb02e', DASH = require('./mt_shared').DASH, KM = 1.609344;
 const own = (r) => ({ x: r.x, y: r.y, w: r.w, h: r.h }), right = (r) => ({ x: G.W - r.x - r.w, y: r.y, w: r.w, h: r.h }), focus = (n) => Fo.EFFECTS.filter((e) => e.name === n)[0];
 
+/** These stand larger and lower than in iD8 Focus. */
+const OWN = { road: Cp.DRIVE, compass: Cp.LIVE_DRIVE, track: Rg.PLACE.DRIVE.track, car: Rg.PLACE.DRIVE.car, mark: Rg.SIGN.DRIVE };
 const EFFECTS = [
     // the ground in pieces side by side (G.GROUNDS)
     { name: 'bg', shader: 'ground', rect: G.GROUNDS.foot, z: 0 }, { name: 'top', shader: 'flat', rect: G.GROUNDS.top, z: 0 }, { name: 'sideL', shader: 'ground', rect: G.GROUNDS.sideL, z: 0 }, { name: 'sideR', shader: 'ground', rect: G.GROUNDS.sideR, z: 0 }, { name: 'scene', shader: 'scene', rect: G.GROUNDS.scene, z: 0 },
     { name: 'glassL', shader: 'glass', rect: own(G.GLASS), z: 4, sheet: 'glass', exact: true }, { name: 'glassR', shader: 'glass', rect: right(G.GLASS), z: 4, sheet: 'glass', exact: true },
     { name: 'left', shader: 'gauge', rect: own(G.GAUGE), z: 10, sheet: 'left', exact: true }, { name: 'right', shader: 'gauge', rect: right(G.GAUGE), z: 10, sheet: 'right', exact: true },
     { name: 'store', shader: 'icon', rect: own(G.ICON.left), z: 8, sheet: 'store' }, { name: 'wayIcon', shader: 'icon', rect: own(G.ICON.right), z: 8, sheet: 'way' }, { name: 'sign', shader: 'sign', rect: own(MwG.SIGN_RECT), z: 9, sheet: 'small' },
-].concat(['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'road', 'compass', 'turn'].map(focus).map((e) => (e.name === 'compass' || e.name === 'road' ? Object.assign({}, e, { rect: e.name === 'road' ? Cp.DRIVE : Cp.LIVE_DRIVE }) : e)));
+].concat(['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'road', 'track', 'car', 'mark', 'compass', 'turn'].map(focus).map((e) => (OWN[e.name] ? Object.assign({}, e, { rect: OWN[e.name] }) : e)));
 const PICTURES = Fo.PICTURES, CENTER = Fo.CENTER;
 
 /** Text layers: each is written from its left end and gets its place and size with its string. l: a light face with no more than is needed; the middle's are iD8 Focus's own. */
@@ -50,7 +53,7 @@ function layer(name, k, px, max, w) {
 }
 layer('speed', 'l', big(G.READ.cap), 4, 300); layer('gear', 'l', big(G.READ.cap), 2, 220); layer('unit', 'l', 36, 4, 100); layer('overL', 'l', 31, 4, 90); layer('overR', 'l', 31, 11, 180); layer('ready', 'l', 32, 5, 110);
 layer('soc', 'l', 42, 3, 90); layer('socUnit', 'l', 38, 1, 40); layer('clock', 'l', 42, 5, 130); layer('half', 'l', 36, 2, 60); layer('outside', 'l', 42, 6, 130); layer('outsideUnit', 'l', 36, 2, 50); layer('range', 'l', 42, 4, 110); layer('rangeUnit', 'l', 36, 2, 60);
-TEXT.limit = Mw.TEXT.limit; TEXTS.push(TEXT.limit); const MIDDLE = ['demo', 'far', 'tab'].concat(Object.keys(Mw.TEXT).filter((n) => /^[vn][0-9]$/.test(n))); MIDDLE.forEach((n) => { TEXT[n] = Fo.TEXT[n]; TEXTS.push(TEXT[n]); });
+TEXT.limit = Mw.TEXT.limit; TEXTS.push(TEXT.limit); const MIDDLE = ['demo', 'far', 'tab'].concat(Object.keys(Mw.TEXT).filter((n) => /^[vn][0-9]$/.test(n)), ['e0', 'e1', 'e2', 'e3']); MIDDLE.forEach((n) => { TEXT[n] = Fo.TEXT[n]; TEXTS.push(TEXT[n]); });
 /** Writes str on a layer; wider than room: smaller. Returns its width. */
 const writer = (X, bright) => (name, str, x, baseline, align, px, color, room) => {
     const f = face(TEXT[name].face), t = F.fit(f, str); let w = F.width(f, t, f.capHeight * px / f.size, 0); if (room && w > room) { px *= room / w; w = room; }
@@ -92,11 +95,11 @@ function needles(s, get, mph, pull) { const left = leftNeedle(Bt.within(mph, Bt.
 const withNeedles = Fo.withNeedles;
 
 function build(input) {
-    const get = input.get, s = Bt.bounded(input.signals), as = Ps.asFocus(get), X = {}, page = Ps.PAGES.indexOf(input.page) >= 0 ? input.page : 'media', from = Fo.build(Object.assign({}, input, { page: page === 'speed' ? 'none' : page, get: as })), U = {}, B1 = [from.bright], row = get('id8driveRow') !== false && !input.fresh;
+    const get = input.get, s = Bt.bounded(input.signals), as = Ps.asFocus(get), X = {}, page = Ps.PAGES.indexOf(input.page) >= 0 ? input.page : 'media', from = Fo.build(Object.assign({}, input, { page: page === 'speed' ? 'none' : page, get: as, drive: true })), U = {}, B1 = [from.bright], row = get('id8driveRow') !== false && !input.fresh;
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; }); const put = writer(X, from.bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c);
 
     /* the middle, as iD8 Focus has it: the song or a widget, the turn card */
-    ['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'road', 'compass', 'turn'].forEach((k) => { U[k] = from.uniforms[k]; }); MIDDLE.forEach((n) => { X[n] = from.texts[n]; }); const hide = from.hide.filter((n) => CENTER.indexOf(n) >= 0 || n === 'turn' || n === 'road');
+    ['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'road', 'track', 'car', 'mark', 'compass', 'turn'].forEach((k) => { U[k] = from.uniforms[k]; }); MIDDLE.forEach((n) => { X[n] = from.texts[n]; }); const hide = from.hide.filter((n) => CENTER.indexOf(n) >= 0 || n === 'turn' || n === 'road' || n === 'car' || n === 'mark');
     ['top', 'scene', 'bg', 'sideL', 'sideR', 'glassL', 'glassR'].forEach((k) => { U[k] = from.uniforms[k]; }); if (!row) U.bg = U.sideL = U.sideR = Object.assign({}, U.bg, { u_strip: [1, input.fresh ? 1 : 0] }); else U.bg = U.sideL = U.sideR = Object.assign({}, U.bg, { u_strip: [0, 0] });
 
     const hue = Ti.hueOf(get('id8driveColor'), s.mode), toned = (need, o) => Object.assign(o, Ti.uniforms(need, hue)); U.scene = toned('pf', Object.assign({}, U.scene));
@@ -120,16 +123,16 @@ function build(input) {
     return { uniforms: U, texts: X, hide, move: from.move, bright: from.bright, pictures: from.pictures };
 }
 
-const SHADERS = Object.assign({ compass: Cp.shader, road: Cp.still }, MwS, FoS, Ce.SHADERS, SH), unitOf = (get) => (speedOf(get) === G.SCALE.mph ? 'mph' : 'kmh'), storeOf = (get) => (get && get('_petrol') === true ? 'tank' : 'battery'), FoArt = (k) => (get) => Fo.art[k](Ps.asFocus(get)), FoKey = (k) => (get) => Fo.artKeys[k](Ps.asFocus(get)), once = () => 'once';
+const SHADERS = Object.assign({ compass: Cp.shader, still: Rg.still }, MwS, FoS, Ce.SHADERS, SH), unitOf = (get) => (speedOf(get) === G.SCALE.mph ? 'mph' : 'kmh'), storeOf = (get) => (get && get('_petrol') === true ? 'tank' : 'battery'), FoArt = (k) => (get) => Fo.art[k](Ps.asFocus(get)), FoKey = (k) => (get) => Fo.artKeys[k](Ps.asFocus(get)), once = () => 'once';
 const artKeys = { glass: once, left: unitOf, right: once, store: storeOf, way: once, small: once, gsheet: once, trip: once, road: once, tpms: FoKey('tpms'), rows: FoKey('rows'), tires: FoKey('tires') };
 module.exports = {
     SPIN: ['song'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'id8drive', SETTINGS, EFFECTS, TEXTS, TEXT, CENTER, gearOf, said, stored, unitsOf: Ps.unitsOf, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, l: light() }; },
     shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SHADERS[e.shader](); }); return o; },
-    sheetSize: (e) => (e.sheet === 'small' ? MwG.SMALL : e.rect),
-    art: { glass: () => Art.glass(), left: (get) => scale(speedOf(get), 0), right: both, store, way, small: Fo.art.small, tpms: FoArt('tpms'), rows: FoArt('rows'), gsheet: Ce.gsheet, trip: Ce.car, road: () => Cp.road('DRIVE'), tires: FoArt('tires') },
-    paintSteps: () => Art.steps().concat(Cp.steps('DRIVE')), PICTURES, paintKey: once, painted: () => ({}),
+    sheetSize: (e) => (e.sheet === 'small' ? MwG.SMALL : e.sheet === 'road' ? Rg.size('DRIVE') : e.sheet === 'trip' ? Ce.CAR : e.sheet === 'gsheet' ? Rg.low : e.rect),
+    art: { glass: () => Art.glass(), left: (get) => scale(speedOf(get), 0), right: both, store, way, small: Fo.art.small, tpms: FoArt('tpms'), rows: FoArt('rows'), gsheet: () => Rg.beside(Ce.gsheet(), 'DRIVE'), trip: Ce.car, road: () => Rg.sheet('DRIVE'), tires: FoArt('tires') },
+    paintSteps: () => Art.steps().concat(Rg.steps('DRIVE')), PICTURES, paintKey: once, painted: () => ({}),
     /** Only the figures whose unit can be chosen depend on a setting, and the sign at the left of the foot on the car. */
     artKey: (get) => Object.keys(artKeys).map((k) => artKeys[k](get)).join(), artKeys,
 };

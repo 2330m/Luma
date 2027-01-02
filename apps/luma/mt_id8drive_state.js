@@ -6,7 +6,7 @@
 const Power = require('./mt_power');
 const Fs = require('./mt_gallery_state');
 /** 'speed': no widget, the speed itself in the middle and none outside. */
-const PAGES = Fs.PAGES.concat('speed'), SWITCH = { compass: 'id8driveOnCompass', map: 'id8driveOnMap', engine: 'id8driveOnEngine', sport: 'id8driveOnSport', g: 'id8driveOnG', tires: 'id8driveOnTires', setup: 'id8driveOnSetup', trip: 'id8driveOnTrip', speed: 'id8driveOnSpeed' };
+const PAGES = Fs.PAGES.concat('speed'), SWITCH = { range: 'id8driveOnRange', compass: 'id8driveOnCompass', map: 'id8driveOnMap', engine: 'id8driveOnEngine', sport: 'id8driveOnSport', g: 'id8driveOnG', tires: 'id8driveOnTires', setup: 'id8driveOnSetup', trip: 'id8driveOnTrip', speed: 'id8driveOnSpeed' };
 const OWN = { galleryCenter: 'id8driveCenter', galleryRight: 'id8driveRight', galleryTires: 'id8driveTires', galleryUnits: 'id8driveUnits', galleryTurn: 'id8driveTurn', galleryRow: 'id8driveRow', galleryColor: 'id8driveColor' };
 const asFocus = (get) => (k) => (get ? get(OWN[k] || k) : undefined);
 const enabled = (get) => Power.without(PAGES.filter((c) => c === 'media' || c === get('id8driveCenter') || get(SWITCH[c]) !== false), get);
