@@ -21,7 +21,7 @@ const WEAK = /limit|cruise|set.?speed/i;
 const WEAK_WORD = /(^|[a-z_])(Sign(?!al)|DCC|ACC)([A-Z_s]|$)|^sign(?!al)/;   // "Sign", not "Design" or "Signal"
 const strongName = (n) => STRONG.test(n) || STRONG_ABBR.test(n);
 /** The other question: the drive's own settings (engine, dampers, steering, brakes), and the engine's torque and power. */
-const DRIVE = /damper|damping|steering.?(mode|feel|setting|assist)|chassis|drivelogic|drive.?logic|brake.?(mode|feel|setting)|individual|torque|horse.?power|engine.?(power|output|mode|dynamic)|DynamicSwitch|DrivingExperience/i, DRIVE_STRONG = /damper|torque|DynamicSwitch|DrivingExperience|individual/i;
+const DRIVE = /e.?drive|phev|hybrid|battery.?(control|hold|sav)|operating.?mode|damper|damping|steering.?(mode|feel|setting|assist)|chassis|drivelogic|drive.?logic|brake.?(mode|feel|setting)|individual|torque|horse.?power|engine.?(power|output|mode|dynamic)|DynamicSwitch|DrivingExperience/i, DRIVE_STRONG = /(e.?drive|hybrid|phev).?.?(mode|state|switch|select)|battery.?control|damper|torque|DynamicSwitch|DrivingExperience|individual/i;
 const MAX = 400;
 
 function namesOf(x) {

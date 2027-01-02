@@ -37,6 +37,8 @@ const Hud = require('./mt_hud');
 const BoomerangGeom = require('./mt_boomerang_geom');
 const BoomerangState = require('./mt_boomerang_state');
 const Bt = require('./mt_gauges');
+const Al = require('./mt_alerts');
+const Tn = require('./mt_turn');
 const Mwing = require('./mt_mwing');
 const MwingGeom = require('./mt_mwing_geom');
 const MwingState = require('./mt_mwing_state');
@@ -81,6 +83,8 @@ const LEFT = { mtrack: () => ['ringLT', Object.keys(RingLooks.GAUGES)], apex: ()
     boomerang: (e) => ['bmrL', BoomerangState.enabled(e.get)] };
 /** Settings that must differ: `not`: choices that may stand twice, `only`: the ones that may not. */
 const PAIRS = [{ keys: ['bmrL', 'bmrR'], not: ['none', 'scales'] }, { keys: ['bmrL1', 'bmrL2', 'bmrR1', 'bmrR2'] }];
+/** The designs that show Luma's own alerts, and those with a place for BMW's messages beside iD7 Track, which has its own switch for them. */
+const OWN = ['mwing', 'slant', 'gallery', 'id8drive'], ALERTS = OWN.concat('msport');
 /** Horizon's accents, for its miniature. */
 const ACCENT = { copper: '#e0a478', sapphire: '#5c9dff', emerald: '#4fdca0', violet: '#b48cff', ice: '#6fe3f5', silver: '#cfd8e6' };
 const num = (v) => typeof v === 'number' && isFinite(v);
@@ -135,6 +139,7 @@ class Engine extends EventEmitter {
         this.demo = null;          // { start, sim } while a demo plays
         this.test = false;
         this.ccNewAt = null;
+        this.alerts = new Al.Alerts();
         this.told = new Messages(() => this.now()); this.noteAt = null; this.noteId = null;      // BMW's message now: since when, and its id
         this.ccPrev = null;
         this.ccSeen = false;
@@ -729,8 +734,8 @@ class Engine extends EventEmitter {
         if (this.design === 'mwing') {
             this.mwing.list = MwingState.enabled(this.get); this.mwing.update(now, this._first('mwing'), this._mapPlaying(), live, false);
             // both needles run thirty times a second; the figures are the car's own. What else there is to see is made only when it changes
-            const kmh = this.needles.speed.step(t.speed, now), mph = kmh === null ? null : kmh / 1.609344, revs = this.needles.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), pull = this._pull(t, now, this.mwing.shown), sig = Bt.bounded(this._mwingSignals(t, revs, now)), l = Mwing.needles(sig, mph, pull);
-            const base = this._same([Mwing.seen(sig, this.get, this.mwing.shown), t.clock, night, this.mwing.shown, !!this.demo, this._fresh(now), Mwing.SETTINGS.map(this.get)], () => this._mwingView(t, revs, night, now)), was = this.needleView;
+            const kmh = this.needles.speed.step(t.speed, now), mph = kmh === null ? null : kmh / 1.609344, revs = this.needles.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), pull = this._pull(t, now, this.mwing.shown), raw = this._mwingSignals(t, revs, now), sig = Bt.bounded(Object.assign(raw, { alert: this._alert(raw, now, 'mwingTurn', this.mwing.shown) })), l = Mwing.needles(sig, mph, pull);
+            const base = this._same([Mwing.seen(sig, this.get, this.mwing.shown), t.clock, night, this.mwing.shown, !!this.demo, this._fresh(now), this._noteNow(now), Mwing.SETTINGS.map(this.get)], () => this._mwingView(t, revs, night, now, sig)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Mwing.withNeedles(base, l) }).view;
         }
         if (this.design === 'slant') {
@@ -738,28 +743,28 @@ class Engine extends EventEmitter {
             const N = this.needles; this.slant.list = SlantState.enabled(this.get); this.slant.update(now, this._first('slant'), this._mapPlaying(), live, false); const page = this.slant.shown, bars = page === 'bars';
             const revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._slantSignals(t, revs, now); const pull = this._pull(t, now, page);
             if (bars) { raw.ePowerPct = N.x.step(raw.ePowerPct, now); raw.boostPsi = N.y.step(num(raw.boostPsi) ? Math.round(raw.boostPsi * 20) / 20 : null, now); }
-            const sig = Bt.bounded(raw), l = Slant.needles(sig, this.get, page, pull), base = this._same([Slant.seen(sig, this.get, page), t.clock, night, !!this.demo, this._fresh(now), Slant.SETTINGS.map(this.get)], () => this._slantView(t, sig, night, now)), was = this.needleView;
+            raw.alert = this._alert(raw, now, 'slantTurn', page); const sig = Bt.bounded(raw), l = Slant.needles(sig, this.get, page, pull), base = this._same([Slant.seen(sig, this.get, page), t.clock, night, !!this.demo, this._fresh(now), this._noteNow(now), Slant.SETTINGS.map(this.get)], () => this._slantView(t, sig, night, now)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Slant.withNeedles(base, l) }).view;
         }
         if (this.design === 'gallery') {
             // both needles run evenly, thirty times a second; what else there is to see is made only when it changes
             const N = this.needles; this.gallery.list = GalleryState.enabled(this.get); this.gallery.update(now, this._first('gallery'), this._mapPlaying(), live, false); const page = this.gallery.shown;
-            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._gallerySignals(t, revs, now); raw.ready = this._ready(raw); raw.ePowerPct = N.power.step(num(raw.ePowerPct) ? Math.round(raw.ePowerPct) : null, now); const sig = Bt.bounded(raw), l = Gallery.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
-            const title = this._title(now, page), base = this._same([Gallery.seen(sig, this.get, page), title, t.clock, night, !!this.demo, this._fresh(now), Gallery.SETTINGS.map(this.get)], () => this._galleryView(t, sig, night, now, title)), was = this.needleView;
+            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._gallerySignals(t, revs, now); raw.ready = this._ready(raw); raw.ePowerPct = N.power.step(num(raw.ePowerPct) ? Math.round(raw.ePowerPct) : null, now); raw.alert = this._alert(raw, now, 'galleryTurn', page); const sig = Bt.bounded(raw), l = Gallery.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
+            const title = this._title(now, page), base = this._same([Gallery.seen(sig, this.get, page), title, t.clock, night, !!this.demo, this._fresh(now), this._noteNow(now), Gallery.SETTINGS.map(this.get)], () => this._galleryView(t, sig, night, now, title)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Gallery.withNeedles(base, l) }).view;
         }
         if (this.design === 'id8drive') {
             // both needles run evenly, thirty times a second; what else there is to see is made only when it changes
             const N = this.needles; this.id8drive.list = Id8DriveState.enabled(this.get); this.id8drive.update(now, this._first('id8drive'), this._mapPlaying(), live, false); const page = this.id8drive.shown;
-            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._id8driveSignals(t, revs, now); raw.ready = this._ready(raw); raw.ePowerPct = N.power.step(num(raw.ePowerPct) ? Math.round(raw.ePowerPct) : null, now); const sig = Bt.bounded(raw), l = Id8Drive.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
-            const title = this._title(now, page), base = this._same([Id8Drive.seen(sig, this.get, page), title, t.clock, night, !!this.demo, this._fresh(now), Id8Drive.SETTINGS.map(this.get)], () => this._id8driveView(t, sig, night, now, title)), was = this.needleView;
+            const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._id8driveSignals(t, revs, now); raw.ready = this._ready(raw); raw.ePowerPct = N.power.step(num(raw.ePowerPct) ? Math.round(raw.ePowerPct) : null, now); raw.alert = this._alert(raw, now, 'id8driveTurn', page); const sig = Bt.bounded(raw), l = Id8Drive.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
+            const title = this._title(now, page), base = this._same([Id8Drive.seen(sig, this.get, page), title, t.clock, night, !!this.demo, this._fresh(now), this._noteNow(now), Id8Drive.SETTINGS.map(this.get)], () => this._id8driveView(t, sig, night, now, title)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Id8Drive.withNeedles(base, l) }).view;
         }
         if (this.design === 'msport') {
             // both needles run evenly, thirty times a second; what else there is to see is made only when it changes
             const N = this.needles; this.msport.list = MsportState.enabled(this.get); this.msport.update(now, this._first('msport'), false, false, false); this.msportMap.update(now, 'map', this._mapPlaying() && MsportState.mapOn(this.get), live, false); const page = this.msport.shown, map = this.msportMap.shown === 'map';
             const kmh = N.speed.step(t.speed, now), revs = N.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), raw = this._msportSignals(t, revs, now); raw.ready = this._ready(raw); raw.ePowerPct = N.power.step(num(raw.ePowerPct) ? Math.round(raw.ePowerPct) : null, now); const sig = Bt.bounded(raw), l = Msport.needles(sig, this.get, kmh === null ? null : kmh / 1.609344, this._pull(t, now, page));
-            const title = this._title(now, page), base = this._same([Msport.seen(sig, this.get, page, map), title, t.clock, night, !!this.demo, this._fresh(now), Msport.SETTINGS.map(this.get)], () => this._msportView(t, sig, night, now, title)), was = this.needleView;
+            const title = this._title(now, page), base = this._same([Msport.seen(sig, this.get, page, map), title, t.clock, night, !!this.demo, this._fresh(now), this._noteNow(now), Msport.SETTINGS.map(this.get)], () => this._msportView(t, sig, night, now, title)), was = this.needleView;
             return was && was.base === base && was.at === l.key ? was.view : (this.needleView = { base, at: l.key, view: Msport.withNeedles(base, l) }).view;
         }
         const panel = this.ring.panel.update(now, this._mapPlaying(), live);
@@ -874,7 +879,11 @@ class Engine extends EventEmitter {
             cfg: BoomerangState.shownOf(this.get), fresh: this._fresh(now), note: this._noteNow(now), mapRight: this._mapPlaying() && this._wingSlot() === BoomerangGeom.WING_MAP.right && BoomerangState.mapSide(BoomerangState.wantOf(this.get)) === 'right', clock: t.clock, demo: !!this.demo, night, live: newest, flash: this._shiftFlash(newest === undefined ? rpm : newest, now), get: this.get });
     }
     /** Whether BMW's messages stand at the theme's foot, instead of having the whole cluster. */
-    _noted() { return this.design === 'boomerang' && this.get('bmrMessages') !== false && (this.get('ccGuard') || 'new') === 'new'; }
+    _noted() { return (this.design === 'boomerang' ? this.get('bmrMessages') !== false : ALERTS.indexOf(this.design) >= 0 && this.get('alertBmw') !== false) && (this.get('ccGuard') || 'new') === 'new'; }
+    /** Luma's own warnings, in the place of the turn card: none in the demo, and amber waits for a turn. turn: the theme's setting for that card. */
+    _alert(s, now, turn, page) { return this.demo ? null : this.alerts.step(now, s, (k) => this.get(Al.SWITCH[k]) !== false, !!Tn.shown(s.turn, this.get(turn), page)); }
+    /** Settings > Alerts: one to look at. */
+    testAlert() { if (!this._parked()) return 'Only while the car is parked'; if (OWN.indexOf(this.design) < 0) return 'Shows in iD8 Road View, Sport, Focus and Drive'; this.alerts.sample(this.now()); this._tick(); return ''; }
     /** A new message BMW marks red: that one gets the whole cluster. */
     _redNote(now) { const M = this.told; let red = false; M.fresh.forEach((at, id) => { if (now - at < T.noteMs && now >= at && M.red.has(id)) red = true; }); return red; }
     /** Whether the place for one is open. */
@@ -942,7 +951,7 @@ class Engine extends EventEmitter {
     }
 
     _slantSignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ newest: num(t.rpm) ? t.rpm : null, peaks: this.slant.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false })); }
-    _slantView(t, signals, night, now) { return Slant.build({ signals, page: this.slant.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), get: this.get }); }
+    _slantView(t, signals, night, now) { return Slant.build({ signals, page: this.slant.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), note: this._noteNow(now), get: this.get }); }
     _gallerySignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ newest: num(t.rpm) ? t.rpm : null, engine: this._ran(t.rpm, now), peaks: this.gallery.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: null, mapActive: false })); }
     _id8driveSignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ newest: num(t.rpm) ? t.rpm : null, engine: this._ran(t.rpm, now), peaks: this.id8drive.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false })); }
     _msportSignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ newest: num(t.rpm) ? t.rpm : null, engine: this._ran(t.rpm, now), peaks: this.msport.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false })); }
@@ -950,11 +959,11 @@ class Engine extends EventEmitter {
     _ready(s) { const p = s.ePowerPct; this.wasReady = Gallery.readyNow(s) || (!!this.wasReady && Gallery.readyNow(Object.assign({}, s, { ePowerPct: 0 })) && num(p) && Math.abs(p) < 8); return this.wasReady; }
     /** Whether the engine runs, for a scale that changes with it: at once when it starts, and 1.2 s after it stops. */
     _ran(rpm, now) { if (num(rpm) && rpm > 0) this.ranAt = now; return this.ranAt !== null && now >= this.ranAt && now - this.ranAt < 1200; }
-    _galleryView(t, signals, night, now, title) { return Gallery.build({ signals, title, page: this.gallery.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), get: this.get }); }
-    _id8driveView(t, signals, night, now, title) { return Id8Drive.build({ signals, title, page: this.id8drive.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), get: this.get }); }
-    _msportView(t, signals, night, now, title) { return Msport.build({ signals, title, page: this.msport.shown, map: this.msportMap.shown === 'map', clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), get: this.get }); }
-    _mwingView(t, rpm, night, now) {
-        return Mwing.build({ signals: this._mwingSignals(t, rpm, now), page: this.mwing.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), get: this.get });
+    _galleryView(t, signals, night, now, title) { return Gallery.build({ signals, title, page: this.gallery.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), note: this._noteNow(now), get: this.get }); }
+    _id8driveView(t, signals, night, now, title) { return Id8Drive.build({ signals, title, page: this.id8drive.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), note: this._noteNow(now), get: this.get }); }
+    _msportView(t, signals, night, now, title) { return Msport.build({ signals, title, page: this.msport.shown, map: this.msportMap.shown === 'map', clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), note: this._noteNow(now), get: this.get }); }
+    _mwingView(t, rpm, night, now, signals) {
+        return Mwing.build({ signals: signals || this._mwingSignals(t, rpm, now), page: this.mwing.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), note: this._noteNow(now), get: this.get });
     }
     /** The G meter's dot, [x, y] in g as it is drawn, moved evenly between two values; null while that widget is not there. The largest pulls are kept until Luma starts anew. */
     _pull(t, now, page) {

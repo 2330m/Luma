@@ -79,7 +79,7 @@ const SHADE = { x: 112, y: 106, w: 480, h: 476 }, SHADE_R = { x: W - 592, y: 106
 const GL = { x: 92, y: 96, w: 568, h: 488 }, FOOT = GL.y + GL.h, BACK = { top: { x: 0, y: 0, w: W, h: GL.y }, mid: { x: GL.x + GL.w, y: GL.y, w: W - 2 * (GL.x + GL.w), h: GL.h }, out: { x: 0, y: GL.y, w: GL.x, h: GL.h },
     signs: { x: W - GL.x, y: GL.y, w: GL.x, h: GL.h }, foot: { x: 0, y: FOOT, w: W, h: require('./mt_config').GROUND - FOOT }, left: GL, right: { x: W - GL.x - GL.w, y: GL.y, w: GL.w, h: GL.h } };
 /** Where BMW's cluster puts a message, over its strip's middle (the hole for it, measured on a photo of one in this car, December 2026; between the ends of BMW's own line, which rises there from x 725, y 645); and the line over it, that turns down at its ends. */
-const NOTE = { x: 740, y: 629, w: 426, h: 37 }, NOTE_LINE = { x: 706, y: 594, w: 508, h: 30 };
+const NOTE = require('./mt_config').NOTE, NOTE_LINE = { x: 706, y: 594, w: 508, h: 30 };
 const LINE_RECT = { x: 960 - MID.half - 4, y: MID.line - 6, w: MID.half * 2 + 8, h: 12 };
 
 /**

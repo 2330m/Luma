@@ -79,7 +79,7 @@ layer('mode0', 'b', G.TRAP.px, 18, 290); layer('mode1', 'b', G.TRAP.px, 12, 190)
 layer('clock', 'w', pxOf('w', G.ROW.cap), 6, 180); layer('half', 'r', 27, 2, 50); layer('range', 'w', pxOf('w', G.ROW.cap), 6, 150); layer('rangeUnit', 'r', 27, 2, 50); layer('outside', 'w', pxOf('w', G.ROW.cap), 5, 140); layer('outsideUnit', 'r', 27, 2, 50);
 layer('limit', 'b', 33, 3, 70);
 // the widgets': figures, and words
-for (let i = 0; i < 8; i++) layer('v' + i, 'w', pxOf('w', 22), 5, 110); for (let i = 0; i < 4; i++) layer('n' + i, 'b', 32, 34, 470); layer('demo', 'b', 26, 48, 240); layer('far', 'w', pxOf('w', 21.5), 6, 130);      // demo: DEMO, and the next turn's street (the demo has no turns)
+for (let i = 0; i < 8; i++) layer('v' + i, 'w', pxOf('w', 22), 5, 110); for (let i = 0; i < 4; i++) layer('n' + i, 'b', 32, 34, 470); layer('demo', 'b', 29, 48, 440); layer('far', 'w', pxOf('w', 21.5), 6, 130);      // demo: DEMO, and the next turn's street (the demo has no turns)
 
 /* ---------------- the sheets: numbers, ticks, signs ---------------- */
 const sheet = (r) => new Sheet(r.w, r.h, r.x, r.y);
@@ -159,7 +159,7 @@ const speedNeedle = (mph) => (num(mph) ? [r1(G.heightOf(G.speedAt(mph))), 1] : N
 /** All that build() shows of the signals, as it shows it, apart from where the needles stand: while this stays the same, withNeedles() is all there is to do. */
 function seen(s, get, page) {
     const b = Bt.bounded(s), cal = get('speedCal'), v = b.speedMph, g = (id) => { const x = Bt.gauge(id, b); return [x.at === null ? -1 : r3(x.at), x.level]; };
-    return [num(v), num(b.rpm), isHot(Bt.newest(b), get), num(v) && Fm.speed(v, cal), num(v) && Fm.speed(v * 1.609344, cal), tooFast(b), Ax.gearText(b), St.modeOf(b, get('_petrol') === true), g('fuel'), g('oil'), Ax.show(b.fuelRangeMi, ''), num(b.ambientF) ? Math.round(b.ambientF) : null, b.limit, page, shows(b, page), Tn.shown(b.turn, get('mwingTurn'), page)];
+    return [num(v), num(b.rpm), isHot(Bt.newest(b), get), num(v) && Fm.speed(v, cal), num(v) && Fm.speed(v * 1.609344, cal), tooFast(b), Ax.gearText(b), St.modeOf(b, get('_petrol') === true), g('fuel'), g('oil'), Ax.show(b.fuelRangeMi, ''), num(b.ambientF) ? Math.round(b.ambientF) : null, b.limit, page, shows(b, page), Tn.shown(b.turn, get('mwingTurn'), page), b.alert];
 }
 /** What the widget in the center shows of them, as it shows it. */
 function shows(s, page) {
@@ -213,7 +213,8 @@ function foot(c) {
     /* the plate with the driving mode, the speed limit beside it */
     const T = G.TRAP, words = input.fresh ? [] : St.modeOf(s, get('_petrol') === true), need = words.map((w, i) => Math.max(i ? T.second : T.first, width('b', w, T.px) + T.pad)), room = T.to - T.from - T.lean, small = Math.min(1, room / (need.reduce((a, w) => a + w, 0) || 1)), wide = need.map((w) => Math.floor(w * small)), sum = wide.reduce((a, w) => a + w, 0), all = words.length ? sum + (sum + T.last + T.lean <= T.to - T.from ? T.last : 0) : 0;
     const from = Math.round(Math.max(T.from - 69, Math.min(T.cx - (all + T.lean) / 2, T.to - T.lean - all))), ends = [from, from + (wide[0] || 0), from + (wide[0] || 0) + (wide[1] || 0), from + all];
-    words.forEach((w, i) => put('mode' + i, w, (ends[i] + ends[i + 1] + T.lean) / 2, T.line, 'center', T.px * small, INK));
+    // BMW's message stands where the plate is: it makes room, the sign beside it stays
+    if (input.note) hide.push('trap'); else words.forEach((w, i) => put('mode' + i, w, (ends[i] + ends[i + 1] + T.lean) / 2, T.line, 'center', T.px * small, INK));
     U.trap = { u_bright: B1, u_parts: ends };
     const sx = Math.round((all ? from - 6 : T.cx + G.SIGN_RECT.w / 2) - G.SIGN_RECT.w);
     const plate = !input.fresh && limit;
@@ -266,7 +267,7 @@ function build(input) {
 
     /* the ground, the wings, the middle */
     const win = (r) => [r.x, r.y, r.w, r.h];
-    U.bg = { u_bright: B1, u_base: [black, black, r3(black * 1.15)], u_map: [map ? 1 : 0], u_gearWin: gearWindow(get), u_strip: [input.fresh || get('mwingRow') === false ? 1 : 0, input.fresh ? 1 : 0], u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
+    U.bg = { u_bright: B1, u_base: [black, black, r3(black * 1.15)], u_map: [map ? 1 : 0], u_note: [input.note ? 1 : 0], u_gearWin: gearWindow(get), u_strip: [input.fresh || get('mwingRow') === false ? 1 : 0, input.fresh ? 1 : 0], u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) };
     U.mapGround = U.sideR = U.bg; ['top', 'sideL', 'inL', 'inR', 'pane'].forEach((k) => { U[k] = { u_bright: B1, u_base: U.bg.u_base }; }); Object.keys(G.GLASS).forEach((k) => { U[k] = Object.assign({ u_bright: B1, u_base: U.bg.u_base }, GLASS[k]); });
     hide.push.apply(hide, hidden(page));
     U.notch = U.lineFoot = U.light = U.lineTop = U.glowL = U.glowE = { u_bright: B1 };
@@ -294,7 +295,7 @@ function build(input) {
 
     const cover = widget({ s, get, page, put, U, B1 });
     const sx = foot({ s, get, input, put, U, B1, hide, limit, row: get('mwingRow') !== false ? G.ROW : null });
-    const tx = Tn.card({ turn: Tn.shown(s.turn, get('mwingTurn'), page), cx: G.TURN.cx, y: G.TURN.y, put, U, B1, hide, sheet: [G.SMALL.w, G.SMALL.h] });
+    const tx = Tn.card({ alert: s.alert, turn: Tn.shown(s.turn, get('mwingTurn'), page), cx: G.TURN.cx, y: G.TURN.y, put, U, B1, hide, sheet: [G.SMALL.w, G.SMALL.h] });
     return { uniforms: U, texts: X, hide, move: Object.assign({ sign: sx }, tx === undefined ? {} : { turn: tx }), bright, pictures: picture(cover) };
 }
 

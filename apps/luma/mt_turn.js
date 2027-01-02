@@ -4,12 +4,14 @@
  * there is something to say about them. What the phone tells the car (Apple Maps does; Waze draws its turns in its own map and tells nothing). Pure, Node 8.
  *
  *   WHEN, shown(turn, when, page)   the choices of its setting; the turn if it is to be seen on this page, or null
+ * One of Luma's own alerts (mt_alerts.js) takes the card's place and its layers: a dark strip, its sign on amber or red, one line.
  *   card(c)                         what its layer and its two texts say; shader(); units(sheet): the units, among the small things
  */
 const F = require('./mt_fonts');
 const Ax = require('./mt_apex_state');
 const Gs = require('./mt_shared');
 const { lanesOf } = require('./mt_vista_state');
+const Al = require('./mt_alerts');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 
 const r1 = (v) => Math.round(v * 10) / 10, r3 = (v) => Math.round(v * 1000) / 1000, r4 = (v) => Math.round(v * 1e4) / 1e4;
@@ -39,7 +41,7 @@ function fitted(road, px, room) {
  * Its words stand on the layers `far` (the figure) and `demo` (the street: the demo has no turns).
  */
 function card(c) {
-    const t = c.turn; c.U.turn = { u_bright: c.B1, u_turn: [0, 0, 0, 0], u_size: [BASE, 0], u_unit: [0, 0, 0, 0], u_lane: [0, 0, 0, 0] }; if (!t) { c.hide.push('turn'); return undefined; }
+    const t = c.turn; c.U.turn = { u_bright: c.B1, u_turn: [0, 0, 0, 0], u_size: [BASE, 0], u_unit: [0, 0, 0, 0], u_lane: [0, 0, 0, 0], u_alert: [0, 0] }; if (c.alert) return alert(c); if (!t) { c.hide.push('turn'); return undefined; }
     const U = c.U.turn, w = wayOf(t.icon), lanes = lanesOf(t, LANES), wide = BASE + (lanes.length ? lanes.length * LANE + 8 : 0), x = c.x === null || c.x === undefined ? Math.round(c.cx - (wide - FOOT) / 2) : c.x, a = w.a * Math.PI / 180;
     U.u_turn = [w.kind, r3(Math.cos(a)), w.a === -180 || (w.kind === 3 && w.left && w.a === 0) ? -0.001 : r3(Math.sin(a)), lanes.length]; lanes.forEach((l, i) => { U.u_lane[i] = l.a + 200 + (l.on ? 1000 : 0); });
     const cut = /^(\S+) (\S+)$/.exec(t.dist || ''), unit = cut ? UNITS.indexOf(cut[2]) : -1, far = unit >= 0 && F.covers(F.wide, cut[1]), room = BASE - WAY - 48;
@@ -50,6 +52,12 @@ function card(c) {
     return x - FOOT;
 }
 
+/** An alert: as broad as its line needs. */
+function alert(c) {
+    const a = c.alert, t = F.fit(F.narrow, Al.words(a, c.units || { temp: true, press: true, dist: true })), px = 29, most = W - FOOT - WAY - 56, w = Math.min(most, F.width(F.narrow, t, F.narrow.capHeight * px / F.narrow.size, 0)), wide = Math.round(Math.max(300, WAY + w + 52)), x = c.x === null || c.x === undefined ? Math.round(c.cx - (wide - FOOT) / 2) : c.x;
+    c.U.turn.u_alert = [a.level, Al.ICON[a.kind]]; c.U.turn.u_size = [wide, 0]; c.put('demo', t, x + 72, c.y + 41, 'left', px, '#ffffff', most); return x - FOOT;
+}
+
 const SEG = 'float seg2(vec2 p, vec2 a, vec2 b) { vec2 e = b - a, q = p - a; return length(q - e * clamp(dot(q, e) / max(dot(e, e), 0.001), 0.0, 1.0)); }\n';
 /** Where it stands is the layer's own place, so one shader does for both designs. */
 const shader = () => HEAD + SEG + `
@@ -57,12 +65,29 @@ uniform vec4 u_turn;     // what it is (wayOf); the way it goes: cosine, sine; h
 uniform vec2 u_size;     // how broad it is; where the unit begins (0: none)
 uniform vec4 u_unit;     // the unit's place in the sheet
 uniform vec4 u_lane;     // each lane's way in degrees plus 200, plus 1000 when it is one to take
+uniform vec2 u_alert;    // 1 amber, 2 red, 3 blue (0: a turn); its sign: 1 tire, 2 coolant, 3 oil, 4 fuel, 5 ice, 6 a flash
 uniform sampler2D u_sheet;
 float head(vec2 q, vec2 d) { float a = -dot(q, d), b = abs(dot(q, vec2(-d.y, d.x))); return max((b - a * 0.80) * 0.78, a - 19.0); }
 void main() {
     vec2 p = v_uv * u_rect.zw; float x = p.x + p.y * ${f(LEAN)} - ${f(FOOT)}, c = ${f(1 / Math.sqrt(1 + LEAN * LEAN))};
     vec4 acc = vec4(0.0); vec3 white = vec3(0.973, 0.98, 0.988);
     float all_ = cov(max(-x, x - u_size.x) * c);
+    if (u_alert.x > 0.5) {
+        vec3 tone = u_alert.x > 2.5 ? vec3(0.17, 0.46, 0.90) : u_alert.x > 1.5 ? vec3(0.93, 0.13, 0.12) : vec3(0.984, 0.69, 0.14), ink = u_alert.x > 1.5 ? vec3(1.0) : vec3(0.07, 0.05, 0.02);
+        acc = over(acc, vec3(0.030, 0.036, 0.050), 0.97 * all_); acc = over(acc, tone, all_ * max(cov((x - ${f(WAY)}) * c), cov(${f(H - 3)} - p.y)));
+        if (x < ${f(WAY)}) {
+            vec2 q = (p - vec2(${f(FOOT + WAY / 2 - H / 2 * LEAN)}, ${f(H / 2 - 1.5)})) * 1.45, m = vec2(abs(q.x), q.y); float k;
+            if (u_alert.y < 1.5) { float r = length(q - vec2(0.0, -2.0)); k = max(abs(r - 21.0) - 2.4, -q.y - 13.0); k = min(k, seg2(m, vec2(0.0, 23.0), vec2(20.0, 23.0)) - 2.4); k = min(k, min(seg2(q, vec2(0.0, -14.0), vec2(0.0, 2.0)) - 2.6, length(q - vec2(0.0, 10.0)) - 3.2)); }
+            else if (u_alert.y < 2.5) { k = min(seg2(q, vec2(0.0, -24.0), vec2(0.0, 6.0)) - 3.0, length(q - vec2(0.0, 10.0)) - 7.5); k = min(k, min(seg2(q, vec2(0.0, -20.0), vec2(11.0, -20.0)), seg2(q, vec2(0.0, -10.0), vec2(9.0, -10.0))) - 2.0); k = min(k, max(abs(q.y - 22.0 - 2.5 * sin(q.x * 0.42)) - 2.0, abs(q.x) - 26.0)); k = min(k, max(abs(q.y - 11.0 - 2.5 * sin(q.x * 0.42)) - 2.0, max(12.0 - abs(q.x), abs(q.x) - 26.0))); }
+            else if (u_alert.y < 3.5) { k = min(min(seg2(q, vec2(-14.0, -4.0), vec2(8.0, -4.0)), seg2(q, vec2(8.0, -4.0), vec2(24.0, -12.0))), min(seg2(q, vec2(24.0, -12.0), vec2(10.0, 13.0)), seg2(q, vec2(10.0, 13.0), vec2(-14.0, 13.0)))); k = min(k, min(seg2(q, vec2(-14.0, 13.0), vec2(-14.0, -4.0)), min(seg2(q, vec2(-14.0, 4.0), vec2(-25.0, -6.0)), min(seg2(q, vec2(-3.0, -4.0), vec2(-3.0, -12.0)), seg2(q, vec2(-9.0, -12.0), vec2(3.0, -12.0)))))) - 2.2; k = min(k, length(q - vec2(25.0, 4.0)) - 3.2); }
+            else if (u_alert.y < 4.5) { vec2 b = abs(q - vec2(-6.0, 0.0)) - vec2(12.0, 21.0), g = abs(q - vec2(-6.0, -10.0)) - vec2(7.0, 6.0); k = max(max(b.x, b.y), -max(g.x, g.y)); k = min(k, seg2(q, vec2(-22.0, 23.0), vec2(10.0, 23.0)) - 2.2); k = min(k, min(min(seg2(q, vec2(7.0, 2.0), vec2(13.0, 2.0)), seg2(q, vec2(13.0, 2.0), vec2(13.0, 15.0))), min(seg2(q, vec2(13.0, 15.0), vec2(20.0, 15.0)), min(seg2(q, vec2(20.0, 15.0), vec2(20.0, -9.0)), seg2(q, vec2(20.0, -9.0), vec2(12.0, -18.0))))) - 2.2); }
+            else if (u_alert.y > 5.5) k = min(min(seg2(q, vec2(7.0, -25.0), vec2(-9.0, 3.0)), seg2(q, vec2(-9.0, 3.0), vec2(8.0, -2.0))), seg2(q, vec2(8.0, -2.0), vec2(-7.0, 25.0))) - 3.4;
+            else { k = seg2(m, vec2(0.0), vec2(20.8, 12.0)); k = min(k, seg2(m, vec2(0.0, 0.0), vec2(20.8, -12.0))); k = min(k, seg2(q, vec2(0.0, -24.0), vec2(0.0, 24.0))); vec2 v = vec2(m.x, abs(q.y)); k = min(k, seg2(v, vec2(0.0, 15.0), vec2(6.0, 21.0))); k = min(k, min(seg2(v, vec2(13.0, 7.5), vec2(21.0, 5.0)), seg2(v, vec2(13.0, 7.5), vec2(14.5, 16.0)))) - 2.1; }
+            acc = over(acc, ink, cov(k * 0.69));
+        }
+        ${OUT}
+        return;
+    }
     acc = over(acc, mix(${rgb('#0d2158')}, ${rgb('#0a1a47')}, p.y / ${f(H)}), 0.95 * all_);
     acc = over(acc, mix(${rgb('#3c74fb')}, ${rgb('#2a5eea')}, p.y / ${f(H)}), all_ * cov((x - ${f(WAY)}) * c));
     acc = over(acc, ${rgb('#4fc0fa')}, all_ * cov(${f(H - 3)} - p.y));

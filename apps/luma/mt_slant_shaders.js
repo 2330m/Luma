@@ -21,6 +21,8 @@ uniform vec4 u_gearWin;
 uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
 uniform vec2 u_strip;     // 1: BMW's own strip is to be seen, at its two ends; in its middle
+uniform float u_note;     // 1: BMW's message has its place at the foot
+#define NOTE_ vec4(740.0, 629.0, 426.0, 48.0)      // its letters reach a little into the strip, which is covered here
 float win(vec2 p, vec4 r, float f) {
     if (r.z <= 0.0) return 1.0;
     vec2 q = max(r.xy - p, p - r.xy - r.zw);
@@ -30,6 +32,7 @@ void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw;
     float a = p.x > 1180.0 ? win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) : 1.0;
     if (p.y > 666.0) a *= 1.0 - (p.x < 632.0 || p.x > 1460.0 ? u_strip.x : u_strip.y);
+    if (u_note > 0.5 && p.y > 620.0 && p.y < 680.0) a *= win(p, NOTE_, 2.0);      // BMW's message
     gl_FragColor = vec4((u_base + ${v3(Art.BLACK)}) * u_bright, a * u_alive);
 }
 `;

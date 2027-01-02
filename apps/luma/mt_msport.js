@@ -110,8 +110,8 @@ function build(input) {
     /* inside the right arc: the gear over its line, or a card */
     const card = cardOf(s, get, page, put), m = page === 'media' ? Cd.songOf(s) : null, cover = m && m.cover ? m.cover : null;
     U.card = Object.assign({ u_bright: B1 }, Cd.fill(card) || { u_at: [0, 0, 1, 0], u_val: [-1, -1, 2, 0], u_dot: [0, 0] }); U.song = Object.assign({ u_bright: B1 }, page === 'media' ? Cd.play(card, cut) : { u_song: [-1, 0] }); if (!Cd.CELL[page]) hide.push('card'); if (page !== 'media') hide.push('song');
-    const was = Object.assign({}, from.uniforms.bg, pureOf(get) ? { u_base: [0, 0, 0] } : {}); U.scene = { u_bright: B1, u_base: was.u_base, u_map: [input.map ? 1 : 0], u_tab: [tab ? 1 : 0] };
-    U.bg = U.top = { u_bright: B1, u_base: was.u_base, u_bar: [page === 'gear' ? 1 : 0], u_gearWin: was.u_gearWin, u_holdWin: was.u_holdWin, u_parkWin: was.u_parkWin, u_strip: [row ? 0 : 1, input.fresh ? 1 : 0, get('msportStreet') !== false ? 1 : 0] }; U.sideL = U.sideR = Object.assign({ u_map: [input.map ? 1 : 0] }, U.bg);
+    const was = Object.assign({}, from.uniforms.bg, pureOf(get) ? { u_base: [0, 0, 0] } : {}); U.scene = { u_bright: B1, u_base: was.u_base, u_map: [input.map ? 1 : 0], u_tab: [tab ? 1 : 0], u_note: [input.note ? 1 : 0] };
+    U.bg = U.top = { u_bright: B1, u_base: was.u_base, u_bar: [page === 'gear' ? 1 : 0], u_note: [input.note ? 1 : 0], u_gearWin: was.u_gearWin, u_holdWin: was.u_holdWin, u_parkWin: was.u_parkWin, u_strip: [row ? 0 : 1, input.fresh ? 1 : 0, get('msportStreet') !== false ? 1 : 0] }; U.sideL = U.sideR = Object.assign({ u_map: [input.map ? 1 : 0] }, U.bg);
 
     /* the arcs */
     const Z = Rl.of(get), hot = isHot(Bt.newest(s), get), R = G.READ, q = said(s, get), E = Ps.powerOf(s, get), gear = gearOf(s), su = q.U.speed ? 'mph' : 'km/h', limit = signOf(s, get), other = otherOf(s, get), ready = from.texts.ready.text !== '', L = leftNeedle(s.speedMph, get), N = rightNeedle(s, get), rev = (rpm) => angleAt(G.ARC, G.SCALES.rpm, rpm / 1000);

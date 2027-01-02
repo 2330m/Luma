@@ -17,7 +17,7 @@ const LENT = { media: { title: 'Paper Lanterns', artist: 'Mira Holt', progress: 
 
 /** What the cluster would have: the view's values, words and hidden layers, the sheets' key, the map's place. */
 function engine(over, mode, rpm) {
-    const v = {}; app.settings.forEach((s) => { v[s.key] = s.default; }); Object.assign(v, over); let out = null;
+    const v = {}; app.settings.forEach((s) => { v[s.key] = s.default; }); v.alertTire = false; Object.assign(v, over); let out = null;      // its low tire has the turn card's place otherwise
     class Out extends EventEmitter { constructor(o) { super(); this.o = o; this.mapLive = false; out = this; } start() {} stop() {} sheets(get) { const T = this.o.theme || require(A + 'mt_ring'); this.key = T.artKey(get) + '|' + (T.paintKey ? T.paintKey(get) : ''); } setPreload() {} testPattern() {} watchdog() {}
         hostMap(s) { this.slot = s; this.mapLive = !!s; } apply(x) { this.view = x; return 1; } setShown(on) { this.shown = on; } state() { return { link: 'ready', target: 'shown', features: { hostMap: true }, errors: [] }; } }
     let t = 1e6; const quiet = { info() {}, warn() {}, error(m) { throw new Error(m); }, debug() {} };

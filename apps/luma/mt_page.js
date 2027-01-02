@@ -60,10 +60,11 @@ const PARTS = {
     meridian: [['Look', { chips: ['merAccent', 'merMapSize'] }], ['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['More', ['merMap', 'merTurns', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
     hud: [['Parts', ['hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudMap']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
     settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal', 'dmeBoost']], ['BC button', ['bcMode', 'bcPeekSec']],
-        ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']], ['Safety', ['autoStart', 'watchdog', 'preload', 'ccGuard', 'speedTimeout']], ['Status', 'status'], ['Signals', 'signals'], ['About', 'about']],
+        ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']], ['Alerts', ['alertTire', 'alertHeat', 'alertFuel', 'alertIce', 'alertMode', 'alertBmw']], ['Safety', ['autoStart', 'watchdog', 'preload', 'ccGuard', 'speedTimeout']], ['Status', 'status'], ['Signals', 'signals'], ['About', 'about']],
 };
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
+    alertTire: 'All but the last show in iD8 Road View, Sport, Focus and Drive, for a few seconds; engine or oil too hot as long as it is.', alertBmw: 'BMW\'s messages: the theme stays, and they show at the foot. Off gives them the whole cluster. iD7 Track has its own switch.',
     dmeBoost: 'For a car that sends no boost. It only reads. Off while a scan tool or a coding app is connected.',
     hudStyle: 'Compass shows where the car points, if the car sends it; a dash if not. Angle: eDrive power at the right; with the engine off, the battery at the left. iD8 Road and iD8 Sport go round BMW\'s own speed.', hudMap: 'Only in iD8 Road, and while the cluster does not show the map. Not yet tried in a car: look at it parked first.', hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
     hudA: 'Over BMW\'s speed, at the right.', hudB: 'Under the first one.', hudZoom: 'How large all of it is. iD8 Road and iD8 Sport keep theirs: they go round BMW\'s speed.', hudSide: 'Below zero is to the left.', hudRise: 'Below zero is up.',
@@ -489,11 +490,12 @@ class Page {
         const part = this.parts(cv, 'settings', CX);
         if (part[1] === 'about') { this.about(cv); return; }
         if (typeof part[1] === 'string') { if (st) this[part[1]](cv, bottom, st); else cv.text('The engine did not start. See the app log.', CX, TOP + 20, 18, COL.red, { literal: true }); return; }
-        this.rows(cv, part[1], CX, CW);
+        this.rows(cv, part[1], CX, CW, 'Alerts: ');
         const y = TOP + Math.ceil(part[1].length / 2) * ROW.pitch + 24, bc = st && st.bc; let say = [];
         if (part[0] === 'BC button' && bc) say = [bc.available ? 'The car sends the button. Presses so far: ' + bc.clicks + (bc.lastAt ? ', the last ' + Math.max(0, Math.round((Date.now() - bc.lastAt) / 1000)) + ' s ago.' : '.') : 'No signal from the button yet. Press it once on the stalk.', 'Which widgets it steps through in iD7 Track: Themes > iD7 Track > Widgets.'];
         else if (part[0] === 'Car' && st) say = ['Shown as a ' + (st.petrol ? 'petrol car' : 'plug-in hybrid') + (this.get('powertrain') === 'auto' ? ', found out from its signals.' : '.'), HELP.redline];
         else if (part[0] === 'Units and clock') say = ['The units are Horizon\'s. The other themes show mph, \u00b0F and psi.'];
+        else if (part[0] === 'Alerts') { say = [HELP.alertTire, HELP.alertBmw, 'A message BMW marks red always gets the whole cluster, and BMW\'s warning lights always show.']; this.button(cv, CX, bottom - 62, 300, 50, 'Show a test alert', () => this.eng && this.eng.testAlert(), 'alert', ''); }
         else if (part[0] === 'Safety') say = [HELP.ccGuard, HELP.watchdog, HELP.preload];
         else if (part[0] === 'Screen') say = ['Brightness, night and black level are not for Horizon.', HELP.gearWindowX.replace('this', 'the gear letter position')];
         say.forEach((t, i) => cv.text(t, CX, y + i * 26, 16, COL.dim, { literal: true }));

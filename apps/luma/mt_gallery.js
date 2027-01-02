@@ -114,7 +114,7 @@ const powerNeedle = (v) => (num(v) ? [r1(G.powerAt(clamp(v, -100, 100))), 1] : [
 /** All that build() shows of the signals, as it shows it, apart from where the needles stand (needles()). */
 function seen(s, get, page) {
     const b = Bt.bounded(s), q = said(b, get), m = page === 'media' ? songOf(b) : null, fuel = Bt.gauge('fuel', b);
-    return [Ti.hueOf(get('galleryColor'), b.mode), page, page === 'media' ? (m ? [m.title, m.artist, m.cover && m.cover.id, leftOf(m), gone(m)] : null) : page === 'tires' && Ps.oem(get) ? pressures(b, get) : page === 'trip' ? Ce.tripSeen(b, q.U.dist) : Mw.shows(b, page), Ps.powerOf(b, get) && [isReady(b)], num(b.rpm), isHot(Bt.newest(b), get), q.speed, q.range, q.odo, q.outside, gearOf(b), fuel.at === null ? -1 : r3(fuel.at), fuel.level, storeOf(b, get), Tn.shown(b.turn, get('galleryTurn'), page)];
+    return [Ti.hueOf(get('galleryColor'), b.mode), page, page === 'media' ? (m ? [m.title, m.artist, m.cover && m.cover.id, leftOf(m), gone(m)] : null) : page === 'tires' && Ps.oem(get) ? pressures(b, get) : page === 'trip' ? Ce.tripSeen(b, q.U.dist) : Mw.shows(b, page), Ps.powerOf(b, get) && [isReady(b)], num(b.rpm), isHot(Bt.newest(b), get), q.speed, q.range, q.odo, q.outside, gearOf(b), fuel.at === null ? -1 : r3(fuel.at), fuel.level, storeOf(b, get), Tn.shown(b.turn, get('galleryTurn'), page), b.alert];
 }
 /** Where both needles are, mph: as it moves between two values of the car, the revs as in s; pull: the G meter's [x, y] in g while it shows, or null. */
 function needles(s, get, mph, pull) { const left = speedNeedle(Bt.within(mph, Bt.LIMITS.speedMph), get), b = Bt.bounded(s), R = Ps.powerOf(b, get) ? powerNeedle(b.ePowerPct) : revNeedle(b.rpm), dot = pull ? Ce.dotAt(pull, s.peaks) : null; return { left, right: R, dot, key: [left, R, dot].join() }; }
@@ -131,7 +131,7 @@ function build(input) {
     const hue = Ti.hueOf(get('galleryColor'), s.mode), put = Mw.writer(TEXT, X, bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c), win = (r) => [r.x, r.y, r.w, r.h], row = get('galleryRow') !== false && !input.fresh, page = Ps.PAGES.indexOf(input.page) >= 0 || input.page === 'none' ? input.page : 'media', tab = input.title && Ce.TITLE[input.title] ? 1 : 0;
 
     const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }; U.top = base; U.scene = Object.assign({ u_map: [page === 'map' ? 1 : 0], u_tab: [tab] }, base); if (tab) put('tab', Ce.TITLE[input.title], 960, Ce.TAB.name, 'center', 26, '#20242b');
-    U.bg = U.sideL = U.sideR = Object.assign({ u_gearWin: Mw.gearWindow(get), u_strip: [row ? 0 : 1, input.fresh ? 1 : 0], u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) }, base);
+    U.bg = U.sideL = U.sideR = Object.assign({ u_note: [input.note ? 1 : 0], u_gearWin: Mw.gearWindow(get), u_strip: [row ? 0 : 1, input.fresh ? 1 : 0], u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) }, base);
     U.glassL = { u_bright: B1, u_side: [0] }; U.glassR = { u_bright: B1, u_side: [1] }; if (input.demo) put('demo', 'DEMO', 960, 150, 'center', 16, '#f58b1f');
 
     /* the two wings */
@@ -161,7 +161,7 @@ function build(input) {
         put('total', 'Total', O.total, O.y, 'left', 30, GREY); const e = O.totalEnd - put('odoUnit', du, O.totalEnd, O.y, 'right', 30, GREY); put('odo', q.odo, e - 14, O.y, 'right', 30, dim(q.odo, INK));
         const a = O.outside - put('outsideUnit', q.U.temp ? '°F' : '°C', O.outside, O.y, 'right', 30, GREY); put('outside', q.outside, a - 9, O.y, 'right', 30, dim(q.outside, INK));
     } else hide.push('fuel', 'store');
-    const tx = Tn.card({ turn: Tn.shown(s.turn, get('galleryTurn'), page), cx: G.TURN.cx, y: G.TURN.y, put, U, B1, hide, sheet: [MwG.SMALL.w, MwG.SMALL.h] });
+    const tx = Tn.card({ alert: s.alert, units: q.U, turn: Tn.shown(s.turn, get('galleryTurn'), page), cx: G.TURN.cx, y: G.TURN.y, put, U, B1, hide, sheet: [MwG.SMALL.w, MwG.SMALL.h] });
     TINTED.forEach((e) => { U[e.name] = Object.assign({}, U[e.name], Ti.uniforms(HUED[e.shader], hue)); });
     return { uniforms: U, texts: X, hide, move: tx === undefined ? {} : { turn: tx }, bright, pictures: { thumb: cover ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, M.px, M.px) } : { key: 0 } } };
 }

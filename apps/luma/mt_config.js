@@ -46,6 +46,9 @@ const GAUGE = {
     boost: { maxPsi: 24 },
 };
 
+/** Where BMW writes its messages at the foot, over its own strip (seen in a 530e with iD7 Track): a design that keeps the cluster meanwhile has a hole there. */
+const NOTE = { x: 740, y: 629, w: 426, h: 37 };
+
 /** Timings (ms) and the guards' fixed bounds. */
 const TIMING = {
     tickMs: 33,              // the render loop while shown: cluster-render flushes at most 30 times a second
@@ -123,4 +126,4 @@ const MAP_FPS = 15, MAP_RATES = [30, 20, 15], MAP_WIDE_FPS = 20;      // MAP_WID
  * belt and all other telltales are drawn by the KOMBI over the panel, so nothing here can hide one.
  */
 const STRIP_MID = { x: 640, y: STRIP_TOP, w: 726, h: 720 - STRIP_TOP, gap: 14 }, STRIP_END = { x: 1687, y: STRIP_TOP, w: 233, h: 720 - STRIP_TOP };
-module.exports = { STRIP_MID, STRIP_END, MAP_FPS, MAP_RATES, MAP_WIDE_FPS, STRIP_TOP, GROUND, stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };
+module.exports = { NOTE, STRIP_MID, STRIP_END, MAP_FPS, MAP_RATES, MAP_WIDE_FPS, STRIP_TOP, GROUND, stripWindow, PANEL, CAR, GAUGE, TIMING, FILES, RENDERER };

@@ -135,6 +135,9 @@ module.exports = {
         Object.keys(S.SWITCH).forEach((k) => { if (k !== 'map') v[S.SWITCH[k]] = false; }); eng.simulateBc(); run(1000); assert.strictEqual(page(), 'clean', 'no phone map: nothing to step to'); eng.map.playing = true; run(200); eng.simulateBc(); run(3000); assert.deepStrictEqual([page(), o.slot], ['map', G.MAP]); eng.simulateBc(); run(1000); assert.strictEqual(page(), 'clean');
         eng.simulateBc(); run(3000); assert.strictEqual(page(), 'map'); eng.map.playing = false; run(1000); assert.strictEqual(page(), 'clean');
         const one = o.view; run(100); assert.strictEqual(o.view, one, 'nothing changed: nothing made again');
+        // BMW's message has its place at the foot; one it marks red, and any with the switch off, gets the whole cluster
+        feed('KombiInterface_2', 'newCCMessage', { ccmId: 30 }); run(200); assert.deepStrictEqual([o.shown, o.view.uniforms.bg.u_note, o.view.hide.indexOf('trap') >= 0, o.view.texts.mode0.text], [true, [1], true, '']); run(16000); assert.deepStrictEqual([o.shown, o.view.uniforms.bg.u_note], [true, [0]]);
+        feed('KombiInterface_2', 'newCCMessage', { ccmId: 32, cCColor: 1 }); run(200); assert.deepStrictEqual([o.shown, eng.decision.reason], [false, 'cc']); run(20000); assert.strictEqual(o.shown, true); v.alertBmw = false;
         feed('KombiInterface_2', 'newCCMessage', { ccmId: 31 }); run(200); assert.deepStrictEqual([o.shown, eng.decision.reason], [false, 'cc']); assert.strictEqual(eng.guard.count(), 0); eng.map.stop();
     },
     'thirty pictures a second: between two values of the car both needles move on every one, never past what it said; the figures are the car\'s own'() {

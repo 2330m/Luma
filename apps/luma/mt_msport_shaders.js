@@ -15,6 +15,8 @@ const WIN = `uniform vec4 u_gearWin;
 uniform vec4 u_holdWin;
 uniform vec4 u_parkWin;
 uniform vec3 u_strip;     // 1: BMW's own strip is to be seen, at its two ends; in its middle; 1: only its street and its driving mode
+uniform float u_note;     // 1: BMW's message has its place at the foot
+#define NOTE_ vec4(740.0, 629.0, 426.0, 48.0)      // its letters reach a little into the strip, which is covered here
 float win(vec2 p, vec4 r, float f) {
     if (r.z <= 0.0) return 1.0;
     vec2 q = max(r.xy - p, p - r.xy - r.zw);
@@ -38,6 +40,7 @@ void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw, q = vec2(min(p.x, 1920.0 - p.x), p.y);
     float a = p.x > 1180.0 && (p.y < 280.0 || p.y > 640.0) ? win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) : 1.0;
     if (p.y > 666.0) a *= 1.0 - (p.x < 632.0 || p.x > 1460.0 ? u_strip.x : u_strip.y);
+    if (u_note > 0.5 && p.y > 620.0 && p.y < 680.0) a *= win(p, NOTE_, 2.0);      // BMW's message
     if (p.y > 660.0 && u_strip.z > 0.5 && ((p.x > ${f(G.STREET[0])} && p.x < ${f(G.STREET[1])}) || (p.x > ${f(M[0])} && p.x < ${f(M[0] + M[2])} && p.y > ${f(M[1])}))) a = 0.0;
     vec3 c = foot_(q, vec3(0.0));
     if (abs(p.y - ${f(B.y)}) < 6.0 && q.x > ${f(B.x[0] - 6)} && (p.x < 960.0 || u_bar > 0.5)) {
@@ -50,11 +53,13 @@ ${side ? '    vec2 s_ = shade_(p); a *= max(s_.x, min(c.r * 2.2, 1.0)); c = max(
 `; };
 /** Between the arcs: black, or the phone's map, which goes into the dark at its edges. */
 const scene = () => HEAD + SEG + FOOT + SHADE + `
+uniform float u_note;     // 1: BMW's message has its place at the foot
 uniform vec3 u_base;
 uniform float u_tab;     // 1: the page's name stands on its dark bar
 void main() {
     vec2 p = u_rect.xy + v_uv * u_rect.zw; float m = min(p.x, 1920.0 - p.x); vec3 c = foot_(vec2(m, p.y), vec3(0.0)); vec2 s_ = shade_(p); float a = max(s_.x, min(c.r * 2.2, 1.0)); c = max(c, vec3(0.072, 0.073, 0.077) * s_.y);
     if (u_tab > 0.5) { float y = p.y - ${f(Ce.TAB.name - 9)}, d = max(abs(y) - 19.0, abs(p.x - 960.0) - 212.0 - y * 0.7); c = mix(c, mix(vec3(0.17, 0.175, 0.19), vec3(0.06, 0.062, 0.07), clamp(y * 0.0264 + 0.5, 0.0, 1.0)), cov(d)); c = mix(c, vec3(0.78, 0.79, 0.81), cov(max(d, abs(y + 18.0) - 1.0))); a = max(a, cov(d)); }
+    if (u_note > 0.5 && p.y > 620.0) { vec2 o = max(vec2(740.0, 629.0) - p, p - vec2(1166.0, 666.0)); a *= smoothstep(-2.0, 0.0, max(o.x, o.y)); }
     gl_FragColor = vec4((u_base + c) * u_bright, a * u_alive);
 }
 `;

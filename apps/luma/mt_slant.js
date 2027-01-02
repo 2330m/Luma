@@ -99,7 +99,7 @@ const NONE = [G.TACH.zero, 0], isHot = (rpm, get) => num(rpm) && Math.round(rpm 
 /** All that build() shows of the signals, as it shows it, apart from what moves thirty times a second (needles()). */
 function seen(s, get, page) {
     const b = Bt.bounded(s), v = b.speedMph, g = (id) => { const x = Bt.gauge(id, b); return [x.at === null ? -1 : r3(x.at), x.level]; };
-    return [page, page !== 'bars' && Mw.shows(b, page), num(b.rpm), isHot(Bt.newest(b), get), num(v) && Fm.speed(v, get('speedCal')), tooFast(b), Ax.gearText(b), St.modeOf(b, get('_petrol') === true), g('fuel'), g('oil'), Ax.show(b.fuelRangeMi, ''), num(b.ambientF) ? Math.round(b.ambientF) : null, b.limit, barsOf(get).map((id) => { const f = fill(id, b); return [f[0] < 0, f[1]]; }), Tn.shown(b.turn, get('slantTurn'), page)];
+    return [page, page !== 'bars' && Mw.shows(b, page), num(b.rpm), isHot(Bt.newest(b), get), num(v) && Fm.speed(v, get('speedCal')), tooFast(b), Ax.gearText(b), St.modeOf(b, get('_petrol') === true), g('fuel'), g('oil'), Ax.show(b.fuelRangeMi, ''), num(b.ambientF) ? Math.round(b.ambientF) : null, b.limit, barsOf(get).map((id) => { const f = fill(id, b); return [f[0] < 0, f[1]]; }), Tn.shown(b.turn, get('slantTurn'), page), b.alert];
 }
 /** Where the revs are, and what moves on the left pane: the four bars, or the G meter's dot (pull: [x, y] in g). s: the signals with what moves evenly between two values of the car already in them. */
 function needles(s, get, page, pull) { const b = Bt.bounded(s), tach = needle(b.rpm), bars = page === 'bars' ? barsOf(get).map((id) => fill(id, b)[0]) : null, dot = page === 'g' && pull ? Mw.dotAt(pull, s.peaks) : null; return { tach, bars, dot, key: [tach, bars, dot].join() }; }
@@ -116,7 +116,7 @@ function build(input) {
     const put = Mw.writer(TEXT, X, bright), dim = (t, c) => (t === DASH ? DIM : c), win = (r) => [r.x, r.y, r.w, r.h], row = get('slantRow') !== false, page = Ps.PAGES.indexOf(input.page) >= 0 ? input.page : 'bars';
 
     const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }; U.top = U.left = base; U.wing = Object.assign({ u_map: [page === 'map' ? 1 : 0] }, base);
-    U.bg = U.right = Object.assign({ u_gearWin: Mw.gearWindow(get), u_strip: [input.fresh || !row ? 1 : 0, input.fresh ? 1 : 0], u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) }, base);
+    U.bg = U.right = Object.assign({ u_note: [input.note ? 1 : 0], u_gearWin: Mw.gearWindow(get), u_strip: [input.fresh || !row ? 1 : 0, input.fresh ? 1 : 0], u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) }, base);
     U.rail = U.tip = { u_bright: B1 }; if (input.demo) put('demo', 'DEMO', 960, 142, 'center', 16, '#f58b1f');
 
     /* the revs, the gear, the speed */
@@ -135,7 +135,7 @@ function build(input) {
     /* the M; the foot */
     const S = MwG.SMALL, part = (p) => [p[0] / S.w, p[1] / S.h, p[2] / S.w, p[3] / S.h].map(r4); U.mark = { u_bright: B1, u_part: part(S.badge), u_fold: [r4(30 * MwG.MARK.badge / 68 / MwG.BADGE_RECT.w)] }; U.rangeIcon = { u_bright: B1, u_tone: vec('#dfe0e2'), u_part: part(S.range) };
     const sx = Mw.foot({ s, get, input, put, U, B1, hide, limit, row: row ? G.ROW : null });
-    Tn.card({ turn: Tn.shown(s.turn, get('slantTurn'), page), x: G.TURN.x, y: G.TURN.y, put, U, B1, hide, sheet: [MwG.SMALL.w, MwG.SMALL.h] });
+    Tn.card({ alert: s.alert, turn: Tn.shown(s.turn, get('slantTurn'), page), x: G.TURN.x, y: G.TURN.y, put, U, B1, hide, sheet: [MwG.SMALL.w, MwG.SMALL.h] });
     return { uniforms: U, texts: X, hide, move: Object.assign({ sign: sx }, MOVE), bright, pictures: Mw.picture(cover) };
 }
 
