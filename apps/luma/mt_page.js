@@ -59,11 +59,12 @@ const PARTS = {
     id8drive: [['Look', { chips: ['id8driveColor', 'id8driveCenter', 'id8driveUnits'] }], ['Widgets', ['id8driveOnMap', 'id8driveOnEngine', 'id8driveOnSport', 'id8driveOnTrip', 'id8driveOnG', 'id8driveOnTires', 'id8driveOnSetup', 'id8driveOnSpeed']], ['More', ['id8driveRight', 'id8driveTires', 'id8driveTurn', 'id8driveLimit', 'id8driveRow']]],
     meridian: [['Look', { chips: ['merAccent', 'merMapSize'] }], ['Shows', ['merLimit', 'merSong', 'merRange', 'merUse', 'merTemps', 'merOutside', 'merMileage', 'merElectric']], ['More', ['merMap', 'merTurns', 'merWelcome', 'merSum', 'merCold', 'merMessages']]],
     hud: [['Parts', ['hudWhen', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudMap']], ['Right side', ['hudA', 'hudB', 'hudWarn']], ['Size and place', ['hudZoom', 'hudSide', 'hudRise']]],
-    settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal', 'dmeBoost']], ['BC button', ['bcMode', 'bcPeekSec']],
+    settings: [['Screen', ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'mapRate', 'ringGreen', 'gearWindowX', 'carHold', 'startShow']], ['Car', ['powertrain', 'redline', 'tankLitres', 'speedCal', 'dmeBoost']], ['BC button', ['bcMode', 'bcPeekSec']],
         ['Units and clock', ['clock24', 'merSpeedKind', 'merSpeedUnit', 'merDistUnit', 'merTempUnit', 'merFuelUnit']], ['Alerts', ['alertTire', 'alertHeat', 'alertFuel', 'alertIce', 'alertMode', 'alertBmw']], ['Safety', ['autoStart', 'watchdog', 'preload', 'ccGuard', 'speedTimeout']], ['Status', 'status'], ['Signals', 'signals'], ['About', 'about']],
 };
 /** One sentence for what a label alone does not say: in the picker, and under a row that has room. */
 const HELP = {
+    startShow: 'The animation: iD8 Road View, Sport, Focus and Drive and iD7 M-Sport, once when the car starts and only while it stands.',
     alertTire: 'All but the last show in iD8 Road View, Sport, Focus and Drive, for a few seconds; engine or oil too hot as long as it is.', alertBmw: 'BMW\'s messages: the theme stays, and they show at the foot. Off gives them the whole cluster. iD7 Track has its own switch.',
     dmeBoost: 'For a car that sends no boost. It only reads. Off while a scan tool or a coding app is connected.',
     hudStyle: 'Compass shows where the car points, if the car sends it; a dash if not. Angle: eDrive power at the right; with the engine off, the battery at the left. iD8 Road and iD8 Sport go round BMW\'s own speed.', hudMap: 'Only in iD8 Road, and while the cluster does not show the map. Not yet tried in a car: look at it parked first.', hudWhen: 'It goes with every theme, and with BMW\'s own cluster.', hudLights: 'They light one after another over the last 2,000 rpm before your redline.', hudGear: 'The same way the cluster shows it.',
@@ -497,7 +498,7 @@ class Page {
         else if (part[0] === 'Units and clock') say = ['The units are Horizon\'s. The other themes show mph, \u00b0F and psi.'];
         else if (part[0] === 'Alerts') { say = [HELP.alertTire, HELP.alertBmw, 'A message BMW marks red always gets the whole cluster, and BMW\'s warning lights always show.']; this.button(cv, CX, bottom - 62, 300, 50, 'Show a test alert', () => this.eng && this.eng.testAlert(), 'alert', ''); }
         else if (part[0] === 'Safety') say = [HELP.ccGuard, HELP.watchdog, HELP.preload];
-        else if (part[0] === 'Screen') say = ['Brightness, night and black level are not for Horizon.', HELP.gearWindowX.replace('this', 'the gear letter position')];
+        else if (part[0] === 'Screen') say = ['Brightness, night and black level are not for Horizon.', HELP.gearWindowX.replace('this', 'the gear letter position'), HELP.startShow]; if (part[0] === 'Screen') this.button(cv, CX + (CW + 12) / 2, TOP + 4 * ROW.pitch, (CW - 12) / 2, 50, 'Play the start-up animation', () => this.eng && this.eng.playStart(), 'startshow', '');
         say.forEach((t, i) => cv.text(t, CX, y + i * 26, 16, COL.dim, { literal: true }));
     }
     /** Why BMW's cluster came back, newest first: what, how long ago, for how long. */

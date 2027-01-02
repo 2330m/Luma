@@ -63,6 +63,8 @@ function create(path, log) {
             // a turn of the phone's route: { icon, dist, road, left, at, lanes }, null for none; the speed limit: { value, us }
             turn: () => { lend(e); e.fakeTurn = u.value; }, limit: () => { lend(e); e.fakeLimit = u.value; },
             sportRows: () => { const r = e.sportRows(); r.forEach((id, i) => s.set('apexR' + (i + 1), id)); },
+            // the start-up animation: once more, or standing still at so many ms; null: none
+            intro: () => { e.intro = u.value === null ? null : { at: null, asked: true, hold: u.value }; }, playStart: () => e.playStart(),
             lap: () => e.lapToggle(), lapReset: () => e.lapReset(),
             set: () => s && s.set(u.key, u.value), tab: () => attached.page && attached.page.goTab && attached.page.goTab(u.value),
             carSignals: () => { if (attached.page && attached.page.carSignals) { attached.page.carSignals(); attached.page.kick(); } },

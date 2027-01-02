@@ -1,5 +1,12 @@
 # Changelog
 
+## Luma 2.32.0, test bench (2027-01-01)
+
+- **A start-up animation in iD8 Road View, Sport, Focus and Drive and iD7 M-Sport:** the badge, the panels, the lines and the gauges light up out of the dark, the needles run to the top and back, then comes the rest. 2.5 seconds.
+- Once per start of the car, with the first theme that shows, and only while the car stands: when it moves, the true picture is there at once. The speed and the gear are the car's own all along; only the needles run. BMW's warnings come first as ever.
+- *Settings > Screen* has its switch, and a button that plays it again in a parked car.
+- **Not yet seen in a car.**
+
 ## Luma 2.31.1, test bench (2027-01-01)
 
 - **The theme is back as soon as BMW is done with the panel.** After a press of the eDRIVE button a 530e stood without it for 2.9 seconds, 2.5 of them a wait of Luma's own. Now the theme stays ready behind BMW's screen, for up to a minute. BMW's own pop-up still shows, and its warnings come first as before. Every theme but Horizon, which keeps its timing.

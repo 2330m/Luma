@@ -91,6 +91,7 @@ const TIMING = {
     bcBounceMs: 120,         // two releases of the stalk's button closer than this are one press
     bcDebounceMs: 800,       // the stalk and the BC page id report the same click: once within this
     demoMaxMs: 90000,
+    startWaitMs: 1500, newStartMs: 60000,      // the start-up animation: waits at most this long for the panel; without a speed for the longer time, the next is a new start
     parkedKmh: 3,
 };
 

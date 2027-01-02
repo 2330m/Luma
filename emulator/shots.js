@@ -30,7 +30,7 @@ const reset = [set('hudOn', false), set('hudMap', false), set('hudStyle', 'line'
     { action: 'fault', value: 'stock', on: false }, { action: 'fault', value: 'lock', on: false }, { action: 'fault', value: 'quarantine', on: false },
     { action: 'lose', value: 'speed', on: false }, { action: 'lose', value: 'rpm', on: false }, { action: 'lose', value: 'mode', on: false }, { action: 'lose', value: 'kombi', on: false },
     { action: 'kill', on: false }, { action: 'night', value: false }, { action: 'cold', value: false }, { action: 'tyreLow', value: false }, { action: 'edrive', value: '' }, { action: 'open', value: [] }, { action: 'noSign', value: false },
-    { action: 'map', value: false }, { action: 'mapFault', value: '' }, { action: 'hybrid', value: { soc: 72, range: 19, power: 0 } }, app({ do: 'stopDemo' }), app({ do: 'untest' }), app({ do: 'resume' }), app({ do: 'lapReset' }),
+    { action: 'map', value: false }, { action: 'mapFault', value: '' }, { action: 'hybrid', value: { soc: 72, range: 19, power: 0 } }, app({ do: 'stopDemo' }), app({ do: 'intro', value: null }), app({ do: 'untest' }), app({ do: 'resume' }), app({ do: 'lapReset' }),
     set('enabled', true), set('bcMode', 'mtrack'), set('ringGreen', true), set('modeComfort', 'meridian'), set('modeSport', 'meridian'), set('modeSportPlus', 'mtrack'), set('galleryColor', 'personal'), set('id8driveColor', 'personal'), set('merMapSize', 'large'), { action: 'boost', value: null }, { action: 'song', value: null }, { action: 'g', value: null }, { action: 'heading', value: null }, app({ do: 'turn', value: null }), app({ do: 'limit', value: null }), set('powertrain', 'auto'),
     set('vistaCenter', 'map'), set('vistaLeft', 'range'), set('vistaRight', 'temps'), set('vistaPill', 'range'), set('vistaColor', 'bronze'), set('vistaMap', 'native'), set('vistaTurn', 'pages'), set('vistaInset', 0), set('vistaSport', true), set('vistaLimit', true), set('vistaCover', true),
     set('redline', 6000),
@@ -321,6 +321,11 @@ const SCENARIOS = [
     ['alert-id8drive', id8drive({ rpm: 2100, speed: 68, gear: 5, coolant: 121 }, {}, [wait(1800)]), DL('media'), '308-alert-hot.png', 'Luma\'s own alert: the engine too hot, as long as it is'],
     ['alert-mode', gallery({ rpm: 0, speed: 31, gear: 3 }, {}, [set('modeComfort', 'gallery'), wait(1500), { action: 'mode', value: 22 }, wait(1200)]), GL('media'), '309-alert-mode.png', 'Another driving mode: the theme stays and says its name'],
     ['edrive-msport', msport({ rpm: 0, speed: 31, gear: 3 }, {}, [{ action: 'edrive', value: 'BATTERY C.' }, wait(1500)]), ML('gear'), '310-edrive-msport.png', 'BMW writes what the eDRIVE button is set to: it shows'],
+    ['start-mwing', mwing({ rpm: 0, speed: 0, gear: 0, stage: 'P' }, {}, [wait(1200), { film: 1 }, app({ do: 'intro', value: 1250 }), wait(900)]), MW('clean'), '320-start-mwing.png', 'The start-up animation, halfway up'],
+    ['start-slant', slant({ rpm: 0, speed: 0, gear: 0, stage: 'P' }, {}, [wait(1200), { film: 1 }, app({ do: 'intro', value: 1250 }), wait(900)]), Object.assign({}, SL), '321-start-slant.png', 'The start-up animation, halfway up'],
+    ['start-gallery', gallery({ rpm: 0, speed: 0, gear: 0, stage: 'P' }, {}, [wait(1200), { film: 1 }, app({ do: 'intro', value: 1250 }), wait(900)]), GL('media'), '322-start-gallery.png', 'The start-up animation, halfway up'],
+    ['start-id8drive', id8drive({ rpm: 0, speed: 0, gear: 0, stage: 'P' }, {}, [wait(1200), { film: 1 }, app({ do: 'intro', value: 1250 }), wait(900)]), DL('media'), '323-start-id8drive.png', 'The start-up animation, halfway up'],
+    ['start-msport', msport({ rpm: 0, speed: 0, gear: 0, stage: 'P' }, {}, [wait(1200), { film: 1 }, app({ do: 'intro', value: 1250 }), wait(900)]), ML('gear'), '324-start-msport.png', 'The start-up animation, halfway up'],
     ['mwing-to-apex', mwing({ rpm: 2100, speed: 68, gear: 5 }, {}, [set('modeSport', 'apex'), wait(3000)]), { showing: true, design: 'apex' }, null, 'iD8 Road View goes, Apex comes'],
     ['petrol-apex', apex(cruise, {}, [set('powertrain', 'petrol'), wait(1200)]), A('tpms'), '62-petrol-apex.png', 'Apex for a petrol car: average use, outside and the next turn instead of the electric rows'],
     ['horizon-sport', [{ action: 'at', value: null }, { action: 'mode', value: 1 }, wait(5000)], { showing: true, design: 'meridian' }, null, 'SPORT (default): Horizon, here with no phone, so no map and no song (screenshots/horizon-states.png has them)'],
@@ -353,6 +358,12 @@ const SCENARIOS = [
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 
+/** FILM=folder: the start-up animation's pictures, one every 50 ms of it. */
+async function film(page, post, name) {
+    const dir = process.env.FILM; if (!dir) return; fs.mkdirSync(path.join(dir, name), { recursive: true });
+    for (let ms = 0; ms <= 2500; ms += 50) { await post(app({ do: 'intro', value: ms })); await sleep(260); await page.screenshot({ path: path.join(dir, name, String(1000 + ms / 50) + '.jpg'), type: 'jpeg', quality: 92 }); }
+}
+
 let srv = null, browser = null;
 async function main() {
     fs.mkdirSync(OUT, { recursive: true });
@@ -378,7 +389,7 @@ async function main() {
         const back = await page.waitForFunction(() => window.__emu.app && window.__emu.app.showing && window.__emu.app.design === 'mtrack', null, { timeout: 20000 }).then(() => true, () => false);
         if (!back) fails.push(sc[0] + ': Luma did not show again after the reset');
         await sleep(400);
-        for (const st of sc[1]) { if (st.wait) await sleep(st.wait); else await post(st); }
+        for (const st of sc[1]) { if (st.wait) await sleep(st.wait); else if (st.film) await film(page, post, sc[0]); else await post(st); }
         const app = await page.evaluate(() => window.__emu.app);
         const scene = await page.evaluate(() => window.__emu.scene && window.__emu.scene.panel);
         const exp = sc[2];
