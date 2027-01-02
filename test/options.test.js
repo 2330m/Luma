@@ -33,7 +33,7 @@ function engine(over, mode, rpm) {
     return { v, eng, run, got, choose(k, x) { v[k] = x; eng._setting(k); run(12); return got(); }, end: () => eng.map.stop() };
 }
 const byKey = {}; app.settings.forEach((s) => { byKey[s.key] = s; });
-const values = (s) => (s.type === 'bool' ? [true, false] : s.type === 'choice' ? s.options.map((o) => o[0]) : s.steps);
+const values = (s) => (s.type === 'bool' ? [true, false] : s.type === 'choice' ? s.options.map((o) => o[0]) : s.steps.length > 24 ? s.steps.filter((v, i) => i % 5 === 0) : s.steps);      // one liter more in the tank is less than a pixel in some gauges
 const SHARED = ['brightness', 'nightDim', 'nightLevel', 'blackLevel', 'gearWindowX', 'carHold', 'tankLitres', 'speedCal'];
 /** What has to be so before a choice can be seen at all. */
 const NEEDS = {

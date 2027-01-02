@@ -69,6 +69,7 @@ const TIMING = {
     pollAfterMs: 200,         // ask the car for speed / rpm when no notification came for this long
     tyrePollMs: 10000,        // and for the tyres this often
     pollBackoffMs: 600,
+    refuelMs: 120000, teachMs: 300000,     // the card for refueling stays at most this long; the message before it is shown to Luma at most this long after it came
     ccHoldMs: 7000, ccLongMs: 15000,       // a new Check Control message: Luma gives way this long (the longer one if it is chosen)
     ccLeastMs: 4000, ccGoneMs: 500,        // ... or until it has gone again, but at least this long
     ccAgainMs: 600000,       // the same message once more within this: BMW has just shown it, no reason to give way again

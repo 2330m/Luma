@@ -64,7 +64,9 @@ const { Play, Heading, Spring, Glide } = require('./mt_smooth');
 const { DriveSim } = require('./mt_sim');
 const Sg = require('./mt_signals');
 const { EngineBoost } = require('./mt_dme');
-const { Messages } = require('./mer_messages');
+const { Messages, walk } = require('./mer_messages');
+/** The number of a message of BMW's, wherever it sits in the value; null: none. */
+const noteIdOf = (v) => { let id = null; walk(v, (o) => { const x = o.ccmId !== undefined ? o.ccmId : o.cCIdentifer !== undefined ? o.cCIdentifer : o.cCIdentifier; if (id === null && x !== undefined && x !== null) id = String(x); }); return id; };
 const { Signals } = Sg;
 const { ClusterOut, prepare, ahead } = require('./mt_cluster');
 const { MeridianCore, MeridianOut, lettering } = require('./mt_meridian');
@@ -148,6 +150,7 @@ class Engine extends EventEmitter {
         this.ccIds = null;         // ccmId -> true while active (null until the first list)
         this.ccMsgKey = undefined; // the last newCCMessage value (a re-read of the same one is not new)
         this.heldUntil = null; this.heldAt = null; this.takenAt = null; this.taken = false;
+        this.lastNote = null; this.refuelId = null;      // the last message of BMW's, by its number; the one for refueling
         this.coming = null;              // the design that is being drawn (_drawn)
         this.intro = { at: null };      // the start-up animation is still to come (_start); null: it has been
         this.silentAt = null; this.ccNewId = null; this.ccGoneAt = null;
@@ -171,6 +174,7 @@ class Engine extends EventEmitter {
         this._meridian();
         if (this.settings.onChange) this.settings.onChange(this.guard.guard('settings', (k) => this._setting(k)));
         this.killPath = path.join(this.dataDir, C.FILES.kill);
+        try { const m = JSON.parse(fs.readFileSync(path.join(this.dataDir, 'messages.json'), 'utf8')); this.refuelId = m && m.refuel ? String(m.refuel) : null; } catch (e) { this.refuelId = null; }
         this.killTimer = setInterval(this.guard.guard('kill file', () => this._checkKill()), T.killPollMs);
         this.log.info('Luma engine started (data ' + this.dataDir + ')');
         this._schedule(0);
@@ -329,7 +333,7 @@ class Engine extends EventEmitter {
                     if (first || !e.length) this.ccIds = {};
                     e.forEach((x) => {
                         if (!x.active) { if (this.ccIds[x.id] && x.id === this.ccNewId) this.ccGoneAt = now; if (x.id === this.noteId) this.noteGone = now; delete this.ccIds[x.id]; return; }
-                        if (!first && !this.ccIds[x.id]) { this.noteAt = now; this.noteId = x.id; this.noteGone = null; }
+                        if (!first && !this.ccIds[x.id]) { this.lastNote = { id: String(x.id), at: now }; this.noteAt = now; this.noteId = x.id; this.noteGone = null; }
                         if (!first && !this.ccIds[x.id] && this._ccNew('id ' + x.id, now)) { this.ccNewAt = now; this.ccNewId = x.id; this.ccGoneAt = null; }
                         this.ccIds[x.id] = true;
                     });
@@ -349,7 +353,7 @@ class Engine extends EventEmitter {
                 this.ccSeen = true;
                 let key;
                 try { key = JSON.stringify(v === undefined ? null : v); } catch (x) { key = String(v); }
-                if (key !== this.ccMsgKey && v !== null && v !== undefined) { this.told.announce(v); if (!(num(this.noteAt) && now - this.noteAt < 1000)) { this.noteId = null; this.noteGone = null; } this.noteAt = now; }
+                if (key !== this.ccMsgKey && v !== null && v !== undefined) { this.told.announce(v); const id = noteIdOf(v); if (id !== null) this.lastNote = { id, at: now }; if (!(num(this.noteAt) && now - this.noteAt < 1000)) { this.noteId = null; this.noteGone = null; } this.noteAt = now; }
                 if (key !== this.ccMsgKey && v !== null && v !== undefined && this._ccNew(key, now)) { this.ccNewAt = now; this.ccNewId = this.ccGoneAt = null; this.log.info('new Check Control message: Luma gives way'); }
                 this.ccMsgKey = key;
                 break;
@@ -929,7 +933,19 @@ class Engine extends EventEmitter {
     /** Whether BMW's messages stand at the theme's foot, instead of having the whole cluster. */
     _noted() { return (this.design === 'boomerang' ? this.get('bmrMessages') !== false : ALERTS.indexOf(this.design) >= 0 && this.get('alertBmw') !== false) && (this.get('ccGuard') || 'new') === 'new'; }
     /** Luma's own warnings, in the place of the turn card: none in the demo, and amber waits for a turn. turn: the theme's setting for that card. */
-    _alert(s, now, turn, page) { return this.demo ? null : this.alerts.step(now, s, (k) => this.get(Al.SWITCH[k]) !== false, !!Tn.shown(s.turn, this.get(turn), page)); }
+    _alert(s, now, turn, page) { s.refuel = this._refuel(now); return this.demo ? null : this.alerts.step(now, s, (k) => this.get(Al.SWITCH[k]) !== false, !!Tn.shown(s.turn, this.get(turn), page)); }
+    /**
+     * BMW's messages are numbers to an app, their text is the cluster's own. Which one is "Refueling possible." is therefore shown to Luma once: the message of the last few minutes, by a
+     * button in Settings > Alerts. From then on the card comes with it.
+     */
+    _refuel(now) { const id = this.refuelId, N = this.lastNote; if (!id || !N || N.id !== id || now < N.at) return false; const age = now - N.at; return age < T.refuelMs && (!!(this.ccIds && this.ccIds[id]) || age < T.ccHoldMs); }
+    /** { known, id, last: the number of the last message or null, ago } */
+    refuelState() { const N = this.lastNote, ago = N ? this.now() - N.at : -1; return { known: !!this.refuelId, id: this.refuelId, last: ago >= 0 && ago < T.teachMs ? N.id : null, ago }; }
+    teachRefuel() {
+        const q = this.refuelState(), file = path.join(this.dataDir, 'messages.json'); if (!q.known && !q.last) return 'First let BMW show "Refueling possible."';
+        this.refuelId = q.known ? null : q.last; try { fs.writeFileSync(file, JSON.stringify({ refuel: this.refuelId })); } catch (e) { this.log.warn('messages.json: ' + e.message); return 'Not saved: only until the next start'; }
+        this._tick(); return '';
+    }
     /** Settings > Alerts: one to look at. */
     testAlert() { if (!this._parked()) return 'Only while the car is parked'; if (OWN.indexOf(this.design) < 0) return 'Shows in iD8 Road View, Sport, Focus and Drive'; this.alerts.sample(this.now()); this._tick(); return ''; }
     /** A new message BMW marks red: that one gets the whole cluster. */

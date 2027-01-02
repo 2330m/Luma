@@ -109,6 +109,15 @@ module.exports = {
         };
         swap(false); swap(true);
     },
+    'the refueling card: BMW\'s message is a number, shown to Luma once; then the card comes with that one alone, as long as it is there, also after a new start'() {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'luma-refuel-')), K2 = 'de.bmw.infrastructure.KombiInterface_2', kind = (r) => { const a = r.eng._alert({}, r.now(), 'mwingTurn', 'clean'); return a && a.kind; };
+        const begin = () => { const r = rig({ modeSport: 'mwing' }, dir); r.eng.start(); clearInterval(r.eng.timer); r.show(0, 'P'); return r; }, say = (r, id, on) => { if (on) r.feed(K2, 'newCCMessage', { ccmId: id }); r.feed(CCM, 'basicList', [{ ccmId: id, activeState: on ? 'AKTIV' : 'INAKTIV' }]); r.go(50); };
+        let r = begin(); try {
+            assert.ok(r.eng.teachRefuel(), 'nothing said yet'); say(r, 412, true); assert.strictEqual(kind(r), null, 'not known'); assert.deepStrictEqual([r.eng.refuelState().last, r.eng.refuelState().known], ['412', false]); assert.strictEqual(r.eng.teachRefuel(), ''); assert.strictEqual(kind(r), 'refuel');
+            r.run(C.TIMING.refuelMs - 5000, 0, 'P'); assert.strictEqual(kind(r), 'refuel', 'as long as it is there'); say(r, 412, false); r.run(200, 0, 'P'); assert.strictEqual(kind(r), null);
+        } finally { r.eng.stop(); }
+        r = begin(); try { say(r, 77, true); assert.strictEqual(kind(r), null, 'another message'); say(r, 412, true); assert.strictEqual(kind(r), 'refuel'); r.st.set('alertFuel', false); assert.strictEqual(kind(r), null, 'switched off'); r.st.set('alertFuel', true); assert.strictEqual(r.eng.teachRefuel(), ''); assert.strictEqual(r.eng.refuelState().known, false); assert.strictEqual(kind(r), null, 'forgotten'); } finally { r.eng.stop(); }
+    },
     async 'errors: one alone changes nothing and the loop goes on; three hand over for a moment'() {
         const r = rig();
         r.show();

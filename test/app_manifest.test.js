@@ -30,6 +30,9 @@ const PROVEN = {
 function jsFiles() { return fs.readdirSync(APP).filter((f) => /^(mt_.*|mer_.*|main)\.js$/.test(f) && !/^mt_font_/.test(f)); }
 
 module.exports = {
+    'the tank: every liter from 30 to 90'() {
+        const S = app.settings.filter((s) => s.key === 'tankLitres')[0]; assert.strictEqual(S.steps.length, 61); S.steps.forEach((v, i) => assert.strictEqual(v, 30 + i)); assert.strictEqual(S.default, 46);
+    },
     'the settings\' texts stay within what a head unit takes: 1,024, each text counted once, with the kit\'s own 256'() {
         const own = app.settings.filter((s) => s.type === 'bool').length, texts = new Set(); app.settings.filter((s) => s.type !== 'bool').forEach((s) => { texts.add(s.label); (s.options || s.steps || []).forEach((o) => texts.add(String(Array.isArray(o) ? o[1] : o))); }); assert.ok(256 + own + texts.size + 40 <= 1024, String(256 + own + texts.size));
         assert.ok(/ids\.get\(value\)/.test(fs.readFileSync(path.join(__dirname, '..', 'kit', 'tools', 'localize.py'), 'utf8')), 'a newer kit counts every repeat: see kit/NOTICE.md');
@@ -37,7 +40,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.32.1');
+        assert.strictEqual(app.version, '2.33.0');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);

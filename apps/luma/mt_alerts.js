@@ -6,6 +6,7 @@
  *   new Alerts().step(now, s, on, busy)   s: the signals of a picture (mt_vista_state.js signalsOf()); on(kind): whether that kind is switched on; busy: the turn card shows; all but an engine or oil that is too hot wait for it.
  *                                         Returns what to show: { kind, level (1 amber, 2 red), n, at, more }, or null
  * Another driving mode (HYBRID, ELECTRIC, BATTERY CONTROL, SPORT ...) is no warning: a blue card with its name for 3.5 s, level 3, after everything else.
+ * s.refuel: BMW says "Refueling possible." (by the number of its message, which the car was shown once: mt_engine.js teachRefuel()): a blue card as long as it does, also over a turn.
  *   words(alert, units)                   its one line; units: { temp, press, dist } true: US
  *
  * A value has to stay past its limit for a moment first. Amber shows for 8 s, once, and again only after the value was well back for a while. Coolant and oil that are too hot stay on as
@@ -13,9 +14,9 @@
  */
 const C = require('./mt_config');
 const Gs = require('./mt_shared');
-const KINDS = ['tire', 'coolant', 'oil', 'fuel', 'ice'], ICON = { tire: 1, coolant: 2, oil: 3, fuel: 4, ice: 5, mode: 6 };
+const KINDS = ['tire', 'coolant', 'oil', 'fuel', 'ice'], ICON = { tire: 1, coolant: 2, oil: 3, fuel: 4, ice: 5, mode: 6, refuel: 4 };
 /** The switch each has. */
-const SWITCH = { tire: 'alertTire', coolant: 'alertHeat', oil: 'alertHeat', fuel: 'alertFuel', ice: 'alertIce', mode: 'alertMode' };
+const SWITCH = { tire: 'alertTire', coolant: 'alertHeat', oil: 'alertHeat', fuel: 'alertFuel', ice: 'alertIce', mode: 'alertMode', refuel: 'alertFuel' };
 const HOLD = 2000, SHOW = 8000, LONG = 15000, BACK = 20000, MODE = 3500, KM = 1.609344, BAR = 14.5038;
 const num = (v) => typeof v === 'number' && isFinite(v), F0 = (c) => c * 9 / 5 + 32, W = ['fl', 'fr', 'rl', 'rr'], WHERE = ['front left', 'front right', 'rear left', 'rear right'];
 
@@ -52,14 +53,15 @@ class Alerts {
         if (this.test && now >= this.test.at && now - this.test.at < this.test.ms) { if (!best || best.v.level < 2) return this.test.alert; } else this.test = null;
         // the mode as the car names it; none for a moment, or the first one of all, is no change
         const mode = s.mode || null, M = this.mode; if (mode && (!M || M.name !== mode)) this.mode = { name: mode, at: M ? now : -1e9 };
-        if (!best && !busy && on('mode') && this.mode && now >= this.mode.at && now - this.mode.at < MODE) { const t = Gs.resolveBadge(this.mode.name).label; if (/[A-Z]/.test(t)) return { kind: 'mode', level: 3, n: t, at: null, more: 0 }; }
+        if (!best && !busy && !s.refuel && on('mode') && this.mode && now >= this.mode.at && now - this.mode.at < MODE) { const t = Gs.resolveBadge(this.mode.name).label; if (/[A-Z]/.test(t)) return { kind: 'mode', level: 3, n: t, at: null, more: 0 }; }
+        if (s.refuel && on('refuel') && (!best || best.v.level < 2)) return { kind: 'refuel', level: 3, n: null, at: null, more: 0 };
         if (!best || (busy && !best.stays)) return null;
         if (!best.stays) best.q.left = Math.max(0, best.q.left - dt);
         const v = best.v; return { kind: best.n, level: v.level, n: v.n, at: v.at === undefined ? null : v.at, more: v.more || 0 };
     }
     /** One to look at while the car is parked: each time the next one. It says that it is a test. */
     sample(now) {
-        const L = [{ kind: 'tire', level: 1, n: 30, at: 2, more: 1 }, { kind: 'coolant', level: 2, n: 250, at: null, more: 0 }, { kind: 'oil', level: 1, n: 270, at: null, more: 0 }, { kind: 'fuel', level: 1, n: 31, at: null, more: 0 }, { kind: 'ice', level: 1, n: 36, at: null, more: 0 }];
+        const L = [{ kind: 'tire', level: 1, n: 30, at: 2, more: 1 }, { kind: 'coolant', level: 2, n: 250, at: null, more: 0 }, { kind: 'oil', level: 1, n: 270, at: null, more: 0 }, { kind: 'fuel', level: 1, n: 31, at: null, more: 0 }, { kind: 'ice', level: 1, n: 36, at: null, more: 0 }, { kind: 'refuel', level: 3, n: null, at: null, more: 0 }];
         this.turn = ((this.turn === undefined ? -1 : this.turn) + 1) % L.length; this.test = { at: now, ms: 6000, alert: Object.assign({ test: true }, L[this.turn]) };
     }
 }
@@ -69,6 +71,7 @@ function words(a, u) {
     if (a.kind === 'tire') { const p = u.press ? Math.round(a.n) + ' psi' : (a.n / BAR).toFixed(1) + ' bar'; t = a.more > 1 ? a.more + ' tires ' + (red ? 'very low' : 'low') + ', ' + p : (red ? 'Tire very low, ' : 'Tire low, ') + WHERE[a.at] + ': ' + p; }
     else if (a.kind === 'coolant') t = red ? 'Engine too hot: stop safely' : 'Engine hot: ' + T(a.n) + ', ease off';
     else if (a.kind === 'oil') t = red ? 'Oil too hot: stop safely' : 'Oil hot: ' + T(a.n) + ', ease off';
+    else if (a.kind === 'refuel') t = 'Ready to refuel';
     else if (a.kind === 'fuel') t = 'Low fuel' + (num(a.n) ? ': ' + (u.dist ? a.n + ' mi' : Math.round(a.n * KM) + ' km') + ' left' : '');
     else t = 'Road may be icy: ' + T(a.n);
     return (a.test ? 'Test: ' : '') + t;
