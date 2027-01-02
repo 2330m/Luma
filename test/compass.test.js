@@ -32,9 +32,13 @@ module.exports = {
         [null, undefined, NaN, Infinity, '42'].forEach((v) => { assert.strictEqual(C.headOf(v), -1); assert.strictEqual(C.pointOf(v), null); });
     },
     'its letters: whole in their cells, each in the middle, on the sheet of small things that both have anyway'() {
-        const Q = M.SMALL, s = DESIGNS.gallery.art.small(); assert.deepStrictEqual([s.w, s.h, Q.points], [Q.w, Q.h, [0, Q.h - 2 * C.CELL.h, 4 * C.CELL.w, 2 * C.CELL.h]]); ['word', 'badge', 'range', 'sign'].forEach((k) => assert.ok(Q[k][1] + Q[k][3] <= Q.points[1], k));
-        C.POINTS.forEach((p, i) => { const x0 = (i % 4) * C.CELL.w, y0 = Q.points[1] + (i >> 2) * C.CELL.h, on = []; for (let y = 0; y < C.CELL.h; y++) for (let x = 0; x < C.CELL.w; x++) if (s.data[(y0 + y) * s.w + x0 + x] > 60) { on.push(x); assert.ok(x > 1 && x < C.CELL.w - 2 && y > 1 && y < C.CELL.h - 2, p + ' cut'); } const a = Math.min.apply(null, on), b = Math.max.apply(null, on); assert.ok(on.length > 40 && Math.abs((a + b) / 2 - C.CELL.w / 2 + 0.5) < 2, p + ' ' + a + '-' + b); });
+        const Q = M.SMALL, s = DESIGNS.gallery.art.small(); assert.deepStrictEqual([s.w, s.h, Q.points], [Q.w, Q.h, [0, Q.h - 3 * C.CELL.h, 3 * C.CELL.w, 3 * C.CELL.h]]); ['word', 'badge', 'range', 'sign'].forEach((k) => assert.ok(Q[k][1] + Q[k][3] <= Q.points[1], k));
+        C.POINTS.forEach((p, i) => { const x0 = (i % 3) * C.CELL.w, y0 = Q.points[1] + Math.floor(i / 3) * C.CELL.h, on = []; for (let y = 0; y < C.CELL.h; y++) for (let x = 0; x < C.CELL.w; x++) if (s.data[(y0 + y) * s.w + x0 + x] > 60) { on.push(x); assert.ok(x > 1 && x < C.CELL.w - 2 && y > 1 && y < C.CELL.h - 2, p + ' cut'); } const a = Math.min.apply(null, on), b = Math.max.apply(null, on); assert.ok(on.length > 40 && Math.abs((a + b) / 2 - C.CELL.w / 2 + 0.5) < 2, p + ' ' + a + '-' + b); });
         Object.keys(DESIGNS).forEach((k) => assert.strictEqual(DESIGNS[k].EFFECTS.filter((e) => e.name === 'compass')[0].sheet, 'small', k));
+    },
+    'its place: as large as BMW\'s in iD8 Drive, smaller in iD8 Focus, between the wings; the letters stand between the road\'s lines'() {
+        const at = (k) => DESIGNS[k].EFFECTS.filter((e) => e.name === 'compass')[0].rect, d = at('id8drive'), g = at('gallery'), z = g.w / d.w; assert.deepStrictEqual([d, g], [C.RECT, C.FOCUS]); assert.ok(z > 0.75 && z < 0.8 && Math.abs(g.h / d.h - z) < 0.01 && g.x + g.w / 2 === 960 && d.x + d.w / 2 === 960 && d.y + d.h < 572);
+        assert.ok(C.ROAD.near[0] * z < 222 && g.y + (C.ROAD.near[1] - d.y) * z < 448, 'clear of the wings'); const base = C.LETTERS + C.CELL.base, half = (y) => C.ROAD.far[0] + (C.ROAD.near[0] - C.ROAD.far[0]) * (y - C.ROAD.far[1]) / (C.ROAD.near[1] - C.ROAD.far[1]); assert.ok(half(base - 14) > 45 * C.DEG + 25);
     },
     'without a heading: a quiet dash, no letters and no marks; the road, the tape and the car stay; the same in both'() {
         const src = C.shader(); assert.ok(/t \* on \*/.test(src) && /on \* fade/.test(src) && /\(1\.0 - on\) \* clamp/.test(src)); assert.ok((src.match(/texture2D/g) || []).length === 1);

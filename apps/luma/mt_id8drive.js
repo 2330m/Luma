@@ -39,7 +39,7 @@ const EFFECTS = [
     { name: 'glassL', shader: 'glass', rect: own(G.GLASS), z: 4, sheet: 'glass', exact: true }, { name: 'glassR', shader: 'glass', rect: right(G.GLASS), z: 4, sheet: 'glass', exact: true },
     { name: 'left', shader: 'gauge', rect: own(G.GAUGE), z: 10, sheet: 'left', exact: true }, { name: 'right', shader: 'gauge', rect: right(G.GAUGE), z: 10, sheet: 'right', exact: true },
     { name: 'store', shader: 'icon', rect: own(G.ICON.left), z: 8, sheet: 'store' }, { name: 'wayIcon', shader: 'icon', rect: own(G.ICON.right), z: 8, sheet: 'way' }, { name: 'sign', shader: 'sign', rect: own(MwG.SIGN_RECT), z: 9, sheet: 'small' },
-].concat(['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'compass', 'turn'].map(focus));
+].concat(['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'compass', 'turn'].map(focus).map((e) => (e.name === 'compass' ? Object.assign({}, e, { rect: Cp.RECT }) : e)));
 const PICTURES = Fo.PICTURES, CENTER = Fo.CENTER;
 
 /** Text layers: each is written from its left end and gets its place and size with its string. l: a light face with no more than is needed; the middle's are iD8 Focus's own. */

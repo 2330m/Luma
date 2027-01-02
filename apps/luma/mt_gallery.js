@@ -43,7 +43,7 @@ const EFFECTS = [
     { name: 'tpms', shader: 'tpms', rect: own({ x: G.TPMS.x, y: G.TPMS.y, w: G.TPMS.w, h: G.TPMS.h }), z: 9, sheet: 'tpms' },
     { name: 'song', shader: 'song', rect: own(G.MEDIA), z: 9, pictures: { u_cover: 'thumb' } },
 ].concat(Mw.EFFECTS.filter((e) => ['rows', 'tires'].indexOf(e.name) >= 0).map((e) => Object.assign({}, e, { dy: -G.UP })),      // iD8 Road View's, a little higher
-    { name: 'compass', shader: 'compass', rect: Cp.RECT, z: 9, dy: -G.UP, sheet: 'small' },      // its own and iD8 Drive's
+    { name: 'compass', shader: 'compass', rect: Cp.FOCUS, z: 9, sheet: 'small' },      // its own and iD8 Drive's
     { name: 'meter', shader: 'gforce', rect: own(Ce.METER), z: 9, sheet: 'gsheet', exact: true }, { name: 'trip', shader: 'trip', rect: own(Ce.TRIP), z: 9, sheet: 'trip', rgba: true, exact: true },      // its own and iD8 Drive's
     { name: 'turn', shader: 'turn', rect: { x: G.TURN.cx - 190, y: G.TURN.y, w: Tn.W, h: Tn.H }, z: 14, sheet: 'small' });
 /** The layers whose colour is chosen (mt_tint.js). */

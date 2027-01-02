@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.35.1, test bench (2027-01-02)
+
+- **The compass in iD8 Focus and iD8 Drive, drawn again after it was seen in the car:** wider and lower, as large as BMW's beside the gauges; larger letters, all nearly as bright; a solid dark road, so that no mesh stands behind them; a mark every 5 degrees; a darker silver arrow.
+- The car sends its heading: seen on the road with 2.35.0. **The new drawing: not yet seen in a car.**
+
 ## Luma 2.35.0, test bench (2027-01-01)
 
 - **A new style for the head-up display: iD8 Wing HUD.** Two wings that fill toward red tips with the revs, or with ePower while the engine is off; between them the speed in Luma's unit, over it the driving mode. *HUD: wings show* keeps one of the two. BMW's own speed and sign stay beside it.
