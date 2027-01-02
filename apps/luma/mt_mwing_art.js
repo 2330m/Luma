@@ -63,21 +63,24 @@ const steps = () => [].concat.apply([], Object.keys(G.GLASS).map((n) => Array.fr
 /* ---------------- the widgets' sheets ---------------- */
 /** Two sheets of coverage in one, sixteen steps each (halves() in the shaders). */
 function halves(low, high) { const o = Buffer.alloc(low.length); for (let i = 0; i < o.length; i++) o[i] = Math.round(low[i] / 17) + Math.round(high[i] / 17) * 16; return o; }
-/** A car from above, drawn here: no car of anybody's. Up to a fifth: how much of the pixel it covers; above that: how light it is. at: middle, half its width, half its length. */
+/** A car from above, drawn here in flat faces with sharp edges: no car of anybody's. Up to a fifth: how much of the pixel it covers; above that: how light it is. at: middle, half its width, half its length. */
 function car(r, at) {
     const out = Buffer.alloc(r.w * r.h), cx = at[0] - r.x, cy = at[1] - r.y, W = at[2], H = at[3];
-    const round = (x, y, w, h, q) => { const a = Math.abs(x) - w + q, b = Math.abs(y) - h + q; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - q; };
+    // one half of it, mirrored: each face a convex outline, clockwise, in halves of its width and its length (nose -1); the distance to it, px
+    const face = (p) => { const q = p.map((v) => [v[0] * W, v[1] * H]), E = q.map((a, i) => { const b = q[(i + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, a[0], a[1]]; }); return (x, y) => E.reduce((d, e) => Math.max(d, (x - e[2]) * e[0] + (y - e[3]) * e[1]), -1e9); };
+    const body = face([[-1, -1.0], [0.84, -1.0], [0.91, -0.975], [0.935, -0.72], [1.0, -0.30], [1.0, 0.90], [0.965, 0.985], [0.90, 1.0], [-1, 1.0]]);
+    const front = face([[-1, -0.405], [0.30, -0.402], [0.62, -0.385], [0.84, -0.345], [0.63, -0.105], [-1, -0.105]]), roof = face([[-1, -0.085], [0.60, -0.085], [0.565, 0.415], [-1, 0.415]]), back = face([[-1, 0.445], [0.565, 0.445], [0.60, 0.735], [-1, 0.735]]);
+    const side = face([[0.90, -0.285], [0.925, -0.02], [0.905, 0.40], [0.72, 0.395], [0.70, -0.02]]), flank = face([[0.80, -1.0], [1.1, -1.0], [1.1, -0.34], [0.90, -0.34]]), tail = face([[-1, 0.925], [1.1, 0.895], [1.1, 1.1], [-1, 1.1]]), hip = face([[0.91, 0.42], [1.1, 0.42], [1.1, 0.90], [0.84, 0.90]]);
     for (let j = 0; j < r.h; j++) for (let i = 0; i < r.w; i++) {
-        const x = i + 0.5 - cx, y = j + 0.5 - cy, v = y / H, X = Math.abs(x); if (X > W + 8 || Math.abs(v) > 1.05) continue;
-        // the body: a little narrower at its nose and its tail, and at its waist
-        const w = W - 7 * smooth(0.62, 1, -v) - 5 * smooth(0.7, 1, v) - 2.2 * Math.exp(-(v - 0.05) * (v - 0.05) * 9), body = round(x, y, w, H, 21), mirror = round(X - W - 1, y + H * 0.30, 5.5, 3.2, 2.5), d = Math.min(body, mirror), c = cov(d); if (c <= 0) continue;
-        let t = 0.80 - 0.34 * smooth(0.55, 1, X / w) + 0.10 * (1 - X / w); if (body > 0) t = 0.55;
-        // glass: the windscreen, the rear one, the sides; the roof is the lightest
-        const wide = W * (0.70 + 0.10 * clamp((-v - 0.10) * 3)), front = Math.max(Math.abs(v + 0.245 - 0.05 * (X / W) * (X / W)) * H - 15, X - wide - (-v - 0.245) * 40), back = Math.max(Math.abs(v - 0.50 + 0.04 * (X / W) * (X / W)) * H - 11, X - W * 0.66 + (v - 0.50) * 30), side = Math.max(Math.abs(X - W * 0.80) - 3.2, Math.abs(v - 0.12) * H - 36);
-        const roof = Math.max(X - W * 0.62, Math.abs(v - 0.13) * H - 27); if (roof < 0) t = 0.94; const glass_ = Math.min(front, back, side); t = t * (1 - cov(glass_)) + 0.10 * cov(glass_);
-        // the edges of the bonnet and the boot, the lamps
-        const seam = Math.min(Math.abs(X - W * 0.55 - (v + 0.9) * 8) + (v < -0.42 && v > -0.90 ? 0 : 99), Math.abs(y - H * 0.74) + (X < W * 0.66 ? 0 : 99)); t *= 1 - 0.28 * cov(seam - 0.4);
-        if (X > W * 0.46 && X < w - 4) { if (v < -0.90 && v > -0.955) t = 1; if (v > 0.925 && v < 0.96) t = 0.42; }
+        const x0 = i + 0.5 - cx, x = Math.abs(x0), y = j + 0.5 - cy, v = y / H; if (x > W + 2 || Math.abs(v) > 1.02) continue;
+        const c = cov(body(x, y)); if (c <= 0) continue;
+        let t = 0.60 - 0.05 * v; const lay = (d, tone) => { const a = cov(d); t = t * (1 - a) + tone * a; };
+        lay(flank(x, y), 0.43); lay(hip(x, y), 0.45); lay(tail(x, y), 0.34);
+        // the lid's edge, three slats in the bonnet
+        lay(Math.abs(y - 0.90 * H + 0.03 * x) - 0.3, 0.80); [-0.80, -0.765, -0.73].forEach((q) => lay(Math.max(Math.abs(y - q * H) - 0.75, x - W * 0.19), 0.30));
+        // the glass in its light frame; on the roof the sky, from one corner to the other
+        lay(front(x, y) - 1.6, 0.86); lay(front(x, y), 0.13 + 0.10 * clamp((v + 0.40) * 3)); lay(back(x, y) - 1.6, 0.80); lay(back(x, y), 0.15); lay(side(x, y) - 1.2, 0.74); lay(side(x, y), 0.14);
+        lay(roof(x, y), (0.66 + 0.16 * clamp(0.5 + (x0 + y * 0.55 - 8) * 0.5)) - 0.05 * v);
         out[j * r.w + i] = Math.round(255 * (c < 0.98 ? 0.2 * c : 0.2 + 0.8 * clamp(t)));
     }
     return out;

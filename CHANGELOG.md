@@ -1,5 +1,12 @@
 # Changelog
 
+## Luma 2.34.0, test bench (2027-01-01)
+
+- **The trip page in iD8 Focus and Drive shows the owner's own car from behind,** cut out of their photo, without its badge, lettering and plate (`tools/trip/car.png`, `tools/bake_trip_car.js`).
+- **Another car from above on the tire page of the four iD8 themes:** flat faces and sharp edges, drawn here.
+- iD8 Focus and Drive show that page with the car unasked; the outline with a bar at each wheel is still there as *BMW's look*.
+- **Not yet seen in a car.**
+
 ## Luma 2.33.1, test bench (2027-01-01)
 
 - *Settings > Alerts* says how the refueling card is set up in a 530e: with the car's fuel button, not the flap. Only the text is another.

@@ -17,5 +17,5 @@ function unitsOf(get) { const all = get('galleryUnits'), us = (k) => (all === 'u
  */
 const SCALES = ['auto', 'edrive', 'revs'];
 function powerOf(s, get) { const c = get('galleryRight'), run = s.engine === undefined ? typeof s.rpm === 'number' && s.rpm > 0 : s.engine; return get('_petrol') !== true && c !== 'revs' && typeof s.ePowerPct === 'number' && (c === 'edrive' || !run); }
-const TIRES = ['oem', 'car'], oem = (get) => get('galleryTires') !== 'car';
+const TIRES = ['car', 'oem'], oem = (get) => get('galleryTires') === 'oem';
 module.exports = { UNITS, SCALES, powerOf, TIRES, oem, PAGES, SWITCH, enabled, unitsOf };

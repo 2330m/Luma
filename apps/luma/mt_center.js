@@ -1,14 +1,15 @@
 'use strict';
 /**
  * mt_center.js - what iD8 Focus and iD8 Drive have between their wings and no other design has: a G meter and a trip page as the owner's photos have them (January 2027), and
- * for a moment after the BC button the page's name on a bar at the foot. Everything is drawn here; no picture, no badge. Pure, Node 8.
+ * for a moment after the BC button the page's name on a bar at the foot. Everything is drawn here but the car on the trip page, which is the owner's own, without its badge. Pure, Node 8.
  *
- *   METER, TRIP             their places; gsheet(), car(): what stands still of them (the brackets and the mesh; a car from behind)
+ *   METER, TRIP             their places; gsheet(), car(): what stands still of them (the brackets and the mesh; the car from behind)
  *   SHADERS                 { gforce, trip }; TAB: tab_(p, m, c) for a scene's shader, with u_tab 1 while the bar is there
  *   gforce(c), trip(c)      write their words and give their uniforms. c: { s, get, put, B1, U, miles }
  *   dotAt(pull, peaks)      where the dot is; TITLE: the pages' names; tripSeen(s): what trip() shows of the car
  */
 const F = require('./mt_fonts');
+const png = require('./mer_png');
 const Ti = require('./mt_tint');
 const Mw = require('./mt_mwing');
 const MwG = require('./mt_mwing_geom');
@@ -35,21 +36,11 @@ function gsheet() {
     }
     return s;
 }
-/** A car from behind, in greys: nothing of any make. 0 is nothing, a little more is black. */
+/** The owner's own car from behind (tools/bake_trip_car.js), in the widget's rectangle: its tires stand on its foot. RGBA. */
 function car() {
-    const T = TRIP, s = new Sheet(T.w, T.h, T.x, T.y), cx = T.car[0], y0 = T.car[1], at = (p) => p.map((q) => [cx + q[0], y0 + q[1]]), both = (p) => p.concat(p.slice().reverse().map((q) => [-q[0], q[1]]));
-    const lay = (pts, tone) => { const m = new Sheet(T.w, T.h, T.x, T.y); m.fill(at(pts)); for (let i = 0; i < m.data.length; i++) { const a = m.data[i] / 255; if (a) { const v = typeof tone === 'function' ? tone(Math.floor(i / T.w) + T.y - y0, i % T.w + T.x - cx) : tone; s.data[i] = Math.round(s.data[i] * (1 - a) + 255 * a * v); } } };
-    const pair = (pts, tone) => { lay(pts, tone); lay(pts.map((q) => [-q[0], q[1]]).reverse(), tone); };
-    pair([[-80, -22], [-60, -22], [-60, 5], [-66, 8], [-76, 8], [-80, 4]], 0.11);                                                      // tires
-    lay(both([[-34, -117], [-46, -113], [-54, -102], [-68, -72], [-70, -62]]), (y) => 0.90 - (y + 117) * 0.003);                        // roof and its posts
-    lay(both([[-40, -106], [-46, -102], [-58, -75]]), (y) => 0.16 + Math.max(0, -y - 78) * 0.004);                                       // the window
-    pair([[-88, -80], [-74, -80], [-71, -74], [-73, -69], [-86, -70]], 0.62);                                                           // mirrors
-    lay(both([[-62, -73], [-76, -65], [-84, -50], [-86, -30], [-84, -10], [-76, -2]]), (y, x) => 0.95 - (y + 73) * 0.0052 - Math.abs(x) * 0.0014);      // body
-    lay(both([[-58, -69], [-60, -66.6]]), 0.55); lay(both([[-50, -35], [-53, -33.2]]), 0.42);                                             // the lid's edges
-    lay(both([[-22, -31], [-22, -18]]), 0.50);                                                                                          // the plate, empty
-    pair([[-82, -57], [-50, -53], [-46, -48], [-50, -43], [-82, -41]], 0.34);                                                           // lamps: red in the shader
-    lay(both([[-66, -12], [-70, -4], [-58, 1]]), 0.15); pair([[-56, -8], [-42, -8], [-44, -2], [-54, -2]], 0.55);                         // under it
-    return s;
+    const T = TRIP, pic = png.decode(Buffer.from(require('./mt_center_car').car, 'base64')), out = Buffer.alloc(T.w * T.h * 4), x = Math.round((T.w - pic.width) / 2), y = T.h - pic.height;
+    for (let j = 0; j < pic.height; j++) Buffer.from(pic.data.buffer, pic.data.byteOffset + j * pic.width * 4, pic.width * 4).copy(out, ((y + j) * T.w + x) * 4);
+    return { w: T.w, h: T.h, x: T.x, y: T.y, data: out };
 }
 
 const pick = (k) => ['a', 'b', 'c', 'd'].map((n, i) => `dot(u_${n}, vec4(equal(vec4(${k}), vec4(${[0, 1, 2, 3].map((j) => f(i * 4 + j)).join(', ')}))))`).join(' + ');
@@ -90,8 +81,7 @@ void main() {
         acc = over(acc, ${rgb('#8a8f99')}, 0.55 * cov(max(y, max(${f(b[0])} - x, x - ${f(b[1])}))));
         if (u_val >= 0.0) { acc = over(acc, ${rgb('#f6f8fb')}, cov(max(y, max(${f(b[0])} - x, x - to)))); acc = over(acc, vec3(1.0), cov(max(y - 2.0, abs(x - to) - 1.6))); }
     } else {
-        float t = texture2D(u_sheet, v_uv).r, lamp = step(t, 0.40) * step(0.25, t) * step(44.0, abs(p.x - ${f(TRIP.car[0])})) * step(abs(p.y - ${f(TRIP.car[1] - 49)}), 9.0);
-        acc = over(acc, mix(${rgb('#eef0f4')} * t, ${rgb('#9c2026')}, lamp), clamp(t * 14.0, 0.0, 1.0));
+        vec4 t = texture2D(u_sheet, v_uv); acc = over(acc, t.rgb, t.a);
     }
     ${OUT}
 }
