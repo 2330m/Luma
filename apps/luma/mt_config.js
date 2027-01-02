@@ -62,6 +62,8 @@ const TIMING = {
     blinkMs: 500,            // speed or rpm marked invalid for less than this: the last one stays, instead of a flash of BMW's display
     dashMs: 4000,            // speed or rpm missing for longer than its limit: a dash in its place this long, never an old number; only then BMW's display
     engineOffMs: 10000,      // rpm 0 (driving on electricity) is not sent again and again: it may be this old while speed comes
+    comingMs: 12000,         // ... and before that at most this long, live, while the new one is drawn
+    leaveParkedMs: 4000,     // (standing, where its speed is right all the same: longer)
     leaveMs: 1000,           // at a change of design the old one stays at most this long, until the new one is there
     quickHoldMs: 400, quickWithinMs: 2500,   // back this soon after such a gap: a shorter wait
     pollAfterMs: 200,         // ask the car for speed / rpm when no notification came for this long

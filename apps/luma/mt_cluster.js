@@ -21,6 +21,7 @@
  */
 const EventEmitter = require('events');
 const C = require('./mt_config');
+const Store = require('./mt_artstore');
 const F = require('./mt_fonts');
 const SH = require('./mt_ring_shaders');
 const Ring = require('./mt_ring');
@@ -57,13 +58,30 @@ const drawn = {};
 function sheetData(theme, name, key, get) {
     const id = (theme.id || 'ring') + ' ' + name;
     const L = drawn[id] || (drawn[id] = []), was = L.filter((d) => d.key === key)[0]; if (was) return was.data;
-    L.unshift({ key, data: theme.art[name](get).data }); L.length = Math.min(L.length, theme.KEEP || 1);
+    const keep = id + ' ' + key, had = Store.get(keep), data = had || theme.art[name](get).data; if (!had) Store.put(keep, data);
+    L.unshift({ key, data }); L.length = Math.min(L.length, theme.KEEP || 1);
     return L[0].data;
+}
+/** A design's pictures (theme.painted), as they were last drawn: { name: pixels }. */
+const pictured = {};
+function paintedData(theme, key, get) {
+    const id = theme.id || 'ring', was = pictured[id]; if (was && was.key === key) return was.data;
+    const keep = id + ' pictures ' + key, list = keep + ' names', names = Store.get(list); let data = null;
+    if (names) { data = {}; names.toString().split(',').filter((n) => n).forEach((n) => { const b = data && Store.get(keep + ' ' + n); if (b) data[n] = b; else data = null; }); }
+    if (!data) { const P = theme.painted(get); data = {}; Object.keys(P).forEach((n) => { if (P[n]) data[n] = P[n]; }); const all = Object.keys(data); all.forEach((n) => Store.put(keep + ' ' + n, data[n])); if (all.every((n) => data[n] instanceof Uint8Array)) Store.put(list, Buffer.from(all.join() || ',')); }
+    pictured[id] = { key, data }; return data;
+}
+/** The pieces its art is drawn from: none, where all of it has been drawn before. */
+function pieces(theme, get) {
+    if (!theme.paintSteps) return [];
+    const id = theme.id || 'ring', own = theme.artKeys || {}, whole = theme.artKey ? theme.artKey(get) : 'drawn', paint = theme.PICTURES && theme.painted ? theme.paintKey(get) : null;
+    const there = Object.keys(theme.art).every((k) => { const key = own[k] ? own[k](get) : whole, n = id + ' ' + k; return (drawn[n] || []).some((d) => d.key === key) || Store.has(n + ' ' + key); });
+    return there && (paint === null || (pictured[id] && pictured[id].key === paint) || Store.has(id + ' pictures ' + paint + ' names')) ? [] : theme.paintSteps(get);
 }
 /** What a design needs before its first picture, in steps that can wait for a quiet moment: fonts, pictures, sheets. */
 function prepare(theme, get) {
     const steps = Object.keys(theme.FACES).map((k) => () => theme.FACES[k].pixels()), own = theme.artKeys || {};
-    return steps.concat(theme.paintSteps ? theme.paintSteps(get) : [],
+    return steps.concat(pieces(theme, get), theme.PICTURES && theme.painted ? [() => paintedData(theme, theme.paintKey(get), get)] : [],
         Object.keys(theme.art).map((k) => () => sheetData(theme, k, own[k] ? own[k](get) : theme.artKey ? theme.artKey(get) : 'drawn', get)));
 }
 /** The art of the widgets the BC button can bring next, in steps too: then a press only has to send it. */
@@ -77,12 +95,18 @@ const NUMBER = /^[-–+]?\s?\d[\d.,]*(\s?[a-zA-Z%°]{1,4})?$/;      // '2,150', 
 
 /** Every sheet of a design, once, as the first layer that has it says; `also`: further sheets of a layer, { uniform: sheet }. */
 function sheetsOf(t) { const seen = {}, out = []; t.EFFECTS.forEach((e) => [e.sheet].concat(Object.keys(e.also || {}).map((u) => e.also[u])).forEach((k) => { if (k && !seen[k]) { seen[k] = 1; out.push(k === e.sheet ? e : Object.assign({}, e, { sheet: k })); } })); return out; }
-/** What a design's pictures take in the service's memory, once. */
-function bytesOf(t) {
-    let n = 0;
-    sheetsOf(t).forEach((e) => { const s = t.sheetSize(e); n += s.w * s.h * (e.rgba ? 4 : 1); });
-    Object.keys(t.PICTURES || {}).forEach((k) => { n += t.PICTURES[k].w * t.PICTURES[k].h * 4; });
-    Object.keys(t.FACES).forEach((k) => { n += t.FACES[k].w * t.FACES[k].h; });
+/** What these of its layers draw from: { sheets, pictures, faces }. */
+function needs(t, effects, texts) {
+    const o = { sheets: {}, pictures: {}, faces: {} };
+    effects.forEach((e) => { [e.sheet].concat(Object.keys(e.also || {}).map((u) => e.also[u])).forEach((k) => { if (k) o.sheets[k] = 1; }); Object.keys(e.pictures || {}).forEach((u) => { o.pictures[e.pictures[u]] = 1; }); if (e.atlas) o.faces[e.atlas] = 1; });
+    texts.forEach((l) => { o.faces[l.face] = 1; }); return o;
+}
+/** What a design's pictures take in the service's memory, once; effects, texts: with only these layers left. */
+function bytesOf(t, effects, texts) {
+    let n = 0; const o = effects ? needs(t, effects, texts) : null;
+    sheetsOf(t).forEach((e) => { if (o && !o.sheets[e.sheet]) return; const s = t.sheetSize(e); n += s.w * s.h * (e.rgba ? 4 : 1); });
+    Object.keys(t.PICTURES || {}).forEach((k) => { if (!o || o.pictures[k]) n += t.PICTURES[k].w * t.PICTURES[k].h * 4; });
+    Object.keys(t.FACES).forEach((k) => { if (!o || o.faces[k]) n += t.FACES[k].w * t.FACES[k].h; });
     return n;
 }
 
@@ -237,13 +261,17 @@ class ClusterOut extends EventEmitter {
     retire(next, beside) {
         const t = this.theme, seen = (l) => this.hidden.indexOf(l.name) < 0;
         if (!this.cr || !this.shown || this.link !== 'ready' || this.target !== 'shown' || t.EFFECTS.length === 0) return false;
-        const full = t.TEXTS.filter((l) => seen(l) && this.sent[l.name] && this.sent[l.name].text), effects = t.EFFECTS.filter(seen);
-        // too many layers: the last ones named, rows and labels, go first
-        const room = 95 - (beside ? beside.EFFECTS.length + beside.TEXTS.length : 0) - effects.length - next.TEXTS.length - next.EFFECTS.length;
-        if (room < Math.min(full.length, 8) || (bytesOf(t) + bytesOf(next) + (beside ? bytesOf(beside) : 0)) * 2 > 15.8 * 1048576) return false;
-        full.length = Math.min(full.length, room);
+        const full = t.TEXTS.filter((l) => seen(l) && this.sent[l.name] && this.sent[l.name].text); let effects = t.EFFECTS.filter(seen);
+        // what only hidden layers draw from goes with them: counted without it
+        const taken = (beside ? beside.EFFECTS.length + beside.TEXTS.length : 0) + next.TEXTS.length + next.EFFECTS.length, room = () => 95 - taken - effects.length, tight = () => (bytesOf(t, effects, full) + bytesOf(next) + (beside ? bytesOf(beside) : 0)) * 2 > 15.8 * 1048576;
+        // no room: for this moment without its lights and small gauges, rather than with BMW's cluster in between. Then the last ones named of its texts, rows and labels
+        if (room() < Math.min(full.length, 8) || tight()) effects = effects.filter((e) => !(e.z > 0 && e.z <= 8));
+        if (room() < Math.min(full.length, 5) || tight()) return false;
+        full.length = Math.min(full.length, room());
         this.retired = true;
         t.TEXTS.concat(t.EFFECTS).forEach((l) => { if (full.indexOf(l) < 0 && effects.indexOf(l) < 0 && this.refs[l.name]) { this.cr.drop(this.refs[l.name]); delete this.refs[l.name]; delete this.textAnims[l.name]; if (this.sent[l.name]) this.sent[l.name].text = ''; } });
+        const left = needs(t, effects, full), gone = (k) => { if (this.refs[k]) { this.cr.drop(this.refs[k]); delete this.refs[k]; } };
+        Object.keys(t.FACES).forEach((k) => { if (!left.faces[k]) { const f = t.FACES[k].name; gone('font:' + f); gone('atlas:' + f); } }); sheetsOf(t).forEach((e) => { if (!left.sheets[e.sheet]) gone('sheet:' + e.sheet); }); Object.keys(t.PICTURES || {}).forEach((k) => { if (!left.pictures[k]) gone('picture:' + k); });
         return true;
     }
 
@@ -342,10 +370,10 @@ class ClusterOut extends EventEmitter {
         if (paint !== null && this.paintKey !== paint) {
             // each part by itself first (a design keeps what it has drawn): then they are there to be sent together
             if (this.shown && this.theme.paintSteps) {
-                if (!this.paintJob || this.paintJob.key !== paint) this.paintJob = { key: paint, steps: this.theme.paintSteps(g) };
+                if (!this.paintJob || this.paintJob.key !== paint) this.paintJob = { key: paint, steps: pieces(this.theme, g) };
                 while (this.paintJob.steps.length) { this.paintJob.steps.shift()(); if (enough()) return; }
             }
-            const P = this.theme.PICTURES, done = this.theme.painted(g);
+            const P = this.theme.PICTURES, done = paintedData(this.theme, paint, g);
             // a layer waits until all its pictures are there: one that comes later starts black
             Object.keys(P).forEach((k) => { if (done[k] || this.paintKey === null) this.cr.pixels(this.refs['picture:' + k], null, done[k] || Buffer.alloc(P[k].w * P[k].h * 4)); });
             this.paintKey = paint; this.paintJob = null;
@@ -662,4 +690,6 @@ class ClusterOut extends EventEmitter {
     }
 }
 
-module.exports = { ClusterOut, prepare, ahead };
+/** As after a new start: nothing drawn yet in this process (the tests). */
+const forget = () => [drawn, pictured].forEach((o) => Object.keys(o).forEach((k) => { delete o[k]; }));
+module.exports = { ClusterOut, prepare, ahead, forget, bytesOf };

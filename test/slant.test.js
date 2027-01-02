@@ -118,7 +118,7 @@ module.exports = {
         assert.ok(Object.keys(W.art).length + 3 + 1 <= 16, 'assets'); const S_ = {}; W.EFFECTS.forEach((e) => { if (e.sheet) S_[e.sheet] = W.sheetSize(e); }); const n = W.PICTURES.thumb.w * W.PICTURES.thumb.h * 4 + Object.keys(S_).reduce((a, k) => a + S_[k].w * S_[k].h, 0) + Object.keys(W.FACES).reduce((a, k) => a + W.FACES[k].w * W.FACES[k].h, 0); assert.ok(n * 2 < 5.2 * 1048576, String(n));
     },
     'drawn only when it is chosen for a driving mode'() {
-        const was = W.paintSteps; let n = 0; const go = (mode) => { n = 0; const d = drive(mode); for (let i = 0; i < 400; i++) { d.t += 100; d.eng.tele.set('speed', 0); d.feed('vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: 0 }); d.feed('vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 3200 }); d.eng._tick(); } d.eng.map.stop(); return n; };
+        const was = W.paintSteps; let n = 0; const go = (mode) => { n = 0; require(A + 'mt_cluster').forget(); const d = drive(mode); for (let i = 0; i < 400; i++) { d.t += 100; d.eng.tele.set('speed', 0); d.feed('vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: 0 }); d.feed('vehicle.CDS', 'statusEngineSpeed2', { actualValueRPMEngineCrankshaft: 3200 }); d.eng._tick(); } d.eng.map.stop(); return n; };
         try { W.paintSteps = () => { n++; return []; }; ['mtrack', 'mwing', 'boomerang', 'factory'].forEach((m) => assert.strictEqual(go(m), 0, m)); assert.ok(go('slant') > 0); } finally { W.paintSteps = was; }
     },
     'engine: thirty pictures a second, the revs never past the car\'s; only what moves is sent, the speed\'s figure only when it is another one'() {

@@ -27,7 +27,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const r3 = (v) => Math.round(v * 1000) / 1000, r4 = (v) => Math.round(v * 10000) / 10000;
 const VEC = {};
 const vec = (h) => VEC[h] || (VEC[h] = [1, 3, 5].map((i) => r3(parseInt(h.substr(i, 2), 16) / 255)));
-const face = (k) => (k === 'w' ? F.wide : k === 'b' ? F.narrow : F.narrowlight);
+let few = null; const face = (k) => (k === 'w' ? F.wide : k === 'b' ? F.narrow : F.narrowlight);
 /** Sizes are given for capitals 0.727 as tall, whatever the face: that is `cap`; `fit`: how much larger or smaller the face itself has to be for it. */
 const cap = (k, px) => 0.727 * px, fit = (k) => 0.727 * face(k).size / face(k).capHeight;
 const width = (k, s, px) => F.width(face(k), s, cap(k, px), 0);
@@ -261,13 +261,13 @@ function build(input) {
         } else if (kind === 'media') {
             if (!song) { u.u_kind = [0]; put(N('b0'), 'No media', c, 350, 'center', 27, DIM); return u; }
             u.u_song = [cover ? 1 : 0, num(song.pos) && num(song.len) && song.len > 0 ? Math.round(clamp(song.pos / song.len, 0, 1) * 200) / 200 : num(song.progress) ? Math.round(clamp(song.progress, 0, 1) * 200) / 200 : -1];
-            put(N('b0'), song.title, c, 384, 'center', 28, SOFT, 270); if (song.artist) put(N('r2'), song.artist, c, 413, 'center', 27, '#b9b9b6', 270);
+            put(N('b0'), song.title, c, 384, 'center', 28, SOFT, 270); if (song.artist) put(N('b1'), song.artist, c, 413, 'center', 27, '#b9b9b6', 270);
             if (num(song.pos) && num(song.len) && song.len > 0) { put(N('r0'), Vs.mmss(song.pos), c - G.LINE.w / 2, 467, 'center', 23, SOFT); put(N('r1'), Vs.mmss(song.len), c + G.LINE.w / 2, 467, 'center', 23, SOFT); }
         } else if (kind === 'map') {
             // the next turn over it, as the phone says it. Without a route only the map
             const n = s.turn, dist = n && n.dist ? String(n.dist) : '', road = n && n.road ? String(n.road) : ''; if (!dist && !road) return u;
             const way = Ax.arrowOf(n.icon), a = way === null ? 0 : way * Math.PI / 180, x = c + G.TURN.x[i] + (way === null ? 14 : 50), room = G.TURN.w - (way === null ? 28 : 62);
-            if (dist) put(N('b0'), dist, x, G.TURN.y + (road ? 26 : 38), 'left', 28, SOFT, room); if (road) put(N('r0'), road, x, G.TURN.y + (dist ? 48 : 36), 'left', 22, dist ? '#b3b3b0' : SOFT, room);
+            if (dist) put(N('b0'), dist, x, G.TURN.y + (road ? 26 : 38), 'left', 28, SOFT, room); if (road) put(N('b1'), road, x, G.TURN.y + (dist ? 48 : 36), 'left', 22, dist ? '#b3b3b0' : SOFT, room);
             u.u_mark = way === null ? [1, 0, 0, 0] : [1, r3(Math.cos(a)), Math.abs(way) === 180 ? (way < 0 ? -0.001 : 0.001) : r3(Math.sin(a)), 0];
         }
         return u;
@@ -313,7 +313,8 @@ module.exports = {
     SPIN: ['wingL', 'wingR'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     KEEP: 9, next,
     id: 'boomerang', withRevs, shifting, SHARED, SETTINGS, EFFECTS, TEXTS, TEXT, PICTURES, build,
-    get FACES() { return { b: F.narrow, r: F.narrowlight, w: F.wide }; },
+    // r: units, times and figures only; a song or a street, which can be any letters, stand in b
+    get FACES() { return { b: F.narrow, r: few || (few = F.subset(F.narrowlight, '0123456789+-–.,:;%°/Ø\' abcdefghijklmnopqrstuvwxyzAMPFCWREDYT')), w: F.wide }; },
     shaders: () => ({ note: SH.note(), shift: SH.shift(), flat: SH.flat(), edge: SH.edge(), middle: SH.middle(), floor: SH.floor(), emblem: SH.emblem(), bars: SH.bars(), ground: SH.ground(), bracket: SH.bracket(), wing: SH.wing(), shade: SH.shade(), corner: SH.corner(), sign: SH.sign() }),
     sheetSize: (e) => e.rect,
     painted: (get) => ({ glass: Art.glass(shaded(get)), scale: Art.scale() }), paintSteps: (get) => Art.steps(shaded(get), [false, true].map((right) => { const l = bracketLook(right, get); return [l.edrive, l.tails]; })), paintKey: (get) => (shaded(get) ? 'shade' : 'plain'),

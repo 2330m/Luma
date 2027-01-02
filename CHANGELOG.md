@@ -1,5 +1,14 @@
 # Changelog
 
+## Luma 2.32.1, test bench (2027-01-01)
+
+- **iD7 Track comes up sooner, and so does every other theme.** What a theme draws once is kept in the app's data folder (`art`, at most 48 MB) and read back at the next start: on a computer 5 ms in place of 400 for iD7 Track. An update of the app draws it anew, once.
+- **The theme that shows goes on, needles and all, while the next one is drawn** (at most 12 seconds). Before, a head unit drew everything after the change and stood still meanwhile.
+- **No moment with BMW's gauges between iD7 Track and another theme while the head-up display is on:** the two did not fit into the renderer's memory side by side. The old one now gives back what it no longer needs, and if need be its lights and small gauges. In the emulator from iD8 Sport to iD7 Track: 373 ms without a theme before, none now.
+- Standing, the old theme may stay up to 4 seconds until the new one is there; driving, 1 second as before, for its speed stands still then.
+- iD7 Track: the artist and the street of a turn are written in the slightly bolder letters of the song's title, which takes a third of its lettering's memory away.
+- **Not yet timed in a car.**
+
 ## Luma 2.32.0, test bench (2027-01-01)
 
 - **A start-up animation in iD8 Road View, Sport, Focus and Drive and iD7 M-Sport:** the badge, the panels, the lines and the gauges light up out of the dark, the needles run to the top and back, then comes the rest. 2.5 seconds.

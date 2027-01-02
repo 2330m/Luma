@@ -342,6 +342,7 @@ const SCENARIOS = [
     ['rpm-lost', [{ action: 'lose', value: 'rpm', on: true }, wait(7000)], { showing: false, reason: 'norpm' }, null, 'Engine speed lost: released'],
     ['mode-lost', [{ action: 'lose', value: 'mode', on: true }, wait(1500)], { showing: true }, null, 'Drive-mode signal lost: the last value is kept'],
     ['bmw-holds-panel', [{ action: 'fault', value: 'stock', on: true }, wait(2500)], { showing: false, reason: 'held' }, null, 'BMW takes slot 0x203 (pop-up, speech dialog): the theme waits behind it'],
+    ['change-to-track', slant({ rpm: 1400, speed: 31, gear: 3 }, {}, [set('hudOn', true), set('hudStyle', 'sport'), wait(2500), { watch: set('modeSport', 'boomerang') }, wait(1500)]), { showing: true, design: 'boomerang' }, '330-change-to-track.png', 'iD8 Sport to iD7 Track with the head-up display on: no moment without a theme'],
     ['bmw-gives-panel-back', [{ action: 'fault', value: 'stock', on: true }, wait(2000), { action: 'fault', value: 'stock', on: false }, wait(900)], { showing: true }, null, 'BMW is done with the panel: the theme is back at once'],
     ['warning-lock', [{ action: 'fault', value: 'lock', on: true }, wait(2000)], { showing: false, reason: 'held' }, null, 'A KOMBI warning lock takes the panel off: Luma waits'],
     ['text-glyphs', [{ action: 'fault', value: 'glyphs', on: true }, wait(1800)], { showing: true }, null, 'The renderer refuses every text layer\'s glyphs once (each in error until its string changes): missing labels, never a reason to give up the theme'],
@@ -362,6 +363,12 @@ function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 async function film(page, post, name) {
     const dir = process.env.FILM; if (!dir) return; fs.mkdirSync(path.join(dir, name), { recursive: true });
     for (let ms = 0; ms <= 2500; ms += 50) { await post(app({ do: 'intro', value: ms })); await sleep(260); await page.screenshot({ path: path.join(dir, name, String(1000 + ms / 50) + '.jpg'), type: 'jpeg', quality: 92 }); }
+}
+
+/** A change of theme: how long it took, and whether the cluster was without one meanwhile. */
+async function change(page, name, post) {
+    const r = await page.evaluate((m) => new Promise((done) => { const t = performance.now(), was = window.__emu.app.design; let gone = 0, last = t; const id = setInterval(() => { const n = performance.now(), a = window.__emu.app, p = window.__emu.scene && window.__emu.scene.panel; if (!p || p.state !== 'shown') gone += n - last; last = n; if ((a.design !== was && a.showing) || n - t > 15000) { clearInterval(id); done([Math.round(n - t), Math.round(gone), was, a.design]); } }, 20); window.__emu.post(m); }), post);
+    console.log('     ' + name + ': ' + r[2] + ' to ' + r[3] + ' in ' + r[0] + ' ms, ' + r[1] + ' of them without a theme');
 }
 
 let srv = null, browser = null;
@@ -389,7 +396,7 @@ async function main() {
         const back = await page.waitForFunction(() => window.__emu.app && window.__emu.app.showing && window.__emu.app.design === 'mtrack', null, { timeout: 20000 }).then(() => true, () => false);
         if (!back) fails.push(sc[0] + ': Luma did not show again after the reset');
         await sleep(400);
-        for (const st of sc[1]) { if (st.wait) await sleep(st.wait); else if (st.film) await film(page, post, sc[0]); else await post(st); }
+        for (const st of sc[1]) { if (st.wait) await sleep(st.wait); else if (st.film) await film(page, post, sc[0]); else if (st.watch) await change(page, sc[0], st.watch); else await post(st); }
         const app = await page.evaluate(() => window.__emu.app);
         const scene = await page.evaluate(() => window.__emu.scene && window.__emu.scene.panel);
         const exp = sc[2];

@@ -101,7 +101,7 @@ module.exports = {
         const swap = (fail) => {
             const r = rig({ modeSport: 'apex' }); FakeOut.prototype.retire = () => true;
             try {
-                r.show(); const old = r.eng.out; old.link = 'ready'; r.st.set('modeSport', 'vista'); r.go(33); assert.ok(r.eng.leaving && !old.stopped && r.eng.out !== old);
+                r.show(); const old = r.eng.out; old.link = 'ready'; r.st.set('modeSport', 'vista'); for (let i = 0; i < 300 && r.eng.out === old; i++) { assert.ok(old.shown && !old.stopped, 'on show while the new one is drawn'); r.drive(52); r.go(33); } assert.ok(r.eng.leaving && !old.stopped && r.eng.out !== old);
                 if (fail) { r.eng.restoreOn = true; r.go(33); assert.ok(old.stopped, 'any other reason: at once'); return; }
                 for (let i = 0; i < 30 && !r.eng.decision.show; i++) { assert.ok(!old.stopped); r.drive(52); r.go(33); }
                 assert.ok(r.eng.out.shown && old.stopped && !r.eng.leaving);

@@ -85,6 +85,7 @@ const LEFT = { mtrack: () => ['ringLT', Object.keys(RingLooks.GAUGES)], apex: ()
 /** Settings that must differ: `not`: choices that may stand twice, `only`: the ones that may not. */
 const PAIRS = [{ keys: ['bmrL', 'bmrR'], not: ['none', 'scales'] }, { keys: ['bmrL1', 'bmrL2', 'bmrR1', 'bmrR2'] }];
 /** The designs that show Luma's own alerts, and those with a place for BMW's messages beside iD7 Track, which has its own switch for them. */
+const THEMES = { mtrack: Ring, apex: Apex, vista: Vista, boomerang: Boomerang, mwing: Mwing, slant: Slant, gallery: Gallery, id8drive: Id8Drive, msport: Msport };
 const OWN = ['mwing', 'slant', 'gallery', 'id8drive'], ALERTS = OWN.concat('msport');
 /** Horizon's accents, for its miniature. */
 const ACCENT = { copper: '#e0a478', sapphire: '#5c9dff', emerald: '#4fdca0', violet: '#b48cff', ice: '#6fe3f5', silver: '#cfd8e6' };
@@ -147,6 +148,7 @@ class Engine extends EventEmitter {
         this.ccIds = null;         // ccmId -> true while active (null until the first list)
         this.ccMsgKey = undefined; // the last newCCMessage value (a re-read of the same one is not new)
         this.heldUntil = null; this.heldAt = null; this.takenAt = null; this.taken = false;
+        this.coming = null;              // the design that is being drawn (_drawn)
         this.intro = { at: null };      // the start-up animation is still to come (_start); null: it has been
         this.silentAt = null; this.ccNewId = null; this.ccGoneAt = null;
         this.lastMode = undefined;
@@ -489,7 +491,7 @@ class Engine extends EventEmitter {
         if (th.theme === 'meridian' && !this.mer) this._meridian();
         if (th.theme === 'meridian' && !this.mer) th = { theme: 'factory', why: th.why };
         const design = this.demo ? this.demo.design : this.test ? (PAGED[this.design] ? this.design : 'mtrack') : th.theme === 'factory' ? this.design : th.theme;
-        if (design !== this.design) {      // the other design: its own connection. The old one stays in sight until the new one is there, if there is room for both
+        if (design !== this.design && !this._drawn(design, now)) { /* the one that shows goes on, live, until the other is drawn */ } else if (design !== this.design) {      // the other design: its own connection. The old one stays in sight until the new one is there, if there is room for both
             const next = PAGED[design] ? PAGED[design].theme : design === 'mtrack' ? Ring : null;
             this._left();
             if (this.out && next && this.out.retire && this.decision.show && !this.test && !this.demo && this.out.retire(next, this.hudOut ? this.hudOut.theme : null)) { this.leaving = { out: this.out, at: now }; this.out = null; }
@@ -601,7 +603,7 @@ class Engine extends EventEmitter {
         // no speed from the car for a while: it was off, and what comes next is a new start
         if (d.show || d.reason !== 'nospeed') { if (this.silentAt !== null && now - this.silentAt >= T.newStartMs && !this.intro) this.intro = { at: null }; this.silentAt = null; } else if (this.silentAt === null || now < this.silentAt) this.silentAt = now;
         // the design before: only while nothing but the new one's start is awaited, and only for a moment (its speed stands still)
-        if (this.leaving && ((!d.show && d.reason !== 'hold' && d.reason !== 'starting') || now < this.leaving.at || now - this.leaving.at > T.leaveMs || this.leaving.out.link !== 'ready')) this._left();
+        if (this.leaving && ((!d.show && d.reason !== 'hold' && d.reason !== 'starting') || now < this.leaving.at || now - this.leaving.at > (num(this.tele.get('speed')) && this.tele.get('speed') <= T.parkedKmh ? T.leaveParkedMs : T.leaveMs) || this.leaving.out.link !== 'ready')) this._left();
         // a part of the theme refused (its forerunner's memory may not have been free yet): a new connection makes it anew, else the car stays with BMW's
         if (this.out && !this.out.meridian && d.reason === 'layerError') {
             const f = this.refused || (this.refused = { at: null, wait: T.refusedMs, last: now });
@@ -677,6 +679,19 @@ class Engine extends EventEmitter {
     }
 
     /**
+     * Whether a design is drawn, so that it can take over: until then the one that shows goes on with its needles, and a piece is drawn at every tick. Drawn all at once after the change, a
+     * head unit stood still for seconds. Nothing of Luma's shows, or it takes too long: at once.
+     */
+    _drawn(design, now) {
+        const D = THEMES[design], J = this.coming && this.coming.design === design ? this.coming : null;
+        if (!D || !this.out || !this.out.shown || !this.decision.show || this.demo || this.test || this.taken) { this.coming = null; return true; }
+        if (!J) { this.coming = { design, at: now, steps: prepare(D, design === 'apex' ? this.apexGet : design === 'vista' ? this.vistaGet : this.get) }; }
+        const q = this.coming, from = Date.now(); if (now < q.at || now - q.at > T.comingMs) { this.coming = null; return true; }
+        try { while (q.steps.length) { q.steps.shift()(); if (q.steps.length && Date.now() - from >= T.artStepMs) return false; } } catch (e) { this.log.warn('not drawn ahead: ' + e.message); }
+        this.coming = null; return true;
+    }
+
+    /**
      * While the car stands, one step at a time: what the other designs of the driving modes need before their first picture. So the
      * first change to one of them is as quick as every later one.
      */
@@ -686,7 +701,7 @@ class Engine extends EventEmitter {
         if (!this.steps) {
             const gets = { apex: this.apexGet, vista: this.vistaGet };
             this.steps = this.design !== 'meridian' && M.uses(this.get, ['meridian']) ? [lettering] : [];
-            [['mtrack', Ring], ['apex', Apex], ['vista', Vista], ['boomerang', Boomerang], ['mwing', Mwing], ['slant', Slant], ['gallery', Gallery], ['id8drive', Id8Drive], ['msport', Msport]].forEach((d) => { if (d[0] !== this.design && M.uses(this.get, [d[0]])) this.steps = this.steps.concat(prepare(d[1], gets[d[0]] || this.get)); });
+            Object.keys(THEMES).map((k) => [k, THEMES[k]]).forEach((d) => { if (d[0] !== this.design && M.uses(this.get, [d[0]])) this.steps = this.steps.concat(prepare(d[1], gets[d[0]] || this.get)); });
         }
         if (!this.widgetSteps) { this.widgetSteps = true; if (PAGED[this.design]) this.steps = ahead(PAGED[this.design].theme, this.get).concat(this.steps); }
         this.stepAt = now;

@@ -11,6 +11,7 @@
 const mgu = require('./kit/mgu');
 const { Engine } = require('./mt_engine');
 const { Page } = require('./mt_page');
+const Store = require('./mt_artstore');
 
 /** The car's signals, or the emulator's feed when MTRACK_EMU_FEED is set (never on a car). */
 let emuFeed = null;
@@ -20,6 +21,8 @@ function signalSource(bg) {
 }
 
 function startEngine(bg) {
+    // what the themes draw once is kept in the app's data folder; without it everything is drawn again at every start
+    try { Store.open(bg.dataDir, Store.stampOf(__dirname)); } catch (e) { bg.log.warn('art is not kept: ' + e.message); }
     try {
         const eng = new Engine({ log: bg.log, settings: bg.settings, signals: signalSource(bg), dataDir: bg.dataDir });
         eng.start();
