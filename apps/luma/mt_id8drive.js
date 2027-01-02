@@ -101,7 +101,7 @@ function build(input) {
     const hue = Ti.hueOf(get('id8driveColor'), s.mode), toned = (need, o) => Object.assign(o, Ti.uniforms(need, hue)); U.scene = toned('pf', Object.assign({}, U.scene));
 
     /* the two wings, the speed and the gear outside of them */
-    const Z = Rl.of(get), at = (rpm) => r1(G.heightOf(rpm / 1000, G.SCALE.rpm)), hot = isHot(s.rpm, get), R = G.READ, q = said(s, get), E = Ps.powerOf(s, get), gear = gearOf(s), su = q.U.speed ? 'mph' : 'km/h', limit = signOf(s, get), none = [-1, -1, -1], ready = from.texts.ready.text !== '';
+    const Z = Rl.of(get), at = (rpm) => r1(G.heightOf(rpm / 1000, G.SCALE.rpm)), hot = isHot(Bt.newest(s), get), R = G.READ, q = said(s, get), E = Ps.powerOf(s, get), gear = gearOf(s), su = q.U.speed ? 'mph' : 'km/h', limit = signOf(s, get), none = [-1, -1, -1], ready = from.texts.ready.text !== '';
     U.left = toned('pb', { u_bright: B1, u_side: [0], u_val: leftNeedle(s.speedMph, get), u_zone: none, u_hot: [0], u_part: [0] }); U.right = toned('pb', { u_bright: B1, u_side: [1], u_val: rightNeedle(s, get), u_zone: E ? none : [at(Z.warn), at(Z.red), Z.cut === null ? -1 : at(Z.cut)], u_hot: [!E && hot ? 1 : 0], u_part: [E ? 2 : 1] });
     const quick = limit && Vs.tooFast(s) ? AMBER : dim(q.speed, INK), M = R.middle;
     if (page === 'speed') { put('speed', q.speed, 960, M[0], 'center', big(M[2]), quick); put('unit', su, 960, M[1], 'center', 36, GREY); } else { put('speed', q.speed, R.speed, R.y, 'right', big(R.cap), quick); put('unit', su, R.unit, R.y, 'left', 36, GREY); }

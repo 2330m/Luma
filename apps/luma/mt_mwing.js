@@ -159,7 +159,7 @@ const speedNeedle = (mph) => (num(mph) ? [r1(G.heightOf(G.speedAt(mph))), 1] : N
 /** All that build() shows of the signals, as it shows it, apart from where the needles stand: while this stays the same, withNeedles() is all there is to do. */
 function seen(s, get, page) {
     const b = Bt.bounded(s), cal = get('speedCal'), v = b.speedMph, g = (id) => { const x = Bt.gauge(id, b); return [x.at === null ? -1 : r3(x.at), x.level]; };
-    return [num(v), num(b.rpm), isHot(b.rpm, get), num(v) && Fm.speed(v, cal), num(v) && Fm.speed(v * 1.609344, cal), tooFast(b), Ax.gearText(b), St.modeOf(b, get('_petrol') === true), g('fuel'), g('oil'), Ax.show(b.fuelRangeMi, ''), num(b.ambientF) ? Math.round(b.ambientF) : null, b.limit, page, shows(b, page), Tn.shown(b.turn, get('mwingTurn'), page)];
+    return [num(v), num(b.rpm), isHot(Bt.newest(b), get), num(v) && Fm.speed(v, cal), num(v) && Fm.speed(v * 1.609344, cal), tooFast(b), Ax.gearText(b), St.modeOf(b, get('_petrol') === true), g('fuel'), g('oil'), Ax.show(b.fuelRangeMi, ''), num(b.ambientF) ? Math.round(b.ambientF) : null, b.limit, page, shows(b, page), Tn.shown(b.turn, get('mwingTurn'), page)];
 }
 /** What the widget in the center shows of them, as it shows it. */
 function shows(s, page) {
@@ -274,7 +274,7 @@ function build(input) {
     if (input.demo) put('demo', 'DEMO', 960, 164, 'center', 16, '#f58b1f');
 
     /* the two gauges */
-    const Z = Rl.of(get), at = (rpm) => r1(G.heightOf(rpm / G.REV.max)), hot = isHot(s.rpm, get);
+    const Z = Rl.of(get), at = (rpm) => r1(G.heightOf(rpm / G.REV.max)), hot = isHot(Bt.newest(s), get);
     U.left = { u_bright: B1, u_side: [0], u_val: speedNeedle(s.speedMph), u_zone: [-1, -1, -1], u_hot: [0] };
     U.right = { u_bright: B1, u_side: [1], u_val: revNeedle(s.rpm), u_zone: [at(Z.warn), at(Z.red), Z.cut === null ? -1 : at(Z.cut)], u_hot: [hot ? 1 : 0] };
     put('unitL', 'mph', G.UNITS.left, G.UNITS.y, 'left', 24, '#b4b7bd'); put('unitR', '1/min x1000', G.UNITS.right, G.UNITS.y, 'right', 24, '#ee8088');

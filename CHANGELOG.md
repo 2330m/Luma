@@ -1,5 +1,10 @@
 # Changelog
 
+## Luma 2.30.1, test bench (2027-01-01)
+
+- **Warnings of the redline no longer wait for the needle.** The needles run evenly and so are up to a tenth of a second behind the car. iD7 Track's shift lights and their flash, and the gear that turns red in iD8 Road View, Sport, Focus and Drive and iD7 M-Sport, now go by the revs as the car last sent them. In a fast pull on a computer the shift lights came about 70 ms after the car's value before, and with it now.
+- **Not yet seen in a car.**
+
 ## Luma 2.30.0, test bench (2027-01-01)
 
 - **The app on the center screen is new,** in the colors of BMW's M cars, with four sections in place of six: *Home* (what shows, and every driving mode with its theme), *Themes* (one large picture at a time, its color beside it; *Use this theme* puts it in one mode, several or all), *HUD* (its seven styles as pictures) and *Settings* (with *Status* and *Signals*, before under *System*). No setting is gone: what is seldom needed stands under *More*.

@@ -46,4 +46,7 @@ function zoneOf(id) {
     return [0, id === 'coolant' ? part(F0(C.GAUGE.coolant.crit), 160, 260) : 2];
 }
 
-module.exports = { GAUGES, CORNERS, RED, AMBER, GREEN, DIM, LIMITS, TIRE, within, bounded, zoneOf, gauge };
+/** The revs as the car last sent them (newest), for a warning: the needle, s.rpm, is a step behind them. */
+const newest = (s) => (s.newest === undefined ? s.rpm : s.newest);
+
+module.exports = { newest, GAUGES, CORNERS, RED, AMBER, GREEN, DIM, LIMITS, TIRE, within, bounded, zoneOf, gauge };

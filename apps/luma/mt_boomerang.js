@@ -283,11 +283,12 @@ function build(input) {
 
     // what has nothing to draw is taken off, not drawn empty
     U.shadeL = U.shadeR = { u_bright: B1 }; const hide = []; const large = (w) => (w === 'media' ? cover && !cfg.pure : w === 'wait' && !album); if (!large(cfg.left)) hide.push('shadeL'); if (!large(cfg.right)) hide.push('shadeR'); ['wingL', 'wingR'].forEach((n) => { const k = U[n].u_kind[0]; if (!k || (k === KIND.map && !U[n].u_mark[0])) hide.push(n); }); if (!L) hide.push('sign'); if (!level) hide.push('bars'); if (cfg.top !== 'emblem') hide.push('emblem'); if (!lies[0]) hide.push('floorL', 'floorR');
-    // the shift lights are taken off far under the redline: revs climb over what is left of the way in more than one view's time
-    U.shift = { u_bright: B1, u_base: base.u_base, u_val: revs.u_val, u_zone: revs.u_zone, u_revs: revs.u_revs }; if (!shifting(cfg, rpm, get)) hide.push('shift');
+    // the shift lights go by the car's newest value (input.live), not by the needle, which is a step behind it. They are taken off far under the redline: revs climb over what is left of the way in more than one view's time
+    const now = input.live === undefined ? rpm : input.live;
+    U.shift = { u_bright: B1, u_base: base.u_base, u_val: lit(now, G.REV.max), u_zone: revs.u_zone, u_revs: revs.u_revs }; if (!shifting(cfg, now, get)) hide.push('shift');
     if (cfg.strip === 'all' || input.fresh || input.note) hide.push('stripMid'); if (!input.note) hide.push('note'); if (cfg.strip !== 'least') hide.push('stripEnd');
     // both brackets follow one value: one message moves them, in the same frame
-    return { uniforms: U, texts: X, bright, hide, move: { wingL: stands(0) - G.WING.w / 2, wingR: stands(1) - G.WING.w / 2, stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: (both ? ['brkL', 'brkR'] : ['brkR']).concat(cfg.shift ? ['shift'] : []), name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
+    return { uniforms: U, texts: X, bright, hide, move: { wingL: stands(0) - G.WING.w / 2, wingR: stands(1) - G.WING.w / 2, stripMid: C.stripWindow(get)[0] + 190 - C.STRIP_MID.gap - C.STRIP_MID.w, bars: Math.round(960 + gw / 2 + G.BARS.gap * size) }, shared: { revs: { v: revs.u_val, to: both ? ['brkL', 'brkR'] : ['brkR'], name: 'u_val' }, power: { v: power, to: edrive ? ['brkL'] : [], name: 'u_val' } }, pictures: { thumb: album ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, G.THUMB.px, G.THUMB.px) } : cfg.left === 'wait' || cfg.right === 'wait' ? { key: 'wait ' + cfg.fill, make: () => Art.bands(cfg.fill === 'white' ? '#3b78bd' : St.FILLS[cfg.fill][1]) } : { key: 0 } } };
 }
 
 const wingKey = (i) => (get) => { const c = St.shownOf(get), k = i ? c.right : c.left; return k === 'scales' ? k + (i ? c.r : c.l).join() : k === 'g' ? k + c.gFull : k === 'tires' || k === 'trip' || k === 'values' || k === 'setup' || k === 'cell' || k === 'wait' ? k : ''; }, corner = (i) => (get) => St.shownOf(get).corners[i];
@@ -296,10 +297,10 @@ const artKeys = { brkL: bracketKey(false), brkR: bracketKey(true), wingL: wingKe
  * The same view at other revs (rounded to 10; null: not known), and with the eDrive gauge at another power (%). They run thirty times a second, and nothing else here comes from them: so nothing else is
  * made, compared or sent again (`base`, `only`: mt_cluster.js, apply()).
  */
-function withRevs(base, rpm, flash, power) {
-    const U = base.uniforms, both = base.shared.revs.to.indexOf('brkL') >= 0, val = [num(rpm) ? r4(clamp(Math.max(0, rpm) / G.REV.max, 0, 1)) : -1], edrive = base.shared.power.to.length > 0 && power !== undefined, p = edrive ? [powerAt(power)] : base.shared.power.v;
+function withRevs(base, rpm, flash, power, live) {
+    const U = base.uniforms, lights = base.hide.indexOf('shift') < 0, now = live === undefined ? rpm : live, both = base.shared.revs.to.indexOf('brkL') >= 0, val = [num(rpm) ? r4(clamp(Math.max(0, rpm) / G.REV.max, 0, 1)) : -1], edrive = base.shared.power.to.length > 0 && power !== undefined, p = edrive ? [powerAt(power)] : base.shared.power.v;
     const R = Object.assign({}, U.brkR, { u_val: val, u_revs: [1, flash ? 0.25 : 1] }), L = both ? R : edrive ? Object.assign({}, U.brkL, { u_val: p }) : U.brkL;
-    return Object.assign({}, base, { base, only: (both || edrive ? ['brkL', 'brkR'] : ['brkR']).concat('shift'), uniforms: Object.assign({}, U, { brkR: R, brkL: L, shift: Object.assign({}, U.shift, { u_val: val, u_revs: R.u_revs }) }), shared: { revs: Object.assign({}, base.shared.revs, { v: val }), power: Object.assign({}, base.shared.power, { v: p }) } });
+    return Object.assign({}, base, { base, only: (both || edrive ? ['brkL', 'brkR'] : ['brkR']).concat(lights ? 'shift' : []), uniforms: Object.assign({}, U, { brkR: R, brkL: L }, lights ? { shift: Object.assign({}, U.shift, { u_val: [num(now) ? r4(clamp(now / G.REV.max, 0, 1)) : -1], u_revs: R.u_revs }) } : {}), shared: { revs: Object.assign({}, base.shared.revs, { v: val }), power: Object.assign({}, base.shared.power, { v: p }) } });
 }
 
 /** The sheets of the widgets that are switched on, as they would be at each side: [sheet, the settings with it there]. */

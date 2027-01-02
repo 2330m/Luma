@@ -99,7 +99,7 @@ const NONE = [G.TACH.zero, 0], isHot = (rpm, get) => num(rpm) && Math.round(rpm 
 /** All that build() shows of the signals, as it shows it, apart from what moves thirty times a second (needles()). */
 function seen(s, get, page) {
     const b = Bt.bounded(s), v = b.speedMph, g = (id) => { const x = Bt.gauge(id, b); return [x.at === null ? -1 : r3(x.at), x.level]; };
-    return [page, page !== 'bars' && Mw.shows(b, page), num(b.rpm), isHot(b.rpm, get), num(v) && Fm.speed(v, get('speedCal')), tooFast(b), Ax.gearText(b), St.modeOf(b, get('_petrol') === true), g('fuel'), g('oil'), Ax.show(b.fuelRangeMi, ''), num(b.ambientF) ? Math.round(b.ambientF) : null, b.limit, barsOf(get).map((id) => { const f = fill(id, b); return [f[0] < 0, f[1]]; }), Tn.shown(b.turn, get('slantTurn'), page)];
+    return [page, page !== 'bars' && Mw.shows(b, page), num(b.rpm), isHot(Bt.newest(b), get), num(v) && Fm.speed(v, get('speedCal')), tooFast(b), Ax.gearText(b), St.modeOf(b, get('_petrol') === true), g('fuel'), g('oil'), Ax.show(b.fuelRangeMi, ''), num(b.ambientF) ? Math.round(b.ambientF) : null, b.limit, barsOf(get).map((id) => { const f = fill(id, b); return [f[0] < 0, f[1]]; }), Tn.shown(b.turn, get('slantTurn'), page)];
 }
 /** Where the revs are, and what moves on the left pane: the four bars, or the G meter's dot (pull: [x, y] in g). s: the signals with what moves evenly between two values of the car already in them. */
 function needles(s, get, page, pull) { const b = Bt.bounded(s), tach = needle(b.rpm), bars = page === 'bars' ? barsOf(get).map((id) => fill(id, b)[0]) : null, dot = page === 'g' && pull ? Mw.dotAt(pull, s.peaks) : null; return { tach, bars, dot, key: [tach, bars, dot].join() }; }
@@ -120,7 +120,7 @@ function build(input) {
     U.rail = U.tip = { u_bright: B1 }; if (input.demo) put('demo', 'DEMO', 960, 142, 'center', 16, '#f58b1f');
 
     /* the revs, the gear, the speed */
-    const Z = Rl.of(get), at = (rpm) => r1(G.heightOf(rpm / G.REV.max)), hot = isHot(s.rpm, get), R = G.READ, limit = get('slantLimit') !== false && s.limit && num(s.limit.value) ? s.limit : null;
+    const Z = Rl.of(get), at = (rpm) => r1(G.heightOf(rpm / G.REV.max)), hot = isHot(Bt.newest(s), get), R = G.READ, limit = get('slantLimit') !== false && s.limit && num(s.limit.value) ? s.limit : null;
     U.tach = { u_bright: B1, u_val: needle(s.rpm), u_zone: [at(Z.warn), at(Z.red), Z.cut === null ? -1 : at(Z.cut)], u_hot: [hot ? 1 : 0] }; put('unitR', '1/min x1000', 1504, 103, 'center', 27, '#c9ccd4');
     const gear = Ax.gearText(s), mph = num(s.speedMph) ? Fm.speed(s.speedMph, get('speedCal')) : DASH;
     put('gear', gear, R.gear, R.gearY, 'center', wide(R.gearCap), hot ? Bt.RED : dim(gear, INK)); put('speed', mph, R.speed, R.speedY, 'right', wide(R.speedCap), limit && tooFast(s) ? '#ffb02e' : dim(mph, INK)); put('unit', 'mph', R.unit, R.speedY, 'left', 27, '#e6ecfb');

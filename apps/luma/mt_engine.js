@@ -720,11 +720,11 @@ class Engine extends EventEmitter {
             // only what its widgets show: a value that nothing shows makes no new view. The revs come last, by themselves: they run thirty times a second
             const lent = this._lent(now), m = lent && lent.media, cfg = BoomerangState.shownOf(this.get), has = (w) => cfg.left === w || cfg.right === w, edrive = cfg.arc === 'edrive', power = !edrive ? undefined : num(t.evPower) ? Math.round(this.needles.power.step(t.evPower, now) * 10) / 10 : (this.needles.power.reset(null), null);
             // evenly from one value of the car to the next, as every newer design's needles
-            const revs = this.needles.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), flash = this._shiftFlash(num(t.rpm) ? revs : null, now);
-            const base = this._same([BoomerangState.seen(t, cfg, lent && lent.limit, this.get('speedCal')), fresh, this._noteNow(now), num(revs), Boomerang.shifting(cfg, revs, this.get), (has('setup') || cfg.top === 'drive') && num(revs) && revs > 0, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
-                () => this._boomerangView(t, revs, night, now));
+            const revs = this.needles.rpm.step(num(t.rpm) ? Math.round(t.rpm / 10) * 10 : null, now), newest = num(t.rpm) ? t.rpm : null, flash = this._shiftFlash(newest, now);      // the shift lights and their flash wait for no needle
+            const base = this._same([BoomerangState.seen(t, cfg, lent && lent.limit, this.get('speedCal')), fresh, this._noteNow(now), num(revs), Boomerang.shifting(cfg, newest, this.get), (has('setup') || cfg.top === 'drive') && num(revs) && revs > 0, night, !!this.demo, lent && [lent.limit, has('map') && lent.turn], m && has('media') && [m.title, m.artist, Math.round(m.progress * 200), m.cover && m.cover.id], Boomerang.SETTINGS.map(this.get)],
+                () => this._boomerangView(t, revs, night, now, newest));
             const r = num(revs) ? Math.round(revs * 10) / 10 : null, was = this.revView;
-            return was && was.base === base && was.r === r && was.flash === flash && was.power === power ? was.view : (this.revView = { base, r, flash, power, view: Boomerang.withRevs(base, r, flash, power) }).view;
+            return was && was.base === base && was.r === r && was.newest === newest && was.flash === flash && was.power === power ? was.view : (this.revView = { base, r, newest, flash, power, view: Boomerang.withRevs(base, r, flash, power, newest) }).view;
         }
         if (this.design === 'mwing') {
             this.mwing.list = MwingState.enabled(this.get); this.mwing.update(now, this._first('mwing'), this._mapPlaying(), live, false);
@@ -867,10 +867,11 @@ class Engine extends EventEmitter {
     _lent(now) {
         return this.demo ? { media: { title: 'Demo song', artist: 'Demo artist', progress: 0.4, pos: 84, len: 210 }, turn: null, limit: null } : this.mer && this.mer.lend && (PAGED[this.design] || this._hudTurn()) ? this.mer.lend(now) : null;
     }
-    _boomerangView(t, rpm, night, now) {
+    /** newest: the revs as the car last sent them, for the shift lights; rpm: where the needle is. */
+    _boomerangView(t, rpm, night, now, newest) {
         const lent = this._lent(now);
         return Boomerang.build({ signals: VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false }),
-            cfg: BoomerangState.shownOf(this.get), fresh: this._fresh(now), note: this._noteNow(now), mapRight: this._mapPlaying() && this._wingSlot() === BoomerangGeom.WING_MAP.right && BoomerangState.mapSide(BoomerangState.wantOf(this.get)) === 'right', clock: t.clock, demo: !!this.demo, night, flash: this._shiftFlash(rpm, now), get: this.get });
+            cfg: BoomerangState.shownOf(this.get), fresh: this._fresh(now), note: this._noteNow(now), mapRight: this._mapPlaying() && this._wingSlot() === BoomerangGeom.WING_MAP.right && BoomerangState.mapSide(BoomerangState.wantOf(this.get)) === 'right', clock: t.clock, demo: !!this.demo, night, live: newest, flash: this._shiftFlash(newest === undefined ? rpm : newest, now), get: this.get });
     }
     /** Whether BMW's messages stand at the theme's foot, instead of having the whole cluster. */
     _noted() { return this.design === 'boomerang' && this.get('bmrMessages') !== false && (this.get('ccGuard') || 'new') === 'new'; }
@@ -940,11 +941,11 @@ class Engine extends EventEmitter {
         return Vista.build({ signals, page, cfg, full: this.wide, demo: !!this.demo, night, get: this.get });
     }
 
-    _slantSignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ peaks: this.slant.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false })); }
+    _slantSignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ newest: num(t.rpm) ? t.rpm : null, peaks: this.slant.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false })); }
     _slantView(t, signals, night, now) { return Slant.build({ signals, page: this.slant.shown, clock: t.clock, demo: !!this.demo, night, fresh: this._fresh(now), get: this.get }); }
-    _gallerySignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ engine: this._ran(t.rpm, now), peaks: this.gallery.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: null, mapActive: false })); }
-    _id8driveSignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ engine: this._ran(t.rpm, now), peaks: this.id8drive.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false })); }
-    _msportSignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ engine: this._ran(t.rpm, now), peaks: this.msport.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false })); }
+    _gallerySignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ newest: num(t.rpm) ? t.rpm : null, engine: this._ran(t.rpm, now), peaks: this.gallery.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: null, mapActive: false })); }
+    _id8driveSignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ newest: num(t.rpm) ? t.rpm : null, engine: this._ran(t.rpm, now), peaks: this.id8drive.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false })); }
+    _msportSignals(t, rpm, now) { const lent = this._lent(now); return Object.assign({ newest: num(t.rpm) ? t.rpm : null, engine: this._ran(t.rpm, now), peaks: this.msport.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: false })); }
     /** READY comes when nothing flows and stays while the car only feeds itself (under 8 %); it goes at once as the car moves or the engine starts. */
     _ready(s) { const p = s.ePowerPct; this.wasReady = Gallery.readyNow(s) || (!!this.wasReady && Gallery.readyNow(Object.assign({}, s, { ePowerPct: 0 })) && num(p) && Math.abs(p) < 8); return this.wasReady; }
     /** Whether the engine runs, for a scale that changes with it: at once when it starts, and 1.2 s after it stops. */
@@ -963,7 +964,7 @@ class Engine extends EventEmitter {
     }
     _mwingSignals(t, rpm, now) {
         const lent = this._lent(now);
-        return Object.assign({ peaks: this.mwing.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: this.mwing.shown === 'map' }));
+        return Object.assign({ newest: num(t.rpm) ? t.rpm : null, peaks: this.mwing.shown === 'g' ? this.peaks : null }, VistaState.signalsOf(t, { rpm, tankLitres: this.get('tankLitres'), media: lent && lent.media, turn: lent && lent.turn, limit: lent && lent.limit, mapActive: this.mwing.shown === 'map' }));
     }
 
     _ringView(now, t, rpm, night, panel, glow) {
