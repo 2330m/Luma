@@ -37,7 +37,7 @@ module.exports = {
     'identity: id, version, logging id, vendor'() {
         assert.strictEqual(app.id, 'luma');
         assert.strictEqual(app.title, 'Luma');
-        assert.strictEqual(app.version, '2.31.0');
+        assert.strictEqual(app.version, '2.31.1');
         assert.ok(/^[A-Z0-9]{4}$/.test(app.loggingId));
         assert.strictEqual(app.vendor, '2330m');
         assert.strictEqual(app.autostart, true);

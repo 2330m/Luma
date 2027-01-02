@@ -354,7 +354,7 @@
         ctx.fillStyle = '#05070b'; ctx.fillRect(0, 642, W, 78);
         ctx.fillStyle = '#f2f3f5'; ctx.font = '500 40px sans-serif'; ctx.textAlign = 'left';
         ctx.fillText('126 mi', 190, 697); ctx.fillText('5:26 pm', 384, 697); if (!car || !car.ccShown) ctx.fillText('Harbor Ave', 870, 697); ctx.fillText('+51 °F', 1550, 695); ctx.fillText('--- mi', 1730, 695);
-        ctx.fillStyle = '#c9ced6'; ctx.font = '700 30px sans-serif'; ctx.fillText('COMFORT', 1212, 699);
+        ctx.fillStyle = '#c9ced6'; if (car && car.edrive) { ctx.font = '700 27px sans-serif'; ctx.fillText('COMFORT', 1212, 677); ctx.fillText(car.edrive, 1212, 703); } else { ctx.font = '700 30px sans-serif'; ctx.fillText('COMFORT', 1212, 699); }      // with an eDRIVE button two lines: a photo of a 530e, January 2027
         ctx.textAlign = 'center'; ctx.font = '700 40px sans-serif';
         ctx.fillStyle = '#fff'; ctx.fillText(d.stage === 'P' ? 'P' : d.stage === 'D' && d.gear ? 'D' + d.gear : d.stage || 'P', 1410, 695);
         ctx.fillStyle = '#f4f4f4'; ctx.fillRect(1170, 648, 520, 5);

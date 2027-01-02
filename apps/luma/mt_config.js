@@ -73,6 +73,7 @@ const TIMING = {
     noteMs: 15000, noteLeastMs: 4000,      // ... or, where BMW's messages have a place in the theme: how long that stays open, and at least
     ccWaitMs: 10000,         // at start, wait at most this long for the Check Control list
     ccReadMs: 1500,          // ... or this long after its interface subscribed (an empty list may never come)
+    takenMs: 60000,          // BMW took the panel: so long the theme stays ready behind it, to be back at once
     heldShortMs: 2500, heldBackoffMs: 10000, heldAgainMs: 20000,    // BMW took the panel: ask again after this; after the longer time if it took it twice within so long
     artStepMs: 25, artHoldMs: 2500,        // still art drawn while the design shows: one piece a tick, and the fade is held off this long meanwhile
     stripMs: 25000,          // after the start: BMW's own messages in the strip ("Service due in ...") before a cleaner one covers its middle

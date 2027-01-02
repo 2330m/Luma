@@ -309,6 +309,17 @@ module.exports = {
         shows = false; await go(3); const n = asked.length; await go(20); assert.strictEqual(asked.length, n); assert.strictEqual(eng._snap(r.now()).boost, null); shows = true;
         eng._signal(FES, 'statusSwitchDriveDynamicSport2', { displayBoostPressure: 20 }); await go(3); assert.strictEqual(eng._snap(r.now()).boost, 0.2, 'the car\'s own comes first'); eng.stop();
     },
+    'BMW takes the panel for a moment: the theme stays ready behind it and is back the moment BMW is done, with the car\'s newest values; the status says who has it'() {
+        const r = rig(); r.show(); const o = r.eng.out, real = o.state; let by = null, views = 0; o.state = () => (by ? { link: 'ready', target: by, holder: 'stock', targetReason: by, layerError: '', quarantine: '' } : real.call(o)); o.apply = () => { views++; return 0; };
+        ['parked', 'waiting'].forEach((w) => {
+            by = w; r.run(1200, 52, 'D'); assert.strictEqual(o.shown, true, 'it still asks'); assert.ok(views >= 10, 'and is drawn'); let s = r.eng.status(); assert.deepStrictEqual([s.showing, s.reason], [false, 'held']);
+            by = null; views = 0; r.run(100, 60, 'D'); s = r.eng.status(); assert.deepStrictEqual([o.shown, s.showing, s.gaveBack[s.gaveBack.length - 1].why, s.gaveBack[s.gaveBack.length - 1].ms], [true, true, 'held', 1200], 'no wait of its own'); r.run(3000, 60, 'D');
+        });
+        // what comes first still comes first: a speed that stops, and a red message
+        by = 'waiting'; r.run(500, 52, 'D'); for (let i = 0; i < 80; i++) r.go(100); assert.strictEqual(o.shown, false, 'without a speed it lets go'); by = null; r.run(5000, 52, 'D'); assert.strictEqual(o.shown, true);
+        // for very long: it lets go, and asks again later
+        by = 'waiting'; r.run(C.TIMING.takenMs + 500, 52, 'D'); assert.deepStrictEqual([o.shown, r.eng.decision.reason], [false, 'held']); by = null; r.run(5000, 52, 'D'); assert.strictEqual(o.shown, false); r.run(7000, 52, 'D'); assert.strictEqual(o.shown, true);
+    },
     'Luma held up for a moment does not hand the cluster to BMW; a speed that really stops does'() {
         const r = rig(), eng = r.eng; r.show(); r.run(1500, 60, 'D'); assert.strictEqual(eng.decision.show, true);
         r.go(1800); assert.strictEqual(eng.decision.show, true, 'it was Luma that stood still'); r.run(2000, 60, 'D'); assert.strictEqual(eng.decision.show, true);

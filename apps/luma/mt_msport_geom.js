@@ -76,5 +76,5 @@ const SHADE = { x: 240, y: 120, w: 720, h: 260, cell: 2, edge: 0.5, reach: 240, 
 const READ = { speed: 630, y: 401, cap: 58, unit: 652, low: 479, lowCap: 31, gear: 1330, word: [452, 1396, 629] }, SIGN = { x: 520, y: 556, w: 64, h: 74 }, BADGE = { x: 930, y: 167, w: 60, h: 45 }, ICON = { x: 170, y: 672, w: 40, h: 32 };
 /** The next turn's card: in the badge's place, over the map, clear of 200 and 8 and of a camera over the cluster. */
 const TURN = { y: 166 };
-const ROW = { y: 701, range: 222, clock: 404, outside: 1690 }, STREET = [640, 1190], MODE = [1204, 662, 176, 52];
+const ROW = { y: 701, range: 222, clock: 404, outside: 1690 }, STREET = [640, 1190], MODE = [1204, 655, 176, 65];      // two lines in a 530e ("COMFORT / BATTERY C."): the upper one begins at 657 (mt_config.js, STRIP_TOP)
 module.exports = { W, mirror, at, num, ARC, FLANK, SCALES, placeOf, TILES, ATLAS, GAUGE, SIDE, DEPTH, TOP, RAIL, GROUNDS, LINE, BAR, MAP, BLADE, SHADE, READ, SIGN, BADGE, ICON, TURN, ROW, STREET, MODE };

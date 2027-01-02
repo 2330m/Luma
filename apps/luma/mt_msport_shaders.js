@@ -41,7 +41,7 @@ void main() {
     float a = p.x > 1180.0 && (p.y < 280.0 || p.y > 640.0) ? win(p, u_gearWin, 0.01) * win(p, u_holdWin, 3.0) * win(p, u_parkWin, 3.0) : 1.0;
     if (p.y > 666.0) a *= 1.0 - (p.x < 632.0 || p.x > 1460.0 ? u_strip.x : u_strip.y);
     if (u_note > 0.5 && p.y > 620.0 && p.y < 680.0) a *= win(p, NOTE_, 2.0);      // BMW's message
-    if (p.y > 660.0 && u_strip.z > 0.5 && ((p.x > ${f(G.STREET[0])} && p.x < ${f(G.STREET[1])}) || (p.x > ${f(M[0])} && p.x < ${f(M[0] + M[2])} && p.y > ${f(M[1])}))) a = 0.0;
+    if (p.y > 654.0 && u_strip.z > 0.5 && ((p.y > 660.0 && p.x > ${f(G.STREET[0])} && p.x < ${f(G.STREET[1])}) || (p.x > ${f(M[0])} && p.x < ${f(M[0] + M[2])} && p.y > ${f(M[1])}))) a = 0.0;
     vec3 c = foot_(q, vec3(0.0));
     if (abs(p.y - ${f(B.y)}) < 6.0 && q.x > ${f(B.x[0] - 6)} && (p.x < 960.0 || u_bar > 0.5)) {
         float s = q.x + (p.y - ${f(B.y)}) * -1.0, y = p.y - ${f(B.y)};

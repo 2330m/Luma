@@ -313,6 +313,7 @@ function control(m) {
     else if (a === 'cc') ccMessage();
     else if (a === 'night') Car.dayNight = m.value ? 'NACHT' : 'TAG';
     else if (a === 'cold') Car.cold = !!m.value;
+    else if (a === 'edrive') Car.edrive = m.value || '';
     else if (a === 'tyreLow') Car.tyreLow = !!m.value;
     else if (a === 'hybrid') { Car.hybrid = m.value || null; sendSlow(); }
     else if (a === 'boost') Car.boost = m.value;
@@ -348,7 +349,7 @@ setInterval(() => {
     if (!streams.size) return;
     const snap = cr.snapshot();
     const msg = JSON.stringify({ t: 'scene', scene: snap, car: { scenario: Car.scenario, mode: Car.mode, at: Car.at, dayNight: Car.dayNight, lost: Car.lost, cold: Car.cold, hybrid: Car.hybrid, map: Car.map,
-        tyreLow: !!Car.tyreLow, sign: Car.sign !== false, kill: fs.existsSync(killFile()), anims: cr.playAnims !== false, ccShown: Date.now() < (Car.ccPopupUntil || 0),
+        tyreLow: !!Car.tyreLow, sign: Car.sign !== false, edrive: Car.edrive || '', kill: fs.existsSync(killFile()), anims: cr.playAnims !== false, ccShown: Date.now() < (Car.ccPopupUntil || 0),
         sim: raw() }, app: appStatus, logs: logs.slice(-40), centre: NO_CENTRE ? null : 'http://localhost:' + CENTRE_PORT });
     if (msg === lastPush) return;
     lastPush = msg;

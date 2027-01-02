@@ -37,6 +37,9 @@ const P = require(A + 'mt_msport_state'), Cd = require(A + 'mt_msport_cards'), T
 const card = (page, over, o, set) => { const v = full(over, o, set, { page }), t = say(v); return ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7'].map((k) => t[k]).filter((x) => x !== undefined); };
 
 module.exports = {
+    'BMW\'s driving mode at the foot has room for its two lines, and the bright line of BMW\'s over it stays covered'() {
+        const C_ = require('../apps/luma/mt_config'), M = require('../apps/luma/mt_msport_geom').MODE; assert.ok(M[1] >= 654 && M[1] <= C_.STRIP_TOP && M[1] + M[3] >= 720, String(M)); assert.ok(M[0] <= 1210 && M[0] + M[2] >= 1375);
+    },
     'the values of the drawing it was made from, in both units, with what the car really sends'() {
         const pick = (t) => ['speed', 'unit', 'speed2', 'unit2', 'gear', 'wordL', 'wordR', 'range', 'rangeUnit', 'clock', 'half', 'outside', 'outsideUnit', 'limit'].map((k) => t[k]);
         const a = build({}, { rpm: 1700, limit: { value: 45, us: true } }, { clock24: false }), b = build({}, { rpm: 1700, limit: { value: 70, us: false } }, { msportUnits: 'metric' });

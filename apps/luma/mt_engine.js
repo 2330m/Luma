@@ -145,7 +145,7 @@ class Engine extends EventEmitter {
         this.ccSeen = false;
         this.ccIds = null;         // ccmId -> true while active (null until the first list)
         this.ccMsgKey = undefined; // the last newCCMessage value (a re-read of the same one is not new)
-        this.heldUntil = null; this.heldAt = null; this.ccNewId = null; this.ccGoneAt = null;
+        this.heldUntil = null; this.heldAt = null; this.takenAt = null; this.taken = false; this.ccNewId = null; this.ccGoneAt = null;
         this.lastMode = undefined;
         M.moveOn(this.settings); PAIRS.forEach((p) => p.keys.forEach((k) => { this.were[k] = this.settings.get(k); }));
         this.started = 0;
@@ -504,7 +504,12 @@ class Engine extends EventEmitter {
         const ccRecent = ccAge >= 0 && ccAge < ccFor && !ccOver;
         const ccActive = ccRecent || (ccRule === 'active' && num(t.get('ccCount')) && t.get('ccCount') > 0);
         const o = this.out ? this.out.state() : { link: 'off', target: 'idle' };
-        if ((o.target === 'waiting' || o.target === 'parked') && this.out && this.out.shown) { this.heldUntil = now + (num(this.heldAt) && now >= this.heldAt && now - this.heldAt < T.heldAgainMs ? T.heldBackoffMs : T.heldShortMs); this.heldAt = now; }      // taken again and again: a longer wait
+        // BMW has taken the panel (a pop-up, a menu, a warning). cluster-render gives way by itself, and puts the theme back the moment BMW is done, as long as the theme still asks for it: so
+        // it goes on, unseen. Hidden here, it came back 2.9 s later however short BMW's need was (a 530e's eDRIVE button, January 2027). Only when it takes very long Luma lets go
+        const lost = o.target === 'waiting' || o.target === 'parked', own = !mer && !!(this.out && this.out.shown);
+        if (!lost || (this.takenAt !== null && now < this.takenAt)) this.takenAt = null; if (lost && own && this.takenAt === null) this.takenAt = now;
+        this.taken = lost && own && now - this.takenAt < T.takenMs;
+        if (lost && !this.taken && this.out && this.out.shown) { this.heldUntil = now + (!mer || (num(this.heldAt) && now >= this.heldAt && now - this.heldAt < T.heldAgainMs) ? T.heldBackoffMs : T.heldShortMs); this.heldAt = now; }      // taken again and again: a longer wait
         // the Check Control list is awaited until it comes, or a moment after its interface subscribed, or ccWaitMs
         if (this.ccSubAt === undefined && this.sig) {
             const st = this.sig.status()[Sg.CC_IFACE];
@@ -530,7 +535,7 @@ class Engine extends EventEmitter {
             restore: this.restoreOn,
             ccActive: ccActive && !ownCc && !noted,
             ccWaiting: ccWaiting && !ownCc,
-            target: o.target,
+            target: this.taken ? 'shown' : o.target,
             heldUntil: this.heldUntil,
             // a value the car marks invalid releases after a blink (not after the staleness timeout)
             // (held up itself, Luma has not read the car's last words yet: that time does not count against them)
@@ -589,7 +594,7 @@ class Engine extends EventEmitter {
         this._freshen(now); this._askBoost(now);
         const s = this._state(now);
         if (this.design !== 'meridian') this.map.start(); else this.map.stop();     // Horizon asks for its own
-        const d = this.decision = this.sup.decide(s, now); this._note(now, d);
+        const d = this.decision = this.sup.decide(s, now); this._note(now, d.show && this.taken ? { show: false, reason: 'held' } : d);
         // the design before: only while nothing but the new one's start is awaited, and only for a moment (its speed stands still)
         if (this.leaving && ((!d.show && d.reason !== 'hold' && d.reason !== 'starting') || now < this.leaving.at || now - this.leaving.at > T.leaveMs || this.leaving.out.link !== 'ready')) this._left();
         // a part of the theme refused (its forerunner's memory may not have been free yet): a new connection makes it anew, else the car stays with BMW's
@@ -1141,7 +1146,7 @@ class Engine extends EventEmitter {
         const rate = this.msgWindow.reduce((a, m) => a + m[1], 0) / 5;
         const sigs = this.sig ? this.sig.status() : {};
         return {
-            showing: d.show && !own, reason: d.reason, reasonText: own ? 'BMW\'s gauges are showing: ' + own : Gd.REASONS[d.reason] || d.reason,
+            showing: d.show && !own && !this.taken, reason: d.show && this.taken ? 'held' : d.reason, reasonText: d.show && this.taken ? Gd.REASONS.held : own ? 'BMW\'s gauges are showing: ' + own : Gd.REASONS[d.reason] || d.reason,
             design: this.design, meridian: this.mer ? this.mer.report(this.design === 'meridian' ? this.out : null) : null,
             reasonDetail: d.reason === 'layerError' && o ? o.layerError : '',
             mode: this.tele.get('mode') || this.lastMode || null, theme: M.themeFor(this.tele.get('mode') || this.lastMode || null, this.get).theme,
