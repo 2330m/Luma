@@ -157,7 +157,7 @@ function drawId8Drive(cv, x0, y0, k, m) {
         if (i && u.u_zone[1] > 0) { const e = (y) => X(Dg.inner(y) - 11); line([e(u.u_zone[0]), u.u_zone[0]], [e(u.u_zone[1]), u.u_zone[1]], 5, '#ffc233'); line([e(u.u_zone[1]), u.u_zone[1]], [e(76), 76], 5, '#ff3b30'); } if (E) line([X(o(zero)), zero], [X(n(zero)), zero], 4, '#5c6c7a');
         if (known) line([X(o(v)), v], [X(Dg.inner(v) + 6), v], 5, white); const S = i ? (E ? Dg.SCALE.power : Dg.SCALE.rpm) : us ? Dg.SCALE.mph : Dg.SCALE.kmh, last = S.marks.length - 1; S.marks.forEach((d, j) => { const a = Dg.figureAt(S.y[j], j === last); text(String(d), X(a[0]), a[1], 36, known && Math.abs(S.y[j] - v) < 30 ? '#ffffff' : '#77858f', i ? 'left' : 'right'); });
     });
-    focusMiddle(cv, P, k, m, text, line, box, Cp.RECT); turnCard((q, col) => cv.quad(q.map((e) => P(e[0], e[1])), col), line, m, m.view.move.turn, Gg.TURN.y, true);
+    focusMiddle(cv, P, k, m, text, line, box, Cp.DRIVE); turnCard((q, col) => cv.quad(q.map((e) => P(e[0], e[1])), col), line, m, m.view.move.turn, Gg.TURN.y, true);
     if (U.sign.u_kind[0]) { const p = P(Wg.SIGN_RECT.x + 8, Wg.SIGN_RECT.y + 8); cv.roundRect(p[0], p[1], Wg.SIGN.w * k, Wg.SIGN.h * k, 3, '#f4f5f3'); }
     Di.TEXTS.forEach((s) => { const x = m.view.texts[s.name]; if (x && x.text) { const f = Di.FACES[s.face], px = x.size * f.size / f.line; text(x.text.replace(/¹/g, '1'), x.x, x.y + f.ascent * px / f.size, px, hex(x.color), 'left'); } });
 }

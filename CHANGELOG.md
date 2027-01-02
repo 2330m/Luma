@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.35.2, test bench (2027-01-02)
+
+- **The compass in iD8 Focus and iD8 Drive, after a close photo of BMW's:** a level tape in two panels that leave the arrow's place open, a line of light along their foot, a mark every 9 degrees and long ones at the points, letters all alike, a soft light on the road, a slimmer arrow.
+- **It stands on the floor of the gauges:** the road's lines end at the gauges' feet in iD8 Drive and at the wings' lower corners in iD8 Focus, where it is also larger.
+- **Not yet seen in a car.**
+
 ## Luma 2.35.1, test bench (2027-01-02)
 
 - **The compass in iD8 Focus and iD8 Drive, drawn again after it was seen in the car:** wider and lower, as large as BMW's beside the gauges; larger letters, all nearly as bright; a solid dark road, so that no mesh stands behind them; a mark every 5 degrees; a darker silver arrow.
