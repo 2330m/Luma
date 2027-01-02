@@ -1,5 +1,13 @@
 # Changelog
 
+## Luma 2.31.0, test bench (2027-01-01)
+
+- **Alerts of Luma's own in iD8 Road View, Sport, Focus and Drive,** in the place of the turn card: a tire low on air, hot coolant or oil, little fuel, a road that may be icy. Amber for 8 seconds, once; an engine or oil that is too hot stays in red as long as it is. They wait for a turn, except for those. Only from values the car sends, and beside BMW's own warnings, never in their place.
+- **Another driving mode** (HYBRID, ELECTRIC, BATTERY CONTROL, SPORT ...) shows its name on a blue card there. AUTO eDRIVE, MAX eDRIVE and BATTERY CONTROL on a car with an eDRIVE button of its own are in no signal known so far: *Settings > Status > Drive signals* now looks for them too.
+- **BMW's messages have a place at the foot of five more themes,** as in iD7 Track: iD8 Road View, Sport, Focus and Drive and iD7 M-Sport stay, and no longer give way for 7 seconds. A message BMW marks red still gets the whole cluster.
+- *Settings > Alerts* has a switch for each, and a test alert for a parked car.
+- **Not yet seen in a car:** whether BMW's message stands whole in its place in each of the five.
+
 ## Luma 2.30.1, test bench (2027-01-01)
 
 - **Warnings of the redline no longer wait for the needle.** The needles run evenly and so are up to a tenth of a second behind the car. iD7 Track's shift lights and their flash, and the gear that turns red in iD8 Road View, Sport, Focus and Drive and iD7 M-Sport, now go by the revs as the car last sent them. In a fast pull on a computer the shift lights came about 70 ms after the car's value before, and with it now.

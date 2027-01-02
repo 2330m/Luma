@@ -324,6 +324,16 @@ With *Petrol* chosen the electric widgets and their settings are hidden. The gau
 |---|---|
 | ![Ring, petrol](screenshots/60-petrol-ring.png) | ![Horizon, hybrid](screenshots/63-horizon-hybrid.png) |
 
+## Alerts
+
+In iD8 Road View, Sport, Focus and Drive a card says when a tire is low, the engine or the oil is hot, fuel is low or the road may be icy, and when the driving mode changes. *Settings > Alerts* has a switch for each. They come from the values the car sends and never take the place of BMW's own warnings: its lamps always show.
+
+| A tire low on air | The engine too hot |
+|---|---|
+| ![Tire](screenshots/305-alert-tire.png) | ![Too hot](screenshots/308-alert-hot.png) |
+| **Another driving mode** | **A message of BMW's: the theme stays** |
+| ![Mode](screenshots/309-alert-mode.png) | ![Message](screenshots/304-mwing-message.png) |
+
 ## Driving modes
 
 Each mode chooses Ring, Apex, Vista, iD7 Track, iD8 Road View, iD8 Sport, iD8 Focus, iD8 Drive, iD7 M-Sport, Horizon or BMW's cluster:
@@ -338,7 +348,7 @@ until you resume or change mode.
 ## Safety in one paragraph
 
 BMW's warning lights stay above the theme, and the KOMBI takes the theme off for its own warnings. Luma gives
-way at once to each new Check Control message, to a missing speed (1 s) or rpm (1.5 s), to renderer errors or a
+way at once to each new Check Control message (in iD7 Track, iD7 M-Sport and the iD8 themes only to one BMW marks red: the others show at the theme's foot), to a missing speed (1 s) or rpm (1.5 s), to renderer errors or a
 quarantine, to its own errors, and to a `DISABLE` file in its data folder. It shows `--` for anything the car does
 not send and never invents values. It is read-only: no coding, no firmware changes, and no diagnostic
 request as delivered. One setting, *Boost from the engine computer* (Settings > Car, off), reads the boost pressure from the engine's unit in a car that
