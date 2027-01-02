@@ -1,9 +1,13 @@
 # Changelog
 
+## Luma 2.33.1, test bench (2027-01-01)
+
+- *Settings > Alerts* says how the refueling card is set up in a 530e: with the car's fuel button, not the flap. Only the text is another.
+
 ## Luma 2.33.0, test bench (2027-01-01)
 
 - **A card "Ready to refuel" in iD8 Road View, Sport, Focus and Drive,** as long as BMW says "Refueling possible." (at most 2 minutes). BMW's own line at the foot stays as it was.
-- The car gives an app only the number of BMW's messages, not their text, so Luma has to be shown that one once: open the fuel flap, and when BMW says it press the button in *Settings > Alerts* within 5 minutes. The same button forgets it. The switch for low fuel is this card's too.
+- The car gives an app only the number of BMW's messages, not their text, so Luma has to be shown that one once: press the car's fuel button, and when BMW says it press the button in *Settings > Alerts* within 5 minutes. The same button forgets it. The switch for low fuel is this card's too.
 - **Fuel tank size goes liter by liter,** from 30 to 90.
 - **Not yet seen in a car.**
 
