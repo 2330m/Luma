@@ -8,6 +8,7 @@ const G = require('./mt_id8drive_geom');
 const Art = require('./mt_id8drive_art');
 const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders');
 const Ce = require('./mt_center');
+const Cp = require('./mt_compass');
 const Ti = require('./mt_tint'), HUE = HEAD + Ti.GLSL;
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')', v3 = (c) => 'vec3(' + c.map((v) => f(v / 255)).join(', ') + ')', BLACK = [1, 3, 5];
@@ -52,7 +53,7 @@ void main() {
     gl_FragColor = vec4((u_base + c) * u_bright, a * u_alive);
 }
 `; };
-/** Between the wings: the mesh, or the phone's map, which goes into the dark at its edges; the lines along the foot. */
+/** Between the wings: the mesh (u_map under 0: none), or the phone's map, which goes into the dark at its edges; the lines along the foot. */
 const scene = () => { const L = G.LINES.foot; return HUE + Ti.FLOOR + Ce.TAB_GLSL + FLOOR + `
 uniform vec3 u_base;
 uniform float u_map;
@@ -61,11 +62,12 @@ void main() {
     if (u_map > 0.5) {
         vec2 q = clamp(vec2(m - e + 2.0, min((p.y - ${f(G.OPEN.top)}) * 1.2, ${f(G.OPEN.bot)} - p.y)) * 0.026, 0.0, 1.0); q = q * q * (3.0 - 2.0 * q);
         a = 1.0 - q.x * q.y; c *= a;
-    } else if (m > e && p.y > 112.0 && p.y < 560.0) {
+    } else if (u_map > -0.5 && m > e && p.y > 112.0 && p.y < 560.0) {
         vec2 q = p - ${v2(960, G.MESH.y)}; vec3 d = abs(fract(vec3(q.x, dot(q, vec2(0.5, 0.8660254)), dot(q, vec2(0.5, -0.8660254))) * ${f(1 / G.MESH.step)} + 0.5) - 0.5) * ${f(G.MESH.step)};
         float on = clamp((p.y - 112.0) * 0.008, 0.0, 1.0) * clamp((560.0 - p.y) * 0.006, 0.0, 1.0) * clamp((m - e) * 0.014, 0.0, 1.0);
         c += ${v3([21, 28, 41])} * on * clamp(1.5 - min(d.x, min(d.y, d.z)), 0.0, 1.0);
     }
+    ${Cp.sky(308)}
     if (p.y > 598.0 && m < ${f(L[4] + 60)}) {
         float y = abs(p.y - ${f(L[5])}), s = m + (p.y - ${f(L[5])}), glow = (p.y - 614.0) * 0.16, g = (m - ${f((L[3] + L[4]) / 2)}) * 0.040;
         c = mix(c, ${v3([138, 156, 164])}, cov(max(y - 1.6, max(${f(L[0])} - m, s - ${f(L[1])}))));

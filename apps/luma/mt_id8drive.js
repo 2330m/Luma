@@ -39,7 +39,7 @@ const EFFECTS = [
     { name: 'glassL', shader: 'glass', rect: own(G.GLASS), z: 4, sheet: 'glass', exact: true }, { name: 'glassR', shader: 'glass', rect: right(G.GLASS), z: 4, sheet: 'glass', exact: true },
     { name: 'left', shader: 'gauge', rect: own(G.GAUGE), z: 10, sheet: 'left', exact: true }, { name: 'right', shader: 'gauge', rect: right(G.GAUGE), z: 10, sheet: 'right', exact: true },
     { name: 'store', shader: 'icon', rect: own(G.ICON.left), z: 8, sheet: 'store' }, { name: 'wayIcon', shader: 'icon', rect: own(G.ICON.right), z: 8, sheet: 'way' }, { name: 'sign', shader: 'sign', rect: own(MwG.SIGN_RECT), z: 9, sheet: 'small' },
-].concat(['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'compass', 'turn'].map(focus).map((e) => (e.name === 'compass' ? Object.assign({}, e, { rect: Cp.DRIVE }) : e)));
+].concat(['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'road', 'compass', 'turn'].map(focus).map((e) => (e.name === 'compass' || e.name === 'road' ? Object.assign({}, e, { rect: e.name === 'road' ? Cp.DRIVE : Cp.LIVE_DRIVE }) : e)));
 const PICTURES = Fo.PICTURES, CENTER = Fo.CENTER;
 
 /** Text layers: each is written from its left end and gets its place and size with its string. l: a light face with no more than is needed; the middle's are iD8 Focus's own. */
@@ -96,7 +96,7 @@ function build(input) {
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; }); const put = writer(X, from.bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c);
 
     /* the middle, as iD8 Focus has it: the song or a widget, the turn card */
-    ['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'compass', 'turn'].forEach((k) => { U[k] = from.uniforms[k]; }); MIDDLE.forEach((n) => { X[n] = from.texts[n]; }); const hide = from.hide.filter((n) => CENTER.indexOf(n) >= 0 || n === 'turn');
+    ['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'road', 'compass', 'turn'].forEach((k) => { U[k] = from.uniforms[k]; }); MIDDLE.forEach((n) => { X[n] = from.texts[n]; }); const hide = from.hide.filter((n) => CENTER.indexOf(n) >= 0 || n === 'turn' || n === 'road');
     ['top', 'scene', 'bg', 'sideL', 'sideR', 'glassL', 'glassR'].forEach((k) => { U[k] = from.uniforms[k]; }); if (!row) U.bg = U.sideL = U.sideR = Object.assign({}, U.bg, { u_strip: [1, input.fresh ? 1 : 0] }); else U.bg = U.sideL = U.sideR = Object.assign({}, U.bg, { u_strip: [0, 0] });
 
     const hue = Ti.hueOf(get('id8driveColor'), s.mode), toned = (need, o) => Object.assign(o, Ti.uniforms(need, hue)); U.scene = toned('pf', Object.assign({}, U.scene));
@@ -120,16 +120,16 @@ function build(input) {
     return { uniforms: U, texts: X, hide, move: from.move, bright: from.bright, pictures: from.pictures };
 }
 
-const SHADERS = Object.assign({ compass: Cp.shader }, MwS, FoS, Ce.SHADERS, SH), unitOf = (get) => (speedOf(get) === G.SCALE.mph ? 'mph' : 'kmh'), storeOf = (get) => (get && get('_petrol') === true ? 'tank' : 'battery'), FoArt = (k) => (get) => Fo.art[k](Ps.asFocus(get)), FoKey = (k) => (get) => Fo.artKeys[k](Ps.asFocus(get)), once = () => 'once';
-const artKeys = { glass: once, left: unitOf, right: once, store: storeOf, way: once, small: once, gsheet: once, trip: once, tpms: FoKey('tpms'), rows: FoKey('rows'), tires: FoKey('tires') };
+const SHADERS = Object.assign({ compass: Cp.shader, road: Cp.still }, MwS, FoS, Ce.SHADERS, SH), unitOf = (get) => (speedOf(get) === G.SCALE.mph ? 'mph' : 'kmh'), storeOf = (get) => (get && get('_petrol') === true ? 'tank' : 'battery'), FoArt = (k) => (get) => Fo.art[k](Ps.asFocus(get)), FoKey = (k) => (get) => Fo.artKeys[k](Ps.asFocus(get)), once = () => 'once';
+const artKeys = { glass: once, left: unitOf, right: once, store: storeOf, way: once, small: once, gsheet: once, trip: once, road: once, tpms: FoKey('tpms'), rows: FoKey('rows'), tires: FoKey('tires') };
 module.exports = {
     SPIN: ['song'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'id8drive', SETTINGS, EFFECTS, TEXTS, TEXT, CENTER, gearOf, said, stored, unitsOf: Ps.unitsOf, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, l: light() }; },
     shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SHADERS[e.shader](); }); return o; },
     sheetSize: (e) => (e.sheet === 'small' ? MwG.SMALL : e.rect),
-    art: { glass: () => Art.glass(), left: (get) => scale(speedOf(get), 0), right: both, store, way, small: Fo.art.small, tpms: FoArt('tpms'), rows: FoArt('rows'), gsheet: Ce.gsheet, trip: Ce.car, tires: FoArt('tires') },
-    paintSteps: () => Art.steps(), PICTURES, paintKey: once, painted: () => ({}),
+    art: { glass: () => Art.glass(), left: (get) => scale(speedOf(get), 0), right: both, store, way, small: Fo.art.small, tpms: FoArt('tpms'), rows: FoArt('rows'), gsheet: Ce.gsheet, trip: Ce.car, road: () => Cp.road('DRIVE'), tires: FoArt('tires') },
+    paintSteps: () => Art.steps().concat(Cp.steps('DRIVE')), PICTURES, paintKey: once, painted: () => ({}),
     /** Only the figures whose unit can be chosen depend on a setting, and the sign at the left of the foot on the car. */
     artKey: (get) => Object.keys(artKeys).map((k) => artKeys[k](get)).join(), artKeys,
 };

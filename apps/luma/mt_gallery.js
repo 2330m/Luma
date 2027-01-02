@@ -43,7 +43,7 @@ const EFFECTS = [
     { name: 'tpms', shader: 'tpms', rect: own({ x: G.TPMS.x, y: G.TPMS.y, w: G.TPMS.w, h: G.TPMS.h }), z: 9, sheet: 'tpms' },
     { name: 'song', shader: 'song', rect: own(G.MEDIA), z: 9, pictures: { u_cover: 'thumb' } },
 ].concat(Mw.EFFECTS.filter((e) => ['rows', 'tires'].indexOf(e.name) >= 0).map((e) => Object.assign({}, e, { dy: -G.UP })),      // iD8 Road View's, a little higher
-    { name: 'compass', shader: 'compass', rect: Cp.FOCUS, z: 9, sheet: 'small' },      // its own and iD8 Drive's
+    { name: 'road', shader: 'road', rect: Cp.FOCUS, z: 8, sheet: 'road', rgba: true, exact: true }, { name: 'compass', shader: 'compass', rect: Cp.LIVE_FOCUS, z: 9, sheet: 'small' },      // its own and iD8 Drive's
     { name: 'meter', shader: 'gforce', rect: own(Ce.METER), z: 9, sheet: 'gsheet', exact: true }, { name: 'trip', shader: 'trip', rect: own(Ce.TRIP), z: 9, sheet: 'trip', rgba: true, exact: true },      // its own and iD8 Drive's
     { name: 'turn', shader: 'turn', rect: { x: G.TURN.cx - 190, y: G.TURN.y, w: Tn.W, h: Tn.H }, z: 14, sheet: 'small' });
 /** The layers whose colour is chosen (mt_tint.js). */
@@ -132,7 +132,7 @@ function build(input) {
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; });
     const hue = Ti.hueOf(get('galleryColor'), s.mode), put = Mw.writer(TEXT, X, bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c), win = (r) => [r.x, r.y, r.w, r.h], row = get('galleryRow') !== false && !input.fresh, page = Ps.PAGES.indexOf(input.page) >= 0 || input.page === 'none' ? input.page : 'media', tab = input.title && Ce.TITLE[input.title] ? 1 : 0;
 
-    const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }; U.top = base; U.scene = Object.assign({ u_map: [page === 'map' ? 1 : 0], u_tab: [tab] }, base); if (tab) put('tab', Ce.TITLE[input.title], 960, Ce.TAB.name, 'center', 26, '#20242b');
+    const base = { u_bright: B1, u_base: [black, black, r3(black * 1.15)] }; U.top = base; U.scene = Object.assign({ u_map: [page === 'map' ? 1 : page === 'compass' ? -1 : 0], u_tab: [tab] }, base); if (tab) put('tab', Ce.TITLE[input.title], 960, Ce.TAB.name, 'center', 26, '#20242b');
     U.bg = U.sideL = U.sideR = Object.assign({ u_note: [input.note ? 1 : 0], u_gearWin: Mw.gearWindow(get), u_strip: [row ? 0 : 1, input.fresh ? 1 : 0], u_holdWin: get('carHold') !== false ? win(C.CAR.holdWindow) : [0, 0, 0, 0], u_parkWin: win(C.CAR.parkWindow) }, base);
     U.glassL = { u_bright: B1, u_side: [0] }; U.glassR = { u_bright: B1, u_side: [1] }; if (input.demo) put('demo', 'DEMO', 960, 150, 'center', 16, '#f58b1f');
 
@@ -143,7 +143,7 @@ function build(input) {
     const top = marksOf(get)[7], end = G.AT[7][0] + F.width(F.wide, ones(String(top)), G.CAP, 0); put('unitL', su, end + 9, R.unitTop + 3, 'left', 27, GREY); if (E) { put('unitE', 'eDrive %', G.mirror(G.AT[7][0] + F.width(F.wide, ones('100'), G.CAP, 0) + 10), R.unitTop + 3, 'right', 27, GREY); if (isReady(s)) put('ready', 'READY', G.mirror(G.inner(G.POWER.y[0]) + 21 + F.width(F.wide, '0', G.CAP, 0) + 14), G.POWER.y[0] + 8, 'right', 27, INK); } else put('unitR', '1/min x1000', G.mirror(G.AT[7][0] + F.width(F.wide, '7', G.CAP, 0) + 12), R.unitTop + 3, 'right', 27, GREY);
 
     /* between them: the song, the map or a widget */
-    hide.push.apply(hide, CENTER.filter((n) => n !== layerOf(page, get)));
+    hide.push.apply(hide, CENTER.filter((n) => n !== layerOf(page, get))); if (page !== 'compass') hide.push('road');
     Mw.widget({ s, get, page: page === 'media' || page === 'g' || (page === 'tires' && Ps.oem(get)) ? '' : page, put: (n, str, x, y, al, px, c, room) => put(n, str, x, y - G.UP, al, px, c, room), U, B1, as: asIn(get) }); delete U.cover; Cp.fill({ s, U, B1, on: page === 'compass' });
     const mid = { s, get, put, B1, miles: q.U.dist }; U.meter = page === 'g' ? Ce.gforce(mid) : Object.assign({ u_bright: B1 }, Ce.NO_PULL); U.trip = page === 'trip' ? Ce.trip(mid) : { u_bright: B1, u_val: [-1] };
     const T = G.TPMS, tp = pressures(s, get); U.tpms = { u_bright: B1, u_a: tp.map((w) => w[1]) };
@@ -168,16 +168,16 @@ function build(input) {
     return { uniforms: U, texts: X, hide, move: tx === undefined ? {} : { turn: tx }, bright, pictures: { thumb: cover ? { key: cover.id, make: () => jpeg.scaleCrop(cover.image, M.px, M.px) } : { key: 0 } } };
 }
 
-const SHADERS = Object.assign({ compass: Cp.shader }, MwS, SH, Ce.SHADERS), sheetOf = (get) => (get && get('_petrol') === true ? 'coolant' : 'battery'), unitOf = (get) => (Ps.unitsOf(get || (() => undefined)).speed ? 'mph' : 'kmh');
+const SHADERS = Object.assign({ compass: Cp.shader, road: Cp.still }, MwS, SH, Ce.SHADERS), sheetOf = (get) => (get && get('_petrol') === true ? 'coolant' : 'battery'), unitOf = (get) => (Ps.unitsOf(get || (() => undefined)).speed ? 'mph' : 'kmh');
 module.exports = {
     SPIN: ['song'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)
     id: 'gallery', unitsOf: Ps.unitsOf, readyNow, SETTINGS, EFFECTS, TEXTS, TEXT, CENTER, LAYER, gearOf, said, build, seen, needles, withNeedles,
     get FACES() { return { w: F.wide, b: F.narrow, r: Mw.units() }; },
     shaders: () => { const o = {}; EFFECTS.forEach((e) => { if (!o[e.shader]) o[e.shader] = SHADERS[e.shader](); }); return o; },
     sheetSize: (e) => (e.sheet === 'small' ? MwG.SMALL : e.rect),
-    art: { glass: () => Art.glass(), left: (get) => figures(0, get), right: both, tpms, fuel: () => signs('fuel'), store: (get) => signs(sheetOf(get)), rows: (get) => Mw.rowsIn(metricOf(get)), gsheet: Ce.gsheet, trip: Ce.car, tires: (get) => Mw.tiresIn(metricOf(get)), small: () => { const s = Mw.small(); Cp.points(s); return s; } },
-    paintSteps: () => Art.steps(),
+    art: { glass: () => Art.glass(), left: (get) => figures(0, get), right: both, tpms, fuel: () => signs('fuel'), store: (get) => signs(sheetOf(get)), rows: (get) => Mw.rowsIn(metricOf(get)), gsheet: Ce.gsheet, trip: Ce.car, road: () => Cp.road('FOCUS'), tires: (get) => Mw.tiresIn(metricOf(get)), small: () => { const s = Mw.small(); Cp.points(s); return s; } },
+    paintSteps: () => Art.steps().concat(Cp.steps('FOCUS')),
     PICTURES, paintKey: () => 'once', painted: () => ({}),
     /** Only the figures whose unit can be chosen depend on a setting, and the sign of the bar at the right on the car. */
-    artKey: (get) => unitOf(get) + sheetOf(get) + metricKey(get), artKeys: { left: unitOf, tpms: (get) => (barOf(NOW(get)) ? 'bar' : 'psi'), store: sheetOf, glass: () => 'once', right: () => 'once', fuel: () => 'once', rows: metricKey, gsheet: () => 'once', trip: () => 'once', tires: metricKey, small: () => 'once' },
+    artKey: (get) => unitOf(get) + sheetOf(get) + metricKey(get), artKeys: { left: unitOf, tpms: (get) => (barOf(NOW(get)) ? 'bar' : 'psi'), store: sheetOf, glass: () => 'once', right: () => 'once', fuel: () => 'once', rows: metricKey, gsheet: () => 'once', trip: () => 'once', road: () => 'once', tires: metricKey, small: () => 'once' },
 };

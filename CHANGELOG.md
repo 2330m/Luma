@@ -1,5 +1,12 @@
 # Changelog
 
+## Luma 2.35.3, test bench (2027-01-02)
+
+- **The compass in iD8 Focus and iD8 Drive, after its owner's own drawing:** an arrow of metal with four faces and a shadow, panes of lit glass beside it, a road that comes softly out of the dark; its lines fade only in the distance and have a light shadow at the near end.
+- **The mesh is off while the compass stands there,** and back with the next widget.
+- **Drawn ahead, once:** the road, the panes and the arrow are a picture, made in short pieces at a quiet moment and kept on disk. Only the letters and the marks are drawn while the car turns.
+- **Not yet seen in a car.**
+
 ## Luma 2.35.2, test bench (2027-01-02)
 
 - **The compass in iD8 Focus and iD8 Drive, after a close photo of BMW's:** a level tape in two panels that leave the arrow's place open, a line of light along their foot, a mark every 9 degrees and long ones at the points, letters all alike, a soft light on the road, a slimmer arrow.

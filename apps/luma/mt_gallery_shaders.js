@@ -12,6 +12,7 @@ const MwS = require('./mt_mwing_shaders');
 const Tn = require('./mt_turn');
 const Ti = require('./mt_tint');
 const Ce = require('./mt_center');
+const Cp = require('./mt_compass');
 const { shape } = MwS, HUE = HEAD + Ti.GLSL;
 
 const v2 = (a, b) => 'vec2(' + f(a) + ', ' + f(b) + ')', v3 = (c) => 'vec3(' + c.map((v) => f(v / 255)).join(', ') + ')';
@@ -53,7 +54,7 @@ void main() {
     gl_FragColor = vec4((u_base + ground_(p)) * u_bright, a * u_alive);
 }
 `;
-/** Between the wings: the mesh, which goes out before it reaches their outer sides, or the phone's map, which goes into the dark at its edges. */
+/** Between the wings: the mesh, which goes out before it reaches their outer sides (u_map under 0: none), or the phone's map, which goes into the dark at its edges. */
 const scene = () => HUE + Ti.FLOOR + Ce.TAB_GLSL + FLOOR + MESH + `
 uniform vec3 u_base;
 uniform float u_map;
@@ -67,8 +68,9 @@ void main() {
         a = 1.0 - q.x * q.y; c *= a;
     } else {
         float on = clamp((m - 590.0) * 0.006, 0.0, 1.0) * clamp((p.y - 100.0) * 0.010, 0.0, 1.0) * clamp((590.0 - p.y) * 0.0055, 0.0, 1.0);
-        if (on > 0.0) c += ${v3([36, 36, 48])} * on * clamp(1.5 - mesh(p), 0.0, 1.0);
+        if (on > 0.0 && u_map > -0.5) c += ${v3([36, 36, 48])} * on * clamp(1.5 - mesh(p), 0.0, 1.0);
     }
+    ${Cp.sky(334)}
     c = tab_(p, m, c);
     gl_FragColor = vec4((u_base + c) * u_bright, a * u_alive);
 }
