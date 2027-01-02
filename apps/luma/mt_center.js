@@ -20,7 +20,7 @@ const { HEAD, OUT, f, rgb } = require('./mt_ring_shaders'), v2 = (x, y) => `vec2
 const DASH = require('./mt_shared').DASH, num = (v) => typeof v === 'number' && isFinite(v), r1 = (v) => Math.round(v * 10) / 10, r3 = (v) => Math.round(v * 1000) / 1000;
 const METER = { x: 664, y: 146, w: 592, h: 396, cx: 960, cy: 338, r: 82, glow: 104, up: 204, side: 192, down: 496, note: 528 }, K = METER.r / MwG.METER.r, STEP = 37;
 const TRIP = { x: 844, y: 330, w: 232, h: 200, title: 250, bar: [856, 1064, 346, 4.5], foot: 560, car: [960, 522], full: { mpg: 50, l: 15 } };
-const TAB = { y0: 586, y1: 612, x: 722, name: 608 }, TITLE = { media: 'Media', map: 'Map', engine: 'Engine', sport: 'Sport', trip: 'Trip data', g: 'G meter', tires: 'Tires', setup: 'Setup', speed: 'Speed' };
+const TAB = { y0: 586, y1: 612, x: 722, name: 608 }, TITLE = { media: 'Media', map: 'Map', engine: 'Engine', sport: 'Sport', trip: 'Trip data', g: 'G meter', tires: 'Tires', setup: 'Setup', compass: 'Compass', speed: 'Speed' };
 const TAB_MS = 3000;
 
 /** The G meter: four brackets and two lines that fade outward, a tick over and under, MAX G; inside of the glow's rim a mesh, weaker outward. */

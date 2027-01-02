@@ -34,6 +34,7 @@ const Xi = require('./mt_msport');
 const Xc = require('./mt_msport_cards');
 const Ti = require('./mt_tint');
 const Ce = require('./mt_center');
+const Cp = require('./mt_compass');
 /** A canvas that draws every warm colour in the chosen one; a warning keeps its own, and texts have theirs from the view. */
 const KEEP = ['#ff3b30', '#fbb024', '#ffcf33', '#ffc233', '#ffb02e'], BLUES = { '#122537': 0.5, '#1b3852': 0.8, '#0a1e27': 0.4, '#12303d': 0.7 };
 function inHue(cv, n) {
@@ -248,6 +249,7 @@ function mwingWidget(cv, P, k, m, text, line, bare, hue) {
     if (m.page === 'setup') R.setup.y.forEach((y, i) => { for (let n = 0; n < U.rows.u_b[i]; n++) bar(R.setup.x0 + n * 112, y - 2, 106, 4, i < 3 && n === a[i] - 1 ? '#f0425a' : n < a[i] ? white : '#4d6ba3'); });
     if (m.page === 'g') { const M = Wg.METER, r = U.meter.u_a.concat(U.meter.u_b, U.meter.u_c, U.meter.u_d), d = U.meter.u_dot; line([M.cx - 92, M.cy], [M.cx + 92, M.cy], 2, '#4d78b8'); line([M.cx, M.cy - 92], [M.cx, M.cy + 92], 2, '#4d78b8'); if (Math.max.apply(null, r) > 3) { const pts = r.map((v, i) => P(M.cx + v * Math.cos(i * Math.PI / 8), M.cy + v * Math.sin(i * Math.PI / 8))); cv.polyline(pts.concat([pts[0]]), Math.max(1, 4 * k), H('#ff1f2e')); } if (U.meter.u_on[0]) bar(M.cx + d[0] - 8, M.cy + d[1] - 8, 16, 16, white); }
     if (m.page === 'tires') { const T = Wg.TIRES, c = T.car; { const p = P(c[0] - c[2], c[1] - c[3]); cv.roundRect(p[0], p[1], 2 * c[2] * k, 2 * c[3] * k, 20 * k, H('#9ccdea')); } bar(c[0] - 38, c[1] - 44, 76, 26, '#16264f'); bar(c[0] - 34, c[1] + 48, 68, 22, '#16264f'); T.y0.forEach((y, n) => [0, 1].forEach((i) => { const l = U.tires.u_a[n * 2 + i]; bar(i ? 1101 : 761, y - 2, 58, 4, l > 2 ? '#8b95a3' : l > 1 ? '#ff3b30' : l ? '#fbb024' : '#a9e34b'); text('psi', T.unit[i], y - 7, 24, '#dfe3ea', 'left'); text('°F', T.unit[i], y + 27, 24, '#dfe3ea', 'left'); })); }
+    if (m.page === 'compass') { const Q = Cp, r = Q.ROAD, A = Q.ARROW, h = U.compass.u_head[0], c = Q.CX; [-1, 1].forEach((d) => draw([c + d * r.far[0], r.far[1]], [c + d * r.near[0], r.near[1]], 2, '#dfe5ee')); if (h < 0) bar(c - Q.DASH.half, Q.DASH.y - 1, Q.DASH.half * 2, 3, '#8b95a3'); bar(c - 172, Q.BAND.y0, 344, Q.BAND.y1 - Q.BAND.y0, '#14606f'); if (h >= 0) Q.POINTS.forEach((n, i) => { const off = ((i * 45 - h + 540) % 360 - 180) * Q.DEG; if (Math.abs(off) < 140) text(n, c + off, Q.LETTERS + 24, 27, '#f4f6fa', 'center'); }); [[-1, '#e9e5e9'], [1, '#a59fa8']].forEach((q) => shape(cv, [[0, A.tip], [A.out, A.end[0]], [A.out, A.end[1]], [0, A.notch]].map((e) => P(c + q[0] * e[0], e[1])), q[1])); }
     if (m.page === 'media') { const M = Wg.MEDIA; bar(M.x, M.y, M.w, M.h, '#5b7fd0'); bar(M.x + 96, M.y + 70, 74, 14, white); bar(M.x + 96, M.y + 70, 8, 96, white); bar(M.x + 162, M.y + 70, 8, 86, white); bar(M.x + 76, M.y + 154, 28, 22, white); bar(M.x + 142, M.y + 144, 28, 22, white); }
 }
 function drawMwing(cv, x0, y0, k, m) {
@@ -432,9 +434,25 @@ function drawHudBar(cv, x0, y0, k0, m) {
     const b = P(160, 322), t = (s, x, base, size, al) => { const p = P(x, base); cv.text(s, p[0], p[1], Math.max(6, size * k), faint, { align: al, font: 'bold', literal: true }); }; cv.strokeRoundRect(b[0], b[1], 55 * k, 64 * k, 3, 1, faint); t('25', 187, 370, 24, 'center'); t('BMW\'s speed', 228, 370, 20, 'left');
     if (m.cfg.map) t('Phone map', 420, 180, 24, 'center');
 }
+/** iD8 Wing HUD. */
+function drawHudWing(cv, x0, y0, k0, m) {
+    const Wg = Hd.Wi, B = Wg.BOX, V = Wg.WING, w = 1920 * k0, k = w / 640, h = 384 * k, S = m.place, U = m.view.uniforms, T = m.view.texts, dx = S.x - B.x - 78, dy = S.y - Hd.Br.BAR.line[0] - 62, P = (x, y) => [x0 + (x + dx) * k, y0 + (y + dy) * k], own = m.cfg.color === 'white', col = Hd.COLORS[m.cfg.color][1], c = (q) => (own ? q : col);
+    cv.roundRect(x0, y0, w, h, 10, '#000000'); const both = (pts, q) => [1, -1].forEach((s) => shape(cv, pts.map((p) => P(B.cx + s * (p[0] - B.cx), p[1])), q)), L = B.x + 4, F0 = B.y + B.h - 2;
+    [[[L, B.y], [L + 56, B.y], [L + 51, B.y + 4], [L, B.y + 4]], [[L, B.y], [L + 4.5, B.y], [L + 4.5, B.y + 18], [L, B.y + 23]], [[L, F0 - 4], [L + 51, F0 - 4], [L + 56, F0], [L, F0]], [[L, F0 - 23], [L + 4.5, F0 - 18], [L + 4.5, F0], [L, F0]]].forEach((q) => both(q, c('#ffd58c')));
+    both([[159, 308], [366, 285], [373, 282], [370, 290], [161, 315]], c('#ffdca0')); both([[126, 341], [154, 311], [160, 308], [161, 315], [136, 341]], c('#e88a62')); both([[379, 266], [381, 267], [376, 280], [372, 280]], c('#fff1d2'));
+    if (U.frame.u_wing[0]) {
+        const Z = V.pts, at = (v, y) => Z[0][0] + (V.tip - Z[0][0]) * v - (y - 262) * V.lean, top = (x) => (x < 252 ? 262 - (x - 214) * 21 / 38 : 241 - (x - 252) * 16 / 126), cut = (v) => { const x = at(v, 245); return [[at(v, 262), 262], [x + 2, Math.min(262, top(x + 2))]]; }, a = Math.max(0, U.rev.u_revs[0]), red = Wg.RED_AT;
+        both(Z, c('#24415c')); if (a > 0.02) { const e = cut(Math.min(a, red)); both([Z[0]].concat(at(Math.min(a, red), 245) > 252 ? [Z[1]] : [], [e[1], e[0]]), hex(U.rev.u_band)); } both([[V.red, 262], [V.red + 8, 226.5], Z[2], Z[3], Z[4]], a > red ? '#ff2a12' : c('#d63a26')); both([Z[0], [216, 259], [369, 259], Z[4]], c('#ffffff'));
+    }
+    const say = (n, x, base, cap, align) => { if (T[n] && T[n].text) { const p = P(x, base); cv.text(T[n].text, p[0], p[1], Math.max(6, cap * 1.385 * k), hex(T[n].color), { align, font: 'bold', literal: true }); } };
+    say('speed', B.cx, Wg.SPEED.base, Wg.SPEED.cap, 'center'); say('unit', (T.unit.x || 0) - S.x + B.x, Wg.SPEED.base, Wg.SPEED.unit, 'left'); say('title', B.cx, Wg.TITLE.base, Wg.TITLE.cap, 'center'); say('gear', Wg.GEAR.letter, Wg.GEAR.base, Wg.GEAR.cap, 'left'); say('gearNo', Wg.GEAR.number, Wg.GEAR.base, Wg.GEAR.cap, 'right');
+    ['a', 'b'].forEach((n, i) => ['', 'arrow'].forEach((how) => { const x = Wg.SIDE.x[i] + (how ? Wg.SIDE.arrow + 10 : 0); say(n + 'Big' + how, x, Wg.SIDE.big[0], Wg.SIDE.big[1], 'left'); say(n + 'Low' + how, x, Wg.SIDE.low[0], Wg.SIDE.low[1], 'left'); }));
+    const b = P(160, 322), faint = '#ffffff66', t = (s, x, base, size, al) => { const p = P(x, base); cv.text(s, p[0], p[1], Math.max(6, size * k), faint, { align: al, font: 'bold', literal: true }); }; cv.strokeRoundRect(b[0], b[1], 55 * k, 64 * k, 3, 1, faint); t('25', 187, 370, 24, 'center'); t('BMW\'s speed', 228, 370, 20, 'left');
+}
 /** The head-up display: the part of it a driver sees, on a dark road, with a stand-in for BMW's own speed. */
 function drawHud(cv, x0, y0, k0, m) {
     if (m.place.style === 'bar' || m.place.style === 'sport') { drawHudBar(cv, x0, y0, k0, m); return; }
+    if (m.place.style === Hd.Wi.KEY) { drawHudWing(cv, x0, y0, k0, m); return; }
     const w = 1920 * k0, k = w / 640, h = 384 * k, S = m.place, Q = Hd.shapeFor(S), col = Hd.COLORS[m.cfg.color][1], U = m.view.uniforms.rev, faint = '66', bow = Q.shaded, ice = bow && m.cfg.color === 'white', hue = ice ? Hd.SHADES[Q.style] : null, band = ice ? hue.band : col, rail = ice ? hue.rail : col, marks = ice ? hue.marks : col, YEL = Q.holo ? '#ffb400' : bow ? '#f0b428' : '#ffd21f', RED = Q.holo ? '#ff2a1a' : bow ? '#df3a40' : '#ff3b30';
     cv.roundRect(x0, y0, w, h, 10, '#0d1014'); shape(cv, [[x0 + w * 0.44, y0 + 8], [x0 + w * 0.56, y0 + 8], [x0 + w * 0.92, y0 + h - 4], [x0 + w * 0.08, y0 + h - 4]], '#15191f');
     const G0 = (p) => [x0 + (p[0] - 78) * k, y0 + (p[1] - 62) * k], P = (p) => G0([S.x + p[0] * S.k, S.y + p[1] * S.k]), text = (s, p, size, c, align) => cv.text(s, p[0], p[1], Math.max(6, size * k), c, { align, font: 'bold', literal: true });

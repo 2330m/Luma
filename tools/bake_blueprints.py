@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); S = os.path.join(HERE, '..', 
 THEMES = {'mtrack': '03-ring-cruise', 'apex': '40-apex-map', 'vista': '50-vista-map', 'boomerang': '83-boomerang', 'mwing': '140-mwing', 'slant': '155-slant', 'gallery': '170-gallery', 'id8drive': '190-id8drive', 'msport': '250-msport', 'meridian': '12-horizon-sapphire',
           'gallery:sport': '218-gallery-color-sport', 'gallery:efficient': '219-gallery-color-efficient', 'gallery:relax': '220-gallery-color-relax', 'gallery:alpina': '290-alpina-gallery',
           'id8drive:sport': '215-id8drive-color-sport', 'id8drive:efficient': '216-id8drive-color-efficient', 'id8drive:relax': '217-id8drive-color-relax', 'id8drive:alpina': '292-alpina-id8drive'}
-HUDS = {'hud:line': '111-hud-drive', 'hud:arc': '120-hud-arc', 'hud:blades': '123-hud-blades', 'hud:compass': '125-hud-compass', 'hud:angle': '128-hud-angle', 'hud:bar': '230-hud-bar', 'hud:sport': '240-hud-sport'}
+HUDS = {'hud:line': '111-hud-drive', 'hud:arc': '120-hud-arc', 'hud:blades': '123-hud-blades', 'hud:compass': '125-hud-compass', 'hud:angle': '128-hud-angle', 'hud:bar': '230-hud-bar', 'hud:sport': '240-hud-sport', 'hud:id8-wing-hud': '340-hud-wing'}
 NAVY = np.array([7, 16, 34.]); GRID = np.array([17, 34, 64.]); LINE = np.array([150, 200, 255.])
 
 def blueprint(src, w, h, box=None, floor=0.0):

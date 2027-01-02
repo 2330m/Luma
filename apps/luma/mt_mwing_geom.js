@@ -87,7 +87,7 @@ const PANE = { x: 256, y: 138, w: 1408, h: 446 }, PANES = {
 }, SLASH = { blue: [1026, 82], red: [1190, 82], lean: 0.56, to: 512 }, HAIR = [[[592, 288], [827, 288]], [[827, 288], [676, 560]], [[1030, 143], [1263, 545]], [[1127, 288], [1378, 288]], [[977, 545], [1263, 545]]];
 /** The widgets, on the same photos. ROWS: engine, setup and sport have one layer. */
 const ROWS = { x: 712, y: 256, w: 476, h: 244, engine: { x0: 859, x1: 1131, y: [328, 403], icon: 796, unit: 1148 }, setup: { x0: 841, x1: 1177, y: [296, 360, 424, 488], icon: 775 }, sport: { w: 266, h: 22, bars: [[760, 334], [722, 398]], text: 18 } };
-const METER = { x: 720, y: 208, w: 480, h: 368, cx: 960, cy: 388, r: 106, side: 189, over: 157, note: [853, 566] };
+const METER = { x: 720, y: 208, w: 480, h: 368, cx: 960, cy: 388, r: 106, side: 189, over: 157, note: [826, 569] };
 const TIRES = { x: 744, y: 236, w: 432, h: 280, num: [816, 1104], unit: [821, 1034], y0: [279, 481], car: [960, 380, 52, 119] }, MEDIA = { x: 840, y: 160, w: 240, h: 240, px: 160, title: 450, artist: 488 };
 const FOOT = { x: 0, y: FOOT_Y, w: W, h: 720 - FOOT_Y }, MAP_GROUND = { x: 0, y: 0, w: W, h: FOOT_Y };
 /** The lines of light and the beam between the panels; the lines along the top and the foot; the M on the sign; that on the notch. */
@@ -95,7 +95,7 @@ const LIGHT_RECT = { x: 750, y: 148, w: 400, h: 480 }, LINE_TOP = { x: 236, y: 9
 /** The glass: its top, its middle, its foot. */
 const BLUE = ['#234e9a', '#1a3f82', '#1f4790'];
 /** Small things in one sheet, each in its place: the M on the sign, the one on the notch, the range's sign, the plate's words. */
-const SMALL = { w: 192, h: 178, word: [0, 0, 144, 104], badge: [144, 0, 48, 36], range: [144, 40, 40, 32], sign: [0, 104, 64, 74] };      // and the turn card's units in the corner left (mt_turn.js)
+const SMALL = { w: 192, h: 242, points: [0, 178, 192, 64], word: [0, 0, 144, 104], badge: [144, 0, 48, 36], range: [144, 40, 40, 32], sign: [0, 104, 64, 74] };      // and the turn card's units in the corner left (mt_turn.js); the compass's eight points (mt_compass.js)
 /** The next turn's card: under the notch, over the map or a widget. */
 const TURN = { cx: 960, y: 146 };
 module.exports = { TURN, BLUE, MARK, PANE, PANES, SLASH, HAIR, ROWS, METER, TIRES, MEDIA, SMALL, FOOT_Y, GROUNDS, GLASS, FOOT, MAP_GROUND, LIGHT_RECT, LINE_TOP, LINE_FOOT, WORD_RECT, BADGE_RECT, W, SAFE, GROUND, mirror, BAND, SCALE, edge, point, heightOf, speedAt, SPEED, REV, NUMBERS, RECT_L, RECT_R, WINGS, GLOW_L, GLOW_E, FACETS, CUT, SCRATCH, LIGHT, NOTCH, NOTCH_RECT, ICON_RECT, EMBLEM, MAP, SUB, SUB_L, SUB_R, STRIP, READ, UNITS, ROW, TRAP, TRAP_RECT, SIGN, SIGN_RECT };

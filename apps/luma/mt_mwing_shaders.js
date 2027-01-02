@@ -210,13 +210,13 @@ void main() {
     acc = over(acc, ${rgb('#6ea6ea')}, 0.55 * cov(max(min(a.x, a.y) - 0.7, max(a.x, a.y) - 92.0)));
     // brackets beside the upper and the lower figure
     float y = ${f(M.over)} - a.y, x = a.x - 67.0, bar = max(abs(y) - 2.6, max(-x, x - 84.0)), leg = max(abs(x - 84.0 - y * 0.6) * 0.86 - 2.6, max(-y - 2.6, y - 38.0));
-    vec3 c = p.y < 0.0 ? (p.x < 0.0 ? ${rgb('#8fa9d8')} : ${rgb('#f5162c')}) : (p.x < 0.0 ? ${rgb('#1f6cf0')} : ${rgb('#3f7fc4')});
+    vec3 c = p.y < 0.0 ? (p.x < 0.0 ? ${rgb('#8fa9d8')} : ${rgb('#dfe7f6')}) : (p.x < 0.0 ? ${rgb('#1f6cf0')} : ${rgb('#3f7fc4')});
     acc = over(acc, c, max(cov(bar) * mix(0.55, 1.0, clamp(x / 84.0, 0.0, 1.0)), cov(leg)));
     if (u_on > 0.5) {
         float s = length(p) > 0.01 ? atan(p.y, p.x) / 0.39269908 : 0.0, k = floor(s), i = mod(k, 16.0), j = mod(k + 1.0, 16.0);
         vec2 u = vec2(cos(k * 0.39269908), sin(k * 0.39269908)) * far(i), w = vec2(cos((k + 1.0) * 0.39269908), sin((k + 1.0) * 0.39269908)) * far(j), e = w - u;
         float in_ = step(0.0, e.x * (p.y - u.y) - e.y * (p.x - u.x)) * step(6.0, length(u) + length(w));
-        acc = over(acc, ${rgb('#050b22')}, 0.62 * in_); acc = over(acc, ${rgb('#ff1f2e')}, step(6.0, length(u) + length(w)) * cov(segd(p, u, w) - 1.9));
+        acc = over(acc, ${rgb('#050b22')}, max(0.62 * in_, 0.85 * step(6.0, length(u) + length(w)) * cov(segd(p, u, w) - 4.5))); acc = over(acc, ${rgb('#ff1f2e')}, step(6.0, length(u) + length(w)) * cov(segd(p, u, w) - 1.9));
         vec2 q = abs(p - u_dot);
         acc = over(acc, white, cov(length(q) - 8.0)); acc = over(acc, white, cov(max(min(q.x, q.y) - 1.4, abs(max(q.x, q.y) - 15.5) - 4.0)));
     }
@@ -238,6 +238,9 @@ void main() {
     vec4 acc = vec4(0.0); vec3 pale = ${rgb('#e8eefb')};
     if (x < 68.0) acc = over(acc, mix(${rgb('#16264f')}, ${rgb('#a5dcf5')}, clamp((ink - 0.2) * 1.25, 0.0, 1.0)), clamp(ink * 5.0, 0.0, 1.0));
     else acc = over(acc, pale, 0.9 * ink);
+    // a warning stands on a dark plate: its red was not to be read on the red stripe (in the car, 1 January 2027)
+    vec2 q = abs(vec2(x - 172.0, p.y - mix(${f(T.y0[0])}, ${f(T.y0[1])}, low) + 15.0)) - vec2(28.0, 15.0); float plate = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 6.0;
+    acc = over(acc, ${rgb('#060912')}, step(0.5, level) * step(level, 2.5) * 0.94 * cov(plate));
     acc = over(acc, pale, cov(max(y - 1.5, max(73.0 - x, x - 137.0))));
     acc = over(acc, level > 2.5 ? ${rgb('#8b95a3')} : level > 1.5 ? ${rgb('#ff3b30')} : level > 0.5 ? ${rgb('#fbb024')} : ${rgb('#a9e34b')}, cov(max(y - 2.0, max(141.0 - x, x - 199.0))));
     ${OUT}

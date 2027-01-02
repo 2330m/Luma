@@ -25,6 +25,7 @@ const Bt = require('./mt_gauges');
 const Vs = require('./mt_vista_state');
 const Ti = require('./mt_tint');
 const Ce = require('./mt_center');
+const Cp = require('./mt_compass');
 const { Sheet } = require('./mt_raster');
 
 const num = (v) => typeof v === 'number' && isFinite(v), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -38,7 +39,7 @@ const EFFECTS = [
     { name: 'glassL', shader: 'glass', rect: own(G.GLASS), z: 4, sheet: 'glass', exact: true }, { name: 'glassR', shader: 'glass', rect: right(G.GLASS), z: 4, sheet: 'glass', exact: true },
     { name: 'left', shader: 'gauge', rect: own(G.GAUGE), z: 10, sheet: 'left', exact: true }, { name: 'right', shader: 'gauge', rect: right(G.GAUGE), z: 10, sheet: 'right', exact: true },
     { name: 'store', shader: 'icon', rect: own(G.ICON.left), z: 8, sheet: 'store' }, { name: 'wayIcon', shader: 'icon', rect: own(G.ICON.right), z: 8, sheet: 'way' }, { name: 'sign', shader: 'sign', rect: own(MwG.SIGN_RECT), z: 9, sheet: 'small' },
-].concat(['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'turn'].map(focus));
+].concat(['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'compass', 'turn'].map(focus));
 const PICTURES = Fo.PICTURES, CENTER = Fo.CENTER;
 
 /** Text layers: each is written from its left end and gets its place and size with its string. l: a light face with no more than is needed; the middle's are iD8 Focus's own. */
@@ -86,7 +87,7 @@ const rightNeedle = (b, get) => (Ps.powerOf(b, get) ? needle(num(b.ePowerPct) ? 
 /** All that build() shows of the signals, as it shows it, apart from where the needles stand (needles()). */
 function seen(s, get, page) { const b = Bt.bounded(s), L = signOf(b, get); return [Fo.seen(s, Ps.asFocus(get), page), stored(b, get), L, !!L && Vs.tooFast(b)]; }
 /** Where both needles are, mph: as it moves between two values of the car, revs and power as in s; pull: the G meter's [x, y] in g while it shows, or null. */
-function needles(s, get, mph, pull) { const left = leftNeedle(Bt.within(mph, Bt.LIMITS.speedMph), get), R = rightNeedle(Bt.bounded(s), get), dot = pull ? Ce.dotAt(pull, s.peaks) : null; return { left, right: R, dot, key: [left, R, dot].join() }; }
+function needles(s, get, mph, pull) { const left = leftNeedle(Bt.within(mph, Bt.LIMITS.speedMph), get), R = rightNeedle(Bt.bounded(s), get), dot = pull ? Ce.dotAt(pull, s.peaks) : null, head = num(s.heading) ? [Cp.headOf(s.heading)] : null; return { left, right: R, dot, head, key: [left, R, dot, head].join() }; }
 /** The same picture with them elsewhere: only these layers are looked at and sent (mt_cluster.js, view.only). */
 const withNeedles = Fo.withNeedles;
 
@@ -95,7 +96,7 @@ function build(input) {
     TEXTS.forEach((l) => { X[l.name] = { text: '', color: [1, 1, 1, 1] }; }); const put = writer(X, from.bright), dim = (t, c) => (t === DASH || t === Fm.DASH ? QUIET : c);
 
     /* the middle, as iD8 Focus has it: the song or a widget, the turn card */
-    ['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'turn'].forEach((k) => { U[k] = from.uniforms[k]; }); MIDDLE.forEach((n) => { X[n] = from.texts[n]; }); const hide = from.hide.filter((n) => CENTER.indexOf(n) >= 0 || n === 'turn');
+    ['song', 'tpms', 'rows', 'meter', 'trip', 'tires', 'compass', 'turn'].forEach((k) => { U[k] = from.uniforms[k]; }); MIDDLE.forEach((n) => { X[n] = from.texts[n]; }); const hide = from.hide.filter((n) => CENTER.indexOf(n) >= 0 || n === 'turn');
     ['top', 'scene', 'bg', 'sideL', 'sideR', 'glassL', 'glassR'].forEach((k) => { U[k] = from.uniforms[k]; }); if (!row) U.bg = U.sideL = U.sideR = Object.assign({}, U.bg, { u_strip: [1, input.fresh ? 1 : 0] }); else U.bg = U.sideL = U.sideR = Object.assign({}, U.bg, { u_strip: [0, 0] });
 
     const hue = Ti.hueOf(get('id8driveColor'), s.mode), toned = (need, o) => Object.assign(o, Ti.uniforms(need, hue)); U.scene = toned('pf', Object.assign({}, U.scene));
@@ -119,7 +120,7 @@ function build(input) {
     return { uniforms: U, texts: X, hide, move: from.move, bright: from.bright, pictures: from.pictures };
 }
 
-const SHADERS = Object.assign({}, MwS, FoS, Ce.SHADERS, SH), unitOf = (get) => (speedOf(get) === G.SCALE.mph ? 'mph' : 'kmh'), storeOf = (get) => (get && get('_petrol') === true ? 'tank' : 'battery'), FoArt = (k) => (get) => Fo.art[k](Ps.asFocus(get)), FoKey = (k) => (get) => Fo.artKeys[k](Ps.asFocus(get)), once = () => 'once';
+const SHADERS = Object.assign({ compass: Cp.shader }, MwS, FoS, Ce.SHADERS, SH), unitOf = (get) => (speedOf(get) === G.SCALE.mph ? 'mph' : 'kmh'), storeOf = (get) => (get && get('_petrol') === true ? 'tank' : 'battery'), FoArt = (k) => (get) => Fo.art[k](Ps.asFocus(get)), FoKey = (k) => (get) => Fo.artKeys[k](Ps.asFocus(get)), once = () => 'once';
 const artKeys = { glass: once, left: unitOf, right: once, store: storeOf, way: once, small: once, gsheet: once, trip: once, tpms: FoKey('tpms'), rows: FoKey('rows'), tires: FoKey('tires') };
 module.exports = {
     SPIN: ['song'],       // the layers with the song's cover, or the record in its place (mt_vinyl.js)

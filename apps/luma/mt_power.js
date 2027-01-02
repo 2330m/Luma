@@ -26,7 +26,7 @@ function swap(ids, electric, spare, also) {
 }
 
 /** What only a plug-in hybrid has to choose: whole settings, and single choices of others. A car set to petrol is not offered them. */
-const ROWS = ['bmrOnCell', 'mwingOnSport', 'galleryOnSport', 'id8driveOnSport', 'msportOnSport', 'galleryRight', 'id8driveRight', 'msportRight'], ELECTRIC = ['batt', 'battery', 'evrange', 'epower', 'power', 'cell', 'edrive'], SPORT = ['mwingCenter', 'galleryCenter', 'id8driveCenter', 'msportCenter'];
+const ROWS = ['bmrOnCell', 'mwingOnSport', 'galleryOnSport', 'id8driveOnSport', 'msportOnSport', 'galleryRight', 'id8driveRight', 'msportRight', 'hudWing'], ELECTRIC = ['batt', 'battery', 'evrange', 'epower', 'power', 'cell', 'edrive'], SPORT = ['mwingCenter', 'galleryCenter', 'id8driveCenter', 'msportCenter'];
 const offers = (key, value) => (value === undefined ? ROWS.indexOf(key) < 0 : ELECTRIC.indexOf(value) < 0 && !(value === 'sport' && SPORT.indexOf(key) >= 0));
 /** The widgets a theme's button steps through: without the electric one (electric power and boost) in a petrol car; the boost stands in the engine's too. */
 const without = (list, get) => (get('_petrol') === true ? list.filter((c) => c !== 'sport') : list);

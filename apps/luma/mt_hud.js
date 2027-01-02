@@ -5,7 +5,7 @@
  *   const theme = Hud.make(place)      what mt_cluster.js draws: layers, one drawn-beforehand picture, a shader each; made again for another place
  *   Hud.placeOf(get), Hud.configOf(get), Hud.build({ signals, rpm, zone, flash, demo, get }), Hud.SETTINGS
  *
- * Seven styles; the last two, 'bar' and 'sport', are in mt_hudbar.js. 'line': a line that climbs and then runs level, its marks and figures, the revs a band under it, eight slanted blocks over it that light up towards the
+ * Eight styles; 'bar' and 'sport' are in mt_hudbar.js, 'id8-wing-hud' in mt_hudwing.js. 'line': a line that climbs and then runs level, its marks and figures, the revs a band under it, eight slanted blocks over it that light up towards the
  * redline, the gear under it. 'arc': the same parts on a bow, the gear in its middle.
  * 'blades': the revs fill two blades from their tips to the middle, the blocks a bar under each. 'compass': the revs on a tray, over it the points of the compass
  * and an arrow for the car; without a heading from the car a dash, and no points.
@@ -32,6 +32,7 @@ const { Sheet } = require('./mt_raster');
 const { HEAD, f, rgb } = require('./mt_ring_shaders');
 const { ARROW } = require('./mt_apex_shaders');
 const Br = require('./mt_hudbar');
+const Wi = require('./mt_hudwing');
 
 const num = (v) => typeof v === 'number' && isFinite(v), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), r4 = (v) => Math.round(v * 10000) / 10000;
 const vec = (h) => [1, 3, 5].map((i) => Math.round(parseInt(h.substr(i, 2), 16) / 255 * 1000) / 1000);
@@ -43,16 +44,16 @@ const WHENS = ['always', 'sport', 'luma'], LIGHTS = ['always', 'climb', 'off'], 
 /** What can stand at the right, in two places. */
 const SIDES = ['none', 'turn', 'battery', 'power', 'oil', 'coolant', 'boost', 'fuel', 'range', 'tires'];
 const SIZES = [60, 70, 80, 90, 100, 110, 120], STEPX = [-60, -40, -30, -20, -10, 0, 10, 20, 30, 40, 60, 80, 100], STEPY = [-120, -90, -60, -40, -30, -20, -10, 0, 10, 20, 30, 40, 60];
-const STYLES = { line: 'Line', arc: 'Arc', blades: 'Blades', compass: 'Compass', angle: 'Angle', bar: 'iD8 Road', sport: 'iD8 Sport' }, KEYS = ['hudOn', 'hudWhen', 'hudStyle', 'hudMap', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudA', 'hudB', 'hudWarn', 'hudZoom', 'hudSide', 'hudRise'];
-const SETTINGS = KEYS.concat('redline', '_petrol');
+const STYLES = { line: 'Line', arc: 'Arc', blades: 'Blades', compass: 'Compass', angle: 'Angle', bar: 'iD8 Road', sport: 'iD8 Sport', [Wi.KEY]: 'iD8 Wing HUD' }, KEYS = ['hudOn', 'hudWhen', 'hudStyle', 'hudMap', 'hudWing', 'hudRevs', 'hudLights', 'hudGear', 'hudColor', 'hudA', 'hudB', 'hudWarn', 'hudZoom', 'hudSide', 'hudRise'];
+const SETTINGS = KEYS.concat('redline', '_petrol', 'merSpeedUnit');
 const styleOf = (get) => (Object.prototype.hasOwnProperty.call(STYLES, get('hudStyle')) ? get('hudStyle') : 'line');
-/** The two that go round BMW's own sign and speed. */
-const stripped = (style) => style === 'bar' || style === 'sport';
+/** The three that go round BMW's own sign and speed. */
+const stripped = (style) => style === 'bar' || style === 'sport' || style === Wi.KEY;
 function configOf(get) {
     const pick = (L, k, d) => (L.indexOf(get(k)) >= 0 ? get(k) : d), a = pick(SIDES, 'hudA', 'none'), b = pick(SIDES, 'hudB', 'none'), gone = get('_petrol') === true ? ['battery', 'power'] : [];
     const have = (x) => (gone.indexOf(x) >= 0 ? 'none' : x);
     return { on: get('hudOn') === true, style: styleOf(get), map: styleOf(get) === 'bar' && get('hudMap') === true, when: pick(WHENS, 'hudWhen', 'always'), revs: get('hudRevs') !== false, lights: pick(LIGHTS, 'hudLights', 'always'), gear: pick(GEARS, 'hudGear', 'small'),
-        color: Object.prototype.hasOwnProperty.call(COLORS, get('hudColor')) ? get('hudColor') : 'white', a: have(a), b: have(b) === have(a) ? 'none' : have(b), warn: get('hudWarn') === true };
+        color: Object.prototype.hasOwnProperty.call(COLORS, get('hudColor')) ? get('hudColor') : 'white', a: have(a), b: have(b) === have(a) ? 'none' : have(b), warn: get('hudWarn') === true, wing: Wi.PARTS.indexOf(get('hudWing')) < 0 ? 'auto' : get('_petrol') === true ? 'revs' : get('hudWing') };
 }
 /** At 100 %: how large, where its left side is, and where the gear stands, just over BMW's speed. Another size keeps its middle and the gear's foot. */
 const HOME = { k: 1.36, x: 120, foot: 318 }, MID = 196;
@@ -180,7 +181,7 @@ const ANGLED = (() => {
 })();
 /** The left blade between two places on the scale (0..8). */
 const plate = (a, b) => [bladeAt(BLADE.top, a / 8, BLADE.lean), bladeAt(BLADE.top, b / 8, BLADE.lean), bladeAt(BLADE.foot, b / 8, BLADE.lean), bladeAt(BLADE.foot, a / 8, BLADE.lean)];
-const SHAPES = { line: shapeOf('line'), arc: shapeOf('arc'), blades: shapeOf('blades'), compass: shapeOf('compass'), angle: ANGLED, bar: { style: 'bar', shaded: false, holo: false, BLOCKS: [] }, sport: { style: 'sport', shaded: false, holo: false, BLOCKS: [] } }, shapeFor = (place) => SHAPES[place.style] || SHAPES.line;
+const SHAPES = { line: shapeOf('line'), arc: shapeOf('arc'), blades: shapeOf('blades'), compass: shapeOf('compass'), angle: ANGLED, bar: { style: 'bar', shaded: false, holo: false, BLOCKS: [] }, sport: { style: 'sport', shaded: false, holo: false, BLOCKS: [] }, [Wi.KEY]: { style: Wi.KEY, shaded: false, holo: false, BLOCKS: [] } }, shapeFor = (place) => SHAPES[place.style] || SHAPES.line;
 
 /* ---------------- the picture ---------------- */
 /** A one-channel drawing of filled shapes, four by four samples a pixel: add(points), cut(points). */
@@ -269,7 +270,7 @@ const ICE = '#a9c9d8', SLATE = '#566a78';
 const SHADES = { arc: { line: '#ffffff', rail: '#ffffff', band: ICE, rest: SLATE, marks: ICE },
     blades: { line: '#ffffff', rail: '#ffffff', band: '#3cc0ff', rest: '#1d3a4c', marks: '#a4e2ff' },
     compass: { line: '#fdf3dc', rail: '#ffa585', band: '#ff8f62', rest: '#54301f', marks: '#8fd6cc' },
-    angle: { line: '#ffffff', rail: '#ffffff', band: '#ffae42', rest: '#2b3842', marks: '#ffd9a0', power: '#3a9dff', charge: '#35e0cf' }, bar: Br.HUES, sport: Br.SPORT_HUES };
+    angle: { line: '#ffffff', rail: '#ffffff', band: '#ffae42', rest: '#2b3842', marks: '#ffd9a0', power: '#3a9dff', charge: '#35e0cf' }, bar: Br.HUES, sport: Br.SPORT_HUES, [Wi.KEY]: Wi.HUES };
 const END = 'gl_FragColor = vec4(c, a * u_alive);';
 function shaders(k, style) {
     const REV = (SHAPES[style] || SHAPES.line).REV, bow = !!SHAPES[style] && style !== 'line', B = BLADE, T = TRAY, len = B.x[1] - B.x[0], holo = bow && style !== 'arc', Y = TONES[holo ? 'glass' : bow ? 'arc' : 'line'], YELLOW = Y.yellow, PALE = Y.pale, RED = Y.red, A = ANGLE, angled = style === 'angle', rich = angled || style === 'blades', BAY = rich ? SHAPES[style].BAY : null, n2 = (v) => `vec2(${f(v[0])}, ${f(v[1])})`;
@@ -393,9 +394,19 @@ function makeBar(place) {
     return { EFFECTS, TEXTS, FACES: { wide: F.wide, narrow: F.narrow }, PICTURES: sport ? { pic: { w: Br.BAR.w, h: Br.SPORT.words.h, exact: true } } : {}, art: {}, sheetSize: () => ({ w: 0, h: 0 }), paintKey: () => place.style, paintSteps: () => (sport ? [Br.figures] : []), painted: () => (sport ? { pic: Br.figures() } : {}), mapSlot: place.map ? Br.mapSlot(place) : null,
         shaders: () => Object.assign({ rev: sport ? Br.SHADERS.sport() : Br.SHADERS.rev(), arrow: shaders(1, 'line').arrow }, place.map ? { veil: Br.SHADERS.veil() } : {}) };
 }
+/** iD8 Wing HUD. The wings' fill is the one layer that runs; the frame round it is a picture, drawn when the style is chosen. */
+function makeWing(place) {
+    const B = Wi.BOX, R = Wi.WING.rect, E = Wi.GEAR, Q = Wi.SIDE, TEXTS = [], at = (x, y, w, h) => Br.rect(place, x, y, w, h);
+    const text = (name, cap, base, x, w, align, max) => { const b = F.textBox(F.narrow, cap, base); TEXTS.push({ name, face: 'narrow', align, max, spacing: 0, psize: b.size, cap, room: w, rect: at(align === 'right' ? x - w : align === 'center' ? x - w / 2 : x, Math.round(b.top), w, Math.ceil(b.size)) }); };
+    text('speed', Wi.SPEED.cap, Wi.SPEED.base, B.cx, 96, 'center', 3); text('unit', Wi.SPEED.unit, Wi.SPEED.base, B.cx + 24, 60, 'left', 4); text('title', Wi.TITLE.cap, Wi.TITLE.base, B.cx, 300, 'center', 20); text('none', 20, 250, B.cx, 30, 'center', 1);
+    text('gear', E.cap, E.base, E.letter, 80, 'left', 3); text('gearNo', E.cap, E.base, E.number, 50, 'right', 2);
+    ['a', 'b'].forEach((s, i) => ['', 'arrow'].forEach((how) => { const o = how ? Q.arrow + 10 : 0; text(s + 'Big' + how, Q.big[1], Q.big[0], Q.x[i] + o, Q.w - o, 'left', 16); text(s + 'Low' + how, Q.low[1], Q.low[0], Q.x[i] + o, Q.w - o, 'left', 40); }));
+    const EFFECTS = [{ name: 'frame', shader: 'frame', rect: at(B.x, B.y, B.w, B.h), z: 9, pictures: { u_pic: 'pic' } }, { name: 'rev', shader: 'rev', rect: at(R[0], R[1], R[2], R[3]), z: 10 }].concat(['aWay', 'bWay'].map((name, i) => ({ name, shader: 'arrow', rect: at(Q.x[i], Q.low[0] - Q.arrow + 2, Q.arrow, Q.arrow), z: 12 })));
+    return { EFFECTS, TEXTS, FACES: { narrow: F.narrow }, PICTURES: { pic: { w: Wi.HALF, h: B.h, exact: true } }, art: {}, sheetSize: () => ({ w: 0, h: 0 }), paintKey: () => place.style, paintSteps: () => Wi.steps(), painted: () => ({ pic: Wi.frame() }), mapSlot: null, shaders: () => ({ frame: Wi.SHADERS.frame(), rev: Wi.SHADERS.rev(), arrow: shaders(1, 'line').arrow }) };
+}
 function make(place) {
     const key = placeKey(place); if (themes[key]) return themes[key];
-    if (stripped(place.style)) { themes[key] = Object.assign({ id: 'hud ' + key, target: SCENE.target, place }, makeBar(place)); const all = Object.keys(themes); if (all.length > 3) delete themes[all[0]]; return themes[key]; }
+    if (stripped(place.style)) { themes[key] = Object.assign({ id: 'hud ' + key, target: SCENE.target, place }, place.style === Wi.KEY ? makeWing(place) : makeBar(place)); const all = Object.keys(themes); if (all.length > 3) delete themes[all[0]]; return themes[key]; }
     const S = shapeFor(place), REV = S.REV, GEAR = S.GEAR, SIDE = S.SIDE, k = place.k, X = (x) => Math.round(place.x + x * k), Y = (y) => Math.round(place.y + y * k), TEXTS = [];
     const text = (name, face, cap, base, x, w, align, max) => { const b = F.textBox(F[face], cap * k, place.y + base * k), ww = Math.round(w * k), x0 = align === 'right' ? X(x) - ww : align === 'center' ? X(x) - Math.round(ww / 2) : X(x); TEXTS.push({ name, face, align, max, spacing: 0, psize: b.size, cap: cap * k, room: ww, rect: { x: x0, y: Math.round(b.top), w: ww, h: Math.ceil(b.size) } }); };
     text('gear', S.holo ? 'narrow' : 'wide', GEAR.cap, GEAR.y, GEAR.x, 96, 'center', 3); text('gearNo', 'wide', GEAR.small, GEAR.y, GEAR.x - (S.VALUE ? 33 : S.shaded ? 36 : 23), 60, 'right', 2);
@@ -463,22 +474,35 @@ function build(input) {
     if (shape.BAY) U.rev.u_bay = [bayOf(cfg.gear !== 'off' && !!s.gear, rpm, U.rev.u_zone, input.flash)];
     const bar = stripped(shape.style), map = bar && !!input.mapLive; if (bar) { U.rev.u_line = shades ? vec(shades.rail) : line.map((v) => r4(v * 0.7)); U.rev.u_band = shades ? vec(shades.band) : line; if (theme.place.map) U.veil = { u_map: [map ? 1 : 0] }; }
     if (!bar && !cfg.revs && cfg.lights === 'off' && !(shape.BAY && U.rev.u_bay[0])) hide.push('rev');
+    if (shape.style === Wi.KEY) {
+        const unit = get('merSpeedUnit') === 'metric' ? 1.609344 : 1, v = num(s.speedMph) ? String(Math.round(s.speedMph * unit)) : DASH, quiet = line.map((q) => r4(q * 0.45)), T = spec.speed, c = (T.rect.x + T.rect.w / 2);
+        put('speed', v, v === DASH ? quiet : line); put('unit', unit === 1 ? 'mph' : 'km/h', line.map((q) => r4(q * 0.85))); X.unit.x = Math.round(c + F.width(F.narrow, v, T.cap, 0) / 2 + Wi.SPEED.gap);
+        const name = Wi.titleOf(input.mode, DASH); put('title', name, name === DASH ? quiet : shades ? vec(shades.marks) : line);
+        const q = Wi.fillOf(cfg.wing, rpm, s.ePowerPct, z.red / MAX, MAX); wingInto(U.rev, cfg, q, z.red, shades, line); if (cfg.revs && q[0] < 0) put('none', DASH, quiet); if (!cfg.revs) hide.push('rev');
+        U.frame = { u_tint: shades ? [0, 0, 0, 0] : line.concat(1), u_wing: [cfg.revs ? 1 : 0] };
+    }
     // the gear as on the cluster: the number small, before the letter (the three styles for glass: after it, as large); in manual the number alone
     const gear = s.gear || DASH, manual = /^M\d+$/.test(gear), split = /^[A-Z]\d+$/.test(gear) && !manual;
     if (cfg.gear !== 'off' && gear !== DASH) { const one = shape.holo && cfg.gear === 'small'; put('gear', manual ? gear.slice(1) : split && !one ? gear.charAt(0) : gear, line); if (!one && split && cfg.gear === 'small') put('gearNo', gear.slice(1), line.map((v) => r4(v * (bar ? 0.55 : 0.9)))); }
     // the right side: what was chosen, or first of all what is wrong
     const bad = cfg.warn ? warning(s) : null, Q = map ? [null, null] : [side(cfg.a, s), side(cfg.b, s)]; if (bad) { if (Q[0] && cfg.a === 'turn' && cfg.b !== 'turn') Q[1] = bad; else Q[0] = bad; }
     ['a', 'b'].forEach((n, i) => { const q = Q[i], how = q && q.dir ? 'arrow' : ''; if (how) U[n + 'Way'].u_dir = q.dir; else hide.push(n + 'Way'); if (!q) return; if (q.big) put(n + 'Big' + how, q.big, q.level ? tone(q.level, PLAIN) : soft_); if (q.low) put(n + 'Low' + how, q.low, q.level ? tone(q.level, PLAIN) : soft_.map((v) => r4(v * 0.8))); });
-    return { uniforms: U, texts: X, hide, soc: num(s.battSocPct) ? s.battSocPct : null };
+    return { uniforms: U, texts: X, hide, soc: num(s.battSocPct) ? s.battSocPct : null, hue: [shades, line] };
+}
+/** What the wings are full of, into their layer's values. */
+function wingInto(u, cfg, q, red, shades, line) {
+    const electric = q[1] !== 'revs'; u.u_revs = [cfg.revs ? q[0] : -1]; u.u_zone = [electric ? 2 : r4(Math.max(0, red - 500) / red * Wi.RED_AT), electric && q[1] === 'charge' ? 2 : r4(Wi.RED_AT)]; if (electric) u.u_lit = [0];
+    u.u_band = shades ? vec(electric ? shades[q[1]] : shades.band) : line; u.u_look = [u.u_look[0], cfg.lights !== 'off' ? 1 : 0, u.u_look[2]];
 }
 /** The same view with other revs, and in Compass another heading, in Angle another power: they run many times a second, and nothing else is looked at then. */
 function withRevs(base, rpm, red, flash, heading, power) {
     const tape = base.uniforms.tape, moved = tape ? { tape: Object.assign({}, tape, { u_head: [num(heading) ? headingOf(heading) : -1] }) } : {};
     const r = num(rpm) ? clamp(Math.round(rpm / 10) * 10, 0, MAX) : null, u = base.uniforms.rev, cfg = base.cfg, lit = litOf(r, red), left = u.u_left ? leftOf(cfg, r, base.soc) : null;
+    if (base.uniforms.frame) { const w = { u_revs: u.u_revs, u_zone: u.u_zone, u_lit: [lit], u_line: u.u_line, u_look: [u.u_look[0], 0, cfg.lights === 'off' || flash ? 0 : 1], u_band: u.u_band }; wingInto(w, cfg, Wi.fillOf(cfg.wing, r, num(power) ? power : null, red / MAX, MAX), red, base.hue[0], base.hue[1]); return Object.assign({}, base, { base, only: ['rev'], uniforms: Object.assign({}, base.uniforms, { rev: w }) }); }
     return Object.assign({}, base, { base, only: tape ? ['rev', 'tape'] : ['rev'], uniforms: Object.assign({}, base.uniforms, moved, { rev: Object.assign({}, u, u.u_power && power !== undefined ? { u_power: powerOf(cfg, power) } : {}, left ? { u_left: left } : {}, u.u_bay ? { u_bay: [bayOf(u.u_bay[0] > 0, r, u.u_zone, flash)] } : {}, { u_revs: [cfg.revs && r !== null ? r4(r / MAX) : -1], u_lit: [lit], u_look: [u.u_look[0], left && left[1] ? 0 : cfg.lights === 'always' || (cfg.lights === 'climb' && lit > 0) ? 1 : 0, cfg.lights === 'off' || flash ? 0 : 1] }) }) });
 }
 /** Whether it is to be seen in this driving mode. */
 const SPORTY = ['sport', 'sportind', 'sportplus'];
 const wanted = (cfg, mode, cluster) => cfg.on && (cfg.revs || cfg.lights !== 'off' || cfg.gear !== 'off' || cfg.warn || cfg.a !== 'none' || cfg.b !== 'none' || cfg.style === 'compass' || stripped(cfg.style)) && (cfg.when === 'always' || (cfg.when === 'sport' ? SPORTY.indexOf(mode) >= 0 : cluster));
 
-module.exports = { Br, SHADES, STYLES, SHAPES, shapeFor, sideX, engineOff, angleAt, angleBand, ANGLE, plate, mirror, headingOf, TAPE, BOW, SCENE, COLORS, WHENS, LIGHTS, GEARS, SIDES, SIZES, STEPX, STEPY, KEYS, SETTINGS, configOf, placeOf, placeKey, make, picture, build, withRevs, wanted, litOf, side, warning, W, H, inset, soft, MAX };
+module.exports = { Br, Wi, SHADES, STYLES, SHAPES, shapeFor, sideX, engineOff, angleAt, angleBand, ANGLE, plate, mirror, headingOf, TAPE, BOW, SCENE, COLORS, WHENS, LIGHTS, GEARS, SIDES, SIZES, STEPX, STEPY, KEYS, SETTINGS, configOf, placeOf, placeKey, make, picture, build, withRevs, wanted, litOf, side, warning, W, H, inset, soft, MAX };

@@ -1,5 +1,12 @@
 # Changelog
 
+## Luma 2.35.0, test bench (2027-01-01)
+
+- **A new style for the head-up display: iD8 Wing HUD.** Two wings that fill toward red tips with the revs, or with ePower while the engine is off; between them the speed in Luma's unit, over it the driving mode. *HUD: wings show* keeps one of the two. BMW's own speed and sign stay beside it.
+- **A compass in iD8 Focus and iD8 Drive,** in the turn-signal button's round: a road, a tape with the eight points and the car as an arrow. It turns the short way past north; without a heading from the car a dash.
+- **iD8 Road View and iD8 Sport, seen in the car:** a low tire's red figure has a dark plate, as it was not to be read on the red stripe; MAX G stands clear of the lower figure; the G meter's red bracket is white.
+- **The head-up display and the compass: not yet seen in a car.**
+
 ## Luma 2.34.1, test bench (2027-01-01)
 
 - **iD8 Road View: the phone's map goes into the dark in one slope,** dark at the gauges, where the figures stand, and clear in the middle. Before, a round shade stood behind the speed and the gear, like stains on the map.
