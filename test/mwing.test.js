@@ -92,8 +92,9 @@ module.exports = {
         const v = build({}, {}, {}, { fresh: true }), t = say(v); ['clock', 'range', 'outside', 'mode0', 'limit'].forEach((k) => assert.ok(!t[k], k)); assert.deepStrictEqual(v.hide.slice().sort(), ['cover', 'mapGround', 'meter', 'pane', 'rangeIcon', 'rows', 'sign', 'tires', 'turn']); assert.strictEqual(t.speed, '44');
     },
     'the map: whole in its breadth, inside of the picture the phone sends and between the gauges; the sign gives way to it'() {
-        const M = G.MAP, s = M.src; assert.ok(near(M.w / M.h, s.w / s.h, 0.005) && M.w / s.w < 1.15, 'its shape, hardly larger'); assert.ok(s.x + s.w <= 1088 && s.y + s.h <= 480); assert.ok(M.y > G.BAND.top && M.y + M.h <= G.BAND.bot);
-        for (let y = M.y; y <= M.y + M.h; y += 2) assert.ok(M.x > G.edge(y, 0, 0) + 2, 'no corner of it outside of the gauges');
+        const M = G.MAP, s = M.src; assert.ok(near(M.w / M.h, s.w / s.h, 0.005) && M.w / s.w < 1.4, 'its shape, at most so much larger'); assert.ok(s.x + s.w <= 1088 && s.y + s.h <= 480); assert.ok(M.y > G.BAND.top && M.y + M.h <= G.BAND.bot);
+        for (let y = M.y; y <= M.y + M.h; y += 2) assert.ok(M.x < G.edge(y, G.BAND.thin[0], G.BAND.thin[1]), 'it reaches the gauges, no end of it to be seen: ' + y); assert.strictEqual(M.x * 2 + M.w, 1920);
+        assert.ok(/a = max\(a, cov\(\(m - el\)/.test(W.shaders().ground), 'and is covered from their inner lines on');
         const a = build({}, {}, {}, { page: 'map' }), b = build({}), u = (v) => { const o = Object.assign({}, v.uniforms); ['bg', 'mapGround', 'sideR'].forEach((k) => { o[k] = Object.assign({}, o[k], { u_map: 0 }); }); return o; }; assert.deepStrictEqual([a.uniforms.bg.u_map, b.uniforms.bg.u_map, b.hide], [[1], [0], ['mapGround', 'pane', 'rows', 'meter', 'tires', 'cover', 'turn']]);
         assert.deepStrictEqual([u(a), a.texts, a.move], [u(b), b.texts, b.move], 'a widget: nothing round it moves, changes its size or says something else'); ['top', 'sideL', 'sideR', 'inL', 'inR', 'light', 'word', 'pane'].concat(Object.keys(G.GLASS)).forEach((k) => assert.ok(a.hide.indexOf(k) >= 0, k)); assert.strictEqual(a.hide.length, 17);
     },

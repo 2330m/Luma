@@ -1,5 +1,11 @@
 # Changelog
 
+## Luma 2.34.1, test bench (2027-01-01)
+
+- **iD8 Road View: the phone's map goes into the dark in one slope,** dark at the gauges, where the figures stand, and clear in the middle. Before, a round shade stood behind the speed and the gear, like stains on the map.
+- **It reaches from one gauge to the other;** it ended before them in a straight cut. For that it is about a fifth larger, and a little more of its top and its foot is cut.
+- **Not yet seen in a car.**
+
 ## Luma 2.34.0, test bench (2027-01-01)
 
 - **The trip page in iD8 Focus and Drive shows the owner's own car from behind,** cut out of their photo, without its badge, lettering and plate (`tools/trip/car.png`, `tools/bake_trip_car.js`).

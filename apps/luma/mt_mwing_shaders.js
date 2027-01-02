@@ -38,10 +38,11 @@ const plain = () => HEAD + NIGHT + `
 uniform vec3 u_base;
 void main() { gl_FragColor = vec4((u_base + night(u_rect.xy + v_uv * u_rect.zw)) * u_bright, u_alive); }
 `;
-/** The night, with windows onto BMW's gear letter, AUTO H and the (P), and onto the phone's map: that has a shade where figures stand and at its sides, and its top and its foot go into the dark. */
+/** The night, with windows onto BMW's gear letter, AUTO H and the (P), and onto the phone's map: from one gauge to the other, in one slope that is dark at the gauges, where the figures stand, and clear in the middle; its rim goes into the dark. */
 function ground() {
-    const M = G.MAP, R = G.READ, c = 1 / Math.sqrt(1 + B.low * B.low);
-    return HEAD + NIGHT + `
+    const M = G.MAP, c = 1 / Math.sqrt(1 + B.low * B.low);
+    return HEAD + NIGHT + LINE + `
+float sm_(float x) { x = clamp(x, 0.0, 1.0); return x * x * x * (x * (x * 6.0 - 15.0) + 10.0); }
 uniform vec3 u_base;
 uniform vec4 u_gearWin;
 uniform vec4 u_holdWin;
@@ -61,10 +62,10 @@ void main() {
     if (p.y > ${f(G.STRIP.y)}) a *= 1.0 - (p.x < ${f(G.STRIP.left)} || p.x > ${f(G.STRIP.right)} ? u_strip.x : u_strip.y);
     if (u_note > 0.5 && p.y > 620.0 && p.y < 680.0) a *= win(p, NOTE_, 2.0);      // BMW's message
     if (u_map > 0.5 && p.x > ${f(M.x)} && p.x < ${f(M.x + M.w)} && p.y > ${f(M.y)} && p.y < ${f(M.y + M.h)}) {
-        float right = step(960.0, p.x), m = mix(p.x, 1920.0 - p.x, right), q = length(vec2((p.x - mix(${f(R.shade)}, ${f(R.gear)}, right)) / mix(230.0, 170.0, right), (p.y - ${f(R.mid)}) / 180.0));
-        a = max(0.16, 0.86 * (1.0 - smoothstep(0.42, 1.0, q)));
-        a = max(a, max(1.0 - smoothstep(0.0, 70.0, p.y - ${f(B.top)}), 0.9 * (1.0 - smoothstep(0.0, 34.0, ${f(B.bot)} - p.y))));
-        a = max(a, max(0.96 - 0.96 * smoothstep(330.0, 640.0, m), cov((m - ${f(B.foot + B.thin[1])} + ${f(B.low)} * (${f(B.bot)} - p.y)) * ${f(c)})));      // the last: outside of the gauge's inner line
+        float right = step(960.0, p.x), m = mix(p.x, 1920.0 - p.x, right), el = edge(arms(p.y), ${v2(B.thin[0], B.thin[1])}), d = m - 215.0 - (el - 215.0) * 0.55;
+        a = mix(0.84, 0.06, smoothstep(0.0, 1.0, (d - 150.0) / 560.0)) + (fract(52.9829 * fract(dot(floor(p), vec2(0.06711, 0.00584)))) - 0.5) * 0.012;      // a grain, or so long a slope shows its steps
+        a = max(a, max(1.0 - sm_((p.y - ${f(B.top)}) / 80.0), 1.0 - sm_((${f(B.bot)} - p.y) / 60.0))); a = max(a, 1.0 - sm_((m - el) / 110.0));
+        a = max(a, cov((m - el) * ${f(c)}));      // nothing of it outside of the gauges' inner lines
     }
     gl_FragColor = vec4((u_base + night(p)) * u_bright, a * u_alive);
 }

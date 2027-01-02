@@ -50,13 +50,13 @@ const NOTCH = { half: 262, foot: 199, h: 119, round: 14, rim: 19, word: 99, cy: 
 /** With the phone's map: smaller, and the name under it. */
 /** Luma's own sign in the middle: two angles round the name, and a beam of light through it. */
 const EMBLEM = { x: 768, y: 292, w: 384, h: 156, cy: 370, lean: 0.55, high: 68, beam: 66 };
-/** The phone's map over the whole space between the gauges, an eighth larger than the phone sends it; its lower corners lie under the gauges. */
-const MAP = { x: 340, y: 100, w: 1240, h: 526, src: { x: 0, y: 9, w: 1088, h: 462 } };
+/** The phone's map over the whole space between the gauges, from one gauge's inner line to the other's, a third larger than the phone sends it: its top and its foot are cut, its sides are not. */
+const MAP = { x: 208, y: 100, w: 1504, h: 526, src: { x: 0, y: 50, w: 1088, h: 380 } };
 /** A small bar beside each big one: from its foot to its top, half its breadth; the three numbers of its scale [x, baseline], its sign, its unit. */
 const SUB = { foot: [432, 604], top: [317, 422], half: 9, nums: [[452, 603], [399, 522], [347, 442]], cap: 20, broad: 0.8, icon: [450, 552], unit: [397, 480] };
 const SUB_L = { x: 292, y: 410, w: 212, h: 204 }, SUB_R = { x: 1396, y: 410, w: 232, h: 204 };
 /** The speed's column by its right end, the gear's middle; the baselines. */
-const READ = { speed: 606, gear: 1434, y: 364, cap: 60, unit: 393, second: 446, secondCap: 30, secondUnit: 472, shade: 540, mid: 385 };
+const READ = { speed: 606, gear: 1434, y: 364, cap: 60, unit: 393, second: 446, secondCap: 30, secondUnit: 472 };
 /** The units over the scales, where the dash's edge just leaves them free. */
 const UNITS = { left: 261, right: 1624, y: 91 };
 /**
